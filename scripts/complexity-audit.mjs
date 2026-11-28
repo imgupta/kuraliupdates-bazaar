@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import * as ts from 'typescript';
+import ts from 'typescript';
 
 const args = process.argv.slice(2);
 const outputIndex = args.indexOf('--output-dir');
