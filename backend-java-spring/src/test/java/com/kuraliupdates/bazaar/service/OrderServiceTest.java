@@ -43,6 +43,7 @@ class OrderServiceTest {
     @Mock private DeliveryConfigurationService deliveryConfigurationService;
     @Mock private GoogleRoutesService googleRoutesService;
     @Mock private SellerDirectPaymentService sellerDirectPaymentService;
+    @Mock private SellerCommercialLedgerService sellerCommercialLedgerService;
     @InjectMocks private OrderService orderService;
 
     @BeforeEach
@@ -50,6 +51,21 @@ class OrderServiceTest {
         lenient().when(deliveryConfigurationService.nearbyRadiusKm()).thenReturn(BigDecimal.valueOf(5));
         lenient().when(deliveryConfigurationService.maxRouteKm()).thenReturn(BigDecimal.valueOf(8));
         lenient().when(deliveryConfigurationService.estimatedDeliveryMins()).thenReturn(0);
+    }
+
+    @Test
+    void buyerConfirmedStorePickupAccruesSellerCommissionAfterPaymentAndDelivery() {
+        OrderEntity order=OrderEntity.builder().orderId("PICKUP-COMMISSION-1")
+                .status("READY_FOR_PICKUP").fulfilmentMode("STORE_PICKUP")
+                .paymentMethod("COD").paymentStatus("PENDING_COD").build();
+        when(orderRepository.findLockedByOrderId("PICKUP-COMMISSION-1")).thenReturn(Optional.of(order));
+        when(orderRepository.save(any(OrderEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        orderService.confirmStorePickup("PICKUP-COMMISSION-1","0042",buyer());
+
+        assertEquals("DELIVERED",order.getStatus());
+        assertEquals("PAID",order.getPaymentStatus());
+        verify(sellerCommercialLedgerService).accrueCommission(eq(order),any());
     }
 
     @Test
