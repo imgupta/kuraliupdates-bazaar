@@ -133,7 +133,27 @@ public class SellerDocumentController {
         return Map.of("success", true, "verificationStatus", normalized);
     }
 
-    private boolean markNotScanned(SellerDocumentEntity document) {\n        document.setScanStatus("NOT_SCANNED");\n        document.setScanResult("Malware scanning disabled by administrator");\n        document.setScannedAt(null);\n        document.setScannerVersion(null);\n        docs.save(document);\n        return true;\n    }\n\n    private boolean configEnabled(String key, boolean fallback) {\n        try { return "true".equalsIgnoreCase(Objects.toString(jdbc.queryForObject("SELECT CONFIG_VALUE FROM KU_COMPLIANCE_CONFIG WHERE CONFIG_KEY=?", String.class, key), Boolean.toString(fallback))); }\n        catch (org.springframework.dao.EmptyResultDataAccessException ex) { return fallback; }\n    }\n\n    private boolean scanAndPersist(SellerDocumentEntity document) {
+    private boolean markNotScanned(SellerDocumentEntity document) {
+        document.setScanStatus("NOT_SCANNED");
+        document.setScanResult("Malware scanning disabled by administrator");
+        document.setScannedAt(null);
+        document.setScannerVersion(null);
+        docs.save(document);
+        return true;
+    }
+
+    private boolean configEnabled(String key, boolean fallback) {
+        try {
+            String value = jdbc.queryForObject(
+                    "SELECT CONFIG_VALUE FROM KU_COMPLIANCE_CONFIG WHERE CONFIG_KEY=?",
+                    String.class, key);
+            return value == null ? fallback : "true".equalsIgnoreCase(value);
+        } catch (org.springframework.dao.EmptyResultDataAccessException ex) {
+            return fallback;
+        }
+    }
+
+    private boolean scanAndPersist(SellerDocumentEntity document) {
         document.setScanStatus("QUARANTINED");
         document.setScanResult("Scan in progress");
         docs.save(document);
