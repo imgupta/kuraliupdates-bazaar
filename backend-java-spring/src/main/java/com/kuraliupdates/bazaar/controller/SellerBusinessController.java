@@ -200,7 +200,12 @@ public class SellerBusinessController {
         return jdbc.queryForList("SELECT ENTRY_TYPE,BASIS_AMOUNT,RATE,AMOUNT,DESCRIPTION,PERIOD_START,PERIOD_END,CREATED_AT FROM SELLER_COMMISSION_LEDGER WHERE SELLER_ID=? ORDER BY CREATED_AT DESC",seller.getSellerId());
     }
 
-    private boolean configEnabled(String key, boolean fallback) {\n        try { return "true".equalsIgnoreCase(Objects.toString(jdbc.queryForObject("SELECT CONFIG_VALUE FROM KU_COMPLIANCE_CONFIG WHERE CONFIG_KEY=?", String.class, key), Boolean.toString(fallback))); }\n        catch (org.springframework.dao.EmptyResultDataAccessException ex) { return fallback; }\n    }\n\n    private SellerEntity currentSeller(String authorization) {
+    private boolean configEnabled(String key, boolean fallback) {
+        try { return "true".equalsIgnoreCase(Objects.toString(jdbc.queryForObject("SELECT CONFIG_VALUE FROM KU_COMPLIANCE_CONFIG WHERE CONFIG_KEY=?", String.class, key), Boolean.toString(fallback))); }
+        catch (org.springframework.dao.EmptyResultDataAccessException ex) { return fallback; }
+    }
+
+    private SellerEntity currentSeller(String authorization) {
         String token=authorization!=null && authorization.startsWith("Bearer ")?authorization.substring(7).trim():null;
         UserEntity user=authService.requireUser(token);
         if(!"SELLER".equalsIgnoreCase(authService.requireSessionRole(token))) throw new ApiException(HttpStatus.FORBIDDEN,"An active seller session is required");
