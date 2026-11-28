@@ -52,12 +52,18 @@ public class SellerBusinessController {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Upload a JPG, PNG or PDF purchase bill up to 5 MB");
         byte[] bytes = file.getBytes();
         if (!validSignature(mime, bytes)) throw new ApiException(HttpStatus.BAD_REQUEST, "The file content does not match its file type");
-        try {
-            if (malwareScanner.scan(bytes) != MalwareScanner.ScanResult.CLEAN)
-                throw new ApiException(HttpStatus.BAD_REQUEST, "This purchase bill was blocked by the malware scanner");
-        } catch (IllegalStateException unavailable) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "Purchase bill upload is temporarily unavailable because malware scanning is not configured or reachable");
+        String malwareStatus = "NOT_SCANNED";
+        LocalDateTime malwareScannedAt = null;
+        if (configEnabled("SELLER_BILL_MALWARE_SCAN_ENABLED", true)) {
+            try {
+                if (malwareScanner.scan(bytes) != MalwareScanner.ScanResult.CLEAN)
+                    throw new ApiException(HttpStatus.BAD_REQUEST, "This purchase bill was blocked by the malware scanner");
+                malwareStatus = "CLEAN";
+                malwareScannedAt = LocalDateTime.now();
+            } catch (IllegalStateException unavailable) {
+                throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                        "Purchase bill upload is temporarily unavailable because malware scanning is not configured or reachable");
+            }
         }
         String hash = sha256(bytes);
         String invoiceId = "inv-" + UUID.randomUUID();
@@ -65,8 +71,8 @@ public class SellerBusinessController {
         String extracted = mime.equals("application/pdf") ? ocr.extractPdfText(bytes) : ocr.extractText(bytes);
         String ocrStatus = extracted == null || extracted.isBlank() ? "MANUAL_REVIEW" : "EXTRACTED";
         try {
-            jdbc.update("INSERT INTO SELLER_PURCHASE_INVOICES (INVOICE_ID,SELLER_ID,FILE_NAME,CONTENT_TYPE,FILE_SIZE,FILE_SHA256,FILE_DATA,OCR_STATUS,OCR_TEXT,INVOICE_STATUS,CREATED_AT,UPDATED_AT) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-                    invoiceId,seller.getSellerId(),name,mime,bytes.length,hash,bytes,ocrStatus,extracted,"NEEDS_REVIEW",LocalDateTime.now(),LocalDateTime.now());
+            jdbc.update("INSERT INTO SELLER_PURCHASE_INVOICES (INVOICE_ID,SELLER_ID,FILE_NAME,CONTENT_TYPE,FILE_SIZE,FILE_SHA256,FILE_DATA,OCR_STATUS,OCR_TEXT,INVOICE_STATUS,CREATED_AT,UPDATED_AT,MALWARE_SCAN_STATUS,MALWARE_SCANNED_AT) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    invoiceId,seller.getSellerId(),name,mime,bytes.length,hash,bytes,ocrStatus,extracted,"NEEDS_REVIEW",LocalDateTime.now(),LocalDateTime.now(),malwareStatus,malwareScannedAt);
         } catch (org.springframework.dao.DuplicateKeyException duplicate) {
             throw new ApiException(HttpStatus.CONFLICT, "This purchase bill was already uploaded");
         }
@@ -192,6 +198,11 @@ public class SellerBusinessController {
     public List<Map<String,Object>> commissionLedger(@RequestHeader(value="Authorization", required=false) String authorization) {
         SellerEntity seller=currentSeller(authorization);
         return jdbc.queryForList("SELECT ENTRY_TYPE,BASIS_AMOUNT,RATE,AMOUNT,DESCRIPTION,PERIOD_START,PERIOD_END,CREATED_AT FROM SELLER_COMMISSION_LEDGER WHERE SELLER_ID=? ORDER BY CREATED_AT DESC",seller.getSellerId());
+    }
+
+    private boolean configEnabled(String key, boolean fallback) {
+        try { return "true".equalsIgnoreCase(Objects.toString(jdbc.queryForObject("SELECT CONFIG_VALUE FROM KU_COMPLIANCE_CONFIG WHERE CONFIG_KEY=?", String.class, key), Boolean.toString(fallback))); }
+        catch (org.springframework.dao.EmptyResultDataAccessException ex) { return fallback; }
     }
 
     private SellerEntity currentSeller(String authorization) {

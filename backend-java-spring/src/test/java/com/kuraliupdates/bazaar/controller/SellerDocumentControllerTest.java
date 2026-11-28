@@ -19,6 +19,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
@@ -40,6 +41,7 @@ class SellerDocumentControllerTest {
     @Mock private SellerRepository sellerRepository;
     @Mock private SellerDocumentRepository docs;
     @Mock private MalwareScanner malwareScanner;
+    @Mock private JdbcTemplate jdbc;
     @InjectMocks private SellerDocumentController controller;
 
     private final UsernamePasswordAuthenticationToken admin = new UsernamePasswordAuthenticationToken(
@@ -47,6 +49,7 @@ class SellerDocumentControllerTest {
 
     @BeforeEach
     void setUp() {
+        lenient().when(jdbc.queryForObject(anyString(), eq(String.class), any(Object[].class))).thenReturn("true");
         lenient().when(authService.requireUser("seller-token")).thenReturn(
                 UserEntity.builder().userId("E2E-USER-UNIT").build());
         lenient().when(authService.requireSessionRole("seller-token")).thenReturn("SELLER");

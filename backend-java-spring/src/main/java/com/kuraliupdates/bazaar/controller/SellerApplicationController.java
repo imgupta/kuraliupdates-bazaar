@@ -284,9 +284,12 @@ public class SellerApplicationController {
         String name=Optional.ofNullable(file.getOriginalFilename()).orElse("document").replaceAll("[^A-Za-z0-9._-]","_");
         jdbc.update("INSERT INTO SELLER_APPLICATION_DOCUMENTS (DOCUMENT_ID,APPLICATION_ID,DOCUMENT_TYPE,FILE_NAME,CONTENT_TYPE,FILE_SIZE,DOCUMENT_DATA,SCAN_STATUS,VERIFICATION_STATUS,UPLOADED_BY,UPLOADED_AT) VALUES (?,?,?,?,?,?,?,'QUARANTINED','PENDING',?,?)",
                 docId,id,normalized,name,mime,(long)bytes.length,bytes,actor,LocalDateTime.now());
-        String scan="SCAN_FAILED";
-        try { scan=scanner.scan(bytes)==MalwareScanner.ScanResult.CLEAN?"CLEAN":"INFECTED"; }
-        catch(RuntimeException ignored) { /* fail closed: document remains unavailable */ }
+        String scan="NOT_SCANNED";
+        if (configEnabled("SELLER_REGISTRATION_DOC_MALWARE_SCAN_ENABLED", true)) {
+            scan="SCAN_FAILED";
+            try { scan=scanner.scan(bytes)==MalwareScanner.ScanResult.CLEAN?"CLEAN":"INFECTED"; }
+            catch(RuntimeException ignored) { /* fail closed: document remains unavailable */ }
+        }
         jdbc.update("UPDATE SELLER_APPLICATION_DOCUMENTS SET SCAN_STATUS=?,SCANNED_AT=? WHERE DOCUMENT_ID=?",
                 scan,"SCAN_FAILED".equals(scan)?null:LocalDateTime.now(),docId);
         audit(id,actor,"DOCUMENT_UPLOADED",normalized+":"+scan);
@@ -320,6 +323,11 @@ public class SellerApplicationController {
         return result;
     }
 
+    private boolean configEnabled(String key, boolean fallback) {
+        try { return "true".equalsIgnoreCase(Objects.toString(jdbc.queryForObject("SELECT CONFIG_VALUE FROM KU_COMPLIANCE_CONFIG WHERE CONFIG_KEY=?", String.class, key), Boolean.toString(fallback))); }
+        catch (org.springframework.dao.EmptyResultDataAccessException ex) { return fallback; }
+    }
+
     private void ensureVerifiedContactsUnchanged(Map<String,Object> original,Map<String,Object> updated) {
         if (original == null || text(original,"leadId").isBlank()) return;
         if (!text(original,"email").equalsIgnoreCase(text(updated,"email"))
@@ -330,13 +338,13 @@ public class SellerApplicationController {
 
     private void requireCleanDocument(List<Map<String,Object>> docs,String type) {
         Map<String,Object> latest = docs.stream().filter(d -> type.equals(d.get("documentType"))).findFirst().orElse(null);
-        if (latest == null || !"CLEAN".equals(latest.get("scanStatus")))
+        if (latest == null || !("CLEAN".equals(latest.get("scanStatus")) || (!configEnabled("SELLER_REGISTRATION_DOC_MALWARE_SCAN_ENABLED", true) && "NOT_SCANNED".equals(latest.get("scanStatus")))))
             throw new ApiException(HttpStatus.BAD_REQUEST,"A clean " + type + " document is required before submission");
     }
 
     private void requireVerifiedDocument(List<Map<String,Object>> docs,String type) {
         Map<String,Object> latest = docs.stream().filter(d -> type.equals(d.get("documentType"))).findFirst().orElse(null);
-        if (latest == null || !"CLEAN".equals(latest.get("scanStatus")) || !"VERIFIED".equals(latest.get("verificationStatus")))
+        if (latest == null || !("CLEAN".equals(latest.get("scanStatus")) || (!configEnabled("SELLER_REGISTRATION_DOC_MALWARE_SCAN_ENABLED", true) && "NOT_SCANNED".equals(latest.get("scanStatus")))) || !"VERIFIED".equals(latest.get("verificationStatus")))
             throw new ApiException(HttpStatus.CONFLICT,"The latest " + type + " document must be clean and admin-verified before approval");
     }
 
