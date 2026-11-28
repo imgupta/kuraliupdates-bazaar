@@ -1,6 +1,7 @@
 package com.kuraliupdates.bazaar.controller;
 
 import com.kuraliupdates.bazaar.exception.ApiException;
+import com.kuraliupdates.bazaar.service.SellerSubscriptionBillingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -18,6 +20,7 @@ import java.util.Set;
 @RequestMapping("/admin/sellers")
 public class AdminSellerCommercialController {
     private final JdbcTemplate jdbc;
+    private final SellerSubscriptionBillingService subscriptionBilling;
 
     @PutMapping("/{sellerId}/commercial-terms")
     public Map<String,Object> updateTerms(@PathVariable String sellerId,
@@ -49,6 +52,42 @@ public class AdminSellerCommercialController {
                 "commissionRate",request.commissionRate(),"monthlyFee",request.monthlyFee(),
                 "effectiveFrom",request.effectiveFrom()==null?LocalDate.now():request.effectiveFrom());
     }
+
+
+    @PostMapping("/subscription-invoices/generate")
+    public Map<String,Object> generateSubscriptionInvoices(
+            @RequestParam(required=false) LocalDate periodStart, Authentication authentication) {
+        requireAdmin(authentication);
+        LocalDate period=periodStart==null?LocalDate.now():periodStart;
+        int created=subscriptionBilling.generateInvoices(period);
+        return Map.of("periodStart",period.withDayOfMonth(1),"invoicesCreated",created,
+                "message","Subscription invoices created. Sellers pay separately; no funds were collected.");
+    }
+
+    @GetMapping("/subscription-invoices")
+    public List<Map<String,Object>> subscriptionInvoices(
+            @RequestParam(required=false) String sellerId, Authentication authentication) {
+        requireAdmin(authentication);
+        return subscriptionBilling.invoices(sellerId);
+    }
+
+    @PostMapping("/{sellerId}/subscription-invoices/{invoiceId}/record-payment")
+    public Map<String,Object> recordSubscriptionPayment(@PathVariable String sellerId,
+            @PathVariable String invoiceId, @RequestBody SubscriptionPaymentRequest request,
+            Authentication authentication) {
+        requireAdmin(authentication);
+        if(request==null) throw new ApiException(HttpStatus.BAD_REQUEST,"Payment proof is required");
+        try {
+            return subscriptionBilling.recordExternalPayment(sellerId,invoiceId,
+                    request.method(),request.reference(),authentication.getName());
+        } catch(IllegalArgumentException | IllegalStateException ex) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,ex.getMessage());
+        } catch(org.springframework.dao.DuplicateKeyException ex) {
+            throw new ApiException(HttpStatus.CONFLICT,"This payment reference has already been recorded");
+        }
+    }
+
+    public record SubscriptionPaymentRequest(String method,String reference) {}
 
     private void requireAdmin(Authentication authentication) {
         if(authentication==null || !authentication.isAuthenticated()
