@@ -97,14 +97,14 @@ public class PrivacyComplianceController {
     public Map<String,Object> configure(@RequestBody Map<String,String> values,Authentication auth) {
         UserEntity admin=requireAdmin(auth);
         Set<String> allowed=Set.of("SELLER_GST_REQUIRED","SELLER_FSSAI_REQUIRED_CATEGORIES","SELLER_GST_REQUIRED_CATEGORIES",
-            "MINIMUM_REGISTRATION_AGE","ALLOW_MINOR_REGISTRATION","PRIVACY_NOTICE_VERSION","PRIVACY_CONTACT_EMAIL","GRIEVANCE_CONTACT_EMAIL");
+            "MINIMUM_REGISTRATION_AGE","ALLOW_MINOR_REGISTRATION","PRIVACY_NOTICE_VERSION","PRIVACY_CONTACT_EMAIL","GRIEVANCE_CONTACT_EMAIL","SELLER_BILL_MALWARE_SCAN_ENABLED","SELLER_REGISTRATION_DOC_MALWARE_SCAN_ENABLED");
         for(var e:values.entrySet()) {
             if(!allowed.contains(e.getKey())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Unsupported compliance setting: "+e.getKey());
             String v=required(e.getValue(),"Configuration values cannot be blank");
             if(v.length()>2000) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Configuration value too long");
-            if ("ALLOW_MINOR_REGISTRATION".equals(e.getKey()) && "true".equalsIgnoreCase(v))
+            if (Set.of("SELLER_BILL_MALWARE_SCAN_ENABLED","SELLER_REGISTRATION_DOC_MALWARE_SCAN_ENABLED","ALLOW_MINOR_REGISTRATION").contains(e.getKey()) && "ALLOW_MINOR_REGISTRATION".equals(e.getKey()) && "true".equalsIgnoreCase(v))
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Minor registration is disabled until verifiable parental consent and child-data safeguards are implemented");
-            if(Set.of("SELLER_GST_REQUIRED","ALLOW_MINOR_REGISTRATION").contains(e.getKey())&&!Set.of("true","false").contains(v.toLowerCase(Locale.ROOT)))
+            if(Set.of("SELLER_GST_REQUIRED","ALLOW_MINOR_REGISTRATION","SELLER_BILL_MALWARE_SCAN_ENABLED","SELLER_REGISTRATION_DOC_MALWARE_SCAN_ENABLED").contains(e.getKey())&&!Set.of("true","false").contains(v.toLowerCase(Locale.ROOT)))
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,e.getKey()+" must be true or false");
             if("MINIMUM_REGISTRATION_AGE".equals(e.getKey())) try {int a=Integer.parseInt(v);if(a<18||a>100)throw new NumberFormatException();}
                 catch(NumberFormatException ex){throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Minimum age must be between 18 and 100");}
