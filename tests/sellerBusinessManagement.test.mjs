@@ -8,6 +8,10 @@ const api=read('../src/services/domains/sellerPurchaseInvoiceApi.ts');
 const controller=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/SellerBusinessController.java');
 const ocr=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerInvoiceOcrService.java');
 const migration=read('../backend-java-spring/src/main/resources/db/migration/V54__seller_invoice_inventory_and_commercial_plans.sql');
+const billingMigration=read('../backend-java-spring/src/main/resources/db/migration/V55__seller_subscription_billing_and_ledger_reversals.sql');
+const termsMigration=read('../backend-java-spring/src/main/resources/db/migration/V56__effective_dated_seller_commercial_terms.sql');
+const billingService=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerSubscriptionBillingService.java');
+const ledgerService=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerCommercialLedgerService.java');
 const admin=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/AdminSellerCommercialController.java');
 test('seller can open a purchase bill workflow from the portal',()=>{
  assert.match(portal,/SellerPurchaseInvoiceWorkspace/); assert.match(portal,/\['purchase', FileText, 'Scan purchase bill'\]/);
@@ -24,6 +28,10 @@ test('OCR remains a draft and requires explicit seller confirmation',()=>{
 });
 test('Oracle schema stores private invoice files, review rows and seller commercial ledger',()=>{
  assert.match(migration,/CREATE TABLE SELLER_PURCHASE_INVOICES/); assert.match(migration,/FILE_DATA BLOB/); assert.match(migration,/CREATE TABLE SELLER_PURCHASE_INVOICE_ITEMS/); assert.match(migration,/CREATE TABLE SELLER_COMMERCIAL_TERMS/); assert.match(migration,/CREATE TABLE SELLER_COMMISSION_LEDGER/);
+});
+test('subscription billing and return reversals have idempotent Oracle ledger references',()=>{
+ assert.match(billingMigration,/SELLER_SUBSCRIPTION_INVOICES/); assert.match(billingMigration,/UX_SELLER_LEDGER_REFERENCE/);
+ assert.match(termsMigration,/UX_SELLER_TERMS_EFFECTIVE/); assert.match(ledgerService,/reverseCommission/); assert.match(billingService,/@Scheduled/);
 });
 test('admin can configure seller commission or subscription terms',()=>{
  assert.match(admin,/ROLE_ADMIN/); assert.match(admin,/COMMISSION/); assert.match(admin,/SUBSCRIPTION/); assert.match(admin,/HYBRID/); assert.match(admin,/subscription-invoices/);
