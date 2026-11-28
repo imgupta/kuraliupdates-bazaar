@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Store, PlusCircle, Package, ShoppingBag, Percent, Trash2, Pencil, RefreshCw, MessageSquare, Wallet } from 'lucide-react';
+import { Store, PlusCircle, Package, ShoppingBag, Percent, Trash2, Pencil, RefreshCw, MessageSquare, Wallet, FileText } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PRODUCT_CATEGORIES } from '../../data/initialData';
 import { Product, Seller } from '../../types';
@@ -8,6 +8,7 @@ import { mapSellerProduct } from '../../entities/sellerProduct';
 import { NegotiationChatModal } from '../../components/Buyer/NegotiationChatModal';
 import { SellerPaymentWorkspace } from '../../components/Seller/SellerPaymentWorkspace';
 import { SellerReturnsWorkspace } from '../../components/Seller/SellerReturnsWorkspace';
+import { SellerPurchaseInvoiceWorkspace } from '../../components/Seller/SellerPurchaseInvoiceWorkspace';
 import { sellerPaymentsApi } from '../../services/domains/sellerPaymentsApi';
 import { SellerAddressEditor } from '../../components/Seller/SellerAddressEditor';
 
@@ -30,7 +31,7 @@ export const SellerDashboard: React.FC = () => {
   const [discountType, setDiscountType] = useState<'percentage' | 'flat'>('percentage');
   const [discountValue, setDiscountValue] = useState('5');
   const [discountDescription, setDiscountDescription] = useState('');
-  const [activeTab, setActiveTab] = useState<'overview' | 'inventory' | 'orders' | 'add' | 'discounts' | 'chats' | 'payments' | 'returns'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'inventory' | 'orders' | 'add' | 'discounts' | 'chats' | 'payments' | 'returns' | 'purchase'>('overview');
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState('ALL');
   const [inventorySearch, setInventorySearch] = useState('');
@@ -320,6 +321,7 @@ export const SellerDashboard: React.FC = () => {
           ['orders', ShoppingBag, `Orders (${incomingOrders.length})`],
           ['returns', RefreshCw, 'Returns & refunds'],
           ['inventory', Package, `Inventory (${sellerProducts.length})`],
+          ['purchase', FileText, 'Scan purchase bill'],
           ['chats', MessageSquare, `Bargaining Chats (${sellerChats.length})${pendingOffers ? ` • ${pendingOffers} pending` : ''}`],
           ['add', PlusCircle, editingId ? 'Edit Product' : 'Upload New Product'],
           ['discounts', Percent, 'Bill Discounts'],
@@ -430,6 +432,7 @@ export const SellerDashboard: React.FC = () => {
 
       {activeTab === 'payments' && <SellerPaymentWorkspace hidePaymentRecords />}
       {activeTab === 'returns' && <SellerReturnsWorkspace />}
+      {activeTab === 'purchase' && <SellerPurchaseInvoiceWorkspace />}
 
       {activeTab === 'orders' && (
         <div className="space-y-6">
