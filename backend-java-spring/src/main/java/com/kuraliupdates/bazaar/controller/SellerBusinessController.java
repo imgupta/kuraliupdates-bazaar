@@ -110,7 +110,7 @@ public class SellerBusinessController {
     @Transactional
     public Map<String,Object> postToInventory(@RequestHeader(value="Authorization", required=false) String authorization,@PathVariable String invoiceId) {
         SellerEntity seller=currentSeller(authorization);
-        List<Map<String,Object>> rows=jdbc.queryForList("SELECT ITEM_ID,EXTRACTED_NAME,EXTRACTED_QUANTITY,UNIT,MRP,SELLER_PRICE FROM SELLER_PURCHASE_INVOICE_ITEMS WHERE INVOICE_ID=? AND REVIEW_STATUS='CONFIRMED' AND CREATED_PRODUCT_ID IS NULL",invoiceId);
+        List<Map<String,Object>> rows=jdbc.queryForList("SELECT ITEM_ID,EXTRACTED_NAME,EXTRACTED_QUANTITY,UNIT,MRP,SELLER_PRICE FROM SELLER_PURCHASE_INVOICE_ITEMS WHERE INVOICE_ID=? AND REVIEW_STATUS='CONFIRMED' AND CREATED_PRODUCT_ID IS NULL AND EXISTS (SELECT 1 FROM SELLER_PURCHASE_INVOICES h WHERE h.INVOICE_ID=SELLER_PURCHASE_INVOICE_ITEMS.INVOICE_ID AND h.SELLER_ID=?)",invoiceId,seller.getSellerId());
         if(rows.isEmpty()) throw new ApiException(HttpStatus.CONFLICT,"No reviewed products are ready to add");
         String token=authorization.substring(7).trim(); int added=0;
         for(Map<String,Object> row:rows) {
