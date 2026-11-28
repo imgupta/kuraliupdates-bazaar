@@ -6,7 +6,7 @@ import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.service.MalwareScanner;
 import com.kuraliupdates.bazaar.exception.ApiException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.*;
+import org.springframework.http.*;\nimport org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -26,7 +26,7 @@ public class SellerDocumentController {
     private final AuthService authService;
     private final SellerRepository sellerRepository;
     private final SellerDocumentRepository docs;
-    private final MalwareScanner malwareScanner;
+    private final MalwareScanner malwareScanner;\n    private final JdbcTemplate jdbc;
 
     @PostMapping(value = "/sellers/me/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Map<String, Object>> upload(
@@ -55,7 +55,7 @@ public class SellerDocumentController {
                 .documentData(bytes).verificationStatus("PENDING").scanStatus("QUARANTINED")
                 .scanResult("Awaiting malware scan").uploadedAt(LocalDateTime.now()).build());
 
-        boolean clean = scanAndPersist(document);
+        boolean scanEnabled = configEnabled("SELLER_REGISTRATION_DOC_MALWARE_SCAN_ENABLED", true);\n        boolean clean = scanEnabled ? scanAndPersist(document) : markNotScanned(document);
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("success", true);
         response.put("documentId", document.getDocumentId());
@@ -133,7 +133,7 @@ public class SellerDocumentController {
         return Map.of("success", true, "verificationStatus", normalized);
     }
 
-    private boolean scanAndPersist(SellerDocumentEntity document) {
+    private boolean markNotScanned(SellerDocumentEntity document) {\n        document.setScanStatus("NOT_SCANNED");\n        document.setScanResult("Malware scanning disabled by administrator");\n        document.setScannedAt(null);\n        document.setScannerVersion(null);\n        docs.save(document);\n        return true;\n    }\n\n    private boolean configEnabled(String key, boolean fallback) {\n        try { return "true".equalsIgnoreCase(Objects.toString(jdbc.queryForObject("SELECT CONFIG_VALUE FROM KU_COMPLIANCE_CONFIG WHERE CONFIG_KEY=?", String.class, key), Boolean.toString(fallback))); }\n        catch (org.springframework.dao.EmptyResultDataAccessException ex) { return fallback; }\n    }\n\n    private boolean scanAndPersist(SellerDocumentEntity document) {
         document.setScanStatus("QUARANTINED");
         document.setScanResult("Scan in progress");
         docs.save(document);
@@ -157,7 +157,7 @@ public class SellerDocumentController {
     }
 
     private void requireClean(SellerDocumentEntity document) {
-        if (!"CLEAN".equals(document.getScanStatus()))
+        if (!"CLEAN".equals(document.getScanStatus()) && !( !configEnabled("SELLER_REGISTRATION_DOC_MALWARE_SCAN_ENABLED", true) && "NOT_SCANNED".equals(document.getScanStatus())))
             throw new ApiException(HttpStatus.LOCKED, "Document is quarantined until malware scanning succeeds");
     }
 
