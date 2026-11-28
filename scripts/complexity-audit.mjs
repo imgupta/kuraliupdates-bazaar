@@ -1,123 +1,172 @@
 #!/usr/bin/env node
 /**
- * TypeScript/TSX function-level complexity inventory using the TypeScript AST.
- * Cyclomatic and cognitive values are estimates from syntax decisions, not
- * SonarQube-equivalent scores. Nested functions are measured independently.
+ * Dependency-free TypeScript/TSX complexity inventory.
+ * A conservative lexer finds block-bodied functions/methods and counts
+ * branching tokens. Values are heuristics, not compiler or Sonar scores.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import ts from 'typescript';
 
 const args = process.argv.slice(2);
 const outputIndex = args.indexOf('--output-dir');
 const outputDir = outputIndex >= 0 ? args[outputIndex + 1] : 'artifacts/complexity';
+const sourceFiles = [];
+const functions = [];
 const roots = ['src'];
 const extensions = new Set(['.ts', '.tsx']);
-const decisions = new Set([
-  ts.SyntaxKind.IfStatement,
-  ts.SyntaxKind.ForStatement,
-  ts.SyntaxKind.ForInStatement,
-  ts.SyntaxKind.ForOfStatement,
-  ts.SyntaxKind.WhileStatement,
-  ts.SyntaxKind.DoStatement,
-  ts.SyntaxKind.CatchClause,
-  ts.SyntaxKind.ConditionalExpression
-]);
-const functions = [];
-const sourceFiles = [];
+const controlWords = new Set(['if', 'for', 'while', 'switch', 'catch', 'with']);
+const decisions = new Set(['if', 'for', 'while', 'do', 'catch', 'case', '?', '&&', '||', '??']);
 
 function walk(directory) {
   if (!fs.existsSync(directory)) return;
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-    const fullPath = path.join(directory, entry.name);
-    if (entry.isDirectory()) walk(fullPath);
+    const file = path.join(directory, entry.name);
+    if (entry.isDirectory()) walk(file);
     else if (entry.isFile() && extensions.has(path.extname(entry.name)) &&
-      !/(\.test|\.spec)\.[jt]sx?$/.test(entry.name)) sourceFiles.push(fullPath);
+      !/(\.test|\.spec)\.[jt]sx?$/.test(entry.name)) sourceFiles.push(file);
   }
 }
 
-function isFunctionLike(node) {
-  return ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) ||
-    ts.isArrowFunction(node) || ts.isMethodDeclaration(node) ||
-    ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node) ||
-    ts.isConstructorDeclaration(node);
-}
-
-function functionName(node, source) {
-  if (node.name?.getText) return node.name.getText(source);
-  if (ts.isVariableDeclaration(node.parent) && ts.isIdentifier(node.parent.name)) return node.parent.name.text;
-  if (ts.isPropertyAssignment(node.parent)) return node.parent.name.getText(source);
-  return '<anonymous>';
-}
-
-function measureFunction(root, source) {
-  let cyclomatic = 1;
-  let cognitive = 0;
-  const visit = (node, nesting, isRoot = false) => {
-    if (!isRoot && isFunctionLike(node)) return;
-    if (decisions.has(node.kind)) {
-      cyclomatic += 1;
-      cognitive += 1 + nesting;
-      const nested = node.kind === ts.SyntaxKind.IfStatement ||
-        node.kind === ts.SyntaxKind.ForStatement || node.kind === ts.SyntaxKind.ForInStatement ||
-        node.kind === ts.SyntaxKind.ForOfStatement || node.kind === ts.SyntaxKind.WhileStatement ||
-        node.kind === ts.SyntaxKind.DoStatement || node.kind === ts.SyntaxKind.CatchClause ||
-        node.kind === ts.SyntaxKind.ConditionalExpression;
-      ts.forEachChild(node, child => visit(child, nesting + (nested ? 1 : 0)));
-      return;
+// Keep only syntax-bearing tokens; comments and quoted text are intentionally skipped.
+function tokenize(source) {
+  const tokens = [];
+  let i = 0, line = 1;
+  const push = (value, startLine) => tokens.push({ value, line: startLine });
+  while (i < source.length) {
+    const ch = source[i], next = source[i + 1];
+    if (ch === '\n') { line++; i++; continue; }
+    if (/\s/.test(ch)) { i++; continue; }
+    if (ch === '/' && next === '/') {
+      while (i < source.length && source[i] !== '\n') i++;
+      continue;
     }
-    if (ts.isSwitchStatement(node)) {
-      const clauses = node.caseBlock.clauses;
-      const cases = clauses.filter(clause => ts.isCaseClause(clause)).length;
-      cyclomatic += cases;
-      cognitive += 1 + nesting;
-      for (const clause of clauses) {
-        ts.forEachChild(clause, child => visit(child, nesting + 1));
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < source.length && !(source[i] === '*' && source[i + 1] === '/')) {
+        if (source[i] === '\n') line++;
+        i++;
       }
-      return;
+      i += 2;
+      continue;
     }
-    if (ts.isBinaryExpression(node) &&
-      [ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken,
-       ts.SyntaxKind.QuestionQuestionToken].includes(node.operatorToken.kind)) {
-      cyclomatic += 1;
-      // A run of the same logical operator is one cognitive sequence.
-      const parentSame = ts.isBinaryExpression(node.parent) &&
-        node.parent.operatorToken.kind === node.operatorToken.kind;
-      if (!parentSame) cognitive += 1;
+    if (ch === '"' || ch === "'" || ch === '`') {
+      const quote = ch, startLine = line;
+      i++;
+      while (i < source.length) {
+        if (source[i] === '\\') { i += 2; continue; }
+        if (source[i] === '\n') line++;
+        if (source[i++] === quote) break;
+      }
+      push('<literal>', startLine);
+      continue;
     }
-    ts.forEachChild(node, child => visit(child, nesting));
+    const startLine = line;
+    if (/[A-Za-z_$]/.test(ch)) {
+      const start = i++;
+      while (i < source.length && /[\w$]/.test(source[i])) i++;
+      push(source.slice(start, i), startLine);
+      continue;
+    }
+    const op = ['=>', '&&', '||', '??', '?.', '===', '!==', '==', '!=', '>=', '<=', '++', '--']
+      .find(value => source.startsWith(value, i));
+    if (op) { push(op, startLine); i += op.length; continue; }
+    push(ch, startLine);
+    i++;
+  }
+  return tokens;
+}
+
+function matching(tokens, start, open, close) {
+  let depth = 0;
+  for (let i = start; i < tokens.length; i++) {
+    if (tokens[i].value === open) depth++;
+    if (tokens[i].value === close && --depth === 0) return i;
+  }
+  return -1;
+}
+
+function functionRanges(tokens) {
+  const ranges = [];
+  const addBlock = (open, name) => {
+    const end = matching(tokens, open, '{', '}');
+    if (end > open) ranges.push({ start: open, end, name, line: tokens[open].line });
   };
-  if (root.body) visit(root.body, 0, true);
-  const start = source.getLineAndCharacterOfPosition(root.getStart(source)).line + 1;
-  const end = source.getLineAndCharacterOfPosition(root.end).line + 1;
-  return {
-    name: functionName(root, source),
-    line: start,
-    endLine: end,
-    lines: end - start + 1,
-    cyclomatic,
-    cognitive
-  };
+  for (let i = 0; i < tokens.length; i++) {
+    if (tokens[i].value === 'function') {
+      let open = i + 1, parens = 0, brackets = 0;
+      for (; open < tokens.length; open++) {
+        const v = tokens[open].value;
+        if (v === '(') parens++;
+        if (v === ')') parens--;
+        if (v === '[') brackets++;
+        if (v === ']') brackets--;
+        if (v === '{' && parens === 0 && brackets === 0) break;
+      }
+      if (open < tokens.length) addBlock(open, tokens[i + 1]?.value || '<function>');
+    }
+    if (tokens[i].value === '=>' && tokens[i + 1]?.value === '{') {
+      const prior = tokens[i - 1]?.value || '<callback>';
+      addBlock(i + 1, prior.match(/^[\w$]+$/) ? prior : '<arrow>');
+    }
+    if (tokens[i].value === '{' && tokens[i - 1]?.value === ')') {
+      let open = i - 1, depth = 0;
+      for (; open >= 0; open--) {
+        if (tokens[open].value === ')') depth++;
+        if (tokens[open].value === '(' && --depth === 0) break;
+      }
+      const candidate = tokens[open - 1]?.value;
+      if (candidate && /^[\w$]+$/.test(candidate) && !controlWords.has(candidate) &&
+          candidate !== 'function' && tokens[open - 2]?.value !== '=>') {
+        addBlock(i, candidate);
+      }
+    }
+  }
+  const unique = new Map();
+  for (const range of ranges) unique.set(range.start + ':' + range.end, range);
+  return [...unique.values()].sort((a, b) => a.start - b.start || b.end - a.end);
+}
+
+function measure(tokens, fn, allRanges) {
+  let cyclomatic = 1, cognitive = 0, braceDepth = 0, previousLogical = null;
+  const nested = allRanges.filter(other => other !== fn && other.start > fn.start && other.end < fn.end);
+  for (let i = fn.start + 1; i < fn.end; i++) {
+    const child = nested.find(range => range.start === i);
+    if (child) { i = child.end; continue; }
+    const value = tokens[i].value;
+    if (value === '{') { braceDepth++; continue; }
+    if (value === '}') { braceDepth = Math.max(0, braceDepth - 1); continue; }
+    if (decisions.has(value)) {
+      cyclomatic++;
+      cognitive += 1 + (['if', 'for', 'while', 'do', 'switch', 'catch'].includes(value) ? braceDepth : 0);
+      previousLogical = null;
+    } else if (['&&', '||', '??'].includes(value)) {
+      cyclomatic++;
+      if (previousLogical !== value) cognitive++;
+      previousLogical = value;
+    } else {
+      previousLogical = null;
+    }
+  }
+  return { name: fn.name, line: fn.line, cyclomatic, cognitive };
 }
 
 for (const root of roots) walk(root);
 for (const file of sourceFiles) {
-  const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true,
-    file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
-  const visit = node => {
-    if (isFunctionLike(node) && node.body) {
-      functions.push({ file: file.replaceAll(path.sep, '/'), ...measureFunction(node, source) });
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
+  const tokens = tokenize(fs.readFileSync(file, 'utf8'));
+  const ranges = functionRanges(tokens);
+  for (const fn of ranges) {
+    functions.push({
+      file: file.replaceAll(path.sep, '/'),
+      ...measure(tokens, fn, ranges),
+      lines: tokens[fn.end].line - fn.line + 1
+    });
+  }
 }
-
 functions.sort((a, b) => b.cognitive - a.cognitive || b.cyclomatic - a.cyclomatic);
 const report = {
   generatedAt: new Date().toISOString(),
-  analyzer: 'TypeScript compiler AST (repository-owned heuristic)',
+  analyzer: 'Dependency-free lexical complexity heuristic',
   scope: roots,
   sourceFiles: sourceFiles.length,
   functions: functions.length,
@@ -134,12 +183,12 @@ const markdown = [
   `Generated: ${report.generatedAt}`,
   '',
   `- Source files: **${report.sourceFiles}**`,
-  `- Functions/methods: **${report.functions}**`,
+  `- Detected block-bodied functions/methods: **${report.functions}**`,
   `- Functions above warning thresholds: **${report.overThreshold}**`,
   '- Cyclomatic warning: **> 10**',
   '- Cognitive warning: **> 15**',
   '',
-  'These are AST-based estimates, not SonarQube scores. Logical operator sequences and switch cases are counted using the documented repository heuristic.',
+  'Lexical estimates only: comments and quoted literals are skipped; nested function bodies are excluded from their parent metric. Expression-bodied arrows and some overloaded/macro-like constructs are not separately measured.',
   '',
   '| Function | Location | Lines | Cyclomatic | Cognitive |',
   '|---|---|---:|---:|---:|',
