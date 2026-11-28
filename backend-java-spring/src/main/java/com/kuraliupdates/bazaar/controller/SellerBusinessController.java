@@ -95,6 +95,17 @@ public class SellerBusinessController {
     }
 
 
+
+    @PostMapping("/sellers/me/purchase-invoices/{invoiceId}/items/{itemId}/skip")
+    public Map<String,Object> skipItem(@RequestHeader(value="Authorization", required=false) String authorization,
+            @PathVariable String invoiceId,@PathVariable String itemId) {
+        SellerEntity seller=currentSeller(authorization);
+        int changed=jdbc.update("UPDATE SELLER_PURCHASE_INVOICE_ITEMS SET REVIEW_STATUS='SKIPPED',UPDATED_AT=? WHERE ITEM_ID=? AND INVOICE_ID=? AND REVIEW_STATUS='PENDING' AND EXISTS (SELECT 1 FROM SELLER_PURCHASE_INVOICES h WHERE h.INVOICE_ID=? AND h.SELLER_ID=?)",
+                LocalDateTime.now(),itemId,invoiceId,invoiceId,seller.getSellerId());
+        if(changed==0) throw new ApiException(HttpStatus.NOT_FOUND,"Pending invoice line not found");
+        return Map.of("itemId",itemId,"status","SKIPPED");
+    }
+
     @PostMapping("/sellers/me/purchase-invoices/{invoiceId}/post-to-inventory")
     @Transactional
     public Map<String,Object> postToInventory(@RequestHeader(value="Authorization", required=false) String authorization,@PathVariable String invoiceId) {
