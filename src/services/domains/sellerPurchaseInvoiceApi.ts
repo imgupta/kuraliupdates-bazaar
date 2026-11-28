@@ -20,6 +20,7 @@ export const sellerPurchaseInvoiceApi = {
   async review(invoiceId: string, itemId: string, payload: { quantity: number; mrp: number; sellerPrice: number }) {
     return read(await fetch(`${API_BASE_URL}/sellers/me/purchase-invoices/${encodeURIComponent(invoiceId)}/items/${encodeURIComponent(itemId)}`, { method: 'PUT', headers: { ...auth(), 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }));
   },
+  async skip(invoiceId: string, itemId: string) { return read(await fetch(`${API_BASE_URL}/sellers/me/purchase-invoices/${encodeURIComponent(invoiceId)}/items/${encodeURIComponent(itemId)}/skip`, { method: 'POST', headers: auth() })); },
   async postToInventory(invoiceId: string) {
     return read(await fetch(`${API_BASE_URL}/sellers/me/purchase-invoices/${encodeURIComponent(invoiceId)}/post-to-inventory`, { method: 'POST', headers: auth() }));
   },
