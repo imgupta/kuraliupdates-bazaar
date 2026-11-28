@@ -14,7 +14,7 @@ test('seller can open a purchase bill workflow from the portal',()=>{
 });
 test('invoice workspace requires seller review and selling price before posting stock',()=>{
  assert.match(workspace,/Upload purchase bill/); assert.match(workspace,/Confirm item/); assert.match(workspace,/Add confirmed products to inventory/); assert.match(workspace,/Customer discount/);
- assert.match(api,/postToInventory/); assert.match(api,/review\(/); assert.match(api,/skip\(/);
+ assert.match(api,/postToInventory/); assert.match(api,/review\(/); assert.match(api,/skip\(/); assert.match(api,/subscriptionInvoices/);
 });
 test('invoice backend validates seller session, file size/type/signature and deduplicates uploads',()=>{
  assert.match(controller,/requireSessionRole\(token\)/); assert.match(controller,/MAX_INVOICE_BYTES/); assert.match(controller,/validSignature/); assert.match(controller,/FILE_SHA256/); assert.match(controller,/DuplicateKeyException/);
@@ -26,5 +26,5 @@ test('Oracle schema stores private invoice files, review rows and seller commerc
  assert.match(migration,/CREATE TABLE SELLER_PURCHASE_INVOICES/); assert.match(migration,/FILE_DATA BLOB/); assert.match(migration,/CREATE TABLE SELLER_PURCHASE_INVOICE_ITEMS/); assert.match(migration,/CREATE TABLE SELLER_COMMERCIAL_TERMS/); assert.match(migration,/CREATE TABLE SELLER_COMMISSION_LEDGER/);
 });
 test('admin can configure seller commission or subscription terms',()=>{
- assert.match(admin,/ROLE_ADMIN/); assert.match(admin,/COMMISSION/); assert.match(admin,/SUBSCRIPTION/); assert.match(admin,/HYBRID/);
+ assert.match(admin,/ROLE_ADMIN/); assert.match(admin,/COMMISSION/); assert.match(admin,/SUBSCRIPTION/); assert.match(admin,/HYBRID/); assert.match(admin,/subscription-invoices/);
 });
