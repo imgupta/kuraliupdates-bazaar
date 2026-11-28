@@ -128,22 +128,57 @@ function functionRanges(tokens) {
 }
 
 function measure(tokens, fn, allRanges) {
-  let cyclomatic = 1, cognitive = 0, braceDepth = 0, previousLogical = null;
+  let cyclomatic = 1, cognitive = 0, previousLogical = null;
   const nested = allRanges.filter(other => other !== fn && other.start > fn.start && other.end < fn.end);
+  const controlOpen = new Set();
+  for (let i = fn.start + 1; i < fn.end; i++) {
+    const value = tokens[i].value;
+    if (['if', 'for', 'while', 'switch', 'catch'].includes(value)) {
+      let cursor = i + 1;
+      if (tokens[cursor]?.value === '(') {
+        const close = matching(tokens, cursor, '(', ')');
+        if (close > cursor && tokens[close + 1]?.value === '{') controlOpen.add(close + 1);
+      } else if (value === 'switch' && tokens[cursor]?.value === '{') controlOpen.add(cursor);
+    } else if (value === 'do' && tokens[i + 1]?.value === '{') {
+      controlOpen.add(i + 1);
+    } else if (value === 'else' && tokens[i + 1]?.value !== 'if' && tokens[i + 1]?.value === '{') {
+      controlOpen.add(i + 1);
+    }
+  }
+  const activeControls = [];
   for (let i = fn.start + 1; i < fn.end; i++) {
     const child = nested.find(range => range.start === i);
     if (child) { i = child.end; continue; }
     const value = tokens[i].value;
-    if (value === '{') { braceDepth++; continue; }
-    if (value === '}') { braceDepth = Math.max(0, braceDepth - 1); continue; }
-    if (decisions.has(value)) {
+    if (value === '{') {
+      if (controlOpen.has(i)) activeControls.push(matching(tokens, i, '{', '}'));
+      continue;
+    }
+    if (value === '}') {
+      while (activeControls.length && activeControls[activeControls.length - 1] === i) activeControls.pop();
+      continue;
+    }
+    if (['if', 'for', 'while', 'do', 'switch', 'catch'].includes(value)) {
       cyclomatic++;
-      cognitive += 1 + (['if', 'for', 'while', 'do', 'switch', 'catch'].includes(value) ? braceDepth : 0);
+      cognitive += 1 + activeControls.length;
+      previousLogical = null;
+    } else if (value === 'case') {
+      cyclomatic++;
+      previousLogical = null;
+    } else if (value === 'else') {
+      cognitive++;
       previousLogical = null;
     } else if (['&&', '||', '??'].includes(value)) {
       cyclomatic++;
       if (previousLogical !== value) cognitive++;
       previousLogical = value;
+    } else if (value === '?') {
+      // Ignore optional-property/type markers (?:); count ternaries/conditional types.
+      if (tokens[i + 1]?.value !== ':' && tokens.slice(i + 1, Math.min(fn.end, i + 40)).some(t => t.value === ':')) {
+        cyclomatic++;
+        cognitive++;
+      }
+      previousLogical = null;
     } else {
       previousLogical = null;
     }
