@@ -30,12 +30,15 @@ public class SellerSubscriptionBillingService {
         LocalDate start = requestedPeriod.withDayOfMonth(1);
         LocalDate end = start.plusMonths(1).minusDays(1);
         List<Map<String,Object>> eligible = jdbc.queryForList("""
-            SELECT t.SELLER_ID, t.PRICING_MODEL, t.MONTHLY_FEE
-            FROM SELLER_COMMERCIAL_TERMS t
-            JOIN SELLERS s ON s.SELLER_ID=t.SELLER_ID
-            WHERE t.EFFECTIVE_FROM<=?
-              AND t.PRICING_MODEL IN ('SUBSCRIPTION','HYBRID')
-              AND t.MONTHLY_FEE>0
+            SELECT SELLER_ID,PRICING_MODEL,MONTHLY_FEE
+            FROM (
+              SELECT t.SELLER_ID,t.PRICING_MODEL,t.MONTHLY_FEE,
+                     ROW_NUMBER() OVER (PARTITION BY t.SELLER_ID ORDER BY t.EFFECTIVE_FROM DESC,t.UPDATED_AT DESC) AS RN
+              FROM SELLER_COMMERCIAL_TERMS t
+              JOIN SELLERS s ON s.SELLER_ID=t.SELLER_ID
+              WHERE t.EFFECTIVE_FROM<=?
+            )
+            WHERE RN=1 AND PRICING_MODEL IN ('SUBSCRIPTION','HYBRID') AND MONTHLY_FEE>0
             """, java.sql.Date.valueOf(start));
         int created=0;
         for (Map<String,Object> row : eligible) {
