@@ -38,7 +38,7 @@ const distanceKm = (a: Point, b: Point) => {
 };
 
 export const LiveOrderMap: React.FC<LiveOrderMapProps> = ({
-  orderId, fallbackBuyer, sellerAddress, destinationAddress, orderStatus,
+  orderId, fallbackBuyer, sellerAddress, orderStatus,
 }) => {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapReadyRef = useRef(false);
@@ -131,7 +131,7 @@ export const LiveOrderMap: React.FC<LiveOrderMapProps> = ({
     };
     setTracking(null);
     void refresh();
-    const timer = window.setInterval(() => { void refresh(); }, 5000);
+    const timer = window.setInterval(() => { void refresh(); }, 10000);
     return () => { cancelled = true; window.clearInterval(timer); };
   }, [orderId]);
 
