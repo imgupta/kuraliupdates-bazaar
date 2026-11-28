@@ -3,11 +3,11 @@
 ## Product principle
 KuraliUpdates is designed for local shops. Seller workflows should be mobile-first, guided, low-jargon and reversible. The seller remains the source of truth for purchase quantity, MRP and selling price. OCR never publishes inventory by itself.
 
-## Purchase bill workflow (V54)
+## Purchase bill workflow (V54 + V55)
 1. Seller uploads a JPG/PNG/PDF bill from the authenticated seller portal.
 2. Backend validates MIME allow-list, file signature and 5 MB limit, computes SHA-256, and rejects duplicate uploads for that seller.
 3. Original bill is stored in a seller-owned Oracle BLOB row. Invoice queries always scope by authenticated seller ID.
-4. JPG/PNG can be sent to Google Cloud Vision when `SELLER_INVOICE_VISION_API_KEY` is configured on the backend. PDF and unconfigured OCR remain manual-review.
+4. JPG/PNG are sent to Google Cloud Vision when `SELLER_INVOICE_VISION_API_KEY` is configured. PDFs first use local embedded-text extraction; scanned PDFs render up to ten pages for Vision OCR when the key is configured. If OCR is unavailable, the seller uses manual review.
 5. OCR text is converted into best-effort candidate lines. OCR does not reliably infer quantity, unit or MRP; these values must be reviewed by the seller.
 6. Seller can skip non-product lines, add manual lines, and confirm quantity, MRP and selling price.
 7. Discount percentage is calculated from MRP and seller selling price. Confirmed lines are added to seller catalogue only after explicit seller action.
@@ -17,7 +17,7 @@ KuraliUpdates is designed for local shops. Seller workflows should be mobile-fir
 Set `SELLER_INVOICE_VISION_API_KEY` in Render backend environment. Keep the key server-side; never expose it in Vercel/frontend variables. Google Cloud Vision billing, quotas, data-processing terms and retention must be reviewed before enabling for production sellers. Without the key, manual entry remains available.
 
 ### Current constraints
-- PDF text extraction/OCR is not implemented yet.
+- Scanned PDF OCR is limited to the first ten pages per upload to bound image processing and Vision API cost. PDFs without an embedded text layer require the Vision key; otherwise they remain in manual-review mode.
 - OCR row parsing is heuristic; it must be treated as suggestions only.
 - This first flow creates new catalogue products. Existing-product matching, barcode lookup, weighted/decimal inventory posting, multi-pack conversion and purchase-cost history are future improvements.
 - The first inventory posting path requires whole-number stock quantities. Do not use it for fractional weights until unit-aware inventory is implemented.
@@ -27,13 +27,15 @@ Set `SELLER_INVOICE_VISION_API_KEY` in Render backend environment. Keep the key 
 - `SELLER_COMMERCIAL_TERMS` stores per-seller COMMISSION, SUBSCRIPTION or HYBRID terms.
 - V54 seeds existing sellers at the previously discussed 1% commission baseline. Admin can override rate, plan, monthly fee and effective date through `PUT /api/v1/admin/sellers/{sellerId}/commercial-terms`.
 - Seller can view terms at `GET /api/v1/sellers/me/commercial-terms` and current ledger rows at `GET /api/v1/sellers/me/commission-ledger`.
-- `SELLER_COMMISSION_LEDGER` is a ledger schema only in this milestone. Order completion accruals, cancellation/return reversals, subscription billing, seller invoices and settlement reminders are not yet wired.
+- Commission is accrued once after an order is delivered and paid. When a seller records the actual external refund for a return, a proportional negative commission reversal is added using the return ID as its idempotency reference.
+- A monthly job issues invoices on the first day of each month (Asia/Kolkata) for active SUBSCRIPTION/HYBRID terms with a positive monthly fee. Admin can manually generate/retry a period, list invoices and record an external payment reference. The payment record offsets the subscription ledger charge; the platform does not debit or collect money automatically.
+- Sellers can view their subscription invoice history and commission/subscription ledger in the seller portal.
 - Customer payments remain seller-direct. KuraliUpdates does not collect or deduct seller commission from buyer payments.
 
 ## Production gates
-- Rehearse V54 on an isolated Oracle database and verify BLOB upload, duplicate handling, rollback and migration recovery.
+- Rehearse V54 and V55 on an isolated Oracle database and verify BLOB upload, duplicate handling, commission idempotency, multiple return reversals, subscription invoice uniqueness, payment-reference uniqueness, rollback and migration recovery.
 - Configure and test Google Vision using synthetic invoices; verify low-confidence/incorrect OCR handling.
 - Add malware scanning and data retention controls before real invoice upload is enabled.
 - Add product matching and unit-aware stock before enabling broad grocery inventory migration.
-- Wire commission accrual only to the authoritative completed/paid seller order event, with idempotency and reversal entries for cancellations/returns.
+- Validate commission basis and return proration against the final seller agreement and GST/accounting policy.
 - Have Indian CA/legal review subscription/commission invoicing, GST treatment and seller agreement terms.
