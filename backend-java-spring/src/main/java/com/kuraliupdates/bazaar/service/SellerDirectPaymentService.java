@@ -2,6 +2,7 @@ package com.kuraliupdates.bazaar.service;
 
 import com.kuraliupdates.bazaar.entity.OrderEntity;
 import com.kuraliupdates.bazaar.entity.SellerEntity;
+import com.kuraliupdates.bazaar.repository.OrderRepository;
 import com.kuraliupdates.bazaar.exception.ApiException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -18,6 +19,8 @@ import java.util.*;
 public class SellerDirectPaymentService {
     private final JdbcTemplate jdbc;
     private final UpiIntentLinkFactory upiIntentLinkFactory;
+    private final OrderRepository orderRepository;
+    private final SellerCommercialLedgerService sellerCommercialLedgerService;
 
     @Transactional
     public Map<String,Object> saveSellerDestination(SellerEntity seller, String upiId, String payeeName, String actor) {
@@ -233,6 +236,12 @@ public class SellerDirectPaymentService {
         jdbc.update("UPDATE ORDER_SELLER_PAYMENTS SET PAYMENT_STATUS=?,SELLER_DECISION_BY=?,SELLER_DECISION_AT=?,SELLER_REJECTION_REASON=?,UPDATED_AT=? WHERE PAYMENT_ID=?",
                 next, actor, LocalDateTime.now(), confirm ? null : safeReason(reason), LocalDateTime.now(), paymentId);
         jdbc.update("UPDATE ORDERS SET PAYMENT_STATUS=? WHERE ORDER_ID=?", confirm ? "PAID" : "PENDING_UPI", p.get("ORDER_ID"));
+        if (confirm) {
+            orderRepository.findById(String.valueOf(p.get("ORDER_ID")))
+                    .filter(order -> "DELIVERED".equalsIgnoreCase(order.getStatus())
+                            || "COMPLETED".equalsIgnoreCase(order.getStatus()))
+                    .ifPresent(order -> sellerCommercialLedgerService.accrueCommission(order, LocalDateTime.now()));
+        }
         audit(paymentId, sellerId, null, actor, "SELLER", confirm ? "PAYMENT_CONFIRMED" : "PAYMENT_REJECTED", previous, next, reason);
         return sellerPayments(sellerId).stream().filter(row -> paymentId.equals(row.get("paymentId"))).findFirst().orElse(Map.of());
     }
