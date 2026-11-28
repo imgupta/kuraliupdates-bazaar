@@ -17,6 +17,7 @@ export const sellerPurchaseInvoiceApi = {
   },
   async list() { return read(await fetch(`${API_BASE_URL}/sellers/me/purchase-invoices`, { headers: auth(), cache: 'no-store' })); },
   async get(invoiceId: string) { return read(await fetch(`${API_BASE_URL}/sellers/me/purchase-invoices/${encodeURIComponent(invoiceId)}`, { headers: auth(), cache: 'no-store' })); },
+  async addManualItem(invoiceId: string, payload: { name: string; quantity: number; unit: string; purchaseCost?: number }) { return read(await fetch(`${API_BASE_URL}/sellers/me/purchase-invoices/${encodeURIComponent(invoiceId)}/items`, { method: 'POST', headers: { ...auth(), 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })); },
   async review(invoiceId: string, itemId: string, payload: { quantity: number; mrp: number; sellerPrice: number }) {
     return read(await fetch(`${API_BASE_URL}/sellers/me/purchase-invoices/${encodeURIComponent(invoiceId)}/items/${encodeURIComponent(itemId)}`, { method: 'PUT', headers: { ...auth(), 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }));
   },
