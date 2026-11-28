@@ -109,7 +109,7 @@ public class SellerBusinessController {
         if (extracted==null || extracted.isBlank()) {
             String message=ocr.isConfigured()
                 ? "OCR provider returned no readable text. Check Google Cloud Vision API access, billing, permissions and image quality."
-                : "Invoice OCR is not configured. Set app.seller-invoice.vision-api-key on the backend service.";
+                : "Invoice OCR is not configured. Set SELLER_INVOICE_VISION_API_KEY (or APP_SELLER_INVOICE_VISION_API_KEY) on the backend service.";
             jdbc.update("UPDATE SELLER_PURCHASE_INVOICES SET OCR_STATUS='MANUAL_REVIEW',OCR_TEXT=NULL,UPDATED_AT=? WHERE INVOICE_ID=? AND SELLER_ID=?", LocalDateTime.now(), invoiceId, seller.getSellerId());
             return Map.of("invoiceId",invoiceId,"ocrStatus","MANUAL_REVIEW","message",message);
         }
