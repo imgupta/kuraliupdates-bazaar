@@ -96,7 +96,7 @@ public class SellerBusinessController {
     public Map<String,Object> reviewItem(@RequestHeader(value="Authorization", required=false) String authorization,
             @PathVariable String invoiceId,@PathVariable String itemId,@RequestBody ReviewItem request) {
         SellerEntity seller=currentSeller(authorization);
-        if(request==null || request.sellerPrice()==null || request.sellerPrice().compareTo(BigDecimal.ZERO)<=0
+        if(request==null || request.mrp()==null || request.mrp().compareTo(BigDecimal.ZERO)<=0 || request.sellerPrice()==null || request.sellerPrice().compareTo(BigDecimal.ZERO)<=0
                 || request.quantity()==null || request.quantity().compareTo(BigDecimal.ZERO)<=0)
             throw new ApiException(HttpStatus.BAD_REQUEST,"Enter a valid quantity and selling price");
         Map<String,Object> item=jdbc.queryForMap("SELECT i.ITEM_ID,i.EXTRACTED_NAME,i.PURCHASE_UNIT_COST,i.MRP FROM SELLER_PURCHASE_INVOICE_ITEMS i JOIN SELLER_PURCHASE_INVOICES h ON h.INVOICE_ID=i.INVOICE_ID WHERE i.ITEM_ID=? AND i.INVOICE_ID=? AND h.SELLER_ID=? AND i.REVIEW_STATUS='PENDING'",itemId,invoiceId,seller.getSellerId());
@@ -137,6 +137,7 @@ public class SellerBusinessController {
             jdbc.update("UPDATE SELLER_PURCHASE_INVOICE_ITEMS SET CREATED_PRODUCT_ID=?,UPDATED_AT=? WHERE ITEM_ID=? AND CREATED_PRODUCT_ID IS NULL",product.productId(),LocalDateTime.now(),row.get("ITEM_ID"));
             added++;
         }
+        jdbc.update("UPDATE SELLER_PURCHASE_INVOICES SET INVOICE_STATUS='CONFIRMED',UPDATED_AT=? WHERE INVOICE_ID=? AND SELLER_ID=?",LocalDateTime.now(),invoiceId,seller.getSellerId());
         return Map.of("invoiceId",invoiceId,"productsAdded",added,"status","POSTED");
     }
 
@@ -173,7 +174,7 @@ public class SellerBusinessController {
         return sellers.findByUserId(user.getUserId()).orElseThrow(()->new ApiException(HttpStatus.FORBIDDEN,"Seller profile required"));
     }
     private Map<String,Object> invoice(String id,String sellerId) {
-        Map<String,Object> header=jdbc.queryForMap("SELECT INVOICE_ID,FILE_NAME,CONTENT_TYPE,FILE_SIZE,OCR_STATUS,OCR_TEXT,INVOICE_STATUS,CREATED_AT FROM SELLER_PURCHASE_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=?",id,sellerId);
+        Map<String,Object> header=jdbc.queryForMap("SELECT INVOICE_ID,FILE_NAME,CONTENT_TYPE,FILE_SIZE,OCR_STATUS,INVOICE_STATUS,CREATED_AT FROM SELLER_PURCHASE_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=?",id,sellerId);
         header.put("items",jdbc.queryForList("SELECT ITEM_ID,LINE_NUMBER,EXTRACTED_NAME,EXTRACTED_QUANTITY,UNIT,PURCHASE_UNIT_COST,MRP,SELLER_PRICE,DISCOUNT_PERCENT,CONFIDENCE,REVIEW_STATUS FROM SELLER_PURCHASE_INVOICE_ITEMS WHERE INVOICE_ID=? ORDER BY LINE_NUMBER",id));
         return header;
     }
