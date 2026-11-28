@@ -77,6 +77,23 @@ public class SellerBusinessController {
         return invoice(invoiceId,seller.getSellerId());
     }
 
+
+    @PostMapping("/sellers/me/purchase-invoices/{invoiceId}/items")
+    public Map<String,Object> addManualItem(@RequestHeader(value="Authorization", required=false) String authorization,
+            @PathVariable String invoiceId,@RequestBody ManualItem request) {
+        SellerEntity seller=currentSeller(authorization);
+        if(request==null || request.name()==null || request.name().isBlank() || request.name().trim().length()>255
+                || request.quantity()==null || request.quantity().compareTo(BigDecimal.ZERO)<=0)
+            throw new ApiException(HttpStatus.BAD_REQUEST,"Enter a product name and valid quantity");
+        Integer owns=jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_PURCHASE_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=? AND INVOICE_STATUS='NEEDS_REVIEW'",Integer.class,invoiceId,seller.getSellerId());
+        if(owns==null || owns==0) throw new ApiException(HttpStatus.NOT_FOUND,"Purchase bill draft not found");
+        String id="invi-"+UUID.randomUUID();
+        Integer line=jdbc.queryForObject("SELECT NVL(MAX(LINE_NUMBER),0)+1 FROM SELLER_PURCHASE_INVOICE_ITEMS WHERE INVOICE_ID=?",Integer.class,invoiceId);
+        jdbc.update("INSERT INTO SELLER_PURCHASE_INVOICE_ITEMS (ITEM_ID,INVOICE_ID,LINE_NUMBER,EXTRACTED_NAME,EXTRACTED_QUANTITY,UNIT,PURCHASE_UNIT_COST,CONFIDENCE,REVIEW_STATUS,CREATED_AT,UPDATED_AT) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                id,invoiceId,line,request.name().trim(),request.quantity(),request.unit()==null?"piece":request.unit(),request.purchaseCost(),new BigDecimal("100"),"PENDING",LocalDateTime.now(),LocalDateTime.now());
+        return Map.of("itemId",id,"status","PENDING_REVIEW");
+    }
+
     @PutMapping("/sellers/me/purchase-invoices/{invoiceId}/items/{itemId}")
     public Map<String,Object> reviewItem(@RequestHeader(value="Authorization", required=false) String authorization,
             @PathVariable String invoiceId,@PathVariable String itemId,@RequestBody ReviewItem request) {
@@ -183,4 +200,5 @@ public class SellerBusinessController {
         return b.length>4 && b[0]=='%' && b[1]=='P' && b[2]=='D' && b[3]=='F';
     }
     public record ReviewItem(BigDecimal quantity,BigDecimal mrp,BigDecimal sellerPrice) {}
+    public record ManualItem(String name,BigDecimal quantity,String unit,BigDecimal purchaseCost) {}
 }
