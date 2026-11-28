@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Crosshair, MapPin, Search, ShieldCheck } from 'lucide-react';
+import { loadKuraliGoogleMaps } from '../../services/maps/googleMapsLoader';
 
 export interface DeliveryLocation {
   formattedAddress: string;
@@ -79,8 +80,6 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({ value, onChange,
 
   useEffect(() => {
     let active = true;
-    let timeoutId: number | undefined;
-    let script: HTMLScriptElement | null = null;
     const key = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim();
     const previousAuthFailure = window.gm_authFailure;
 
@@ -99,53 +98,25 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({ value, onChange,
       }
     };
 
-    if (window.google?.maps) {
-      setReady(true);
-      setFallbackMode(false);
-    } else {
-      const load = new Promise<void>((resolve, reject) => {
-        const existing = document.querySelector<HTMLScriptElement>('script[data-kurali-google-maps]');
-        if (existing) {
-          if (window.google?.maps) {
-            resolve();
-            return;
-          }
-          existing.addEventListener('load', () => resolve(), { once: true });
-          existing.addEventListener('error', () => reject(new Error('Google Maps script failed to load')), { once: true });
-        } else {
-          script = document.createElement('script');
-          script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&libraries=places`;
-          script.async = true;
-          script.defer = true;
-          script.dataset.kuraliGoogleMaps = 'true';
-          script.onload = () => resolve();
-          script.onerror = () => reject(new Error('Google Maps script failed to load'));
-          document.head.appendChild(script);
-        }
-        timeoutId = window.setTimeout(() => reject(new Error('Google Maps initialization timed out')), 10000);
-      });
-      load.then(() => {
-        if (active && window.google?.maps) {
-          setReady(true);
-          setFallbackMode(false);
-        } else if (active) {
-          setFallbackMode(true);
-          setPermissionMessage('Google Maps did not initialize. OpenStreetMap is available instead.');
-        }
-      }).catch(() => {
-        if (active) {
-          setFallbackMode(true);
-          setReady(false);
-          setPermissionMessage('Unable to load Google Maps. OpenStreetMap is available instead.');
-        }
-      });
-    }
+    loadKuraliGoogleMaps(key).then(() => {
+      if (active && window.google?.maps?.places) {
+        setReady(true);
+        setFallbackMode(false);
+      } else if (active) {
+        setFallbackMode(true);
+        setPermissionMessage('Google Maps did not initialize. OpenStreetMap is available instead.');
+      }
+    }).catch(() => {
+      if (active) {
+        setFallbackMode(true);
+        setReady(false);
+        setPermissionMessage('Unable to load Google Maps. OpenStreetMap is available instead.');
+      }
+    });
 
     return () => {
       active = false;
-      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
       if (window.gm_authFailure !== previousAuthFailure) window.gm_authFailure = previousAuthFailure;
-      if (script?.parentNode && !window.google?.maps) script.parentNode.removeChild(script);
     };
   }, []);
 
