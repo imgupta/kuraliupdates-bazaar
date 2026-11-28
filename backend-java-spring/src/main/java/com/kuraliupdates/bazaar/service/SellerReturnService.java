@@ -18,6 +18,7 @@ import java.util.*;
 public class SellerReturnService {
     private final JdbcTemplate jdbc;
     private final DeliveryAgentRepository agents;
+    private final SellerCommercialLedgerService sellerCommercialLedgerService;
 
     @Transactional
     public Map<String,Object> request(String orderId, String itemId, int quantity, String reason, UserEntity buyer) {
@@ -175,9 +176,11 @@ public class SellerReturnService {
             requireReference(reference,"Actual seller refund proof/reference");
             jdbc.update("UPDATE SELLER_RETURN_CASES SET STATUS='REFUNDED',REFUND_METHOD=?,REFUND_REFERENCE=?,REFUND_COMPLETED_AT=?,UPDATED_AT=? WHERE RETURN_ID=?",original,reference.trim(),LocalDateTime.now(),LocalDateTime.now(),returnId);
             event(returnId,actor,"SELLER","REFUND_RECORDED",status,"REFUNDED",reference,"Seller-confirmed external refund; platform did not move funds");
+            sellerCommercialLedgerService.reverseCommission(c, returnId);
         } else throw new ApiException(HttpStatus.BAD_REQUEST,"Action must be INITIATE or COMPLETE");
         return sellerCase(returnId,sellerId);
     }
+
 
     private Map<String,Object> buyerCase(String id,String buyer){return one("SELECT RETURN_ID AS \"returnId\",ORDER_ID AS \"orderId\",ITEM_ID AS \"itemId\",QUANTITY AS \"quantity\",RETURN_AMOUNT AS \"returnAmount\",ORIGINAL_PAYMENT_METHOD AS \"originalPaymentMethod\",STATUS AS \"status\",REASON AS \"reason\" FROM SELLER_RETURN_CASES WHERE RETURN_ID=? AND BUYER_USER_ID=?",id,buyer);}
     private Map<String,Object> sellerCase(String id,String seller){return one("SELECT RETURN_ID AS \"returnId\",ORDER_ID AS \"orderId\",ITEM_ID AS \"itemId\",QUANTITY AS \"quantity\",RETURN_AMOUNT AS \"returnAmount\",ORIGINAL_PAYMENT_METHOD AS \"originalPaymentMethod\",STATUS AS \"status\",REASON AS \"reason\",SELLER_DECISION_REASON AS \"sellerDecisionReason\",SELLER_RECEIPT_REFERENCE AS \"sellerReceiptReference\",ACCEPTED_QUANTITY AS \"acceptedQuantity\",SELLER_CONDITION AS \"sellerCondition\",REFUND_METHOD AS \"refundMethod\",REFUND_REFERENCE AS \"refundReference\" FROM SELLER_RETURN_CASES WHERE RETURN_ID=? AND SELLER_ID=?",id,seller);}

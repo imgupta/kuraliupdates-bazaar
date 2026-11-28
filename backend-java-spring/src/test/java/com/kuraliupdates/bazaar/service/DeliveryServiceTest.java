@@ -29,6 +29,7 @@ class DeliveryServiceTest {
     @Mock private OrderRepository orderRepository;
     @Mock private JdbcTemplate jdbc;
     @Mock private GoogleRoutesService googleRoutesService;
+    @Mock private SellerCommercialLedgerService sellerCommercialLedgerService;
     @InjectMocks private DeliveryService deliveryService;
 
     @BeforeEach
@@ -307,7 +308,7 @@ class DeliveryServiceTest {
         assertEquals(first.getDeliveryOtp(), second.getDeliveryOtp());
         assertNotEquals("1111", first.getDeliveryOtp());
         DeliveryService secondInstance = new DeliveryService(
-                agentRepository, orderRepository, jdbc, googleRoutesService);
+                agentRepository, orderRepository, jdbc, sellerCommercialLedgerService, googleRoutesService);
         ApiException cooldown = assertThrows(ApiException.class,
                 () -> secondInstance.resendDeliveryOtp("BATCH-1", user()));
         assertEquals(HttpStatus.TOO_MANY_REQUESTS, cooldown.getStatus());
@@ -381,7 +382,7 @@ class DeliveryServiceTest {
 
         deliveryService.resendDeliveryOtp("ORD-OTP-MULTI-INSTANCE", user());
         DeliveryService secondInstance = new DeliveryService(
-                agentRepository, orderRepository, jdbc, googleRoutesService);
+                agentRepository, orderRepository, jdbc, sellerCommercialLedgerService, googleRoutesService);
         ApiException error = assertThrows(ApiException.class,
                 () -> secondInstance.resendDeliveryOtp("ORD-OTP-MULTI-INSTANCE", user()));
 

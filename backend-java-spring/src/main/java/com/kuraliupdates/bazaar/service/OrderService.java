@@ -41,6 +41,7 @@ public class OrderService {
     private final DeliveryConfigurationService deliveryConfigurationService;
     private final GoogleRoutesService googleRoutesService;
     private final SellerDirectPaymentService sellerDirectPaymentService;
+    private final SellerCommercialLedgerService sellerCommercialLedgerService;
     private final SecureRandom random = new SecureRandom();
 
     /** Creates seller-owned suborders under one transaction; any seller failure rolls back the entire checkout. */
@@ -518,12 +519,20 @@ public class OrderService {
         if (!otp.equals(order.getDeliveryOtp())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid pickup OTP");
         }
+        LocalDateTime deliveredAt=LocalDateTime.now();
+        if ("UPI".equalsIgnoreCase(order.getPaymentMethod())
+                && !"PAID".equalsIgnoreCase(order.getPaymentStatus())) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "The seller must confirm the UPI payment before pickup can be completed");
+        }
         order.setStatus("DELIVERED");
-        order.setDeliveredAt(LocalDateTime.now());
+        order.setDeliveredAt(deliveredAt);
         order.setFulfilmentStatus("PICKED_UP_BY_BUYER");
-        order.setPaymentStatus("PAID");
-        order.setUpdatedAt(LocalDateTime.now());
-        return OrderResponse.from(orderRepository.save(order));
+        if ("COD".equalsIgnoreCase(order.getPaymentMethod())) order.setPaymentStatus("PAID");
+        order.setUpdatedAt(deliveredAt);
+        OrderEntity completed=orderRepository.save(order);
+        sellerCommercialLedgerService.accrueCommission(completed,deliveredAt);
+        return OrderResponse.from(completed);
     }
 
     @Transactional(readOnly = true)

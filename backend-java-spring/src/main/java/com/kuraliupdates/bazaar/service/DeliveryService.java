@@ -28,6 +28,7 @@ public class DeliveryService {
     private final DeliveryAgentRepository agentRepository;
     private final OrderRepository orderRepository;
     private final JdbcTemplate jdbc;
+    private final SellerCommercialLedgerService sellerCommercialLedgerService;
     private final AtomicInteger resendGuardCleanupCounter = new AtomicInteger();
     private final SecureRandom secureRandom = new SecureRandom();
     private final GoogleRoutesService googleRoutesService;
@@ -310,6 +311,11 @@ public class DeliveryService {
         }
         if (combinedClaim) orderRepository.saveAll(deliveryOrders);
         else orderRepository.save(order);
+        // Accrue the platform commission only after delivery and payment are both final.
+        // The unique (ORDER_ID, ENTRY_TYPE) index in V54 makes this safe on retries.
+        for (OrderEntity deliveryOrder : deliveryOrders) {
+            sellerCommercialLedgerService.accrueCommission(deliveryOrder, deliveredAt);
+        }
 
         BigDecimal payout;
         if (deliveryOrders.stream().allMatch(deliveryOrder -> deliveryOrder.getRiderPayoutSnapshot() != null)) {
