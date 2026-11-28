@@ -27,4 +27,5 @@ export const sellerPurchaseInvoiceApi = {
   },
   async commercialTerms() { return read(await fetch(`${API_BASE_URL}/sellers/me/commercial-terms`, { headers: auth(), cache: 'no-store' })); },
   async ledger() { return read(await fetch(`${API_BASE_URL}/sellers/me/commission-ledger`, { headers: auth(), cache: 'no-store' })); },
+  async subscriptionInvoices() { return read(await fetch(`${API_BASE_URL}/sellers/me/subscription-invoices`, { headers: auth(), cache: 'no-store' })); },
 };
