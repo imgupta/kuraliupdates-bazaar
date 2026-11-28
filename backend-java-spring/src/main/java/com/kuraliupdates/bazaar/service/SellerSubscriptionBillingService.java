@@ -22,7 +22,7 @@ public class SellerSubscriptionBillingService {
     @Scheduled(cron = "0 15 0 1 * *", zone = "Asia/Kolkata")
     @Transactional
     public void generateCurrentMonthInvoices() {
-        generateInvoices(LocalDate.now().withDayOfMonth(1));
+        generateInvoices(LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).withDayOfMonth(1));
     }
 
     @Transactional
