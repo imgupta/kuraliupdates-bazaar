@@ -59,12 +59,8 @@ public class SellerInvoiceOcrService {
                 }
             }
             return extracted.isEmpty() ? null : extracted.toString();
-        } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-            log.warn("Google Vision OCR request was interrupted");
-            return null;
         } catch (Exception failure) {
-            log.warn("Google Vision OCR request failed ({})", failure.getClass().getSimpleName());
+            log.warn("Invoice PDF text extraction failed ({})", failure.getClass().getSimpleName());
             return null;
         }
     }
@@ -93,7 +89,12 @@ public class SellerInvoiceOcrService {
             JsonNode responseRoot = mapper.readTree(response.body());
             JsonNode text = responseRoot.path("responses").path(0).path("fullTextAnnotation").path("text");
             return text.isMissingNode() || text.isNull() ? null : text.asText();
-        } catch (Exception ignored) {
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            log.warn("Google Vision OCR request was interrupted");
+            return null;
+        } catch (Exception failure) {
+            log.warn("Google Vision OCR request failed ({})", failure.getClass().getSimpleName());
             return null;
         }
     }
