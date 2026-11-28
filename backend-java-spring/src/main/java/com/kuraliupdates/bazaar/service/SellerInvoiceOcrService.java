@@ -61,6 +61,8 @@ public class SellerInvoiceOcrService {
         }
     }
 
+    public boolean isConfigured() { return !apiKey.isBlank(); }
+
     public String extractText(byte[] image) {
         if (apiKey.isBlank()) return null;
         try {
