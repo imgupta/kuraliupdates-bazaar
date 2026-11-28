@@ -175,8 +175,50 @@ public class SellerReturnService {
             requireReference(reference,"Actual seller refund proof/reference");
             jdbc.update("UPDATE SELLER_RETURN_CASES SET STATUS='REFUNDED',REFUND_METHOD=?,REFUND_REFERENCE=?,REFUND_COMPLETED_AT=?,UPDATED_AT=? WHERE RETURN_ID=?",original,reference.trim(),LocalDateTime.now(),LocalDateTime.now(),returnId);
             event(returnId,actor,"SELLER","REFUND_RECORDED",status,"REFUNDED",reference,"Seller-confirmed external refund; platform did not move funds");
+            reverseSellerCommission(c, returnId);
         } else throw new ApiException(HttpStatus.BAD_REQUEST,"Action must be INITIATE or COMPLETE");
         return sellerCase(returnId,sellerId);
+    }
+
+
+    /**
+     * Reverses the proportional platform commission only after the seller records
+     * the actual external refund. The negative ledger amount offsets the original
+     * positive commission; REFERENCE_ID makes each return reversal idempotent.
+     */
+    private void reverseSellerCommission(Map<String,Object> returnCase, String returnId) {
+        String orderId=str(returnCase,"ORDER_ID");
+        BigDecimal refundAmount=(BigDecimal)returnCase.get("RETURN_AMOUNT");
+        if(refundAmount==null || refundAmount.signum()<=0) return;
+        List<Map<String,Object>> commissionRows=jdbc.queryForList("""
+            SELECT BASIS_AMOUNT,AMOUNT,RATE FROM SELLER_COMMISSION_LEDGER
+            WHERE ORDER_ID=? AND ENTRY_TYPE='COMMISSION'
+            """,orderId);
+        if(commissionRows.isEmpty()) return;
+        Map<String,Object> commission=commissionRows.get(0);
+        BigDecimal originalBasis=(BigDecimal)commission.get("BASIS_AMOUNT");
+        BigDecimal originalCommission=(BigDecimal)commission.get("AMOUNT");
+        BigDecimal rate=(BigDecimal)commission.get("RATE");
+        if(originalBasis==null || originalBasis.signum()<=0 || originalCommission==null
+                || originalCommission.signum()<=0) return;
+        BigDecimal ratio=refundAmount.divide(originalBasis,8,java.math.RoundingMode.HALF_UP)
+                .min(BigDecimal.ONE);
+        BigDecimal reversal=originalCommission.multiply(ratio)
+                .setScale(2,java.math.RoundingMode.HALF_UP);
+        if(reversal.signum()<=0) return;
+        jdbc.update("""
+            INSERT INTO SELLER_COMMISSION_LEDGER
+              (LEDGER_ID,SELLER_ID,ORDER_ID,ENTRY_TYPE,BASIS_AMOUNT,RATE,AMOUNT,
+               DESCRIPTION,REFERENCE_ID,CREATED_AT)
+            SELECT ?, ?, ?, 'REVERSAL', ?, ?, ?, ?, ?, ?
+            FROM DUAL
+            WHERE NOT EXISTS (
+              SELECT 1 FROM SELLER_COMMISSION_LEDGER
+              WHERE REFERENCE_ID=? AND ENTRY_TYPE='REVERSAL'
+            )
+            """,id("LED"),str(returnCase,"SELLER_ID"),orderId,refundAmount,rate,
+                reversal.negate(),"Commission reversal for seller-confirmed refund "+returnId,
+                returnId,LocalDateTime.now(),returnId);
     }
 
     private Map<String,Object> buyerCase(String id,String buyer){return one("SELECT RETURN_ID AS \"returnId\",ORDER_ID AS \"orderId\",ITEM_ID AS \"itemId\",QUANTITY AS \"quantity\",RETURN_AMOUNT AS \"returnAmount\",ORIGINAL_PAYMENT_METHOD AS \"originalPaymentMethod\",STATUS AS \"status\",REASON AS \"reason\" FROM SELLER_RETURN_CASES WHERE RETURN_ID=? AND BUYER_USER_ID=?",id,buyer);}
