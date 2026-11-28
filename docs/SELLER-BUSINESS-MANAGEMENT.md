@@ -3,7 +3,7 @@
 ## Product principle
 KuraliUpdates is designed for local shops. Seller workflows should be mobile-first, guided, low-jargon and reversible. The seller remains the source of truth for purchase quantity, MRP and selling price. OCR never publishes inventory by itself.
 
-## Purchase bill workflow (V54 + V55)
+## Purchase bill workflow (V54 + V55 + V56)
 1. Seller uploads a JPG/PNG/PDF bill from the authenticated seller portal.
 2. Backend validates MIME allow-list, file signature and 5 MB limit, computes SHA-256, and rejects duplicate uploads for that seller.
 3. Original bill is stored in a seller-owned Oracle BLOB row. Invoice queries always scope by authenticated seller ID.
@@ -24,8 +24,8 @@ Set `SELLER_INVOICE_VISION_API_KEY` in Render backend environment. Keep the key 
 - Malware scanning of invoice uploads and retention/deletion controls need a dedicated follow-up before production rollout.
 
 ## Seller commercial terms
-- `SELLER_COMMERCIAL_TERMS` stores per-seller COMMISSION, SUBSCRIPTION or HYBRID terms.
-- V54 seeds existing sellers at the previously discussed 1% commission baseline. Admin can override rate, plan, monthly fee and effective date through `PUT /api/v1/admin/sellers/{sellerId}/commercial-terms`.
+- `SELLER_COMMERCIAL_TERMS` stores effective-dated COMMISSION, SUBSCRIPTION or HYBRID terms; later plan changes append a new effective date rather than overwriting historical rates.
+- V54 seeds existing sellers at the previously discussed 1% commission baseline. V56 adds immutable effective-date history and enforces one terms row per seller/effective date. Admin can override rate, plan, monthly fee and effective date through `PUT /api/v1/admin/sellers/{sellerId}/commercial-terms`.
 - Seller can view terms at `GET /api/v1/sellers/me/commercial-terms` and current ledger rows at `GET /api/v1/sellers/me/commission-ledger`.
 - Commission is accrued once after an order is delivered and paid. When a seller records the actual external refund for a return, a proportional negative commission reversal is added using the return ID as its idempotency reference.
 - A monthly job issues invoices on the first day of each month (Asia/Kolkata) for active SUBSCRIPTION/HYBRID terms with a positive monthly fee. Admin can manually generate/retry a period, list invoices and record an external payment reference. The payment record offsets the subscription ledger charge; the platform does not debit or collect money automatically.
@@ -33,7 +33,7 @@ Set `SELLER_INVOICE_VISION_API_KEY` in Render backend environment. Keep the key 
 - Customer payments remain seller-direct. KuraliUpdates does not collect or deduct seller commission from buyer payments.
 
 ## Production gates
-- Rehearse V54 and V55 on an isolated Oracle database and verify BLOB upload, duplicate handling, commission idempotency, multiple return reversals, subscription invoice uniqueness, payment-reference uniqueness, rollback and migration recovery.
+- Rehearse V54, V55 and V56 on an isolated Oracle database and verify BLOB upload, duplicate handling, commission idempotency, multiple return reversals, subscription invoice uniqueness, payment-reference uniqueness, rollback and migration recovery.
 - Configure and test Google Vision using synthetic invoices; verify low-confidence/incorrect OCR handling.
 - Add malware scanning and data retention controls before real invoice upload is enabled.
 - Add product matching and unit-aware stock before enabling broad grocery inventory migration.
