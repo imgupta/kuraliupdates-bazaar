@@ -71,6 +71,9 @@ public class DeliveryTrackingService {
         result.put("sellerName", order.getSeller() == null ? null : order.getSeller().getStoreName());
         result.put("sellerAddress", order.getSeller() == null ? null : order.getSeller().getAddress());
         result.put("sellerLocality", order.getSeller() == null ? null : order.getSeller().getLocality());
+        // Use persisted coordinates for the pickup marker; never geocode an address on each refresh.
+        result.put("sellerLatitude", order.getSeller() == null ? null : order.getSeller().getLatitude());
+        result.put("sellerLongitude", order.getSeller() == null ? null : order.getSeller().getLongitude());
 
         // Delivery verification OTP is visible only to the authenticated order owner.
         String authenticatedEmail = sessionRepository.findBySessionToken(AuthService.hashSessionToken(token))
