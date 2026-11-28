@@ -32,7 +32,10 @@ public class AdminSellerCommercialController {
                 || request.commissionRate().compareTo(BigDecimal.ZERO)<0
                 || request.commissionRate().compareTo(new BigDecimal("100"))>0
                 || request.monthlyFee().compareTo(BigDecimal.ZERO)<0
-                || (request.pricingModel().equalsIgnoreCase("SUBSCRIPTION") && request.monthlyFee().compareTo(BigDecimal.ZERO)<=0)) {
+                || (request.pricingModel().equalsIgnoreCase("SUBSCRIPTION") && request.monthlyFee().compareTo(BigDecimal.ZERO)<=0)
+                || (request.pricingModel().equalsIgnoreCase("HYBRID")
+                    && (request.monthlyFee().compareTo(BigDecimal.ZERO)<=0
+                        || request.commissionRate().compareTo(BigDecimal.ZERO)<=0))) {
             throw new ApiException(HttpStatus.BAD_REQUEST,"Choose a valid seller plan, commission (0–100%) and non-negative monthly fee");
         }
         Integer exists=jdbc.queryForObject("SELECT COUNT(*) FROM SELLERS WHERE SELLER_ID=?",Integer.class,sellerId);
