@@ -4,6 +4,7 @@ import com.kuraliupdates.bazaar.entity.OrderEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -16,6 +17,7 @@ public class SellerCommercialLedgerService {
     private final JdbcTemplate jdbc;
 
     /** Accrue commission exactly once for any completed, paid seller order. */
+    @Transactional
     public void accrueCommission(OrderEntity order, LocalDateTime occurredAt) {
         if (order==null || order.getSeller()==null || !"PAID".equalsIgnoreCase(order.getPaymentStatus())) return;
         String sellerId=order.getSeller().getSellerId();
@@ -24,7 +26,7 @@ public class SellerCommercialLedgerService {
             WHERE SELLER_ID=? AND EFFECTIVE_FROM<=? ORDER BY EFFECTIVE_FROM DESC FETCH FIRST 1 ROW ONLY
             """,(rs,row)->Map.of("model",rs.getString("PRICING_MODEL"),
                     "rate",rs.getBigDecimal("COMMISSION_RATE")),
-                sellerId,java.sql.Date.valueOf(java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))));
+                sellerId,java.sql.Date.valueOf((occurredAt==null?java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")):occurredAt.toLocalDate())));
         if(terms.isEmpty()) return;
         String model=String.valueOf(terms.get(0).get("model"));
         if(!"COMMISSION".equals(model) && !"HYBRID".equals(model)) return;
@@ -48,6 +50,7 @@ public class SellerCommercialLedgerService {
     }
 
     /** Negative ledger amount offsets commission only after an external refund is confirmed. */
+    @Transactional
     public void reverseCommission(Map<String,Object> returnCase,String returnId) {
         String orderId=String.valueOf(returnCase.get("ORDER_ID"));
         BigDecimal refundAmount=(BigDecimal)returnCase.get("RETURN_AMOUNT");
@@ -55,8 +58,9 @@ public class SellerCommercialLedgerService {
         List<Map<String,Object>> rows=jdbc.queryForList("""
             SELECT L.BASIS_AMOUNT,L.AMOUNT,L.RATE,O.SUBTOTAL AS ORDER_SUBTOTAL
             FROM SELLER_COMMISSION_LEDGER L JOIN ORDERS O ON O.ORDER_ID=L.ORDER_ID
-            WHERE L.ORDER_ID=? AND L.ENTRY_TYPE='COMMISSION'
-            """,orderId);
+            WHERE L.ORDER_ID=? AND L.SELLER_ID=? AND L.ENTRY_TYPE='COMMISSION'
+            FOR UPDATE OF L.AMOUNT
+            """,orderId,String.valueOf(returnCase.get("SELLER_ID")));
         if(rows.isEmpty()) return;
         Map<String,Object> original=rows.get(0);
         BigDecimal basis=(BigDecimal)original.get("BASIS_AMOUNT");
@@ -65,11 +69,19 @@ public class SellerCommercialLedgerService {
         BigDecimal orderSubtotal=(BigDecimal)original.get("ORDER_SUBTOTAL");
         if(basis==null || basis.signum()<=0 || orderSubtotal==null || orderSubtotal.signum()<=0
                 || commission==null || commission.signum()<=0) return;
-        // RETURN_AMOUNT is the item-level amount before order-wide discounts;
-        // prorate against gross order subtotal so the reversal does not overstate
-        // commission on orders that used bill/coupon discounts.
+        // RETURN_AMOUNT is the accepted item refund before order-wide discounts.
+        // Prorate against gross order subtotal, then cap cumulative reversals at
+        // the original commission. Locking the original commission row serializes
+        // multiple return cases for the same order.
         BigDecimal ratio=refundAmount.divide(orderSubtotal,8,java.math.RoundingMode.HALF_UP).min(BigDecimal.ONE);
-        BigDecimal reversal=commission.multiply(ratio).setScale(2,java.math.RoundingMode.HALF_UP);
+        BigDecimal requestedReversal=commission.multiply(ratio).setScale(2,java.math.RoundingMode.HALF_UP);
+        BigDecimal alreadyReversed=jdbc.queryForObject("""
+            SELECT NVL(SUM(-AMOUNT),0) FROM SELLER_COMMISSION_LEDGER
+            WHERE ORDER_ID=? AND SELLER_ID=? AND ENTRY_TYPE='REVERSAL'
+            """,BigDecimal.class,orderId,String.valueOf(returnCase.get("SELLER_ID")));
+        if(alreadyReversed==null) alreadyReversed=BigDecimal.ZERO;
+        BigDecimal remaining=commission.subtract(alreadyReversed).max(BigDecimal.ZERO);
+        BigDecimal reversal=requestedReversal.min(remaining).setScale(2,java.math.RoundingMode.HALF_UP);
         if(reversal.signum()<=0) return;
         jdbc.update("""
             INSERT INTO SELLER_COMMISSION_LEDGER
