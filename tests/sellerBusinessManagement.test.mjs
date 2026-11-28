@@ -21,7 +21,7 @@ test('invoice workspace requires seller review and selling price before posting 
  assert.match(api,/postToInventory/); assert.match(api,/review\(/); assert.match(api,/skip\(/); assert.match(api,/subscriptionInvoices/);
 });
 test('invoice backend validates seller session, file size/type/signature and deduplicates uploads',()=>{
- assert.match(controller,/requireSessionRole\(token\)/); assert.match(controller,/MAX_INVOICE_BYTES/); assert.match(controller,/validSignature/); assert.match(controller,/FILE_SHA256/); assert.match(controller,/DuplicateKeyException/);
+ assert.match(controller,/requireSessionRole\(token\)/); assert.match(controller,/MAX_INVOICE_BYTES/); assert.match(controller,/validSignature/); assert.match(controller,/FILE_SHA256/); assert.match(controller,/DuplicateKeyException/); assert.match(controller,/malwareScanner\.scan/);
 });
 test('OCR remains a draft and requires explicit seller confirmation',()=>{
  assert.match(ocr,/DOCUMENT_TEXT_DETECTION/); assert.match(controller,/INVOICE_STATUS/); assert.match(controller,/REVIEW_STATUS='CONFIRMED'/); assert.match(controller,/sellerService\.addProduct/);
