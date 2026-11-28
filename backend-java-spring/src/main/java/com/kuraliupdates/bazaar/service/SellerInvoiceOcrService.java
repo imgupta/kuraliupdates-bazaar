@@ -1,6 +1,7 @@
 package com.kuraliupdates.bazaar.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -28,10 +29,11 @@ public class SellerInvoiceOcrService {
     public String extractText(byte[] image) {
         if (apiKey.isBlank()) return null;
         try {
-            String body = mapper.createObjectNode().putArray("requests")
-                    .addObject().putObject("image").put("content", Base64.getEncoder().encodeToString(image))
-                    .parent().putArray("features").addObject().put("type", "DOCUMENT_TEXT_DETECTION")
-                    .parent().parent().toString();
+            ObjectNode root = mapper.createObjectNode();
+            ObjectNode requestNode = root.putArray("requests").addObject();
+            requestNode.putObject("image").put("content", Base64.getEncoder().encodeToString(image));
+            requestNode.putArray("features").addObject().put("type", "DOCUMENT_TEXT_DETECTION");
+            String body = root.toString();
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create("https://vision.googleapis.com/v1/images:annotate?key=" + apiKey))
                     .timeout(Duration.ofSeconds(20))
