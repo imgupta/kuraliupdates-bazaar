@@ -10,6 +10,7 @@ import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.repository.SellerRepository;
 import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.service.SellerInvoiceOcrService;
+import com.kuraliupdates.bazaar.service.SellerSubscriptionBillingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.*;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -32,6 +33,7 @@ public class SellerBusinessController {
     private final SellerRepository sellers;
     private final JdbcTemplate jdbc;
     private final SellerInvoiceOcrService ocr;
+    private final SellerSubscriptionBillingService subscriptionBilling;
     private final SellerService sellerService;
 
     @PostMapping(value="/sellers/me/purchase-invoices", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -165,6 +167,14 @@ public class SellerBusinessController {
         if(rows.isEmpty()) return Map.of("pricingModel","COMMISSION","commissionRate",BigDecimal.ONE,"monthlyFee",BigDecimal.ZERO,"status","AWAITING_ADMIN_CONFIGURATION");
         Map<String,Object> row=rows.get(0);
         return Map.of("pricingModel",row.get("PRICING_MODEL"),"commissionRate",row.get("COMMISSION_RATE"),"monthlyFee",row.get("MONTHLY_FEE"),"effectiveFrom",row.get("EFFECTIVE_FROM"));
+    }
+
+
+    @GetMapping("/sellers/me/subscription-invoices")
+    public List<Map<String,Object>> subscriptionInvoices(
+            @RequestHeader(value="Authorization", required=false) String authorization) {
+        SellerEntity seller=currentSeller(authorization);
+        return subscriptionBilling.invoices(seller.getSellerId());
     }
 
     @GetMapping("/sellers/me/commission-ledger")
