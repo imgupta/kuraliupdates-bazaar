@@ -52,7 +52,7 @@ public class SellerBusinessController {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Upload a JPG, PNG or PDF purchase bill up to 5 MB");
         byte[] bytes = file.getBytes();
         if (!validSignature(mime, bytes)) throw new ApiException(HttpStatus.BAD_REQUEST, "The file content does not match its file type");
-        try {
+        if (configEnabled("SELLER_BILL_MALWARE_SCAN_ENABLED", true)) try {
             if (malwareScanner.scan(bytes) != MalwareScanner.ScanResult.CLEAN)
                 throw new ApiException(HttpStatus.BAD_REQUEST, "This purchase bill was blocked by the malware scanner");
         } catch (IllegalStateException unavailable) {
@@ -194,7 +194,7 @@ public class SellerBusinessController {
         return jdbc.queryForList("SELECT ENTRY_TYPE,BASIS_AMOUNT,RATE,AMOUNT,DESCRIPTION,PERIOD_START,PERIOD_END,CREATED_AT FROM SELLER_COMMISSION_LEDGER WHERE SELLER_ID=? ORDER BY CREATED_AT DESC",seller.getSellerId());
     }
 
-    private SellerEntity currentSeller(String authorization) {
+    private boolean configEnabled(String key, boolean fallback) {\n        try { return "true".equalsIgnoreCase(Objects.toString(jdbc.queryForObject("SELECT CONFIG_VALUE FROM KU_COMPLIANCE_CONFIG WHERE CONFIG_KEY=?", String.class, key), Boolean.toString(fallback))); }\n        catch (org.springframework.dao.EmptyResultDataAccessException ex) { return fallback; }\n    }\n\n    private SellerEntity currentSeller(String authorization) {
         String token=authorization!=null && authorization.startsWith("Bearer ")?authorization.substring(7).trim():null;
         UserEntity user=authService.requireUser(token);
         if(!"SELLER".equalsIgnoreCase(authService.requireSessionRole(token))) throw new ApiException(HttpStatus.FORBIDDEN,"An active seller session is required");
