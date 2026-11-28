@@ -5,6 +5,8 @@ import tools.jackson.databind.node.ObjectNode;
 import tools.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -23,6 +25,7 @@ import java.util.Base64;
 /** Google Cloud Vision OCR adapter. OCR output is untrusted and always requires seller review. */
 @Service
 public class SellerInvoiceOcrService {
+    private static final Logger log = LoggerFactory.getLogger(SellerInvoiceOcrService.class);
     private final ObjectMapper mapper;
     private final String apiKey;
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
@@ -56,7 +59,8 @@ public class SellerInvoiceOcrService {
                 }
             }
             return extracted.isEmpty() ? null : extracted.toString();
-        } catch (Exception ignored) {
+        } catch (Exception failure) {
+            log.warn("Invoice PDF text extraction failed ({})", failure.getClass().getSimpleName());
             return null;
         }
     }
@@ -78,11 +82,19 @@ public class SellerInvoiceOcrService {
                     .POST(HttpRequest.BodyPublishers.ofString(body))
                     .build();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() < 200 || response.statusCode() >= 300) return null;
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                log.warn("Google Vision OCR request failed with HTTP status {}", response.statusCode());
+                return null;
+            }
             JsonNode responseRoot = mapper.readTree(response.body());
             JsonNode text = responseRoot.path("responses").path(0).path("fullTextAnnotation").path("text");
             return text.isMissingNode() || text.isNull() ? null : text.asText();
-        } catch (Exception ignored) {
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            log.warn("Google Vision OCR request was interrupted");
+            return null;
+        } catch (Exception failure) {
+            log.warn("Google Vision OCR request failed ({})", failure.getClass().getSimpleName());
             return null;
         }
     }
