@@ -520,10 +520,15 @@ public class OrderService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid pickup OTP");
         }
         LocalDateTime deliveredAt=LocalDateTime.now();
+        if ("UPI".equalsIgnoreCase(order.getPaymentMethod())
+                && !"PAID".equalsIgnoreCase(order.getPaymentStatus())) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "The seller must confirm the UPI payment before pickup can be completed");
+        }
         order.setStatus("DELIVERED");
         order.setDeliveredAt(deliveredAt);
         order.setFulfilmentStatus("PICKED_UP_BY_BUYER");
-        order.setPaymentStatus("PAID");
+        if ("COD".equalsIgnoreCase(order.getPaymentMethod())) order.setPaymentStatus("PAID");
         order.setUpdatedAt(deliveredAt);
         OrderEntity completed=orderRepository.save(order);
         sellerCommercialLedgerService.accrueCommission(completed,deliveredAt);
