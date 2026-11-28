@@ -382,7 +382,7 @@ class DeliveryServiceTest {
 
         deliveryService.resendDeliveryOtp("ORD-OTP-MULTI-INSTANCE", user());
         DeliveryService secondInstance = new DeliveryService(
-                agentRepository, orderRepository, jdbc, googleRoutesService);
+                agentRepository, orderRepository, jdbc, sellerCommercialLedgerService, googleRoutesService);
         ApiException error = assertThrows(ApiException.class,
                 () -> secondInstance.resendDeliveryOtp("ORD-OTP-MULTI-INSTANCE", user()));
 
