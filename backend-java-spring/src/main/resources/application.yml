@@ -83,7 +83,7 @@ ku:
 app:
   seller-invoice:
     # Optional Google Cloud Vision API key. Without it, uploads remain in manual-review mode.
-    vision-api-key: ${SELLER_INVOICE_VISION_API_KEY:}
+    vision-api-key: ${APP_SELLER_INVOICE_VISION_API_KEY:${SELLER_INVOICE_VISION_API_KEY:}}
   document-scanner:
     clamav:
       host: ${CLAMAV_HOST:}
