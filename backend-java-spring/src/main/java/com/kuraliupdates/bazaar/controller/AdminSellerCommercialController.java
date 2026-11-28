@@ -38,19 +38,21 @@ public class AdminSellerCommercialController {
         Integer exists=jdbc.queryForObject("SELECT COUNT(*) FROM SELLERS WHERE SELLER_ID=?",Integer.class,sellerId);
         if(exists==null || exists==0) throw new ApiException(HttpStatus.NOT_FOUND,"Seller not found");
         String actor=authentication==null?"unknown":authentication.getName();
+        LocalDate effectiveFrom=request.effectiveFrom()==null?LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")):request.effectiveFrom();
         jdbc.update("""
             MERGE INTO SELLER_COMMERCIAL_TERMS t
-            USING (SELECT ? SELLER_ID FROM DUAL) s ON (t.SELLER_ID=s.SELLER_ID)
-            WHEN MATCHED THEN UPDATE SET t.PRICING_MODEL=?,t.COMMISSION_RATE=?,t.MONTHLY_FEE=?,t.EFFECTIVE_FROM=?,t.UPDATED_BY=?,t.UPDATED_AT=?
-            WHEN NOT MATCHED THEN INSERT (SELLER_ID,PRICING_MODEL,COMMISSION_RATE,MONTHLY_FEE,EFFECTIVE_FROM,UPDATED_BY,UPDATED_AT)
-            VALUES (?,?,?,?,?,?,?)
-            """,sellerId,request.pricingModel().toUpperCase(),request.commissionRate(),request.monthlyFee(),
-                request.effectiveFrom()==null?LocalDate.now():request.effectiveFrom(),actor,LocalDateTime.now(),
-                sellerId,request.pricingModel().toUpperCase(),request.commissionRate(),request.monthlyFee(),
-                request.effectiveFrom()==null?LocalDate.now():request.effectiveFrom(),actor,LocalDateTime.now());
+            USING (SELECT ? SELLER_ID, ? EFFECTIVE_FROM FROM DUAL) s
+              ON (t.SELLER_ID=s.SELLER_ID AND t.EFFECTIVE_FROM=s.EFFECTIVE_FROM)
+            WHEN MATCHED THEN UPDATE SET t.PRICING_MODEL=?,t.COMMISSION_RATE=?,t.MONTHLY_FEE=?,t.UPDATED_BY=?,t.UPDATED_AT=?
+            WHEN NOT MATCHED THEN INSERT (TERM_ID,SELLER_ID,PRICING_MODEL,COMMISSION_RATE,MONTHLY_FEE,EFFECTIVE_FROM,UPDATED_BY,UPDATED_AT)
+            VALUES (?,?,?,?,?,?,?,?)
+            """,sellerId,java.sql.Date.valueOf(effectiveFrom),request.pricingModel().toUpperCase(),
+                request.commissionRate(),request.monthlyFee(),actor,LocalDateTime.now(),
+                "term-"+java.util.UUID.randomUUID(),sellerId,request.pricingModel().toUpperCase(),
+                request.commissionRate(),request.monthlyFee(),java.sql.Date.valueOf(effectiveFrom),actor,LocalDateTime.now());
         return Map.of("sellerId",sellerId,"pricingModel",request.pricingModel().toUpperCase(),
                 "commissionRate",request.commissionRate(),"monthlyFee",request.monthlyFee(),
-                "effectiveFrom",request.effectiveFrom()==null?LocalDate.now():request.effectiveFrom());
+                "effectiveFrom",effectiveFrom);
     }
 
 
