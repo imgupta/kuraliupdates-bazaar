@@ -3,6 +3,9 @@ package com.kuraliupdates.bazaar.service;
 import com.kuraliupdates.bazaar.entity.OrderEntity;
 import com.kuraliupdates.bazaar.entity.SellerEntity;
 import com.kuraliupdates.bazaar.exception.ApiException;
+import com.kuraliupdates.bazaar.repository.OrderRepository;
+import java.time.LocalDateTime;
+import java.sql.Timestamp;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -23,6 +26,8 @@ import static org.mockito.Mockito.*;
 class SellerDirectPaymentServiceTest {
     @Mock private JdbcTemplate jdbc;
     @Mock private UpiIntentLinkFactory upiIntentLinkFactory;
+    @Mock private OrderRepository orderRepository;
+    @Mock private SellerCommercialLedgerService sellerCommercialLedgerService;
     @InjectMocks private SellerDirectPaymentService service;
 
     @Test
@@ -53,6 +58,25 @@ class SellerDirectPaymentServiceTest {
 
         assertEquals(HttpStatus.CONFLICT, error.getStatus());
         verify(jdbc, never()).update(contains("INSERT INTO ORDER_SELLER_PAYMENTS"), any(Object[].class));
+    }
+
+    @Test
+    void lateSellerUpiConfirmationAccruesCommissionForAlreadyDeliveredOrder() {
+        LocalDateTime expiry=LocalDateTime.now().plusHours(2);
+        when(jdbc.queryForMap(contains("SELECT * FROM ORDER_SELLER_PAYMENTS"),any(Object[].class)))
+                .thenReturn(Map.of("PAYMENT_ID","PAY-1","ORDER_ID","ORDER-1","SELLER_ID","SELLER-1",
+                        "PAYMENT_STATUS","AWAITING_SELLER_CONFIRMATION","EXPIRES_AT",Timestamp.valueOf(expiry)));
+        when(jdbc.queryForList(contains("FOR UPDATE SKIP LOCKED"),any(Object[].class))).thenReturn(java.util.List.of());
+        when(jdbc.queryForList(contains("FROM ORDER_SELLER_PAYMENTS p WHERE p.SELLER_ID"),any(Object[].class)))
+                .thenReturn(java.util.List.of(Map.of("paymentId","PAY-1","paymentStatus","PAYMENT_CONFIRMED")));
+        SellerEntity seller=SellerEntity.builder().sellerId("SELLER-1").build();
+        OrderEntity delivered=OrderEntity.builder().orderId("ORDER-1").seller(seller)
+                .status("DELIVERED").paymentMethod("UPI").paymentStatus("PAID").build();
+        when(orderRepository.findById("ORDER-1")).thenReturn(java.util.Optional.of(delivered));
+
+        service.sellerDecision("SELLER-1","PAY-1",true,null,"seller@example.test");
+
+        verify(sellerCommercialLedgerService).accrueCommission(eq(delivered),any());
     }
 
     @Test
