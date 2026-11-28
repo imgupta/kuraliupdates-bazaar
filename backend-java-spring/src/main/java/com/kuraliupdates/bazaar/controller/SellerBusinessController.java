@@ -11,6 +11,7 @@ import com.kuraliupdates.bazaar.repository.SellerRepository;
 import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.service.SellerInvoiceOcrService;
 import com.kuraliupdates.bazaar.service.SellerSubscriptionBillingService;
+import com.kuraliupdates.bazaar.service.MalwareScanner;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.*;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -36,6 +37,7 @@ public class SellerBusinessController {
     private final JdbcTemplate jdbc;
     private final SellerInvoiceOcrService ocr;
     private final SellerSubscriptionBillingService subscriptionBilling;
+    private final MalwareScanner malwareScanner;
     private final SellerService sellerService;
 
     @PostMapping(value="/sellers/me/purchase-invoices", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -50,6 +52,13 @@ public class SellerBusinessController {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Upload a JPG, PNG or PDF purchase bill up to 5 MB");
         byte[] bytes = file.getBytes();
         if (!validSignature(mime, bytes)) throw new ApiException(HttpStatus.BAD_REQUEST, "The file content does not match its file type");
+        try {
+            if (malwareScanner.scan(bytes) != MalwareScanner.ScanResult.CLEAN)
+                throw new ApiException(HttpStatus.BAD_REQUEST, "This purchase bill was blocked by the malware scanner");
+        } catch (IllegalStateException unavailable) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Purchase bill upload is temporarily unavailable because malware scanning is not configured or reachable");
+        }
         String hash = sha256(bytes);
         String invoiceId = "inv-" + UUID.randomUUID();
         String name = Optional.ofNullable(file.getOriginalFilename()).orElse("purchase-bill").replaceAll("[^A-Za-z0-9._-]", "_");
