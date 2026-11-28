@@ -18,6 +18,7 @@
 
     <properties>
         <java.version>25</java.version>
+        <pmdVersion>7.30.0</pmdVersion>
         <springdoc.version>3.2.1</springdoc.version>
         <lombok.version>1.18.42</lombok.version>
     </properties>
@@ -118,8 +119,30 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-pmd-plugin</artifactId>
                 <version>3.28.0</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>net.sourceforge.pmd</groupId>
+                        <artifactId>pmd-core</artifactId>
+                        <version>${pmdVersion}</version>
+                    </dependency>
+                    <dependency>
+                        <groupId>net.sourceforge.pmd</groupId>
+                        <artifactId>pmd-java</artifactId>
+                        <version>${pmdVersion}</version>
+                    </dependency>
+                    <dependency>
+                        <groupId>net.sourceforge.pmd</groupId>
+                        <artifactId>pmd-javascript</artifactId>
+                        <version>${pmdVersion}</version>
+                    </dependency>
+                    <dependency>
+                        <groupId>net.sourceforge.pmd</groupId>
+                        <artifactId>pmd-jsp</artifactId>
+                        <version>${pmdVersion}</version>
+                    </dependency>
+                </dependencies>
                 <configuration>
-                    <pmdVersion>7.30.0</pmdVersion>
+                    <targetJdk>25</targetJdk>
                     <rulesets>
                         <ruleset>config/pmd-complexity-ruleset.xml</ruleset>
                     </rulesets>
