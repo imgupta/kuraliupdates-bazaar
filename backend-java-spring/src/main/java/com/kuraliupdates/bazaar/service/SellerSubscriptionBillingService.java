@@ -52,18 +52,21 @@ public class SellerSubscriptionBillingService {
                     VALUES (?,?,?,?,?,'ISSUED',?,?,?)
                     """, invoiceId,sellerId,java.sql.Date.valueOf(start),java.sql.Date.valueOf(end),
                     fee,java.sql.Date.valueOf(start.plusDays(7)),LocalDateTime.now(),LocalDateTime.now());
-                jdbc.update("""
-                    INSERT INTO SELLER_COMMISSION_LEDGER
-                      (LEDGER_ID,SELLER_ID,ENTRY_TYPE,BASIS_AMOUNT,RATE,AMOUNT,DESCRIPTION,
-                       PERIOD_START,PERIOD_END,REFERENCE_ID,CREATED_AT)
-                    VALUES (?,?, 'SUBSCRIPTION',0,0,?,?,?,?,?,?)
-                    """, "led-"+UUID.randomUUID(),sellerId,fee,
-                    "Monthly seller subscription for "+start,java.sql.Date.valueOf(start),
-                    java.sql.Date.valueOf(end),"INV:"+invoiceId,LocalDateTime.now());
-                created++;
             } catch (DuplicateKeyException alreadyIssued) {
                 // A retry or overlapping scheduler must not issue a second invoice.
+                continue;
             }
+            // Keep the ledger write outside the duplicate-invoice catch. Any ledger
+            // failure must abort the transaction rather than leave an unbalanced invoice.
+            jdbc.update("""
+                INSERT INTO SELLER_COMMISSION_LEDGER
+                  (LEDGER_ID,SELLER_ID,ENTRY_TYPE,BASIS_AMOUNT,RATE,AMOUNT,DESCRIPTION,
+                   PERIOD_START,PERIOD_END,REFERENCE_ID,CREATED_AT)
+                VALUES (?,?, 'SUBSCRIPTION',0,0,?,?,?,?,?,?)
+                """, "led-"+UUID.randomUUID(),sellerId,fee,
+                "Monthly seller subscription for "+start,java.sql.Date.valueOf(start),
+                java.sql.Date.valueOf(end),"INV:"+invoiceId,LocalDateTime.now());
+            created++;
         }
         return created;
     }
