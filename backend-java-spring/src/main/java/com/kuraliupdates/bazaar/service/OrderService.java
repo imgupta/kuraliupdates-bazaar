@@ -138,6 +138,9 @@ public class OrderService {
             placed.add(result);
         }
         if ("DELIVERY".equals(fulfilmentMode)) {
+            // Ignore client-supplied per-order distance values for group routing.
+            // Only a server-verified Routes API result may become a reusable snapshot.
+            savedOrders.forEach(order -> order.setDistanceKm(null));
             BigDecimal baseFee = deliveryConfigurationService.customerBaseFee();
             BigDecimal perKmFee = deliveryConfigurationService.customerPerKmFee();
             BigDecimal roadKm = googleRoutesService.calculateCombinedRouteKm(savedOrders);
