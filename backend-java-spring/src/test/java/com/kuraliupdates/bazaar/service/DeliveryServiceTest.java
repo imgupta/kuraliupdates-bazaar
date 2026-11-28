@@ -308,7 +308,7 @@ class DeliveryServiceTest {
         assertEquals(first.getDeliveryOtp(), second.getDeliveryOtp());
         assertNotEquals("1111", first.getDeliveryOtp());
         DeliveryService secondInstance = new DeliveryService(
-                agentRepository, orderRepository, jdbc, googleRoutesService, sellerCommercialLedgerService);
+                agentRepository, orderRepository, jdbc, sellerCommercialLedgerService, googleRoutesService);
         ApiException cooldown = assertThrows(ApiException.class,
                 () -> secondInstance.resendDeliveryOtp("BATCH-1", user()));
         assertEquals(HttpStatus.TOO_MANY_REQUESTS, cooldown.getStatus());
