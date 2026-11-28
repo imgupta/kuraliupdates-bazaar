@@ -24,7 +24,7 @@ public class SellerCommercialLedgerService {
             WHERE SELLER_ID=? AND EFFECTIVE_FROM<=? ORDER BY EFFECTIVE_FROM DESC FETCH FIRST 1 ROW ONLY
             """,(rs,row)->Map.of("model",rs.getString("PRICING_MODEL"),
                     "rate",rs.getBigDecimal("COMMISSION_RATE")),
-                sellerId,java.sql.Date.valueOf(java.time.LocalDate.now(java.time.ZoneId.of(\"Asia/Kolkata\"))));
+                sellerId,java.sql.Date.valueOf(java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))));
         if(terms.isEmpty()) return;
         String model=String.valueOf(terms.get(0).get("model"));
         if(!"COMMISSION".equals(model) && !"HYBRID".equals(model)) return;
