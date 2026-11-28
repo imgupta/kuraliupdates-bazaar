@@ -90,6 +90,8 @@ jobs:
           name: code-complexity-baseline
           path: |
             artifacts/complexity/
+            backend-java-spring/target/pmd.xml
+            backend-java-spring/target/cpd.xml
             backend-java-spring/target/site/pmd.xml
             backend-java-spring/target/site/cpd.xml
           if-no-files-found: warn
