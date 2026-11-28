@@ -1,0 +1,80 @@
+package com.kuraliupdates.bazaar.service;
+
+import com.kuraliupdates.bazaar.entity.OrderEntity;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class SellerCommercialLedgerService {
+    private final JdbcTemplate jdbc;
+
+    /** Accrue commission exactly once for any completed, paid seller order. */
+    public void accrueCommission(OrderEntity order, LocalDateTime occurredAt) {
+        if (order==null || order.getSeller()==null || !"PAID".equalsIgnoreCase(order.getPaymentStatus())) return;
+        String sellerId=order.getSeller().getSellerId();
+        List<Map<String,Object>> terms=jdbc.query("""
+            SELECT PRICING_MODEL,COMMISSION_RATE FROM SELLER_COMMERCIAL_TERMS
+            WHERE SELLER_ID=? AND EFFECTIVE_FROM<=?
+            """,(rs,row)->Map.of("model",rs.getString("PRICING_MODEL"),
+                    "rate",rs.getBigDecimal("COMMISSION_RATE")),
+                sellerId,java.sql.Date.valueOf(occurredAt.toLocalDate()));
+        if(terms.isEmpty()) return;
+        String model=String.valueOf(terms.get(0).get("model"));
+        if(!"COMMISSION".equals(model) && !"HYBRID".equals(model)) return;
+        BigDecimal rate=(BigDecimal)terms.get(0).get("rate");
+        BigDecimal basis=order.getSubtotal()==null?BigDecimal.ZERO:order.getSubtotal();
+        if(order.getBillDiscountAmount()!=null) basis=basis.subtract(order.getBillDiscountAmount());
+        if(order.getCouponDiscountAmount()!=null) basis=basis.subtract(order.getCouponDiscountAmount());
+        basis=basis.max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
+        BigDecimal amount=basis.multiply(rate).divide(BigDecimal.valueOf(100),2,java.math.RoundingMode.HALF_UP);
+        if(amount.signum()<=0) return;
+        jdbc.update("""
+            INSERT INTO SELLER_COMMISSION_LEDGER
+              (LEDGER_ID,SELLER_ID,ORDER_ID,ENTRY_TYPE,BASIS_AMOUNT,RATE,AMOUNT,DESCRIPTION,CREATED_AT)
+            SELECT ?,?,?, 'COMMISSION',?,?,?,?,?
+            FROM DUAL
+            WHERE NOT EXISTS (
+              SELECT 1 FROM SELLER_COMMISSION_LEDGER WHERE ORDER_ID=? AND ENTRY_TYPE='COMMISSION'
+            )
+            ""","led-"+UUID.randomUUID(),sellerId,order.getOrderId(),basis,rate,amount,
+                "Commission accrued on delivered and paid order "+order.getOrderId(),occurredAt,order.getOrderId());
+    }
+
+    /** Negative ledger amount offsets commission only after an external refund is confirmed. */
+    public void reverseCommission(Map<String,Object> returnCase,String returnId) {
+        String orderId=String.valueOf(returnCase.get("ORDER_ID"));
+        BigDecimal refundAmount=(BigDecimal)returnCase.get("RETURN_AMOUNT");
+        if(refundAmount==null || refundAmount.signum()<=0) return;
+        List<Map<String,Object>> rows=jdbc.queryForList("""
+            SELECT BASIS_AMOUNT,AMOUNT,RATE FROM SELLER_COMMISSION_LEDGER
+            WHERE ORDER_ID=? AND ENTRY_TYPE='COMMISSION'
+            """,orderId);
+        if(rows.isEmpty()) return;
+        Map<String,Object> original=rows.get(0);
+        BigDecimal basis=(BigDecimal)original.get("BASIS_AMOUNT");
+        BigDecimal commission=(BigDecimal)original.get("AMOUNT");
+        BigDecimal rate=(BigDecimal)original.get("RATE");
+        if(basis==null || basis.signum()<=0 || commission==null || commission.signum()<=0) return;
+        BigDecimal ratio=refundAmount.divide(basis,8,java.math.RoundingMode.HALF_UP).min(BigDecimal.ONE);
+        BigDecimal reversal=commission.multiply(ratio).setScale(2,java.math.RoundingMode.HALF_UP);
+        if(reversal.signum()<=0) return;
+        jdbc.update("""
+            INSERT INTO SELLER_COMMISSION_LEDGER
+              (LEDGER_ID,SELLER_ID,ORDER_ID,ENTRY_TYPE,BASIS_AMOUNT,RATE,AMOUNT,DESCRIPTION,REFERENCE_ID,CREATED_AT)
+            SELECT ?,?,?, 'REVERSAL',?,?,?,?,?,?
+            FROM DUAL
+            WHERE NOT EXISTS (
+              SELECT 1 FROM SELLER_COMMISSION_LEDGER WHERE REFERENCE_ID=? AND ENTRY_TYPE='REVERSAL'
+            )
+            ""","led-"+UUID.randomUUID(),String.valueOf(returnCase.get("SELLER_ID")),orderId,
+                refundAmount,rate,reversal.negate(),
+                "Commission reversal for seller-confirmed refund "+returnId,returnId,LocalDateTime.now(),returnId);
+    }
+}
