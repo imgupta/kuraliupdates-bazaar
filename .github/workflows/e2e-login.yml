@@ -66,6 +66,8 @@ jobs:
         run: node --import tsx --test tests/userProfile.test.ts
       - name: Seller product mapping regression tests
         run: node --import tsx --test tests/sellerProduct.test.ts
+      - name: Seller business management regression tests
+        run: node --test tests/sellerBusinessManagement.test.mjs
       - name: Buyer checkout grouping and cancellation regression tests
         run: node --import tsx --test tests/orderGrouping.test.ts
       - name: Frontend module-boundary regression tests
@@ -105,7 +107,7 @@ jobs:
           cache: maven
       - name: Run focused regressions
         working-directory: backend-java-spring
-        run: mvn --batch-mode --no-transfer-progress -Dtest=DeliveryServiceTest,DeliveryTrackingServiceTest,HealthControllerTest,BuyerAddressServiceTest,DailyHelpServiceTest,NegotiationChatServiceTest,AuthRegistrationCheckTest,E2eRunCleanupServiceTest,E2eRunTaggingTest,E2eFixtureServiceTest,ApiRateLimitServiceTest,SearchAnalyticsControllerTest,SellerOnboardingLeadControllerTest,SellerOnboardingLeadServiceTest test
+        run: mvn --batch-mode --no-transfer-progress -Dtest=DeliveryServiceTest,DeliveryTrackingServiceTest,HealthControllerTest,BuyerAddressServiceTest,DailyHelpServiceTest,NegotiationChatServiceTest,AuthRegistrationCheckTest,SellerInvoiceOcrServiceTest,E2eRunCleanupServiceTest,E2eRunTaggingTest,E2eFixtureServiceTest,ApiRateLimitServiceTest,SearchAnalyticsControllerTest,SellerOnboardingLeadControllerTest,SellerOnboardingLeadServiceTest test
         env:
           ORACLE_JDBC_URL: jdbc:oracle:thin:@ci-only.invalid
           ORACLE_USERNAME: ci-placeholder-user
