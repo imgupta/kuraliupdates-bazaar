@@ -36,7 +36,7 @@ public class SellerSubscriptionBillingService {
                      ROW_NUMBER() OVER (PARTITION BY t.SELLER_ID ORDER BY t.EFFECTIVE_FROM DESC,t.UPDATED_AT DESC) AS RN
               FROM SELLER_COMMERCIAL_TERMS t
               JOIN SELLERS s ON s.SELLER_ID=t.SELLER_ID
-              WHERE t.EFFECTIVE_FROM<=?
+              WHERE UPPER(s.STATUS)='APPROVED' AND t.EFFECTIVE_FROM<=?
             )
             WHERE RN=1 AND PRICING_MODEL IN ('SUBSCRIPTION','HYBRID') AND MONTHLY_FEE>0
             """, java.sql.Date.valueOf(start));
