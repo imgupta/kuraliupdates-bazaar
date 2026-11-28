@@ -6,7 +6,8 @@ import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.service.MalwareScanner;
 import com.kuraliupdates.bazaar.exception.ApiException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.*;\nimport org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.http.*;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -26,7 +27,8 @@ public class SellerDocumentController {
     private final AuthService authService;
     private final SellerRepository sellerRepository;
     private final SellerDocumentRepository docs;
-    private final MalwareScanner malwareScanner;\n    private final JdbcTemplate jdbc;
+    private final MalwareScanner malwareScanner;
+    private final JdbcTemplate jdbc;
 
     @PostMapping(value = "/sellers/me/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Map<String, Object>> upload(
@@ -55,7 +57,8 @@ public class SellerDocumentController {
                 .documentData(bytes).verificationStatus("PENDING").scanStatus("QUARANTINED")
                 .scanResult("Awaiting malware scan").uploadedAt(LocalDateTime.now()).build());
 
-        boolean scanEnabled = configEnabled("SELLER_REGISTRATION_DOC_MALWARE_SCAN_ENABLED", true);\n        boolean clean = scanEnabled ? scanAndPersist(document) : markNotScanned(document);
+        boolean scanEnabled = configEnabled("SELLER_REGISTRATION_DOC_MALWARE_SCAN_ENABLED", true);
+        boolean clean = scanEnabled ? scanAndPersist(document) : markNotScanned(document);
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("success", true);
         response.put("documentId", document.getDocumentId());
