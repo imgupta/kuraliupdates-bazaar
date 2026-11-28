@@ -1,6 +1,5 @@
 package com.kuraliupdates.bazaar.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kuraliupdates.bazaar.entity.SellerEntity;
 import com.kuraliupdates.bazaar.entity.UserEntity;
 import com.kuraliupdates.bazaar.dto.seller.SellerProductRequest;
@@ -33,7 +32,6 @@ public class SellerBusinessController {
     private final SellerRepository sellers;
     private final JdbcTemplate jdbc;
     private final SellerInvoiceOcrService ocr;
-    private final ObjectMapper mapper;
     private final SellerService sellerService;
 
     @PostMapping(value="/sellers/me/purchase-invoices", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
