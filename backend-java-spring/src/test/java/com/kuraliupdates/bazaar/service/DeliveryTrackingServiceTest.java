@@ -2,6 +2,7 @@ package com.kuraliupdates.bazaar.service;
 
 import com.kuraliupdates.bazaar.entity.DeliveryAgentEntity;
 import com.kuraliupdates.bazaar.entity.OrderEntity;
+import com.kuraliupdates.bazaar.entity.SellerEntity;
 import com.kuraliupdates.bazaar.entity.UserEntity;
 import com.kuraliupdates.bazaar.entity.UserSessionEntity;
 import com.kuraliupdates.bazaar.exception.ApiException;
@@ -353,6 +354,26 @@ class DeliveryTrackingServiceTest {
                 () -> trackingService.getOrderTracking("ORD-DELIVERED", "completed-rider-token"));
 
         assertEquals(HttpStatus.FORBIDDEN, error.getStatus());
+    }
+
+    @Test
+    void buyerTrackingIncludesPersistedSellerCoordinatesWithoutAddressLookup() {
+        SellerEntity seller = SellerEntity.builder().sellerId("SELLER-1").storeName("Local Store")
+                .address("Main Road").locality("Kurali")
+                .latitude(new java.math.BigDecimal("30.8321000"))
+                .longitude(new java.math.BigDecimal("76.5791000")).locationVerified(true).build();
+        OrderEntity order = OrderEntity.builder().orderId("ORD-MAP-COORDS")
+                .buyerEmail("buyer@example.com").seller(seller).build();
+        when(orderRepository.findById("ORD-MAP-COORDS")).thenReturn(Optional.of(order));
+        when(sessionRepository.findBySessionToken(AuthService.hashSessionToken("buyer-map-token")))
+                .thenReturn(Optional.of(session("buyer-id")));
+        when(userRepository.findById("buyer-id")).thenReturn(Optional.of(
+                UserEntity.builder().userId("buyer-id").email("buyer@example.com").build()));
+
+        var result = trackingService.getOrderTracking("ORD-MAP-COORDS", "buyer-map-token");
+
+        assertEquals(new java.math.BigDecimal("30.8321000"), result.get("sellerLatitude"));
+        assertEquals(new java.math.BigDecimal("76.5791000"), result.get("sellerLongitude"));
     }
 
     private UserSessionEntity session(String userId) {
