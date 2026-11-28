@@ -11,6 +11,13 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import javax.imageio.ImageIO;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.text.PDFTextStripper;
+import org.apache.pdfbox.rendering.PDFRenderer;
 import java.util.Base64;
 
 /** Google Cloud Vision OCR adapter. OCR output is untrusted and always requires seller review. */
@@ -24,6 +31,34 @@ public class SellerInvoiceOcrService {
             @Value("${app.seller-invoice.vision-api-key:}") String apiKey) {
         this.mapper = mapper;
         this.apiKey = apiKey == null ? "" : apiKey.trim();
+    }
+
+    /**
+     * Extracts a text layer locally first. For scanned PDFs, renders at most ten
+     * pages and sends each page through the same optional Vision OCR adapter.
+     * The seller still reviews every parsed line before stock is posted.
+     */
+    public String extractPdfText(byte[] pdf) {
+        try (PDDocument document = Loader.loadPDF(pdf)) {
+            String embeddedText = new PDFTextStripper().getText(document);
+            if (embeddedText != null && !embeddedText.isBlank()) return embeddedText;
+            if (apiKey.isBlank()) return null;
+            PDFRenderer renderer = new PDFRenderer(document);
+            StringBuilder extracted = new StringBuilder();
+            int pages = Math.min(document.getNumberOfPages(), 10);
+            for (int page = 0; page < pages; page++) {
+                ByteArrayOutputStream png = new ByteArrayOutputStream();
+                ImageIO.write(renderer.renderImageWithDPI(page, 150), "png", png);
+                String pageText = extractText(png.toByteArray());
+                if (pageText != null && !pageText.isBlank()) {
+                    if (!extracted.isEmpty()) extracted.append('\n');
+                    extracted.append(pageText);
+                }
+            }
+            return extracted.isEmpty() ? null : extracted.toString();
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     public String extractText(byte[] image) {
