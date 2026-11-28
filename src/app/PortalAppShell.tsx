@@ -31,7 +31,7 @@ const MainLayout: React.FC<{ Dashboard: React.ComponentType<any> }> = ({ Dashboa
   return (
     <div className="min-h-screen max-w-full overflow-x-hidden bg-slate-50 flex flex-col text-slate-900 font-sans">
       <Header searchQuery={searchQuery} setSearchQuery={setSearchQuery} selectedCategory={selectedCategory} setSelectedCategory={setSelectedCategory} />
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6">
+      <main className="min-w-0 flex-1 w-full max-w-7xl mx-auto overflow-x-clip px-3 py-4 sm:px-4 sm:py-6">
         <Dashboard role={role} searchQuery={searchQuery} setSearchQuery={setSearchQuery} selectedCategory={selectedCategory} setSelectedCategory={setSelectedCategory} />
       </main>
       {toast && (
