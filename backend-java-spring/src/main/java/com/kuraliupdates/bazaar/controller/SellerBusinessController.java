@@ -81,8 +81,12 @@ public class SellerBusinessController {
             @PathVariable String invoiceId,@RequestBody ManualItem request) {
         SellerEntity seller=currentSeller(authorization);
         if(request==null || request.name()==null || request.name().isBlank() || request.name().trim().length()>255
-                || request.quantity()==null || request.quantity().compareTo(BigDecimal.ZERO)<=0)
-            throw new ApiException(HttpStatus.BAD_REQUEST,"Enter a product name and valid quantity");
+                || request.quantity()==null || request.quantity().compareTo(BigDecimal.ZERO)<=0
+                || request.quantity().compareTo(new BigDecimal("1000000"))>0
+                || request.purchaseCost()!=null && request.purchaseCost().compareTo(BigDecimal.ZERO)<0
+                || request.purchaseCost()!=null && request.purchaseCost().compareTo(new BigDecimal("10000000"))>0
+                || request.unit()!=null && (request.unit().isBlank() || request.unit().trim().length()>50))
+            throw new ApiException(HttpStatus.BAD_REQUEST,"Enter a product name, valid quantity, unit and non-negative purchase cost");
         Integer owns=jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_PURCHASE_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=? AND INVOICE_STATUS='NEEDS_REVIEW'",Integer.class,invoiceId,seller.getSellerId());
         if(owns==null || owns==0) throw new ApiException(HttpStatus.NOT_FOUND,"Purchase bill draft not found");
         String id="invi-"+UUID.randomUUID();
@@ -144,6 +148,8 @@ public class SellerBusinessController {
     @PostMapping("/sellers/me/purchase-invoices/{invoiceId}/complete-review")
     public Map<String,Object> completeReview(@RequestHeader(value="Authorization", required=false) String authorization,@PathVariable String invoiceId) {
         SellerEntity seller=currentSeller(authorization);
+        Integer owns=jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_PURCHASE_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=? AND INVOICE_STATUS='NEEDS_REVIEW'",Integer.class,invoiceId,seller.getSellerId());
+        if(owns==null || owns==0) throw new ApiException(HttpStatus.NOT_FOUND,"Purchase bill draft not found");
         Integer pending=jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_PURCHASE_INVOICE_ITEMS WHERE INVOICE_ID=? AND REVIEW_STATUS='PENDING'",Integer.class,invoiceId);
         Integer count=jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_PURCHASE_INVOICE_ITEMS WHERE INVOICE_ID=? AND REVIEW_STATUS='CONFIRMED'",Integer.class,invoiceId);
         if(pending!=null && pending>0) throw new ApiException(HttpStatus.CONFLICT,"Review or skip every extracted line before finishing");
