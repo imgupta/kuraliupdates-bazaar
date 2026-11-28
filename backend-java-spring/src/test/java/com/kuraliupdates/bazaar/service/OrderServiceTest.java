@@ -69,6 +69,22 @@ class OrderServiceTest {
     }
 
     @Test
+    void buyerCannotCompleteStorePickupBeforeSellerConfirmsDirectUpiPayment() {
+        OrderEntity order=OrderEntity.builder().orderId("PICKUP-UPI-PENDING")
+                .status("READY_FOR_PICKUP").fulfilmentMode("STORE_PICKUP").buyerUserId("USER-1")
+                .deliveryOtp("0042").paymentMethod("UPI").paymentStatus("PENDING_UPI").build();
+        when(orderRepository.findLockedByOrderId("PICKUP-UPI-PENDING")).thenReturn(Optional.of(order));
+
+        ApiException error=assertThrows(ApiException.class,
+                ()->orderService.confirmStorePickup("PICKUP-UPI-PENDING","0042",buyer()));
+
+        assertEquals(HttpStatus.CONFLICT,error.getStatus());
+        assertEquals("PENDING_UPI",order.getPaymentStatus());
+        verify(orderRepository,never()).save(any());
+        verifyNoInteractions(sellerCommercialLedgerService);
+    }
+
+    @Test
     void missingBuyerIdentityCannotPlaceSingleSellerOrderBeforeRepositoryAccess() {
         ApiException error = assertThrows(ApiException.class,
                 () -> orderService.placeOrder(null, null));
