@@ -46,7 +46,7 @@ public class SellerBusinessController {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Upload a JPG, PNG or PDF purchase bill up to 5 MB");
         byte[] bytes = file.getBytes();
         if (!validSignature(mime, bytes)) throw new ApiException(HttpStatus.BAD_REQUEST, "The file content does not match its file type");
-        String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        String hash = sha256(bytes);
         String invoiceId = "inv-" + UUID.randomUUID();
         String name = Optional.ofNullable(file.getOriginalFilename()).orElse("purchase-bill").replaceAll("[^A-Za-z0-9._-]", "_");
         String extracted = mime.equals("application/pdf") ? null : ocr.extractText(bytes);
@@ -192,6 +192,10 @@ public class SellerBusinessController {
             jdbc.update("INSERT INTO SELLER_PURCHASE_INVOICE_ITEMS (ITEM_ID,INVOICE_ID,LINE_NUMBER,EXTRACTED_NAME,EXTRACTED_QUANTITY,UNIT,PURCHASE_UNIT_COST,CONFIDENCE,REVIEW_STATUS,CREATED_AT,UPDATED_AT) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                     "invi-"+UUID.randomUUID(),invoiceId,line,name,BigDecimal.ONE,"piece",cost,new BigDecimal("35"),"PENDING",LocalDateTime.now(),LocalDateTime.now());
         }
+    }
+    private String sha256(byte[] bytes) {
+        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)); }
+        catch (java.security.NoSuchAlgorithmException impossible) { throw new IllegalStateException("SHA-256 is unavailable", impossible); }
     }
     private boolean validSignature(String mime,byte[] b) {
         if(mime.equals("image/jpeg")) return b.length>3 && (b[0]&255)==255 && (b[1]&255)==216;
