@@ -49,7 +49,7 @@ public class SellerBusinessController {
         String hash = sha256(bytes);
         String invoiceId = "inv-" + UUID.randomUUID();
         String name = Optional.ofNullable(file.getOriginalFilename()).orElse("purchase-bill").replaceAll("[^A-Za-z0-9._-]", "_");
-        String extracted = mime.equals("application/pdf") ? null : ocr.extractText(bytes);
+        String extracted = mime.equals("application/pdf") ? ocr.extractPdfText(bytes) : ocr.extractText(bytes);
         String ocrStatus = extracted == null || extracted.isBlank() ? "MANUAL_REVIEW" : "EXTRACTED";
         try {
             jdbc.update("INSERT INTO SELLER_PURCHASE_INVOICES (INVOICE_ID,SELLER_ID,FILE_NAME,CONTENT_TYPE,FILE_SIZE,FILE_SHA256,FILE_DATA,OCR_STATUS,OCR_TEXT,INVOICE_STATUS,CREATED_AT,UPDATED_AT) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
