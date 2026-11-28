@@ -183,8 +183,8 @@ export const LiveOrderMap: React.FC<LiveOrderMapProps> = ({
         <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
           {riderPoint && routeDistance
             ? `Delivery partner is approximately ${routeDistance} from the next stop (straight-line estimate).`
-            : riderPoint && buyerPoint
-              ? `Delivery partner is approximately ${distanceKm(riderPoint, buyerPoint).toFixed(1)} km from your address.`
+            : riderPoint && nextStopPoint
+              ? `Delivery partner is approximately ${distanceKm(riderPoint, nextStopPoint).toFixed(1)} km from the next stop (straight-line estimate).`
               : 'The delivery partner’s location will appear here when it becomes available.'}
         </p>
       </div>
