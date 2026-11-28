@@ -6,11 +6,11 @@ This is an informational baseline for the existing React/TypeScript and Spring B
 
 ## Analyzers
 
-- **TypeScript/TSX:** repository-owned TypeScript compiler AST analyzer at `scripts/complexity-audit.mjs`. It reports function/method cyclomatic and cognitive estimates, source location and function size. It excludes test/spec files.
+- **TypeScript/TSX:** dependency-free lexical TypeScript analyzer at `scripts/complexity-audit.mjs`. It reports block-bodied function/method cyclomatic and cognitive estimates, source location and approximate size. It excludes test/spec files and skips comments and quoted literals. Expression-bodied arrows are not independently measured.
 - **Java:** PMD 7 through the Maven PMD plugin. The ruleset enables PMD's `CyclomaticComplexity` and `NPathComplexity` rules. PMD CPD reports repeated Java token blocks. PMD's current Java ruleset does not provide a Java `CognitiveComplexity` rule; the cognitive score is therefore reported for TypeScript only.
 - **Structural inventory:** `scripts/maintainability-audit.mjs` continues to report file/line counts and exact repeated source blocks.
 
-The TypeScript analyzer is an explicitly documented heuristic; it is not SonarQube and its values must not be compared directly with PMD's Java values. PMD findings use PMD's rule implementations and defaults.
+The TypeScript analyzer is an explicitly documented lexical heuristic; it is not an AST parser or SonarQube and its values must not be compared directly with PMD's Java values. PMD findings use PMD's rule implementations and defaults.
 
 ## Initial warning thresholds
 
