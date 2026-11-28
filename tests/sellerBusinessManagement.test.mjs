@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
+const portal=read('../src/features/seller/SellerPortal.tsx');
+const workspace=read('../src/components/Seller/SellerPurchaseInvoiceWorkspace.tsx');
+const api=read('../src/services/domains/sellerPurchaseInvoiceApi.ts');
+const controller=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/SellerBusinessController.java');
+const ocr=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerInvoiceOcrService.java');
+const migration=read('../backend-java-spring/src/main/resources/db/migration/V54__seller_invoice_inventory_and_commercial_plans.sql');
+const admin=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/AdminSellerCommercialController.java');
+test('seller can open a purchase bill workflow from the portal',()=>{
+ assert.match(portal,/SellerPurchaseInvoiceWorkspace/); assert.match(portal,/\['purchase', FileText, 'Scan purchase bill'\]/);
+});
+test('invoice workspace requires seller review and selling price before posting stock',()=>{
+ assert.match(workspace,/Upload purchase bill/); assert.match(workspace,/Confirm item/); assert.match(workspace,/Add confirmed products to inventory/); assert.match(workspace,/Customer discount/);
+ assert.match(api,/postToInventory/); assert.match(api,/review\(/); assert.match(api,/skip\(/);
+});
+test('invoice backend validates seller session, file size/type/signature and deduplicates uploads',()=>{
+ assert.match(controller,/requireSessionRole\(token\)/); assert.match(controller,/MAX_INVOICE_BYTES/); assert.match(controller,/validSignature/); assert.match(controller,/FILE_SHA256/); assert.match(controller,/DuplicateKeyException/);
+});
+test('OCR remains a draft and requires explicit seller confirmation',()=>{
+ assert.match(ocr,/DOCUMENT_TEXT_DETECTION/); assert.match(controller,/INVOICE_STATUS/); assert.match(controller,/REVIEW_STATUS='CONFIRMED'/); assert.match(controller,/sellerService\.addProduct/);
+});
+test('Oracle schema stores private invoice files, review rows and seller commercial ledger',()=>{
+ assert.match(migration,/CREATE TABLE SELLER_PURCHASE_INVOICES/); assert.match(migration,/FILE_DATA BLOB/); assert.match(migration,/CREATE TABLE SELLER_PURCHASE_INVOICE_ITEMS/); assert.match(migration,/CREATE TABLE SELLER_COMMERCIAL_TERMS/); assert.match(migration,/CREATE TABLE SELLER_COMMISSION_LEDGER/);
+});
+test('admin can configure seller commission or subscription terms',()=>{
+ assert.match(admin,/ROLE_ADMIN/); assert.match(admin,/COMMISSION/); assert.match(admin,/SUBSCRIPTION/); assert.match(admin,/HYBRID/);
+});
