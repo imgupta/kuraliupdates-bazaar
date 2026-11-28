@@ -145,7 +145,14 @@ public class DeliveryService {
         if (orders.stream().anyMatch(o -> !"READY_FOR_PICKUP".equals(o.getStatus()) || o.getDeliveryAgent() != null)) {
             throw new ApiException(HttpStatus.CONFLICT, "Every seller order must be ready and unassigned before a combined claim");
         }
-        BigDecimal routeKm = googleRoutesService.calculateCombinedRouteKm(orders);
+        // Checkout persists a verified route snapshot on the first sub-order.
+        // Reuse it at claim time; calculate only for legacy groups without a snapshot.
+        BigDecimal routeKm = orders.stream().map(OrderEntity::getDistanceKm)
+                .filter(java.util.Objects::nonNull).filter(distance -> distance.signum() > 0)
+                .findFirst().orElse(null);
+        if (routeKm == null) {
+            routeKm = googleRoutesService.calculateCombinedRouteKm(orders);
+        }
         if (routeKm == null) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
                     "A verified Google Maps road route is unavailable. Claim these seller orders as separate delivery jobs.");

@@ -5,6 +5,8 @@ import com.kuraliupdates.bazaar.exception.ApiException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
@@ -16,6 +18,10 @@ import java.util.Map;
 /** Road distance adapter. Returns empty when Maps is not configured or any pickup location is unverified. */
 @Service
 public class GoogleRoutesService {
+    private static final Logger log = LoggerFactory.getLogger(GoogleRoutesService.class);
+    private static final java.util.concurrent.atomic.LongAdder routeAttempts = new java.util.concurrent.atomic.LongAdder();
+    private static final java.util.concurrent.atomic.LongAdder routeSuccesses = new java.util.concurrent.atomic.LongAdder();
+    private static final java.util.concurrent.atomic.LongAdder routeFailures = new java.util.concurrent.atomic.LongAdder();
     private final RestClient client = RestClient.builder()
             .baseUrl("https://routes.googleapis.com")
             .build();
@@ -52,19 +58,38 @@ public class GoogleRoutesService {
         request.put("travelMode", "DRIVE");
         request.put("optimizeWaypointOrder", true);
         Map<?, ?> response;
+        routeAttempts.increment();
+        long startedAt = System.nanoTime();
         try {
             response = client.post().uri("/directions/v2:computeRoutes")
                     .header("X-Goog-Api-Key", apiKey)
                     .header("X-Goog-FieldMask", "routes.distanceMeters")
                     .body(request).retrieve().body(Map.class);
         } catch (Exception ex) {
+            routeFailures.increment();
+            log.warn("maps_api_usage api=routes outcome=error duration_ms={} error_type={}",
+                    (System.nanoTime() - startedAt) / 1_000_000, ex.getClass().getSimpleName());
             return null;
         }
         if (response == null || !(response.get("routes") instanceof List<?> routes) || routes.isEmpty()
                 || !(routes.get(0) instanceof Map<?, ?> route)
-                || !(route.get("distanceMeters") instanceof Number metres)) return null;
+                || !(route.get("distanceMeters") instanceof Number metres)) {
+            routeFailures.increment();
+            log.warn("maps_api_usage api=routes outcome=empty_response duration_ms={}",
+                    (System.nanoTime() - startedAt) / 1_000_000);
+            return null;
+        }
+        routeSuccesses.increment();
+        log.info("maps_api_usage api=routes outcome=success duration_ms={}",
+                (System.nanoTime() - startedAt) / 1_000_000);
         return BigDecimal.valueOf(metres.longValue()).divide(BigDecimal.valueOf(1000), 2,
                 java.math.RoundingMode.HALF_UP);
+    }
+
+    /** Process-local counters; Google Cloud API Metrics remains the billing source of truth. */
+    public Map<String, Long> usageSnapshot() {
+        return Map.of("routesAttempts", routeAttempts.sum(), "routesSuccesses", routeSuccesses.sum(),
+                "routesFailures", routeFailures.sum());
     }
 
     private Map<String, Object> waypoint(BigDecimal latitude, BigDecimal longitude) {
