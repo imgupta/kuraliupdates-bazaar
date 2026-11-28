@@ -21,7 +21,7 @@ public class SellerCommercialLedgerService {
         String sellerId=order.getSeller().getSellerId();
         List<Map<String,Object>> terms=jdbc.query("""
             SELECT PRICING_MODEL,COMMISSION_RATE FROM SELLER_COMMERCIAL_TERMS
-            WHERE SELLER_ID=? AND EFFECTIVE_FROM<=?
+            WHERE SELLER_ID=? AND EFFECTIVE_FROM<=? ORDER BY EFFECTIVE_FROM DESC FETCH FIRST 1 ROW ONLY
             """,(rs,row)->Map.of("model",rs.getString("PRICING_MODEL"),
                     "rate",rs.getBigDecimal("COMMISSION_RATE")),
                 sellerId,java.sql.Date.valueOf(occurredAt.toLocalDate()));
