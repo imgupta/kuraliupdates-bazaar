@@ -14,17 +14,17 @@ KuraliUpdates is designed for local shops. Seller workflows should be mobile-fir
 8. Invoice and line states remain auditable in `SELLER_PURCHASE_INVOICES` and `SELLER_PURCHASE_INVOICE_ITEMS`.
 
 ### OCR configuration
-Set `SELLER_INVOICE_VISION_API_KEY` in Render backend environment. Keep the key server-side; never expose it in Vercel/frontend variables. Google Cloud Vision billing, quotas, data-processing terms and retention must be reviewed before enabling for production sellers. Without the key, manual entry remains available.
+Set `SELLER_INVOICE_VISION_API_KEY` in Render backend environment. Keep the key server-side; never expose it in Vercel/frontend variables. Also configure `CLAMAV_HOST` (and optionally `CLAMAV_PORT`, `CLAMAV_TIMEOUT_MS`) for the ClamAV service. Invoice uploads fail closed with HTTP 503 when the scanner is unavailable or not configured; infected files are rejected. Google Cloud Vision billing, quotas, data-processing terms and retention must be reviewed before enabling for production sellers. Without the key, manual entry remains available.
 
 ### Current constraints
 - Scanned PDF OCR is limited to the first ten pages per upload to bound image processing and Vision API cost. PDFs without an embedded text layer require the Vision key; otherwise they remain in manual-review mode.
 - OCR row parsing is heuristic; it must be treated as suggestions only.
 - This first flow creates new catalogue products. Existing-product matching, barcode lookup, weighted/decimal inventory posting, multi-pack conversion and purchase-cost history are future improvements.
 - The first inventory posting path requires whole-number stock quantities. Do not use it for fractional weights until unit-aware inventory is implemented.
-- Malware scanning of invoice uploads and retention/deletion controls need a dedicated follow-up before production rollout.
+- Invoice malware scanning is enforced through ClamAV and fails closed. Define invoice retention, deletion, backup and access-audit controls before production rollout.
 
 ## Seller commercial terms
-- `SELLER_COMMERCIAL_TERMS` stores effective-dated COMMISSION, SUBSCRIPTION or HYBRID terms; later plan changes append a new effective date rather than overwriting historical rates.
+- `SELLER_COMMERCIAL_TERMS` stores effective-dated COMMISSION, SUBSCRIPTION or HYBRID terms; later plan changes append a new effective date rather than overwriting older effective-date rows; an existing row for the same date can be corrected.
 - V54 seeds existing sellers at the previously discussed 1% commission baseline. V56 adds immutable effective-date history and enforces one terms row per seller/effective date. Admin can override rate, plan, monthly fee and effective date through `PUT /api/v1/admin/sellers/{sellerId}/commercial-terms`.
 - Seller can view terms at `GET /api/v1/sellers/me/commercial-terms` and current ledger rows at `GET /api/v1/sellers/me/commission-ledger`.
 - Commission is accrued once after an order is delivered and paid. When a seller records the actual external refund for a return, a proportional negative commission reversal is added using the return ID as its idempotency reference.
@@ -35,7 +35,7 @@ Set `SELLER_INVOICE_VISION_API_KEY` in Render backend environment. Keep the key 
 ## Production gates
 - Rehearse V54, V55 and V56 on an isolated Oracle database and verify BLOB upload, duplicate handling, commission idempotency, multiple return reversals, subscription invoice uniqueness, payment-reference uniqueness, rollback and migration recovery.
 - Configure and test Google Vision using synthetic invoices; verify low-confidence/incorrect OCR handling.
-- Add malware scanning and data retention controls before real invoice upload is enabled.
+- Finalize invoice retention, deletion, backup and access-audit controls before real invoice upload is enabled.
 - Add product matching and unit-aware stock before enabling broad grocery inventory migration.
 - Validate commission basis and return proration against the final seller agreement and GST/accounting policy.
 - Have Indian CA/legal review subscription/commission invoicing, GST treatment and seller agreement terms.
