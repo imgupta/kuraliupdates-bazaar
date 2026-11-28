@@ -33,6 +33,8 @@ export const SellerDashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'overview' | 'inventory' | 'orders' | 'add' | 'discounts' | 'chats' | 'payments' | 'returns'>('overview');
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState('ALL');
+  const [inventorySearch, setInventorySearch] = useState('');
+  const [inventoryStockFilter, setInventoryStockFilter] = useState('ALL');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -235,6 +237,7 @@ export const SellerDashboard: React.FC = () => {
   };
 
   const sellerProducts = useMemo(() => products, [products]);
+  const filteredProducts = useMemo(() => { const q=inventorySearch.trim().toLowerCase(); return sellerProducts.filter(p => { const matchesQuery=!q||[p.title,p.category,p.id,p.unit].some(v=>String(v||'').toLowerCase().includes(q)); const stock=Number(p.stock||0); const matchesStock=inventoryStockFilter==='ALL'||(inventoryStockFilter==='IN_STOCK'&&stock>5)||(inventoryStockFilter==='LOW'&&stock>0&&stock<=5)||(inventoryStockFilter==='OUT'&&stock<=0); return matchesQuery&&matchesStock; }); },[sellerProducts,inventorySearch,inventoryStockFilter]);
   const completedOrders = useMemo(
     () => orders.filter(o => ['DELIVERED', 'COMPLETED'].includes(String(o.status || '').toUpperCase())),
     [orders]
@@ -262,7 +265,7 @@ export const SellerDashboard: React.FC = () => {
   if (loading) return <div className="p-10 text-center text-sm font-bold text-slate-500">Loading your store…</div>;
 
   return (
-    <div className="space-y-6">
+    <div className="w-full min-w-0 space-y-6 overflow-x-clip">
       {!isApproved && (
         <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-sm font-extrabold text-amber-950">Seller application · {String(onboardingStatus?.status || seller?.status || 'PENDING').replaceAll('_',' ')}</h2><p className="mt-1 text-xs text-amber-900">Your shop remains inactive until admin approval and verification of applicable documents.</p></div><button type="button" onClick={()=>void load()} className="rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs font-bold text-amber-900">Refresh status</button></div>
@@ -298,9 +301,9 @@ export const SellerDashboard: React.FC = () => {
             </div>
           </div>
           <div className="flex gap-2">
-            <button onClick={load} className="px-3 py-2.5 bg-blue-800/60 rounded-xl text-xs font-bold flex items-center gap-1.5"><RefreshCw className="w-4 h-4" />Refresh</button>
-            <button onClick={() => { setEditingId(null); setForm(emptyForm); setActiveTab('add'); }} disabled={!isApproved} className="px-4 py-2.5 bg-white text-blue-800 font-bold rounded-xl text-xs disabled:opacity-50 flex items-center gap-1.5"><PlusCircle className="w-4 h-4" />Add Inventory</button>
-            <button onClick={() => setAddressEditorOpen(true)} className="px-3 py-2.5 bg-blue-800/60 rounded-xl text-xs font-bold">Update Shop Address</button>
+            <button onClick={load} className="min-w-0 flex-1 px-3 py-2.5 bg-blue-800/60 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 sm:flex-none"><RefreshCw className="w-4 h-4" />Refresh</button>
+            <button onClick={() => { setEditingId(null); setForm(emptyForm); setActiveTab('add'); }} disabled={!isApproved} className="min-w-0 flex-1 px-3 py-2.5 bg-white text-blue-800 font-bold rounded-xl text-xs disabled:opacity-50 flex items-center justify-center gap-1.5 sm:flex-none"><PlusCircle className="w-4 h-4" />Add Inventory</button>
+            <button onClick={() => setAddressEditorOpen(true)} className="min-w-0 flex-1 px-3 py-2.5 bg-blue-800/60 rounded-xl text-xs font-bold sm:flex-none">Update Shop Address</button>
           </div>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-white/10">
@@ -311,7 +314,7 @@ export const SellerDashboard: React.FC = () => {
         </div>
       </div>
 
-      <div className="sticky top-0 z-20 -mx-1 flex gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white/95 p-1 shadow-sm backdrop-blur">
+      <nav aria-label="Seller sections" className="grid w-full min-w-0 grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm sm:grid-cols-4">
         {[
           ['overview', Store, 'Overview'],
           ['orders', ShoppingBag, `Orders (${incomingOrders.length})`],
@@ -322,9 +325,9 @@ export const SellerDashboard: React.FC = () => {
           ['discounts', Percent, 'Bill Discounts'],
           ['payments', Wallet, 'Payments & UPI'],
         ].map(([tab, Icon, label]: any) => (
-          <button key={tab} onClick={() => setActiveTab(tab)} className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-3 text-xs font-bold whitespace-nowrap transition ${activeTab === tab ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100'}`}><Icon className="w-4 h-4" />{label}</button>
+          <button key={tab} onClick={() => setActiveTab(tab)} className={`flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl px-2 py-3 text-center text-xs font-bold leading-tight transition ${activeTab === tab ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100'}`}><Icon className="h-4 w-4 shrink-0" /><span className="min-w-0 whitespace-normal break-words">{label}</span></button>
         ))}
-      </div>
+      </nav>
 
 
       {activeTab === 'overview' && (
@@ -397,11 +400,14 @@ export const SellerDashboard: React.FC = () => {
       <NegotiationChatModal />
 
       {activeTab === 'inventory' && (
-        <div className="space-y-4">
-          {sellerProducts.length === 0 ? <div className="p-12 text-center bg-white rounded-3xl border border-slate-200"><Package className="w-12 h-12 text-slate-300 mx-auto mb-3" /><p className="font-bold text-slate-700 text-sm">No products in your catalog yet.</p><button disabled={!isApproved} onClick={() => setActiveTab('add')} className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold disabled:opacity-50">+ Add First Product</button></div> :
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{sellerProducts.map(p => (
-              <div key={p.id} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-                <div className="flex gap-3"><img src={p.image} alt={p.title} className="w-18 h-18 rounded-xl object-cover border border-slate-100 shrink-0" /><div className="min-w-0 flex-1"><span className="text-[10px] bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded-md">{p.category}</span><h4 className="font-bold text-xs text-slate-900 mt-1">{p.title}</h4><p className="text-[11px] text-slate-500">Unit: {p.unit}</p><div className="flex items-baseline gap-2 mt-2"><span className="font-black text-sm">₹{p.sellerPrice}</span><span className="text-xs text-slate-400 line-through">₹{p.mrp}</span></div></div></div>
+        <div className="min-w-0 space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-lg font-black">Product inventory</h2><p className="mt-1 text-xs text-slate-500">Search, filter and manage your products.</p></div><button type="button" disabled={!isApproved} onClick={() => { setEditingId(null); setForm(emptyForm); setActiveTab('add'); }} className="min-h-11 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">+ Add product</button></div>
+          <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]"><input type="search" value={inventorySearch} onChange={e=>setInventorySearch(e.target.value)} placeholder="Search product name, category or ID…" aria-label="Search products" className="min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 text-sm"/><select aria-label="Filter inventory by stock" value={inventoryStockFilter} onChange={e=>setInventoryStockFilter(e.target.value)} className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm sm:w-48"><option value="ALL">All stock levels</option><option value="IN_STOCK">In stock</option><option value="LOW">Low stock (1–5)</option><option value="OUT">Out of stock</option></select></div>
+          <div className="flex flex-wrap justify-between gap-2 text-xs text-slate-500"><span>Showing {filteredProducts.length} of {sellerProducts.length} products</span>{(inventorySearch||inventoryStockFilter!=='ALL')&&<button type="button" onClick={()=>{setInventorySearch('');setInventoryStockFilter('ALL');}} className="font-bold text-blue-700">Clear filters</button>}</div>
+          {filteredProducts.length === 0 ? <div className="p-12 text-center bg-white rounded-3xl border border-slate-200"><Package className="w-12 h-12 text-slate-300 mx-auto mb-3" /><p className="font-bold text-slate-700 text-sm">{sellerProducts.length === 0 ? "No products in your catalog yet." : "No products match your search or stock filter."}</p><button disabled={!isApproved} onClick={() => setActiveTab('add')} className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold disabled:opacity-50">+ Add First Product</button></div> :
+            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{filteredProducts.map(p => (
+              <div key={p.id} className="min-w-0 bg-white rounded-2xl border border-slate-200 p-3 shadow-xs">
+                <div className="flex gap-3"><img src={p.image} alt={p.title} className="h-16 w-16 rounded-xl object-cover border border-slate-100 shrink-0" /><div className="min-w-0 flex-1"><span className="text-[10px] bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded-md">{p.category}</span><h4 className="font-bold text-xs text-slate-900 mt-1">{p.title}</h4><p className="text-[11px] text-slate-500">Unit: {p.unit}</p><div className="flex items-baseline gap-2 mt-2"><span className="font-black text-sm">₹{p.sellerPrice}</span><span className="text-xs text-slate-400 line-through">₹{p.mrp}</span></div></div></div>
                 <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between text-xs"><span className={`font-semibold ${p.stock === 0 ? 'text-rose-600' : 'text-slate-600'}`}>Stock: {p.stock}</span><div className="flex gap-1"><button onClick={() => startEdit(p)} disabled={!isApproved} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg disabled:opacity-40"><Pencil className="w-4 h-4" /></button><button onClick={() => removeProduct(p.id)} disabled={!isApproved} className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg disabled:opacity-40"><Trash2 className="w-4 h-4" /></button></div></div>
               </div>
             ))}</div>}
@@ -440,7 +446,9 @@ export const SellerDashboard: React.FC = () => {
         </div>
       )}
 
-      {addressEditorOpen && <SellerAddressEditor seller={seller} saving={addressSaving} onClose={() => setAddressEditorOpen(false)} onSave={saveShopAddress} />}\n\n      {activeTab === 'discounts' && (
+      {addressEditorOpen && <SellerAddressEditor seller={seller} saving={addressSaving} onClose={() => setAddressEditorOpen(false)} onSave={saveShopAddress} />}
+
+      {activeTab === 'discounts' && (
         <div className="bg-white rounded-3xl border border-slate-200 p-6 max-w-xl space-y-5">
           <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-2xl bg-amber-50 flex items-center justify-center"><Percent className="w-5 h-5 text-amber-600" /></div><div><h3 className="font-extrabold text-sm">Bill Discount Configuration</h3><p className="text-xs text-slate-500">These rules are stored against your seller account.</p></div></div>
           <form onSubmit={addDiscount} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
