@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MapPin, Route } from 'lucide-react';
 import { trackingApi } from '../../services/domains/trackingApi';
+import { loadKuraliGoogleMaps } from '../../services/maps/googleMapsLoader';
 
 interface LiveOrderMapProps {
   orderId: string;
@@ -45,24 +46,20 @@ export const LiveOrderMap: React.FC<LiveOrderMapProps> = ({
   const buyerMarker = useRef<any>(null);
   const riderMarker = useRef<any>(null);
   const sellerMarker = useRef<any>(null);
-  const directionsRenderer = useRef<any>(null);
+  const routeLine = useRef<any>(null);
   const [tracking, setTracking] = useState<any>(null);
   const [googleMapsFailed, setGoogleMapsFailed] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const [routeDistance, setRouteDistance] = useState<string | null>(null);
-  const [routeDuration, setRouteDuration] = useState<string | null>(null);
+  const sellerPoint = useMemo(() => toPoint(tracking?.sellerLatitude, tracking?.sellerLongitude), [tracking?.sellerLatitude, tracking?.sellerLongitude]);
 
   const fallbackBuyerPoint = useMemo(() => toPoint(fallbackBuyer?.latitude, fallbackBuyer?.longitude), [fallbackBuyer?.latitude, fallbackBuyer?.longitude]);
   const buyerPoint = useMemo(() => toPoint(tracking?.buyerLatitude, tracking?.buyerLongitude) || fallbackBuyerPoint, [tracking?.buyerLatitude, tracking?.buyerLongitude, fallbackBuyerPoint]);
   const riderPoint = useMemo(() => toPoint(tracking?.agentLatitude, tracking?.agentLongitude), [tracking?.agentLatitude, tracking?.agentLongitude]);
   const pickupAddress = [tracking?.sellerAddress || sellerAddress, tracking?.sellerLocality, 'Punjab, India'].filter(Boolean).join(', ');
-  const buyerAddress = [tracking?.buyerAddress || destinationAddress, tracking?.buyerLocality, 'Punjab, India'].filter(Boolean).join(', ');
   const status = String(tracking?.status || orderStatus || '').toLowerCase();
   const enRouteToCustomer = ['picked_up', 'out_for_delivery', 'delivered'].includes(status);
-  const routeDestination = enRouteToCustomer
-    ? (buyerPoint || buyerAddress)
-    : (pickupAddress || buyerPoint || buyerAddress);
-  const routeOrigin = riderPoint;
+  const nextStopPoint = !enRouteToCustomer ? sellerPoint : buyerPoint;
 
   const fallbackPoint = useMemo(() => riderPoint || buyerPoint || DEFAULT_KURALI, [riderPoint, buyerPoint]);
   const bbox = useMemo(() => [
@@ -76,15 +73,12 @@ export const LiveOrderMap: React.FC<LiveOrderMapProps> = ({
 
   useEffect(() => {
     let mounted = true;
-    let timeoutId: number | undefined;
     let mapReadyTimeoutId: number | undefined;
-    let script: HTMLScriptElement | null = null;
     map.current = null;
     setMapReady(false);
     mapReadyRef.current = false;
     setGoogleMapsFailed(false);
     setRouteDistance(null);
-    setRouteDuration(null);
 
     if (!mapsKey) {
       setGoogleMapsFailed(true);
@@ -98,30 +92,7 @@ export const LiveOrderMap: React.FC<LiveOrderMapProps> = ({
     };
 
     const loadMaps = async () => {
-      if (!window.google?.maps) {
-        const existingScript = document.getElementById('kurali-google-maps-script') as HTMLScriptElement | null;
-        if (existingScript) {
-          await new Promise<void>((resolve, reject) => {
-            const existingScriptTimeout = window.setTimeout(() => reject(new Error('Google Maps script initialization timed out')), 12000);
-            const done = () => { window.clearTimeout(existingScriptTimeout); resolve(); };
-            existingScript.addEventListener('load', done, { once: true });
-            existingScript.addEventListener('error', () => { window.clearTimeout(existingScriptTimeout); reject(new Error('Google Maps script failed')); }, { once: true });
-            if (window.google?.maps) done();
-          });
-        } else {
-          await new Promise<void>((resolve, reject) => {
-            script = document.createElement('script');
-            script.id = 'kurali-google-maps-script';
-            script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(mapsKey)}`;
-            script.async = true;
-            script.defer = true;
-            script.onload = () => resolve();
-            script.onerror = () => reject(new Error('Google Maps script failed to load'));
-            document.head.appendChild(script);
-            timeoutId = window.setTimeout(() => reject(new Error('Google Maps initialization timed out')), 12000);
-          });
-        }
-      }
+      await loadKuraliGoogleMaps(mapsKey);
       if (!mounted || !mapRef.current || !window.google?.maps) return;
       map.current = new window.google.maps.Map(mapRef.current, {
         center: buyerPoint || DEFAULT_KURALI,
@@ -130,11 +101,8 @@ export const LiveOrderMap: React.FC<LiveOrderMapProps> = ({
         streetViewControl: false,
         fullscreenControl: true,
       });
-      directionsRenderer.current = new window.google.maps.DirectionsRenderer({
-        map: map.current,
-        suppressMarkers: true,
-        preserveViewport: false,
-        polylineOptions: { strokeColor: '#047857', strokeOpacity: 0.9, strokeWeight: 6 },
+      routeLine.current = new window.google.maps.Polyline({
+        map: map.current, geodesic: true, strokeColor: '#047857', strokeOpacity: 0.9, strokeWeight: 5,
       });
       window.google.maps.event.addListenerOnce(map.current, 'idle', () => {
         if (mapReadyTimeoutId !== undefined) window.clearTimeout(mapReadyTimeoutId);
@@ -148,10 +116,8 @@ export const LiveOrderMap: React.FC<LiveOrderMapProps> = ({
     loadMaps().catch(() => { if (mounted) setGoogleMapsFailed(true); });
     return () => {
       mounted = false;
-      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
       if (mapReadyTimeoutId !== undefined) window.clearTimeout(mapReadyTimeoutId);
       if (window.gm_authFailure !== previousAuthFailure) window.gm_authFailure = previousAuthFailure;
-      if (script?.parentNode && !window.google?.maps) script.parentNode.removeChild(script);
     };
   // Map is recreated when the order or fallback destination changes.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -179,38 +145,17 @@ export const LiveOrderMap: React.FC<LiveOrderMapProps> = ({
       if (!riderMarker.current) riderMarker.current = new window.google.maps.Marker({ map: map.current, position: riderPoint, label: 'R', title: 'Delivery partner current location' });
       else riderMarker.current.setPosition(riderPoint);
     }
-    if (pickupAddress && window.google.maps.Geocoder) {
-      const geocoder = new window.google.maps.Geocoder();
-      geocoder.geocode({ address: pickupAddress }, (results: any[], statusValue: string) => {
-        if (statusValue === 'OK' && results?.[0] && map.current) {
-          const position = results[0].geometry.location;
-          if (!sellerMarker.current) sellerMarker.current = new window.google.maps.Marker({ map: map.current, position, label: 'S', title: 'Seller pickup location' });
-          else sellerMarker.current.setPosition(position);
-        }
-      });
+    if (sellerPoint) {
+      if (!sellerMarker.current) sellerMarker.current = new window.google.maps.Marker({ map: map.current, position: sellerPoint, label: 'S', title: 'Seller pickup location' });
+      else sellerMarker.current.setPosition(sellerPoint);
     }
-    if (riderPoint && routeDestination && window.google.maps.DirectionsService && directionsRenderer.current) {
-      const directions = new window.google.maps.DirectionsService();
-      directions.route({
-        origin: riderPoint || (typeof routeOrigin === 'object' ? routeOrigin : String(routeOrigin)),
-        destination: typeof routeDestination === 'object' ? routeDestination : String(routeDestination),
-        travelMode: window.google.maps.TravelMode.DRIVING,
-        provideRouteAlternatives: false,
-      }, (result: any, routeStatus: string) => {
-        if (routeStatus === 'OK' && result?.routes?.[0]?.legs?.[0]) {
-          directionsRenderer.current?.setDirections(result);
-          const leg = result.routes[0].legs[0];
-          setRouteDistance(leg.distance?.text || null);
-          setRouteDuration(leg.duration?.text || null);
-        } else {
-          directionsRenderer.current?.set('directions', null);
-          setRouteDistance(riderPoint && buyerPoint ? `~${distanceKm(riderPoint, buyerPoint).toFixed(1)} km straight-line` : null);
-          setRouteDuration(null);
-        }
-      });
-    }
-  }, [mapReady, buyerPoint?.lat, buyerPoint?.lng, riderPoint?.lat, riderPoint?.lng, pickupAddress, buyerAddress, routeDestination, routeOrigin]);
-
+    routeLine.current?.setPath(!enRouteToCustomer && sellerPoint
+      ? [riderPoint, sellerPoint].filter(Boolean)
+      : [riderPoint, buyerPoint].filter(Boolean));
+    setRouteDistance(riderPoint && nextStopPoint
+      ? `~${distanceKm(riderPoint, nextStopPoint).toFixed(1)} km straight-line`
+      : null);
+  }, [mapReady, buyerPoint?.lat, buyerPoint?.lng, riderPoint?.lat, riderPoint?.lng, sellerPoint?.lat, sellerPoint?.lng, enRouteToCustomer, nextStopPoint?.lat, nextStopPoint?.lng]);
 
 
 
@@ -237,7 +182,7 @@ export const LiveOrderMap: React.FC<LiveOrderMapProps> = ({
         <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800"><Route className="h-4 w-4 text-emerald-700" /> {enRouteToCustomer ? 'Your order is heading to you' : 'Your delivery partner is heading to the store'}</p>
         <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
           {riderPoint && routeDistance
-            ? `Delivery partner is approximately ${routeDistance}${routeDuration ? ` away · ${routeDuration} estimated` : ' from the next stop'}.`
+            ? `Delivery partner is approximately ${routeDistance} from the next stop (straight-line estimate).`
             : riderPoint && buyerPoint
               ? `Delivery partner is approximately ${distanceKm(riderPoint, buyerPoint).toFixed(1)} km from your address.`
               : 'The delivery partner’s location will appear here when it becomes available.'}
