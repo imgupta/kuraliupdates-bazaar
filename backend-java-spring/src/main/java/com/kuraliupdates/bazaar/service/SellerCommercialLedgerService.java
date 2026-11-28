@@ -53,16 +53,22 @@ public class SellerCommercialLedgerService {
         BigDecimal refundAmount=(BigDecimal)returnCase.get("RETURN_AMOUNT");
         if(refundAmount==null || refundAmount.signum()<=0) return;
         List<Map<String,Object>> rows=jdbc.queryForList("""
-            SELECT BASIS_AMOUNT,AMOUNT,RATE FROM SELLER_COMMISSION_LEDGER
-            WHERE ORDER_ID=? AND ENTRY_TYPE='COMMISSION'
+            SELECT L.BASIS_AMOUNT,L.AMOUNT,L.RATE,O.SUBTOTAL AS ORDER_SUBTOTAL
+            FROM SELLER_COMMISSION_LEDGER L JOIN ORDERS O ON O.ORDER_ID=L.ORDER_ID
+            WHERE L.ORDER_ID=? AND L.ENTRY_TYPE='COMMISSION'
             """,orderId);
         if(rows.isEmpty()) return;
         Map<String,Object> original=rows.get(0);
         BigDecimal basis=(BigDecimal)original.get("BASIS_AMOUNT");
         BigDecimal commission=(BigDecimal)original.get("AMOUNT");
         BigDecimal rate=(BigDecimal)original.get("RATE");
-        if(basis==null || basis.signum()<=0 || commission==null || commission.signum()<=0) return;
-        BigDecimal ratio=refundAmount.divide(basis,8,java.math.RoundingMode.HALF_UP).min(BigDecimal.ONE);
+        BigDecimal orderSubtotal=(BigDecimal)original.get("ORDER_SUBTOTAL");
+        if(basis==null || basis.signum()<=0 || orderSubtotal==null || orderSubtotal.signum()<=0
+                || commission==null || commission.signum()<=0) return;
+        // RETURN_AMOUNT is the item-level amount before order-wide discounts;
+        // prorate against gross order subtotal so the reversal does not overstate
+        // commission on orders that used bill/coupon discounts.
+        BigDecimal ratio=refundAmount.divide(orderSubtotal,8,java.math.RoundingMode.HALF_UP).min(BigDecimal.ONE);
         BigDecimal reversal=commission.multiply(ratio).setScale(2,java.math.RoundingMode.HALF_UP);
         if(reversal.signum()<=0) return;
         jdbc.update("""
