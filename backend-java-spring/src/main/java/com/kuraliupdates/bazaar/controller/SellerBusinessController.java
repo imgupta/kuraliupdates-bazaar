@@ -2,6 +2,11 @@ package com.kuraliupdates.bazaar.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kuraliupdates.bazaar.entity.SellerEntity;
+import com.kuraliupdates.bazaar.entity.UserEntity;
+import com.kuraliupdates.bazaar.dto.seller.SellerProductRequest;
+import com.kuraliupdates.bazaar.dto.product.ProductResponse;
+import com.kuraliupdates.bazaar.service.SellerService;
+import org.springframework.transaction.annotation.Transactional;
 import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.repository.SellerRepository;
 import com.kuraliupdates.bazaar.service.AuthService;
@@ -29,6 +34,7 @@ public class SellerBusinessController {
     private final JdbcTemplate jdbc;
     private final SellerInvoiceOcrService ocr;
     private final ObjectMapper mapper;
+    private final SellerService sellerService;
 
     @PostMapping(value="/sellers/me/purchase-invoices", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Map<String,Object>> uploadInvoice(
@@ -86,6 +92,26 @@ public class SellerBusinessController {
         jdbc.update("UPDATE SELLER_PURCHASE_INVOICE_ITEMS SET EXTRACTED_QUANTITY=?,MRP=?,SELLER_PRICE=?,DISCOUNT_PERCENT=?,REVIEW_STATUS='CONFIRMED',UPDATED_AT=? WHERE ITEM_ID=? AND INVOICE_ID=?",
                 request.quantity(),mrp,request.sellerPrice(),discount,LocalDateTime.now(),itemId,invoiceId);
         return Map.of("itemId",itemId,"purchaseCost",cost==null?BigDecimal.ZERO:cost,"sellerPrice",request.sellerPrice(),"discountPercent",discount,"estimatedGrossMargin",cost==null?BigDecimal.ZERO:request.sellerPrice().subtract(cost));
+    }
+
+
+    @PostMapping("/sellers/me/purchase-invoices/{invoiceId}/post-to-inventory")
+    @Transactional
+    public Map<String,Object> postToInventory(@RequestHeader(value="Authorization", required=false) String authorization,@PathVariable String invoiceId) {
+        SellerEntity seller=currentSeller(authorization);
+        List<Map<String,Object>> rows=jdbc.queryForList("SELECT ITEM_ID,EXTRACTED_NAME,EXTRACTED_QUANTITY,UNIT,MRP,SELLER_PRICE FROM SELLER_PURCHASE_INVOICE_ITEMS WHERE INVOICE_ID=? AND REVIEW_STATUS='CONFIRMED' AND CREATED_PRODUCT_ID IS NULL",invoiceId);
+        if(rows.isEmpty()) throw new ApiException(HttpStatus.CONFLICT,"No reviewed products are ready to add");
+        String token=authorization.substring(7).trim(); int added=0;
+        for(Map<String,Object> row:rows) {
+            BigDecimal mrp=(BigDecimal)row.get("MRP"), price=(BigDecimal)row.get("SELLER_PRICE"), quantity=(BigDecimal)row.get("EXTRACTED_QUANTITY");
+            if(mrp==null || price==null || quantity==null) throw new ApiException(HttpStatus.CONFLICT,"Every product needs a quantity, MRP and selling price");
+            int stock; try { stock=quantity.intValueExact(); } catch(ArithmeticException ex) { throw new ApiException(HttpStatus.BAD_REQUEST,"Stock must be a whole number; correct the unit quantity before posting"); }
+            SellerProductRequest request=new SellerProductRequest(String.valueOf(row.get("EXTRACTED_NAME")),seller.getCategory(),"Added from reviewed purchase bill",null,mrp,price,BigDecimal.ZERO,stock,String.valueOf(row.get("UNIT")),List.of("purchase-invoice"),false);
+            ProductResponse product=sellerService.addProduct(token,request);
+            jdbc.update("UPDATE SELLER_PURCHASE_INVOICE_ITEMS SET CREATED_PRODUCT_ID=?,UPDATED_AT=? WHERE ITEM_ID=? AND CREATED_PRODUCT_ID IS NULL",product.productId(),LocalDateTime.now(),row.get("ITEM_ID"));
+            added++;
+        }
+        return Map.of("invoiceId",invoiceId,"productsAdded",added,"status","POSTED");
     }
 
     @PostMapping("/sellers/me/purchase-invoices/{invoiceId}/complete-review")
