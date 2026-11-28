@@ -310,6 +310,11 @@ public class DeliveryService {
         }
         if (combinedClaim) orderRepository.saveAll(deliveryOrders);
         else orderRepository.save(order);
+        // Accrue the platform commission only after delivery and payment are both final.
+        // The unique (ORDER_ID, ENTRY_TYPE) index in V54 makes this safe on retries.
+        for (OrderEntity deliveryOrder : deliveryOrders) {
+            accrueSellerCommission(deliveryOrder, deliveredAt);
+        }
 
         BigDecimal payout;
         if (deliveryOrders.stream().allMatch(deliveryOrder -> deliveryOrder.getRiderPayoutSnapshot() != null)) {
@@ -335,6 +340,39 @@ public class DeliveryService {
 
         return Map.of("success", true, "message", "Delivery completed and configured rider payout credited.",
                 "completedOrders", deliveryOrders.size());
+    }
+
+    private void accrueSellerCommission(OrderEntity order, LocalDateTime occurredAt) {
+        if (order.getSeller() == null || !"PAID".equalsIgnoreCase(order.getPaymentStatus())) return;
+        String sellerId = order.getSeller().getSellerId();
+        var terms = jdbc.query(
+                "SELECT PRICING_MODEL, COMMISSION_RATE FROM SELLER_COMMERCIAL_TERMS WHERE SELLER_ID=? AND EFFECTIVE_FROM<=?",
+                (rs, rowNum) -> Map.of("model", rs.getString("PRICING_MODEL"),
+                        "rate", rs.getBigDecimal("COMMISSION_RATE")),
+                sellerId, java.sql.Date.valueOf(occurredAt.toLocalDate()));
+        if (terms.isEmpty()) return;
+        String model = String.valueOf(terms.get(0).get("model"));
+        if (!"COMMISSION".equals(model) && !"HYBRID".equals(model)) return;
+        BigDecimal rate = (BigDecimal) terms.get(0).get("rate");
+        BigDecimal basis = order.getSubtotal() == null ? BigDecimal.ZERO : order.getSubtotal();
+        if (order.getBillDiscountAmount() != null) basis = basis.subtract(order.getBillDiscountAmount());
+        if (order.getCouponDiscountAmount() != null) basis = basis.subtract(order.getCouponDiscountAmount());
+        basis = basis.max(BigDecimal.ZERO).setScale(2, java.math.RoundingMode.HALF_UP);
+        BigDecimal amount = basis.multiply(rate).divide(BigDecimal.valueOf(100), 2, java.math.RoundingMode.HALF_UP);
+        if (amount.signum() <= 0) return;
+        jdbc.update("""
+                INSERT INTO SELLER_COMMISSION_LEDGER
+                    (LEDGER_ID, SELLER_ID, ORDER_ID, ENTRY_TYPE, BASIS_AMOUNT, RATE, AMOUNT, DESCRIPTION, CREATED_AT)
+                SELECT ?, ?, ?, 'COMMISSION', ?, ?, ?, ?, ?
+                FROM DUAL
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM SELLER_COMMISSION_LEDGER
+                    WHERE ORDER_ID=? AND ENTRY_TYPE='COMMISSION'
+                )
+                """,
+                "led-" + java.util.UUID.randomUUID(), sellerId, order.getOrderId(),
+                basis, rate, amount, "Commission accrued on delivered and paid order " + order.getOrderId(),
+                occurredAt, order.getOrderId());
     }
 
     private BigDecimal configuredPayout(String column, BigDecimal fallback) {
