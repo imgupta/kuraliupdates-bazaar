@@ -41,6 +41,7 @@ public class SellerBusinessController {
     private final SellerService sellerService;
 
     @PostMapping(value="/sellers/me/purchase-invoices", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Transactional
     public ResponseEntity<Map<String,Object>> uploadInvoice(
             @RequestHeader(value="Authorization", required=false) String authorization,
             @RequestParam("file") MultipartFile file) throws IOException {
@@ -71,6 +72,11 @@ public class SellerBusinessController {
         String extracted = mime.equals("application/pdf") ? ocr.extractPdfText(bytes) : ocr.extractText(bytes);
         String ocrStatus = extracted == null || extracted.isBlank() ? "MANUAL_REVIEW" : "EXTRACTED";
         try {
+            List<String> previousDrafts = jdbc.queryForList("SELECT INVOICE_ID FROM SELLER_PURCHASE_INVOICES WHERE SELLER_ID=? AND INVOICE_STATUS='NEEDS_REVIEW' FOR UPDATE", String.class, seller.getSellerId());
+            for (String previousId : previousDrafts) {
+                jdbc.update("DELETE FROM SELLER_PURCHASE_INVOICE_ITEMS WHERE INVOICE_ID=?", previousId);
+                jdbc.update("DELETE FROM SELLER_PURCHASE_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=? AND INVOICE_STATUS='NEEDS_REVIEW'", previousId, seller.getSellerId());
+            }
             jdbc.update("INSERT INTO SELLER_PURCHASE_INVOICES (INVOICE_ID,SELLER_ID,FILE_NAME,CONTENT_TYPE,FILE_SIZE,FILE_SHA256,FILE_DATA,OCR_STATUS,OCR_TEXT,INVOICE_STATUS,CREATED_AT,UPDATED_AT,MALWARE_SCAN_STATUS,MALWARE_SCANNED_AT) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     invoiceId,seller.getSellerId(),name,mime,bytes.length,hash,bytes,ocrStatus,extracted,"NEEDS_REVIEW",LocalDateTime.now(),LocalDateTime.now(),malwareStatus,malwareScannedAt);
         } catch (org.springframework.dao.DuplicateKeyException duplicate) {
@@ -85,7 +91,7 @@ public class SellerBusinessController {
     @GetMapping("/sellers/me/purchase-invoices")
     public List<Map<String,Object>> listInvoices(@RequestHeader(value="Authorization", required=false) String authorization) {
         SellerEntity seller=currentSeller(authorization);
-        return jdbc.queryForList("SELECT INVOICE_ID,FILE_NAME,OCR_STATUS,INVOICE_STATUS,CREATED_AT FROM SELLER_PURCHASE_INVOICES WHERE SELLER_ID=? ORDER BY CREATED_AT DESC",seller.getSellerId());
+        return jdbc.queryForList("SELECT INVOICE_ID,FILE_NAME,OCR_STATUS,INVOICE_STATUS,CREATED_AT FROM SELLER_PURCHASE_INVOICES WHERE SELLER_ID=? AND INVOICE_STATUS='NEEDS_REVIEW' ORDER BY CREATED_AT DESC FETCH FIRST 1 ROW ONLY",seller.getSellerId());
     }
 
     @GetMapping("/sellers/me/purchase-invoices/{invoiceId}")
