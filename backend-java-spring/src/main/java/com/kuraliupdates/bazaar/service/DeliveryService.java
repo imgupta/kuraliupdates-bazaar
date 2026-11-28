@@ -147,8 +147,10 @@ public class DeliveryService {
         }
         // Checkout persists a verified route snapshot on the first sub-order.
         // Reuse it at claim time; calculate only for legacy groups without a snapshot.
-        BigDecimal routeKm = orders.get(0).getDistanceKm();
-        if (routeKm == null || routeKm.signum() <= 0) {
+        BigDecimal routeKm = orders.stream().map(OrderEntity::getDistanceKm)
+                .filter(java.util.Objects::nonNull).filter(distance -> distance.signum() > 0)
+                .findFirst().orElse(null);
+        if (routeKm == null) {
             routeKm = googleRoutesService.calculateCombinedRouteKm(orders);
         }
         if (routeKm == null) {
