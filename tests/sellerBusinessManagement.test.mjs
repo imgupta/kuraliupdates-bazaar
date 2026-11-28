@@ -19,12 +19,14 @@ test('seller can open a purchase bill workflow from the portal',()=>{
 test('invoice workspace requires seller review and selling price before posting stock',()=>{
  assert.match(workspace,/Upload purchase bill/); assert.match(workspace,/Confirm item/); assert.match(workspace,/Add confirmed products to inventory/); assert.match(workspace,/Customer discount/);
  assert.match(api,/postToInventory/); assert.match(api,/review\(/); assert.match(api,/skip\(/); assert.match(api,/subscriptionInvoices/);
+ assert.match(workspace,/postError&&/); assert.match(workspace,/role="alert" aria-live="assertive"/); assert.match(workspace,/Adding products…/);
 });
 test('invoice backend validates seller session, file size/type/signature and deduplicates uploads',()=>{
  assert.match(controller,/requireSessionRole\(token\)/); assert.match(controller,/MAX_INVOICE_BYTES/); assert.match(controller,/validSignature/); assert.match(controller,/FILE_SHA256/); assert.match(controller,/DuplicateKeyException/); assert.match(controller,/malwareScanner\.scan/);
 });
 test('OCR remains a draft and requires explicit seller confirmation',()=>{
  assert.match(ocr,/DOCUMENT_TEXT_DETECTION/); assert.match(controller,/INVOICE_STATUS/); assert.match(controller,/REVIEW_STATUS='CONFIRMED'/); assert.match(controller,/sellerService\.addProduct/);
+ assert.match(controller,/draftCount/); assert.match(controller,/productCategory/); assert.match(controller,/CREATED_PRODUCT_ID/);
 });
 test('Oracle schema stores private invoice files, review rows and seller commercial ledger',()=>{
  assert.match(migration,/CREATE TABLE SELLER_PURCHASE_INVOICES/); assert.match(migration,/FILE_DATA BLOB/); assert.match(migration,/CREATE TABLE SELLER_PURCHASE_INVOICE_ITEMS/); assert.match(migration,/CREATE TABLE SELLER_COMMERCIAL_TERMS/); assert.match(migration,/CREATE TABLE SELLER_COMMISSION_LEDGER/);
