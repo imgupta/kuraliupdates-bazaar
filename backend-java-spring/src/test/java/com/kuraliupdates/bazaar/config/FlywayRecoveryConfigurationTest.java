@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 
 import java.sql.SQLException;
+import java.sql.SQLRecoverableException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicReference;
 import org.flywaydb.core.Flyway;
@@ -94,6 +95,24 @@ class FlywayRecoveryConfigurationTest {
         assertFalse(summary.contains("example.invalid"));
         assertFalse(summary.contains("jdbc:oracle"));
         assertTrue(summary.contains("[REDACTED]"));
+    }
+
+
+    @Test
+    void identifiesOracleSocketReadTimeoutAsTransientAndDoesNotRetryConstraintViolations() {
+        SQLException oracleTimeout = new SQLException("Socket read timed out", "08006", 17002);
+        RuntimeException wrappedTimeout = new RuntimeException("Flyway could not connect", oracleTimeout);
+        SQLException uniqueConstraint = new SQLException("duplicate key", "23000", 1);
+
+        assertTrue(FlywayRecoveryConfiguration.isTransientDatabaseConnectionFailure(wrappedTimeout));
+        assertFalse(FlywayRecoveryConfiguration.isTransientDatabaseConnectionFailure(uniqueConstraint));
+    }
+
+    @Test
+    void recognizesRecoverableOracleJdbcExceptions() {
+        SQLRecoverableException recoverable = new SQLRecoverableException("connection lost", "08006", 17002);
+        assertTrue(FlywayRecoveryConfiguration.isTransientDatabaseConnectionFailure(
+                new RuntimeException("database unavailable", recoverable)));
     }
 
     @Test

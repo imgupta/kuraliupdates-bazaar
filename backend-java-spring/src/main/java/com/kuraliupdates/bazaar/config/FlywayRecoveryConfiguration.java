@@ -1,6 +1,9 @@
 package com.kuraliupdates.bazaar.config;
 
 import java.sql.SQLException;
+import java.sql.SQLRecoverableException;
+import java.sql.SQLTransientConnectionException;
+import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -10,6 +13,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.stream.Collectors;
 
@@ -40,6 +44,8 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 public class FlywayRecoveryConfiguration {
     private static final Logger log = LoggerFactory.getLogger(FlywayRecoveryConfiguration.class);
     private static final String RECOVERABLE_VERSION = "30";
+    private static final int MAX_MIGRATION_ATTEMPTS = 4;
+    private static final long[] RETRY_BACKOFF_MILLIS = {3_000L, 8_000L, 15_000L};
 
     @Bean(name = "flywayMigrationExecutor")
     ThreadPoolTaskExecutor flywayMigrationExecutor() {
@@ -87,7 +93,7 @@ public class FlywayRecoveryConfiguration {
         try {
             executor.execute(() -> {
                 try {
-                    migrateWithKnownV30Recovery(flyway);
+                    migrateWithTransientRetry(flyway);
                     migrationState.markReady();
                     log.info("Flyway startup migration completed; API readiness gate opened.");
                 } catch (RuntimeException failure) {
@@ -173,6 +179,68 @@ public class FlywayRecoveryConfiguration {
             return "";
         }
         return safe.length() > 240 ? safe.substring(0, 240) + "..." : safe;
+    }
+
+
+    /**
+     * Oracle Autonomous Database can intermittently time out during JDBC/TLS
+     * authentication. Retry only connection/transport failures; never retry
+     * SQL migration errors such as constraint violations or invalid DDL.
+     */
+    static void migrateWithTransientRetry(Flyway flyway) {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                migrateWithKnownV30Recovery(flyway);
+                if (attempt > 1) {
+                    log.info("Flyway migration recovered after {} attempts.", attempt);
+                }
+                return;
+            } catch (RuntimeException failure) {
+                if (attempt >= MAX_MIGRATION_ATTEMPTS || !isTransientDatabaseConnectionFailure(failure)) {
+                    throw failure;
+                }
+                long delay = RETRY_BACKOFF_MILLIS[attempt - 1];
+                log.warn("Transient Oracle connection failure during Flyway startup (attempt {}/{}). Retrying in {} ms. Safe cause summary: {}",
+                        attempt, MAX_MIGRATION_ATTEMPTS, delay, safeFailureSummary(failure));
+                try {
+                    TimeUnit.MILLISECONDS.sleep(delay);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException("Interrupted while waiting to retry Flyway startup", interrupted);
+                }
+            }
+        }
+    }
+
+    static boolean isTransientDatabaseConnectionFailure(Throwable failure) {
+        Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        Deque<Throwable> pending = new ArrayDeque<>();
+        if (failure != null) pending.add(failure);
+        while (!pending.isEmpty()) {
+            Throwable current = pending.removeFirst();
+            if (!seen.add(current)) continue;
+            if (current instanceof SQLRecoverableException
+                    || current instanceof SQLTransientConnectionException
+                    || current instanceof java.net.SocketTimeoutException
+                    || current instanceof java.net.ConnectException
+                    || current instanceof java.net.SocketException) {
+                return true;
+            }
+            if (current instanceof SQLException sql) {
+                String state = sql.getSQLState();
+                if (state != null && state.startsWith("08")) return true;
+                SQLException next = sql.getNextException();
+                if (next != null && !seen.contains(next)) pending.addLast(next);
+            }
+            if (current instanceof IOException) return true;
+            if (current.getCause() != null && !seen.contains(current.getCause())) {
+                pending.addLast(current.getCause());
+            }
+            for (Throwable suppressed : current.getSuppressed()) {
+                if (suppressed != null && !seen.contains(suppressed)) pending.addLast(suppressed);
+            }
+        }
+        return false;
     }
 
     static void migrateWithKnownV30Recovery(Flyway flyway) {

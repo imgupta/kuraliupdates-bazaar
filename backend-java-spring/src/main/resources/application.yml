@@ -27,8 +27,12 @@ spring:
       minimum-idle: 1
       idle-timeout: 300000
       connection-timeout: 30000
-      initialization-fail-timeout: 30000
-      max-lifetime: 1200000
+      # Let the HTTP listener start even during a transient Oracle outage; Flyway
+      # owns bounded connection retries and keeps business routes unready meanwhile.
+      initialization-fail-timeout: -1
+      validation-timeout: 5000
+      keepalive-time: 120000
+      max-lifetime: 600000
       pool-name: KuraliHikariPool
       connection-init-sql: ALTER SESSION DISABLE PARALLEL DML
       data-source-properties:
