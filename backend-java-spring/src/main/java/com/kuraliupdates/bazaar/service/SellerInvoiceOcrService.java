@@ -42,8 +42,8 @@ public class SellerInvoiceOcrService {
                     .build();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() < 200 || response.statusCode() >= 300) return null;
-            JsonNode root = mapper.readTree(response.body());
-            JsonNode text = root.path("responses").path(0).path("fullTextAnnotation").path("text");
+            JsonNode responseRoot = mapper.readTree(response.body());
+            JsonNode text = responseRoot.path("responses").path(0).path("fullTextAnnotation").path("text");
             return text.isMissingNode() || text.isNull() ? null : text.asText();
         } catch (Exception ignored) {
             return null;
