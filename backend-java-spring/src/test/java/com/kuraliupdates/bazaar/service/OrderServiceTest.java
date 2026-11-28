@@ -56,7 +56,7 @@ class OrderServiceTest {
     @Test
     void buyerConfirmedStorePickupAccruesSellerCommissionAfterPaymentAndDelivery() {
         OrderEntity order=OrderEntity.builder().orderId("PICKUP-COMMISSION-1")
-                .status("READY_FOR_PICKUP").fulfilmentMode("STORE_PICKUP").buyerUserId("USER-1")
+                .status("READY_FOR_PICKUP").fulfilmentMode("STORE_PICKUP").buyerUserId("USER-1").deliveryOtp("0042")
                 .paymentMethod("COD").paymentStatus("PENDING_COD").build();
         when(orderRepository.findLockedByOrderId("PICKUP-COMMISSION-1")).thenReturn(Optional.of(order));
         when(orderRepository.save(any(OrderEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
