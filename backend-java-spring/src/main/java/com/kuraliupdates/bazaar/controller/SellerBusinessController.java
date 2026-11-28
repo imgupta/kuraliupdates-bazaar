@@ -94,6 +94,30 @@ public class SellerBusinessController {
         return jdbc.queryForList("SELECT INVOICE_ID,FILE_NAME,OCR_STATUS,INVOICE_STATUS,CREATED_AT FROM SELLER_PURCHASE_INVOICES WHERE SELLER_ID=? AND INVOICE_STATUS='NEEDS_REVIEW' ORDER BY CREATED_AT DESC FETCH FIRST 1 ROW ONLY",seller.getSellerId());
     }
 
+    @PostMapping("/sellers/me/purchase-invoices/{invoiceId}/retry-ocr")
+    @Transactional
+    public Map<String,Object> retryInvoiceOcr(@RequestHeader(value="Authorization", required=false) String authorization, @PathVariable String invoiceId) {
+        SellerEntity seller=currentSeller(authorization);
+        Map<String,Object> stored=jdbc.queryForMap("SELECT CONTENT_TYPE,FILE_DATA,INVOICE_STATUS FROM SELLER_PURCHASE_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=?", invoiceId, seller.getSellerId());
+        if (!"NEEDS_REVIEW".equalsIgnoreCase(Objects.toString(stored.get("INVOICE_STATUS"), "")))
+            throw new ApiException(HttpStatus.CONFLICT, "Only the current bill awaiting review can be re-read");
+        Integer count=jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_PURCHASE_INVOICE_ITEMS WHERE INVOICE_ID=?", Integer.class, invoiceId);
+        if (count!=null && count>0) throw new ApiException(HttpStatus.CONFLICT, "OCR retry is available only before product lines are added");
+        byte[] bytes=(byte[])stored.get("FILE_DATA");
+        String mime=Objects.toString(stored.get("CONTENT_TYPE"), "");
+        String extracted="application/pdf".equalsIgnoreCase(mime)?ocr.extractPdfText(bytes):ocr.extractText(bytes);
+        if (extracted==null || extracted.isBlank()) {
+            String message=ocr.isConfigured()
+                ? "OCR provider returned no readable text. Check Google Cloud Vision API access, billing, permissions and image quality."
+                : "Invoice OCR is not configured. Set app.seller-invoice.vision-api-key on the backend service.";
+            jdbc.update("UPDATE SELLER_PURCHASE_INVOICES SET OCR_STATUS='MANUAL_REVIEW',OCR_TEXT=NULL,UPDATED_AT=? WHERE INVOICE_ID=? AND SELLER_ID=?", LocalDateTime.now(), invoiceId, seller.getSellerId());
+            return Map.of("invoiceId",invoiceId,"ocrStatus","MANUAL_REVIEW","message",message);
+        }
+        jdbc.update("UPDATE SELLER_PURCHASE_INVOICES SET OCR_STATUS='EXTRACTED',OCR_TEXT=?,UPDATED_AT=? WHERE INVOICE_ID=? AND SELLER_ID=?", extracted, LocalDateTime.now(), invoiceId, seller.getSellerId());
+        insertDraftLines(invoiceId, extracted);
+        return Map.of("invoiceId",invoiceId,"ocrStatus","EXTRACTED","message","Bill re-read. Review every extracted product before adding stock.");
+    }
+
     @GetMapping("/sellers/me/purchase-invoices/{invoiceId}")
     public Map<String,Object> getInvoice(@RequestHeader(value="Authorization", required=false) String authorization,@PathVariable String invoiceId) {
         SellerEntity seller=currentSeller(authorization);
