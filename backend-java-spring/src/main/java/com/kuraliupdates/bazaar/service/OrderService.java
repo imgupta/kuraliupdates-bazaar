@@ -142,6 +142,14 @@ public class OrderService {
             BigDecimal perKmFee = deliveryConfigurationService.customerPerKmFee();
             BigDecimal roadKm = googleRoutesService.calculateCombinedRouteKm(savedOrders);
             BigDecimal routeForLimit = roadKm != null ? roadKm : approximateCombinedRouteKm(savedOrders);
+            // Snapshot the verified road distance on the first sub-order so the
+            // delivery claim flow can reuse it instead of calling Routes API twice.
+            if (roadKm != null && !savedOrders.isEmpty()) {
+                savedOrders.get(0).setDistanceKm(roadKm);
+                for (int i = 1; i < savedOrders.size(); i++) {
+                    savedOrders.get(i).setDistanceKm(BigDecimal.ZERO);
+                }
+            }
             if (routeForLimit == null && savedOrders.size() > 1) {
                 throw new ApiException(HttpStatus.CONFLICT, "Combined seller route cannot be verified. Choose sellers with verified locations or use separate checkouts.");
             }
