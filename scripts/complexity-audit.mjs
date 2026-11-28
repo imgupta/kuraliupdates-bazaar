@@ -86,7 +86,6 @@ function measureFunction(root, source) {
         node.parent.operatorToken.kind === node.operatorToken.kind;
       if (!parentSame) cognitive += 1;
     }
-    if (ts.isConditionalTypeNode?.(node)) cyclomatic += 1;
     ts.forEachChild(node, child => visit(child, nesting));
   };
   if (root.body) visit(root.body, 0, true);
