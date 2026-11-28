@@ -301,10 +301,10 @@ export const SellerDashboard: React.FC = () => {
               {!isApproved && <p className="text-xs text-amber-200 mt-2">Inventory publishing is enabled only after Admin approval.</p>}
             </div>
           </div>
-          <div className="flex gap-2">
-            <button onClick={load} className="min-w-0 flex-1 px-3 py-2.5 bg-blue-800/60 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 sm:flex-none"><RefreshCw className="w-4 h-4" />Refresh</button>
-            <button onClick={() => { setEditingId(null); setForm(emptyForm); setActiveTab('add'); }} disabled={!isApproved} className="min-w-0 flex-1 px-3 py-2.5 bg-white text-blue-800 font-bold rounded-xl text-xs disabled:opacity-50 flex items-center justify-center gap-1.5 sm:flex-none"><PlusCircle className="w-4 h-4" />Add Inventory</button>
-            <button onClick={() => setAddressEditorOpen(true)} className="min-w-0 flex-1 px-3 py-2.5 bg-blue-800/60 rounded-xl text-xs font-bold sm:flex-none">Update Shop Address</button>
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+            <button onClick={load} className="min-w-0 flex-1 basis-[calc(50%-0.25rem)] px-3 py-2.5 bg-blue-800/60 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 sm:basis-auto sm:flex-none"><RefreshCw className="w-4 h-4" />Refresh</button>
+            <button onClick={() => { setEditingId(null); setForm(emptyForm); setActiveTab('add'); }} disabled={!isApproved} className="min-w-0 flex-1 basis-[calc(50%-0.25rem)] px-3 py-2.5 bg-white text-blue-800 font-bold rounded-xl text-xs disabled:opacity-50 flex items-center justify-center gap-1.5 sm:basis-auto sm:flex-none"><PlusCircle className="w-4 h-4" />Add Inventory</button>
+            <button onClick={() => setAddressEditorOpen(true)} className="min-w-0 flex-1 basis-full px-3 py-2.5 bg-blue-800/60 rounded-xl text-xs font-bold sm:basis-auto sm:flex-none">Update Shop Address</button>
           </div>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-white/10">
@@ -349,13 +349,13 @@ export const SellerDashboard: React.FC = () => {
             ))}
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
-            <section className="rounded-2xl border border-slate-200 bg-white p-4">
-              <div className="flex items-center justify-between"><div><h2 className="text-sm font-extrabold">Order action queue</h2><p className="mt-1 text-xs text-slate-500">New orders and orders awaiting pickup.</p></div><button onClick={() => setActiveTab('orders')} className="text-xs font-bold text-blue-700">All orders →</button></div>
+            <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4">
+              <div className="flex min-w-0 flex-wrap items-start justify-between gap-2"><div className="min-w-0"><h2 className="text-sm font-extrabold">Order action queue</h2><p className="mt-1 text-xs text-slate-500">New orders and orders awaiting pickup.</p></div><button onClick={() => setActiveTab('orders')} className="text-xs font-bold text-blue-700">All orders →</button></div>
               {orders.filter(o => ['PLACED','ACCEPTED_BY_SELLER'].includes(String(o.status || '').toUpperCase())).slice(0,5).map(o => <div key={o.orderId} className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3"><div className="min-w-0"><p className="truncate text-xs font-extrabold">Order #{o.orderId}</p><p className="mt-1 text-[11px] text-slate-500">{o.buyerName || 'Buyer'} · {String(o.status).replaceAll('_',' ')}</p></div><button onClick={() => setActiveTab('orders')} className="rounded-lg bg-slate-900 px-3 py-2 text-[11px] font-bold text-white">Review</button></div>)}
               {awaitingAcceptance.length + awaitingPickup.length === 0 && <p className="mt-4 rounded-xl bg-slate-50 p-4 text-xs text-slate-500">No orders need action right now.</p>}
             </section>
-            <section className="rounded-2xl border border-slate-200 bg-white p-4"><h2 className="text-sm font-extrabold">Inventory attention</h2><p className="mt-1 text-xs text-slate-500">Products that may need replenishment.</p>
-              {[...lowStockProducts, ...outOfStockProducts].slice(0,5).map(p => <div key={p.id} className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3"><div className="min-w-0"><p className="truncate text-xs font-bold">{p.title}</p><p className="text-[11px] text-slate-500">Stock: {p.stock} {p.unit}</p></div><button onClick={() => startEdit(p)} className="rounded-lg border px-3 py-2 text-[11px] font-bold">Update</button></div>)}
+            <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4"><h2 className="text-sm font-extrabold">Inventory attention</h2><p className="mt-1 text-xs text-slate-500">Products that may need replenishment.</p>
+              {[...lowStockProducts, ...outOfStockProducts].slice(0,5).map(p => <div key={p.id} className="mt-3 flex min-w-0 items-center justify-between gap-2 overflow-hidden border-t border-slate-100 pt-3"><div className="min-w-0 flex-1"><p className="truncate text-xs font-bold" title={p.title}>{p.title}</p><p className="text-[11px] text-slate-500">Stock: {p.stock} {p.unit}</p></div><button onClick={() => startEdit(p)} className="rounded-lg border px-3 py-2 text-[11px] font-bold">Update</button></div>)}
               {lowStockProducts.length + outOfStockProducts.length === 0 && <p className="mt-4 rounded-xl bg-emerald-50 p-4 text-xs text-emerald-800">No low-stock products detected.</p>}
             </section>
           </div>
