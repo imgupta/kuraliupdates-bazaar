@@ -381,7 +381,7 @@ export const SellerDashboard: React.FC = () => {
   if (loading) return <div className="p-10 text-center text-sm font-bold text-slate-500">Loading your store…</div>;
 
   return (
-    <div className="w-full min-w-0 space-y-6 overflow-x-clip">
+    <div className="seller-experience w-full min-w-0 space-y-6 overflow-x-clip">
       {loadWarning && (
         <div role="status" aria-live="polite" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
           <span>{loadWarning}</span>
