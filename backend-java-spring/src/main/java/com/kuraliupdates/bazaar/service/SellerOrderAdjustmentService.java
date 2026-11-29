@@ -43,11 +43,19 @@ public class SellerOrderAdjustmentService {
             return sellerCase(String.valueOf(replay.get(0).get("BATCH_ID")), seller.getSellerId(), true);
         }
 
-        Map<String,Object> order = one("SELECT ORDER_ID,SELLER_ID,BUYER_USER_ID,BUYER_EMAIL,BUYER_PHONE,STATUS,PAYMENT_METHOD,PAYMENT_STATUS,SUBTOTAL,NVL(BILL_DISCOUNT_AMOUNT,0) AS BILL_DISCOUNT_AMOUNT,NVL(COUPON_DISCOUNT_AMOUNT,0) AS COUPON_DISCOUNT_AMOUNT,NVL(DELIVERY_FEE,0) AS DELIVERY_FEE,TOTAL_AMOUNT FROM ORDERS WHERE ORDER_ID=? FOR UPDATE", orderId);
+        Map<String,Object> order = one("SELECT ORDER_ID,SELLER_ID,BUYER_USER_ID,BUYER_EMAIL,BUYER_PHONE,STATUS,PAYMENT_METHOD,PAYMENT_STATUS,FULFILMENT_STATUS,SUBTOTAL,NVL(BILL_DISCOUNT_AMOUNT,0) AS BILL_DISCOUNT_AMOUNT,NVL(COUPON_DISCOUNT_AMOUNT,0) AS COUPON_DISCOUNT_AMOUNT,NVL(DELIVERY_FEE,0) AS DELIVERY_FEE,TOTAL_AMOUNT FROM ORDERS WHERE ORDER_ID=? FOR UPDATE", orderId);
         if (!seller.getSellerId().equals(str(order,"SELLER_ID")))
             throw new ApiException(HttpStatus.NOT_FOUND, "Order not found");
         if (!"ACCEPTED_BY_SELLER".equalsIgnoreCase(str(order,"STATUS")))
             throw new ApiException(HttpStatus.CONFLICT, "Unavailable items can only be reported after accepting the order and before dispatch");
+        List<Map<String,Object>> replayAfterLock = jdbc.queryForList(
+                "SELECT BATCH_ID,ORDER_ID FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE SELLER_ID=? AND IDEMPOTENCY_KEY=?",
+                seller.getSellerId(), key);
+        if (!replayAfterLock.isEmpty()) {
+            if (!orderId.equals(String.valueOf(replayAfterLock.get(0).get("ORDER_ID"))))
+                throw new ApiException(HttpStatus.CONFLICT, "This idempotency key was already used for another order");
+            return sellerCase(String.valueOf(replayAfterLock.get(0).get("BATCH_ID")), seller.getSellerId(), true);
+        }
         Integer open = jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE ORDER_ID=? AND STATUS IN ('REFUND_DETAILS_REQUIRED','REFUND_READY','REFUND_PENDING')", Integer.class, orderId);
         if (open != null && open > 0)
             throw new ApiException(HttpStatus.CONFLICT, "An item adjustment or refund is already awaiting completion for this order");
@@ -99,7 +107,9 @@ public class SellerOrderAdjustmentService {
         BigDecimal deliveryFee = decimal(order.get("DELIVERY_FEE"));
         BigDecimal deliveryRefund = allUnavailable ? deliveryFee : BigDecimal.ZERO;
         BigDecimal removedValue = itemValueRemoved.add(deliveryRefund).setScale(2, RoundingMode.HALF_UP);
-        BigDecimal originalTotal = decimal(order.get("TOTAL_AMOUNT"));
+        BigDecimal originalTotal = Optional.ofNullable(jdbc.queryForObject(
+                "SELECT MIN(ORIGINAL_TOTAL_AMOUNT) FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE ORDER_ID=?",
+                BigDecimal.class, orderId)).orElse(decimal(order.get("TOTAL_AMOUNT")));
         BigDecimal previouslyRemoved = Optional.ofNullable(jdbc.queryForObject(
                 "SELECT NVL(SUM(ITEM_VALUE_REMOVED),0) FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE ORDER_ID=?",
                 BigDecimal.class, orderId)).orElse(BigDecimal.ZERO);
@@ -120,7 +130,7 @@ public class SellerOrderAdjustmentService {
         }
         jdbc.update("UPDATE ORDERS SET TOTAL_AMOUNT=?,STATUS=?,FULFILMENT_STATUS=?,UPDATED_AT=? WHERE ORDER_ID=?",
                 adjustedTotal, allUnavailable ? "CANCELLED" : str(order,"STATUS"),
-                allUnavailable ? "CANCELLED" : str(order,"STATUS"), now, orderId);
+                allUnavailable ? "CANCELLED" : str(order,"FULFILMENT_STATUS"), now, orderId);
         if (!paid && "UPI".equalsIgnoreCase(str(order,"PAYMENT_METHOD"))) {
             jdbc.update("UPDATE ORDER_SELLER_PAYMENTS SET EXPECTED_AMOUNT=?,UPDATED_AT=? WHERE ORDER_ID=? AND PAYMENT_STATUS IN ('AWAITING_PAYMENT','AWAITING_SELLER_CONFIRMATION')",
                     adjustedTotal, now, orderId);
@@ -134,6 +144,7 @@ public class SellerOrderAdjustmentService {
 
     @Transactional
     public Map<String,Object> submitDestination(String batchId, UserEntity buyer, Map<String,Object> request) {
+        if (request == null) throw new ApiException(HttpStatus.BAD_REQUEST, "Refund destination details are required");
         Map<String,Object> batch = one("SELECT * FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE BATCH_ID=? AND BUYER_USER_ID=? FOR UPDATE", batchId, buyer.getUserId());
         String status = str(batch,"STATUS");
         if (!Set.of("REFUND_DETAILS_REQUIRED","REFUND_READY").contains(status))
@@ -212,6 +223,9 @@ public class SellerOrderAdjustmentService {
         if (ref.length() < 6) throw new ApiException(HttpStatus.BAD_REQUEST, "Enter the actual UPI/bank transaction reference");
         Map<String,Object> batch = one("SELECT * FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE BATCH_ID=? AND SELLER_ID=? FOR UPDATE", batchId, seller.getSellerId());
         String status = str(batch,"STATUS");
+        Integer duplicateReference = jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE UPPER(REFUND_REFERENCE)=UPPER(?) AND BATCH_ID<>?", Integer.class, ref, batchId);
+        if (duplicateReference != null && duplicateReference > 0)
+            throw new ApiException(HttpStatus.CONFLICT, "This transaction reference has already been recorded");
         if ("REFUND_REPORTED".equals(status) && ref.equals(str(batch,"REFUND_REFERENCE")))
             return sellerCase(batchId, seller.getSellerId(), true);
         if (!"REFUND_PENDING".equals(status)) throw new ApiException(HttpStatus.CONFLICT, "Only a pending external refund can be completed");
