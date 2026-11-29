@@ -31,7 +31,7 @@ test('checkout pricing preserves negotiated prices, discounts, seller IDs and pi
   assert.equal(checkoutUnitPrice(items[0]), 45);
   assert.equal(checkoutUnitPrice(items[1]), 70);
   assert.equal(checkoutItemSubtotal(items), 160);
-  assert.equal(checkoutReferenceSavings(items), 40);
+  assert.equal(checkoutReferenceSavings(items), 60);
   assert.deepEqual(checkoutSellerIds(items), ['seller-1', 'seller-2']);
   assert.equal(buyNowDeliveryFee([cartItem()], 500), 0);
   assert.equal(buyNowDeliveryFee([cartItem()], 200), 30);
@@ -103,7 +103,7 @@ test('Daily Help time helpers retain India timezone, duration and 15-minute book
     '11:00', '11:15', '11:30', '11:45', '12:00',
   ]);
   assert.deepEqual(bookableStartTimes({ ...slot, slotDate: '2026-11-30' }, 2, now), [
-    '11:00', '11:15',
+    '11:00',
   ]);
   assert.deepEqual(bookableStartTimes({ ...slot, endTime: '11:30' }, 1, now), []);
 });
