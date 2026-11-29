@@ -12,6 +12,7 @@ import { SellerComplaintsWorkspace } from '../../components/Seller/SellerComplai
 import { SellerPurchaseInvoiceWorkspace } from '../../components/Seller/SellerPurchaseInvoiceWorkspace';
 import { sellerPaymentsApi } from '../../services/domains/sellerPaymentsApi';
 import { SellerAddressEditor } from '../../components/Seller/SellerAddressEditor';
+import { SellerActionButton } from '../../components/Seller/SellerActionButton';
 import { filterSellerOrders, filterSellerProducts, sellerOrderBuckets, sellerStockBuckets } from '../../entities/sellerDashboardSelectors';
 
 
@@ -39,18 +40,24 @@ export const SellerDashboard: React.FC = () => {
   const [inventorySearch, setInventorySearch] = useState('');
   const [inventoryStockFilter, setInventoryStockFilter] = useState<'ALL' | 'IN_STOCK' | 'LOW' | 'OUT'>('ALL');
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [orderActionBusy, setOrderActionBusy] = useState<string | null>(null);
+  const [productRemovalBusy, setProductRemovalBusy] = useState<string | null>(null);
+  const [discountActionBusy, setDiscountActionBusy] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [availabilitySaving, setAvailabilitySaving] = useState(false);
   const [addressEditorOpen, setAddressEditorOpen] = useState(false);
   const [addressSaving, setAddressSaving] = useState(false);
   const knownOrderIds = useRef<Set<string> | null>(null);
+  const pollingInFlight = useRef(false);
 
   const emptyForm = { title: '', category: PRODUCT_CATEGORIES[0], mrp: '', sellerPrice: '', additionalDiscount: '0', stock: '25', unit: '1 kg', image: '', description: '' };
   const [form, setForm] = useState(emptyForm);
 
   const load = async () => {
-    setLoading(true);
+    if (!seller) setLoading(true);
+    else setRefreshing(true);
     try {
       const [remoteSeller, remoteProducts, remoteOrders, remoteDiscounts, remoteDocuments, remoteOnboarding, remotePayments] = await Promise.all([
         sellerApi.getCurrentSeller(),
@@ -73,6 +80,7 @@ export const SellerDashboard: React.FC = () => {
       if (!remoteSeller) showToast('Seller store profile could not be loaded. Please sign in again.', 'error');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
@@ -81,6 +89,8 @@ export const SellerDashboard: React.FC = () => {
   useEffect(() => {
     if (!seller?.sellerId) return;
     const poll = async () => {
+      if (pollingInFlight.current) return;
+      pollingInFlight.current = true;
       try {
         const latest = await sellerApi.getSellerOrders();
         const nextIds = new Set((latest || []).map((order: any) => String(order.orderId || order.id)));
@@ -93,6 +103,7 @@ export const SellerDashboard: React.FC = () => {
         const latestPayments = await sellerPaymentsApi.getPayments();
         setSellerPayments(latestPayments || []);
       } catch (error) { console.warn('Seller order notification refresh failed:', error); }
+      finally { pollingInFlight.current = false; }
     };
     const timer = window.setInterval(() => { void poll(); }, 15000);
     return () => window.clearInterval(timer);
@@ -182,12 +193,14 @@ export const SellerDashboard: React.FC = () => {
   };
 
   const removeProduct = async (id: string) => {
-    if (!window.confirm('Remove this product from your store?')) return;
+    if (productRemovalBusy || !window.confirm('Remove this product from your store?')) return;
+    setProductRemovalBusy(id);
     try {
       await sellerApi.deleteSellerProduct(id);
       setProducts(prev => prev.filter(p => p.id !== id));
       showToast('Product removed from inventory.', 'success');
     } catch (err: any) { showToast(err?.message || 'Unable to remove product.', 'error'); }
+    finally { setProductRemovalBusy(null); }
   };
 
   const addDiscount = async (e: React.FormEvent) => {
@@ -231,12 +244,15 @@ export const SellerDashboard: React.FC = () => {
   };
 
   const advanceOrder = async (order: any) => {
+    if (orderActionBusy) return;
     const next = String(order.status).toUpperCase() === 'PLACED' ? 'ACCEPTED_BY_SELLER' : 'READY_FOR_PICKUP';
+    setOrderActionBusy(String(order.orderId));
     try {
       const saved = await sellerApi.updateSellerOrderStatus(order.orderId, next);
       setOrders(prev => prev.map(o => o.orderId === order.orderId ? saved : o));
       showToast(next === 'ACCEPTED_BY_SELLER' ? 'Order accepted.' : 'Order marked ready for pickup.', 'success');
     } catch (err: any) { showToast(err?.message || 'Unable to update order.', 'error'); }
+    finally { setOrderActionBusy(null); }
   };
 
   const sellerProducts = useMemo(() => products, [products]);
@@ -294,14 +310,14 @@ export const SellerDashboard: React.FC = () => {
             </div>
           </div>
           <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-            <button onClick={load} className="min-w-0 flex-1 basis-[calc(50%-0.25rem)] px-3 py-2.5 bg-blue-800/60 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 sm:basis-auto sm:flex-none"><RefreshCw className="w-4 h-4" />Refresh</button>
+            <SellerActionButton type="button" onClick={() => void load()} pending={refreshing} pendingLabel="Refreshing…" className="min-w-0 flex-1 basis-[calc(50%-0.25rem)] px-3 py-2.5 bg-blue-800/60 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 sm:basis-auto sm:flex-none"><RefreshCw className="w-4 h-4" />Refresh</SellerActionButton>
             <button onClick={() => { setEditingId(null); setForm(emptyForm); setActiveTab('add'); }} disabled={!isApproved} className="min-w-0 flex-1 basis-[calc(50%-0.25rem)] px-3 py-2.5 bg-white text-blue-800 font-bold rounded-xl text-xs disabled:opacity-50 flex items-center justify-center gap-1.5 sm:basis-auto sm:flex-none"><PlusCircle className="w-4 h-4" />Add Inventory</button>
             <button onClick={() => setAddressEditorOpen(true)} className="min-w-0 flex-1 basis-full px-3 py-2.5 bg-blue-800/60 rounded-xl text-xs font-bold sm:basis-auto sm:flex-none">Update Shop Address</button>
           </div>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-white/10">
           <div className="bg-white/10 p-3 rounded-2xl"><span className="text-[10px] uppercase font-bold text-blue-200 block">Listed Products</span><span className="text-xl font-black">{sellerProducts.length}</span></div>
-          <div className="bg-white/10 p-3 rounded-2xl"><span className="text-[10px] uppercase font-bold text-blue-200 block">Total Orders</span><span className="text-xl font-black">{incomingOrders.length}</span></div>
+          <div className="bg-white/10 p-3 rounded-2xl"><span className="text-[10px] uppercase font-bold text-blue-200 block">Total Orders</span><span className="text-xl font-black">{orders.length}</span></div>
           <div className="bg-white/10 p-3 rounded-2xl"><span className="text-[10px] uppercase font-bold text-blue-200 block">Rating</span><span className="text-xl font-black">★ {seller?.rating || 0}</span></div>
           <div className="bg-white/10 p-3 rounded-2xl"><span className="text-[10px] uppercase font-bold text-blue-200 block">Store ID</span><span className="text-sm font-black mt-1 block">{seller?.sellerId || '—'}</span></div>
         </div>
@@ -432,7 +448,7 @@ export const SellerDashboard: React.FC = () => {
           <section className="space-y-3">
             <h3 className="text-sm font-extrabold text-slate-800">Incoming Orders ({incomingOrders.length})</h3>
             {incomingOrders.length === 0 ? <div className="p-8 text-center bg-white rounded-3xl border border-slate-200"><ShoppingBag className="w-10 h-10 text-slate-300 mx-auto mb-3" /><p className="font-bold text-sm">No pending orders. New orders will appear here.</p></div> :
-              filteredOrders.filter(o => !['DELIVERED','COMPLETED','CANCELLED'].includes(String(o.status || '').toUpperCase())).map(o => { const status=String(o.status||'').toUpperCase(); const next=status==='PLACED'?'Accept Order':status==='ACCEPTED_BY_SELLER'?'Mark Ready for Pickup':null; const payment=sellerPayments.find(p=>String(p.orderId)===String(o.orderId)); return <div key={o.orderId} className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col gap-3"><div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3"><div><div className="flex gap-2 items-center flex-wrap"><span className="font-mono font-bold text-xs text-blue-700">#{o.orderId}</span><span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 uppercase">{status}</span></div><p className="text-xs font-bold mt-2">{o.buyerName} • {o.deliveryAddress}</p><p className="text-[11px] text-slate-500">{o.paymentMethod} • {o.placedAt ? new Date(o.placedAt).toLocaleString() : ''}</p></div><div className="flex items-center justify-between md:justify-end gap-3"><span className="font-black">₹{Number(o.totalAmount||0).toFixed(2)}</span>{next && <button onClick={()=>advanceOrder(o)} className="px-3 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-bold">{next}</button>}</div></div>{payment && <section className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 space-y-2"><div className="flex items-center justify-between gap-2"><span className="text-xs font-extrabold text-slate-800">Seller-direct UPI payment</span><span className="rounded-full bg-white px-2 py-1 text-[10px] font-bold text-slate-700">{String(payment.paymentStatus||'').replaceAll('_',' ').toLowerCase()}</span></div><p className="text-xs text-slate-700">Amount: <strong>₹{Number(payment.expectedAmount||0).toFixed(2)}</strong> · UTR: <strong>{payment.utrReference || 'Not submitted'}</strong></p>{payment.paymentStatus==='AWAITING_SELLER_CONFIRMATION' && <div className="flex flex-wrap gap-2"><button type="button" disabled={paymentActionBusy===payment.paymentId} onClick={()=>void decideOrderPayment(payment,true)} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{paymentActionBusy===payment.paymentId?'Updating…':'Confirm received'}</button><button type="button" disabled={paymentActionBusy===payment.paymentId} onClick={()=>void decideOrderPayment(payment,false)} className="rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-bold text-rose-700 disabled:opacity-50">Reject reference</button></div>}</section>}</div>})}
+              filteredOrders.filter(o => !['DELIVERED','COMPLETED','CANCELLED'].includes(String(o.status || '').toUpperCase())).map(o => { const status=String(o.status||'').toUpperCase(); const next=status==='PLACED'?'Accept Order':status==='ACCEPTED_BY_SELLER'?'Mark Ready for Pickup':null; const payment=sellerPayments.find(p=>String(p.orderId)===String(o.orderId)); return <div key={o.orderId} className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col gap-3"><div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3"><div><div className="flex gap-2 items-center flex-wrap"><span className="font-mono font-bold text-xs text-blue-700">#{o.orderId}</span><span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 uppercase">{status}</span></div><p className="text-xs font-bold mt-2">{o.buyerName} • {o.deliveryAddress}</p><p className="text-[11px] text-slate-500">{o.paymentMethod} • {o.placedAt ? new Date(o.placedAt).toLocaleString() : ''}</p></div><div className="flex items-center justify-between md:justify-end gap-3"><span className="font-black">₹{Number(o.totalAmount||0).toFixed(2)}</span>{next && <SellerActionButton type="button" onClick={() => void advanceOrder(o)} pending={orderActionBusy === String(o.orderId)} disabled={!!orderActionBusy} pendingLabel="Updating order…" className="px-3 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold">{next}</SellerActionButton>}</div></div>{payment && <section className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 space-y-2"><div className="flex items-center justify-between gap-2"><span className="text-xs font-extrabold text-slate-800">Seller-direct UPI payment</span><span className="rounded-full bg-white px-2 py-1 text-[10px] font-bold text-slate-700">{String(payment.paymentStatus||'').replaceAll('_',' ').toLowerCase()}</span></div><p className="text-xs text-slate-700">Amount: <strong>₹{Number(payment.expectedAmount||0).toFixed(2)}</strong> · UTR: <strong>{payment.utrReference || 'Not submitted'}</strong></p>{payment.paymentStatus==='AWAITING_SELLER_CONFIRMATION' && <div className="flex flex-wrap gap-2"><button type="button" disabled={paymentActionBusy===payment.paymentId} onClick={()=>void decideOrderPayment(payment,true)} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{paymentActionBusy===payment.paymentId?'Updating…':'Confirm received'}</button><button type="button" disabled={paymentActionBusy===payment.paymentId} onClick={()=>void decideOrderPayment(payment,false)} className="rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-bold text-rose-700 disabled:opacity-50">Reject reference</button></div>}</section>}</div>})}
           </section>
           <section className="space-y-3 pt-4 border-t border-slate-200">
             <h3 className="text-sm font-extrabold text-slate-800">Completed Orders ({completedOrders.length})</h3>
