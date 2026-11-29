@@ -109,6 +109,7 @@ test('seller Orders workspace provides searchable and filterable responsive orde
   assert.match(orders, /Accepted · preparing/);
   assert.match(orders, /ACCEPTED_BY_SELLER: 0/);
   assert.match(orders, /View order · products and quantities/);
+  assert.match(orders, /Item availability & refunds/);
   assert.match(orders, /order\.items \|\| \[\]/);
   assert.match(orders, /Completed orders/);
   assert.match(orders, /Cancelled orders/);
@@ -226,6 +227,7 @@ test('refund destinations are encrypted, masked in lists and explicitly revealed
   assert.match(adjustmentService, /revealRefundDestination/);
   assert.match(adjustmentService, /REFUND_ATTEMPT_FAILED_CONFIRMED_NO_TRANSFER/);
   assert.match(buyerAdjustments, /Submit refund details/);
+  assert.match(buyerAdjustments, /REFUND_READY/);
   assert.match(buyerAdjustments, /Bank account/);
   assert.match(buyerAdjustments, /GPay-linked mobile number/);
   assert.match(buyerAdjustments, /not independently verified/);
