@@ -179,3 +179,26 @@ Automated workflows on this exact head completed successfully:
 - Backend Docker image security gate passed, including image/build-context exclusion checks; source-size/duplication and TypeScript/Java complexity reports completed successfully.
 
 This exact-head CI is not a manual seller acceptance, Oracle-backed two-seller authorization test, stock concurrency/ledger proof, screen-reader/physical-device/200% zoom test, seller pilot, or production deployment. No migration or deployment was performed. Pre-fulfilment item-level out-of-stock partial refunds remain unimplemented for the API-contract reasons above.
+
+
+## 29 November 2026 — PR #453 unavailable-item workflow source additions
+
+The earlier source-inventory note that pre-fulfilment partial refunds were unimplemented is superseded by the current PR branch source. New source locations:
+
+| Layer | File | Responsibility |
+|---|---|---|
+| Seller UI | `src/components/Seller/SellerOrdersWorkspace.tsx` | Accepted-order priority, item detail, unavailable quantity selection, refund execution/reconciliation UI |
+| Seller orchestration | `src/features/seller/SellerPortal.tsx` | Loads adjustment records, submits idempotent item adjustment, reconciles uncertain mutations |
+| Seller API | `src/services/domains/sellerApi.ts` | Seller adjustment list/create, destination reveal, external refund state endpoints |
+| Buyer UI | `src/components/Buyer/BuyerOrderAdjustmentPanel.tsx` | Shows unavailable quantities/refund state and collects buyer refund destination |
+| Buyer tracking | `src/components/Buyer/OrderTrackingPage.tsx` | Hosts adjustment/refund panel |
+| Buyer API | `src/services/domains/buyerApi.ts` | Buyer adjustment reads and refund destination submission |
+| Backend service | `backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerOrderAdjustmentService.java` | Orders-domain validation, locks, pricing, adjustment/refund state machine and audit/outbox writes |
+| Encryption | `backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/RefundDestinationCrypto.java` | AES-GCM encryption/decryption of buyer-supplied destination |
+| Controllers | `SellerController.java`, `BuyerController.java` | Role-scoped seller and buyer endpoints |
+| Schema | `backend-java-spring/src/main/resources/db/migration/V61__seller_order_item_unavailability_and_refunds.sql` | Adjustment batch/item/event tables and indexes |
+| Test | `backend-java-spring/src/test/java/com/kuraliupdates/bazaar/service/RefundDestinationCryptoTest.java` | Encryption round-trip and tamper rejection |
+
+Normal seller/buyer list responses include only masked destination details. The seller reveal endpoint is a separate explicit POST and records an audit event. Do not expose ciphertext or plaintext destination in logs, notices or ordinary list responses.
+
+Source presence does not prove migration execution, Oracle behavior, CI success or production runtime acceptance.
