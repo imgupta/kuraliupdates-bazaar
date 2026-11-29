@@ -18,6 +18,9 @@ const buyerAdjustments = read('../src/components/Buyer/BuyerOrderAdjustmentPanel
 const adjustmentService = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerOrderAdjustmentService.java');
 const destinationCrypto = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/RefundDestinationCrypto.java');
 const adjustmentMigration = read('../backend-java-spring/src/main/resources/db/migration/V61__seller_order_item_unavailability_and_refunds.sql');
+const sellerDirectPayments = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerDirectPaymentService.java');
+const sellerReturnService = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerReturnService.java');
+const buyerReturnPanel = read('../src/components/Buyer/BuyerReturnPanel.tsx');
 
 test('seller action button exposes pending, live and reduced-motion states', () => {
   assert.match(actionButton, /aria-busy=\{pending \|\| undefined\}/);
@@ -239,4 +242,14 @@ test('refund destinations are encrypted, masked in lists and explicitly revealed
   assert.match(buyerAdjustments, /Bank account/);
   assert.match(buyerAdjustments, /GPay-linked mobile number/);
   assert.match(buyerAdjustments, /not independently verified/);
+});
+
+
+test('item refunds cannot overlap whole-payment refunds or return unavailable quantities', () => {
+  assert.match(sellerDirectPayments, /requireNoItemAdjustmentRefund/);
+  assert.match(sellerDirectPayments, /lockOrderForRefund/);
+  assert.match(sellerReturnService, /SUM\(UNAVAILABLE_QUANTITY\)/);
+  assert.match(sellerReturnService, /remainingQuantity/);
+  assert.match(sellerReturnService, /netFactor/);
+  assert.match(buyerReturnPanel, /remainingQuantity/);
 });
