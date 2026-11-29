@@ -105,6 +105,20 @@ class SellerOrderAdjustmentServiceTest {
     }
 
     @Test
+    void refusesRefundStartWhenBuyerChangedDestinationAfterSellerViewedIt() {
+        when(sellerService.getCurrentSeller("token")).thenReturn(seller("APPROVED"));
+        Map<String,Object> batch = new HashMap<>();
+        batch.put("STATUS", "REFUND_READY");
+        batch.put("DESTINATION_CIPHERTEXT", "encrypted-payload");
+        batch.put("UPDATED_AT", java.sql.Timestamp.valueOf("2026-11-29 12:00:00"));
+        when(jdbc.queryForMap(contains("SELECT * FROM SELLER_ORDER_ADJUSTMENT_BATCHES"), any(Object[].class))).thenReturn(batch);
+        when(destinationCrypto.version("encrypted-payload", batch.get("UPDATED_AT"))).thenReturn("latest-version");
+
+        assertThrows(ApiException.class, () -> service.startRefund("token", "batch-1", "stale-version"));
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+    @Test
     void requiresActualRefundReferenceBeforeCompletingExternalTransfer() {
         when(sellerService.getCurrentSeller("token")).thenReturn(seller("APPROVED"));
         assertThrows(ApiException.class, () -> service.completeRefund("token", "batch-1", " "));
