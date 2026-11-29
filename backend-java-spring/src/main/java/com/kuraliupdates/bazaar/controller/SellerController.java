@@ -150,8 +150,10 @@ public class SellerController {
     @PostMapping("/me/order-adjustments/{batchId}/refund/start")
     public ResponseEntity<java.util.Map<String,Object>> startExternalOrderRefund(
             @RequestHeader(value = "Authorization", required = false) String authorization,
-            @PathVariable String batchId) {
-        return ResponseEntity.ok(orderAdjustmentService.startRefund(bearerToken(authorization), batchId));
+            @PathVariable String batchId,
+            @RequestBody java.util.Map<String,String> payload) {
+        return ResponseEntity.ok(orderAdjustmentService.startRefund(bearerToken(authorization), batchId,
+                payload == null ? null : payload.get("destinationVersion")));
     }
 
     @PostMapping("/me/order-adjustments/{batchId}/refund/complete")
