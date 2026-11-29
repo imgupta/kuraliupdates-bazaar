@@ -152,12 +152,13 @@ export const SellerDashboard: React.FC = () => {
       try {
         const latest = await sellerApi.getSellerOrders();
         const nextIds = new Set((latest || []).map((order: any) => String(order.orderId || order.id)));
+        const statusChanges = (latest || []).filter((order: any) => {
+          const id = String(order.orderId || order.id);
+          return knownOrderStatuses.current?.has(id) && knownOrderStatuses.current.get(id) !== String(order.status || '').toUpperCase() && String(order.status || '').toUpperCase() === 'CANCELLED';
+        });
         if (knownOrderIds.current) {
           const newOrders = (latest || []).filter((order: any) => !knownOrderIds.current!.has(String(order.orderId || order.id)));
-          const statusChanges = (latest || []).filter((order: any) => {
-            const id = String(order.orderId || order.id);
-            return knownOrderStatuses.current?.has(id) && knownOrderStatuses.current.get(id) !== String(order.status || '').toUpperCase() && String(order.status || '').toUpperCase() === 'CANCELLED';
-          });
+          /* status transitions are evaluated independently of new-order discovery. */
           newOrders.forEach((order: any) => {
             const orderNumber = String(order.orderId || order.id);
             showToast(`New order received: #${orderNumber}`, 'success');
