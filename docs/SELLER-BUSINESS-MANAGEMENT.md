@@ -39,3 +39,13 @@ Set `SELLER_INVOICE_VISION_API_KEY` in Render backend environment. Keep the key 
 - Add product matching and unit-aware stock before enabling broad grocery inventory migration.
 - Validate commission basis and return proration against the final seller agreement and GST/accounting policy.
 - Have Indian CA/legal review subscription/commission invoicing, GST treatment and seller agreement terms.
+
+
+## OCR accuracy and document classification — 30 November 2026
+- Camera capture and existing photo/PDF selection are separate seller actions.
+- OCR candidates must appear below a recognizable item/particulars table header and contain quantity, rate and amount columns.
+- POS/restaurant receipt signals (table, covers, waiter and thank-you receipt wording) classify the document as a sales receipt and produce zero inventory candidates.
+- Business identity, GST/VAT identifiers, contact details, invoice metadata, tax summaries and grand totals are not product rows.
+- OCR candidates remain suggestions only; seller review and explicit confirmation are still required. Generic descriptions remain a manual-review decision.
+- API errors parse common Spring error payload shapes and provide readable status-specific guidance, especially after server errors.
+- The uploaded example is represented by synthetic OCR text tests only; the original image is not committed.
