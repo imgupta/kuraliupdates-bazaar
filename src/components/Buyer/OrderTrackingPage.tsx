@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft, Bike, Clock, CheckCircle2, ShieldCheck, Phone, Package,
   Store, MapPin, ChevronDown, Headset, Sparkles,
@@ -14,6 +14,7 @@ import { BuyerReturnPanel } from './BuyerReturnPanel';
 interface OrderTrackingPageProps {
   orderId: string;
   onClose: () => void;
+  onSwitchOrder: (orderId: string) => void;
 }
 
 const STEPS = [
@@ -47,8 +48,8 @@ const safeSponsorUrl = (value?: string) => {
   }
 };
 
-export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, onClose }) => {
-  const { orders, products, addToCart, syncWithBackend, showToast } = useApp();
+export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, onClose, onSwitchOrder }) => {
+  const { orders, user, products, addToCart, syncWithBackend, showToast } = useApp();
   const order = orders.find(o => o.id === orderId || o.checkoutGroupId === orderId);
   const [trackingSnapshot, setTrackingSnapshot] = useState<any>(null);
   const [pickupOtp, setPickupOtp] = useState('');
@@ -56,6 +57,50 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
   const [detailsOpen, setDetailsOpen] = useState(false);
   const trackingOrderId = order?.trackingOrderId || orderId;
   const orderItems = Array.isArray(order?.items) ? order.items : [];
+  const activeOrders = useMemo(() => {
+    const email = user.email?.trim().toLowerCase();
+    const phone = user.phone?.replace(/\D/g, '');
+    const terminalStatuses = new Set(['delivered', 'completed', 'cancelled', 'canceled', 'rejected', 'failed', 'refunded', 'returned', 'closed']);
+    const seen = new Set<string>();
+    return orders
+      .filter(candidate => {
+        const emailMatches = Boolean(email && candidate.buyerEmail?.trim().toLowerCase() === email);
+        const candidatePhone = candidate.buyerPhone?.replace(/\D/g, '');
+        const phoneMatches = Boolean(phone && candidatePhone && candidatePhone.slice(-10) === phone.slice(-10));
+        const status = String(candidate.status || 'placed').trim().replace(/[\s-]+/g, '_').toLowerCase();
+        const groupKey = candidate.checkoutGroupId || candidate.id;
+        if (!(emailMatches || phoneMatches) || terminalStatuses.has(status) || seen.has(groupKey)) return false;
+        seen.add(groupKey);
+        return true;
+      })
+      .sort((a, b) => new Date(b.placedAt).getTime() - new Date(a.placedAt).getTime());
+  }, [orders, user.email, user.phone]);
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const selectedOrderIndex = activeOrders.findIndex(candidate => candidate.id === orderId || candidate.checkoutGroupId === orderId);
+  const switchTrackedOrder = (nextOrderId: string) => {
+    if (nextOrderId === orderId || nextOrderId === order?.checkoutGroupId) return;
+    // Never let a previous order's rider/GPS snapshot flash under the newly selected order.
+    setTrackingSnapshot(null);
+    setPickupOtp('');
+    setDetailsOpen(false);
+    onSwitchOrder(nextOrderId);
+  };
+  const handleOrderCarouselScroll = (event: React.UIEvent<HTMLDivElement>) => {
+    const container = event.currentTarget;
+    const firstCard = container.querySelector<HTMLElement>('[data-order-carousel-card="true"]');
+    if (!firstCard) return;
+    const cardStep = firstCard.getBoundingClientRect().width + 12;
+    const index = Math.max(0, Math.min(activeOrders.length - 1, Math.round(container.scrollLeft / cardStep)));
+    const nextOrder = activeOrders[index];
+    if (nextOrder && nextOrder.id !== orderId && nextOrder.checkoutGroupId !== orderId) {
+      switchTrackedOrder(nextOrder.checkoutGroupId || nextOrder.id);
+    }
+  };
+  const scrollToOrder = (index: number) => {
+    const container = carouselRef.current;
+    const card = container?.querySelectorAll<HTMLElement>('[data-order-carousel-card="true"]')[index];
+    if (container && card) container.scrollTo({ left: card.offsetLeft - container.offsetLeft, behavior: 'smooth' });
+  };
   // The tracking endpoint is the authoritative live status. AppContext can lag
   // behind seller actions, so prefer its refreshed status over the cached order.
   const orderStatus = String(trackingSnapshot?.status || order?.status || 'placed').toLowerCase();
@@ -201,6 +246,54 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
               </div>
             </div>
           </section>
+
+          {activeOrders.length > 1 && (
+            <section className="space-y-2 lg:col-span-12" aria-label="Switch between active orders">
+              <div className="flex items-center justify-between px-1">
+                <div>
+                  <h2 className="text-xs font-black uppercase tracking-wider text-slate-800">Your active orders</h2>
+                  <p className="mt-0.5 text-[10px] text-slate-500">Swipe to switch tracking between orders</p>
+                </div>
+                <span className="text-[10px] font-bold text-slate-500">{activeOrders.length} active</span>
+              </div>
+              <div ref={carouselRef} onScroll={handleOrderCarouselScroll}
+                className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                aria-label="Active order carousel">
+                {activeOrders.map(candidate => {
+                  const selected = candidate.id === orderId || candidate.checkoutGroupId === orderId;
+                  const candidateStatus = String(candidate.status || 'placed').replace(/_/g, ' ').toLowerCase();
+                  const eta = candidate.estimatedDeliveryTime || (candidate.estimatedDeliveryMins ? String(candidate.estimatedDeliveryMins) + ' min' : null);
+                  return (
+                    <button key={candidate.checkoutGroupId || candidate.id} type="button" data-order-carousel-card="true"
+                      aria-current={selected ? 'true' : undefined}
+                      aria-label={'Track order ' + candidate.id + ', ' + candidateStatus}
+                      onClick={() => switchTrackedOrder(candidate.checkoutGroupId || candidate.id)}
+                      className={'w-[78%] max-w-[17rem] shrink-0 snap-start rounded-2xl border p-3 text-left transition focus:outline-none focus:ring-2 focus:ring-emerald-500 sm:w-64 ' + (selected ? 'border-emerald-500 bg-emerald-50 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300')}>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-xs font-black text-slate-900">Order #{candidate.id}</span>
+                        <span className={'shrink-0 rounded-full px-2 py-1 text-[9px] font-extrabold capitalize ' + (selected ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600')}>{candidateStatus}</span>
+                      </div>
+                      <p className="mt-2 truncate text-[11px] font-semibold text-slate-700">{candidate.sellerName || 'KuraliUpdates order'}</p>
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <span className="text-[10px] text-slate-500">{Array.isArray(candidate.items) ? candidate.items.length : 0} items · ₹{candidate.totalAmount}</span>
+                        <span className="text-[10px] font-extrabold text-slate-800">{eta || 'View status'} <span aria-hidden="true">›</span></span>
+                      </div>
+                      {selected && <p className="mt-2 text-[9px] font-extrabold uppercase tracking-wider text-emerald-700">Currently tracking</p>}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex items-center justify-center gap-2" aria-label="Choose active order">
+                {activeOrders.map((candidate, index) => (
+                  <button key={candidate.checkoutGroupId || candidate.id} type="button"
+                    onClick={() => scrollToOrder(index)}
+                    aria-label={'Show order ' + (index + 1) + ' of ' + activeOrders.length}
+                    aria-current={index === selectedOrderIndex ? 'true' : undefined}
+                    className={'h-2 rounded-full transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 ' + (index === selectedOrderIndex ? 'w-5 bg-emerald-600' : 'w-2 bg-slate-300 hover:bg-slate-400')} />
+                ))}
+              </div>
+            </section>
+          )}
 
           {String(order.paymentMethod || '').toUpperCase() === 'UPI' && (
             <div className="lg:col-span-4">

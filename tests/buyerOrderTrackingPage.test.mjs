@@ -39,3 +39,21 @@ test('tracking page preserves order actions and marketplace details', () => {
     'Call',
   ]) assert.ok(page.includes(feature), `Missing tracking capability: ${feature}`);
 });
+
+
+test('buyer tracking switches orders through swipeable cards, pagination dots, and snapshot isolation', () => {
+  const page = read('../src/components/Buyer/OrderTrackingPage.tsx');
+  const portal = read('../src/features/buyer/BuyerPortal.tsx');
+  const account = read('../src/components/Buyer/BuyerAccountPage.tsx');
+  assert.match(page, /Your active orders/);
+  assert.match(page, /overflow-x-auto overscroll-x-contain/);
+  assert.match(page, /snap-x snap-mandatory/);
+  assert.match(page, /onScroll=\{handleOrderCarouselScroll\}/);
+  assert.match(page, /aria-label=\{'Show order/);
+  assert.match(page, /switchTrackedOrder\(candidate\.checkoutGroupId \|\| candidate\.id\)/);
+  assert.match(page, /terminalStatuses/);
+  assert.match(page, /seen\.has\(groupKey\)/);
+  assert.match(page, /setTrackingSnapshot\(null\)/);
+  assert.match(portal, /onSwitchOrder=\{setTrackingOrderId\}/);
+  assert.match(account, /onSwitchOrder=\{setTrackingOrderId\}/);
+});
