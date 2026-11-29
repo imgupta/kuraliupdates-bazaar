@@ -3,7 +3,7 @@
 **Scope:** source-backed W0 inventory for seller web changes in PR #450.
 **Inspected branch:** `main` after PR #450 merge.
 **Baseline:** `main` at `4e2275b83ead897ef614eaa6a4fbedee26e742dd`.
-**Status:** partial source audit refreshed after PR #450; targeted ownership tests added in follow-up PR. Not a complete authorization/security sign-off.
+**Status:** partial source audit refreshed after PRs #450 and #451; targeted service-level ownership tests are merged. Not a complete authorization/security sign-off.
 
 ## 1. Entry point and presentation ownership
 
@@ -118,3 +118,25 @@ Still required before claiming accessibility/device sign-off:
 - Consented seller pilot and owner-approved rollout decision.
 
 No production seller workflow, seller pilot, screen-reader session, physical-device test or Oracle-backed cross-seller test is claimed by this source audit.
+
+
+## 8. PR #451 merged evidence and residual gaps — 29 November 2026
+
+PR #451 merged as `6a2045b201b248dd2ee093cdc1656cfcbd9a773e`. Exact-head automated checks passed, including 478 backend tests, frontend checks/build, browser Playwright E2E, dependency scan, CodeQL Java/JS, OWASP ZAP staging baseline and Docker/complexity/source audits.
+
+Additional service-level negative tests now cover:
+- Seller payment confirmation and refund attempts against another seller's payment.
+- Seller return approval, receipt confirmation and refund attempts against another seller's return.
+- The tests assert owner-scoped locked lookup misses and no JDBC write on cross-seller access.
+
+These are Mockito/service-level tests. They do not prove Oracle SQL behavior, HTTP filter-chain enforcement for two independently authenticated sellers, all indirect child-row access, race behavior or the complete route-to-repository graph.
+
+**Remaining authorization/security work:**
+1. Add isolated Oracle-backed integration fixtures for two distinct seller identities and cover product, order, discount, document, payment, complaint, return and purchase-invoice records.
+2. Trace every seller route/controller/client method through service and repository/native SQL, including indirect joins, child rows, chat/bargaining, onboarding and document status.
+3. Verify role/session transitions, aliases, direct links, refresh/back/history, expired/revoked sessions and unauthorized seller state.
+4. Review concurrency/race conditions and ensure no mutation occurs after ownership mismatch.
+
+**Remaining experience/release work:** implement modal focus containment/restoration; perform keyboard-only and screen-reader testing; audit all status/action colour combinations for WCAG 2.2 AA; test 320/360/390/768/1024+ px and 200% zoom; profile low-end Android and slow networks/large catalogues; obtain consented seller pilot evidence and owner rollout approval.
+
+No Oracle-backed two-seller test, manual screen-reader/physical-device test, seller pilot or production deployment is claimed by PR #451.

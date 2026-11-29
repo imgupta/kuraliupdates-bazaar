@@ -1,13 +1,15 @@
 # Engineering handoff — KuraliUpdates
 
-## Latest handoff — 29 November 2026 (seller portal merged; closure follow-up active)
+## Latest handoff — 29 November 2026 (seller PRs #450 and #451 merged)
 
-- Latest merged seller release: PR #450, merge commit `4e2275b83ead897ef614eaa6a4fbedee26e742dd`.
-- All six Vercel web projects reported `READY` on the merge commit. This is deployment readiness, not a full seller journey/runtime sign-off.
-- Active follow-up branch: `feat/seller-security-accessibility-closure`. It adds payment and return cross-seller negative service tests, visible labels for return/complaint/invoice controls, labelled address-editor dialog semantics, a seller-scoped neutral token/focus/reduced-motion bridge, regression assertions and refreshed seller source/a11y docs.
-- Existing seller service tests cover product update/delete, order status and discount deletion ownership; follow-up extends payment and return mutation ownership coverage.
-- Exact-head backend/frontend/security CI must pass before merge. Seller experience regression test is already registered in `.github/workflows/e2e-login.yml`; backend JUnit tests run in Maven's test phase.
-- Still open: Oracle-backed two-seller IDOR integration matrix; full bargaining/chat/onboarding route-to-repository trace; route/deep-link/history/expired-session audit; complete status-token/contrast review; modal focus trap/restoration; human keyboard/screen-reader/device/200% zoom/slow-network checks; and consented seller pilot/owner rollout approval.
+- PR #450 seller workspace redesign merged to `main`: `4e2275b83ead897ef614eaa6a4fbedee26e742dd`.
+- PR #451 seller ownership/accessibility follow-up merged to `main`: `6a2045b201b248dd2ee093cdc1656cfcbd9a773e`.
+- PR #451 exact-head automated verification passed: 478 backend tests; frontend TypeScript/regressions/build; browser Playwright E2E; dependency scan; CodeQL Java/JS; OWASP ZAP staging baseline; Docker image, complexity and source audits.
+- PR #451 changes tests, seller-web labels/dialog semantics/scoped styling and documentation only. No production backend logic, API, DTO, schema/migration, auth/session, payment/refund, hosting or runtime topology changes. Preserve seller-direct payments and seller-executed refunds.
+- **No production deployment or end-to-end live seller acceptance is claimed for merge SHA #451.** Verify provider deployment state against the exact merge SHA before any rollout claim.
+- **Accepted but still-open seller risks:** Oracle-backed two-seller IDOR integration matrix; exhaustive route-to-repository and indirect child-row audit; bargaining/chat and onboarding/document trace; route aliases/deep links/history/refresh/expired-session audit; modal focus containment/restoration; human keyboard/screen-reader/contrast checks; responsive 320–1024+ px and 200% zoom; low-end Android/slow-network profiling; consented seller pilot and owner rollout approval.
+- Next technical priority: create isolated Oracle-backed two-seller fixtures and test product/order/discount/document/payment/complaint/return/invoice ownership. Then close chat/onboarding/navigation trace gaps and accessibility/device validation.
+- Broader Phase 0/production gates remain open: Oracle schema and backup/restore evidence, wallet/credential remediation and rotation, India production residency/vendor-flow verification, professional Indian legal/tax/labour/payment review, seller document scanning/retention, onboarding acceptance and notification/refund reconciliation.
 - Work remains WEB ONLY. Preserve seller-direct payments and seller-executed refunds. Do not alter backend API/schema/payment/auth/hosting topology without explicit approval.
 - Read [Seller Portal Source Inventory](SELLER-PORTAL-SOURCE-INVENTORY.md), [Seller Experience Implementation Plan](SELLER-EXPERIENCE-IMPLEMENTATION-PLAN.md), [Seller Experience Design System](SELLER-EXPERIENCE-DESIGN-SYSTEM.md) and [Current State](CURRENT-STATE.md) before continuing.
 
