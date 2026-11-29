@@ -55,6 +55,18 @@ test('seller operational workspaces expose visible loading and action feedback',
   assert.match(payments, /actionBusy/);
 });
 
+test('seller catalogue and store mutations reconcile uncertain outcomes and preserve safe retries', () => {
+  const addDiscount = portal.slice(portal.indexOf('const addDiscount = async'), portal.indexOf('const removeDiscount = async'));
+  assert.ok(addDiscount.indexOf('Enter valid discount values.') < addDiscount.indexOf("setDiscountActionBusy('create')"));
+  assert.match(portal, /getMySellerDocuments\(\)[\s\S]{0,180}getSellerOnboardingStatus\(\)/);
+  assert.match(portal, /verify the saved address before submitting again/);
+  assert.match(portal, /check whether it is open or closed before trying again/);
+  assert.match(portal, /check whether the product was saved before submitting again/);
+  assert.match(portal, /verify whether the product is still listed before trying again/);
+  assert.match(portal, /check whether the rule exists before adding it again/);
+  assert.match(portal, /verify whether this rule remains before trying again/);
+});
+
 test('seller Home is an extracted task-first workspace with actionable queues', () => {
   assert.match(portal, /SellerOverviewWorkspace/);
   assert.match(overview, /Your store today/);
