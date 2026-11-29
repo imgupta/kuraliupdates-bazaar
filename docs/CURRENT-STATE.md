@@ -1,12 +1,15 @@
 # Current implementation status and remaining work
 
-## 29 November 2026 — Seller experience plan and repository checkpoint
+## 29 November 2026 — Seller portal merge and post-merge closure
 
-- Latest inspected `main` baseline: `31b036e7744ec63809cd9508786600d86d3c8b8d` (PRs #448 and #449 merged).
-- Seller redesign implementation is **in progress in PR #450**; it is not merged or released. The source-backed implementation contract is [Seller Experience Implementation Plan](SELLER-EXPERIENCE-IMPLEMENTATION-PLAN.md); shared web/future-native semantics are in [Seller Experience Design System](SELLER-EXPERIENCE-DESIGN-SYSTEM.md).
-- Focused source inspection confirmed `/seller` is implemented through `src/features/seller/SellerPortal.tsx` (legacy export at `src/components/Seller/SellerDashboard.tsx`), with existing overview, inventory, orders, add/edit, discounts, chats, payments, returns, complaints, purchase invoices, onboarding/documents, store availability and address capabilities. Exact route/action/API/authz/test inventory remains a mandatory preflight task at implementation PR base.
-- The plan is designed for **one consolidated implementation PR** with ordered internal workstreams/commits and gates; it does not authorize API/schema/payment/auth/hosting/runtime changes or native app work.
-- This checkpoint records documentation and in-progress seller UI changes on PR #450. The PR is not merged or released; staging pilot and deployment have not occurred.
+- PR [#450](https://github.com/imgupta/kuraliupdates-bazaar/pull/450) merged to `main` as `4e2275b83ead897ef614eaa6a4fbedee26e742dd`.
+- All six Vercel web projects (Bazaar, Seller, Buyer, Admin, Delivery and Daily Help) reported production deployment state `READY` on that exact merge commit. This verifies provider build/deployment readiness, not end-to-end seller workflow health.
+- A separate follow-up branch `feat/seller-security-accessibility-closure` adds negative cross-seller tests for payment and return mutations, accessible labels for several previously placeholder-only controls, address-editor dialog semantics, a scoped seller token compatibility bridge, and refreshed source-backed audit documentation.
+- Existing seller service tests already cover cross-seller product update/delete, order status and discount deletion. The new tests extend coverage to seller payment confirmation/refund and return decision/receipt/refund.
+- The current follow-up is not merged; exact-head backend/frontend/security CI must pass before merge.
+- Remaining: Oracle-backed two-seller IDOR/integration matrix; complete chat/onboarding route-to-repository trace; deep-link/history/session-expiry audit; complete token/status contrast audit; modal focus containment/restoration; manual keyboard/screen-reader and real-device responsive/200% zoom/slow-network checks; consented seller pilot and owner rollout approval.
+- Evidence and scope are maintained in [Seller Portal Source Inventory](SELLER-PORTAL-SOURCE-INVENTORY.md), [Seller Experience Implementation Plan](SELLER-EXPERIENCE-IMPLEMENTATION-PLAN.md) and [Seller Experience Design System](SELLER-EXPERIENCE-DESIGN-SYSTEM.md). Do not mark human/device/database-backed gates complete based only on source inspection or CI.
+
 
 ## 22 November 2026 — PR #382 security release and staging verification
 
