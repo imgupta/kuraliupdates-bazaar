@@ -430,3 +430,57 @@ Automated workflows on this exact head completed successfully:
 - Backend Docker image security gate passed, including image/build-context exclusion checks; source-size/duplication and TypeScript/Java complexity reports completed successfully.
 
 This exact-head CI is not a manual seller acceptance, Oracle-backed two-seller authorization test, stock concurrency/ledger proof, screen-reader/physical-device/200% zoom test, seller pilot, or production deployment. No migration or deployment was performed. Pre-fulfilment item-level out-of-stock partial refunds remain unimplemented for the API-contract reasons above.
+
+
+## 29 November 2026 — PR #453 pre-fulfilment unavailable-item workflow (implementation in progress)
+
+This section supersedes earlier statements in this document that pre-fulfilment item-level partial refunds were not implemented. Source changes are present on the PR branch; exact-head CI and Oracle/runtime validation are pending.
+
+### Approved product rules
+
+- Buyer approval is not required when a seller records unavailable quantities after accepting an order.
+- Accepted orders are prioritised at the top of the active seller order queue. Seller can open View order and inspect the immutable ordered product/quantity snapshot.
+- Seller may report one or more unavailable order items and a partial unavailable quantity. Server-side ownership, state, quantity and money checks are authoritative.
+- If payment has not been collected, the payable amount is reduced and no refund is created.
+- If payment is confirmed as PAID, buyer supplies a UPI ID, GPay-linked mobile number or bank account details if not already available. Seller executes the transfer outside KuraliUpdates and records the actual transaction reference.
+- If all order items become unavailable, the delivery fee is also removed/refunded and the order is cancelled. If only some items are unavailable, the delivery fee remains unchanged and the accepted order continues.
+- Buyer can view unavailable quantities, adjusted payable amount and refund progress in order tracking. Buyer approval is not part of the state machine.
+
+### Source changes
+
+- Oracle Flyway V61: `SELLER_ORDER_ADJUSTMENT_BATCHES`, `SELLER_ORDER_ADJUSTMENT_ITEMS`, `SELLER_ORDER_ADJUSTMENT_EVENTS`, indexes and constraints.
+- Backend: `SellerOrderAdjustmentService`, `RefundDestinationCrypto`, seller and buyer controller endpoints.
+- Frontend: seller order queue prioritisation, order detail/item quantity view, unavailable item selection, external refund workflow; buyer order tracking refund-details form and status.
+- API: seller adjustment list/create, destination reveal, start/complete/failed external refund; buyer adjustment list and destination submission.
+- Crypto: refund destination payload is AES-GCM encrypted at rest using a domain-separated key derived from `app.jwt.secret`; buyer/seller list responses expose only masked destination. Full details are returned only from an explicit, audited seller reveal action. No bank details are included in notice text or event details.
+- Buyer notice events are queued in the existing `ADMIN_ORDER_NOTICE_OUTBOX`. The outbox does not itself prove email/SMS delivery; the buyer tracking UI reads the durable status.
+- Added a crypto round-trip/tamper JUnit test and seller experience source regression assertions.
+
+### Refund amount and state rules
+
+- Each unavailable quantity is priced from the immutable `ORDER_ITEMS.TOTAL_PRICE` snapshot, prorated by original quantity and the order-level bill/coupon discount factor. Amounts are rounded to two decimal places.
+- If every order item is unavailable, the delivery fee is added to the removed value once. Otherwise the delivery fee is retained.
+- The batch records original total, removed item value, refund amount and adjusted payable. `ORDERS.TOTAL_AMOUNT` is updated to the current payable; adjustment batches retain the original amount and append-only item/event evidence.
+- Paid workflow: `REFUND_DETAILS_REQUIRED → REFUND_READY → REFUND_PENDING → REFUND_REPORTED`. A failed attempt may return to `REFUND_READY` only after the seller explicitly confirms no transfer completed.
+- Unpaid workflow: `NO_REFUND_REQUIRED`; unpaid UPI payment amount is recalculated, and the pending payment record is cancelled when all items are unavailable.
+- A separate existing admin refund or legacy seller payment refund blocks this new workflow to avoid overlapping refunds.
+
+### Negative-path controls
+
+- Seller must be approved and own the order; order must be `ACCEPTED_BY_SELLER` and not dispatched.
+- Seller row and order row are locked; item rows are locked; duplicate item IDs, zero/negative quantities, over-ordered quantities and repeated unavailable quantities are rejected.
+- Seller-scoped idempotency key is required and rechecked after locks. Existing open refund cases block another adjustment batch for the same order.
+- Duplicate refund transaction references are rejected. Refund completion requires a non-empty actual reference. Failed transfer retry requires explicit confirmation that no transfer occurred.
+- Buyer reads and destination submission are restricted to the owning buyer. Seller reads and actions are restricted to the owning seller.
+- Bank account/UPI/GPay destination data is encrypted at rest; ordinary lists are masked; full destination reveal is explicit and audited.
+- Seller-reported completion is not represented as bank-verified completion. No platform wallet, escrow, payment aggregator or automatic transfer is introduced.
+
+### Release gates and known limits
+
+- Current source does not prove V61 was applied to Oracle. No migration, staging transactional journey or production deployment is claimed.
+- Exact-head Maven/frontend/E2E/security workflows must pass before the PR can leave draft.
+- Add/verify backend service/controller negative tests for ownership, lock races, idempotency, amount calculation, quantity accumulation, duplicate references, encrypted destination access and refund state transitions.
+- Validate Oracle behavior for `FOR UPDATE`, unique indexes, migration upgrade/rollback and precision/rounding on isolated synthetic data.
+- The existing notice outbox delivery worker/provider is not verified; buyer tracking read is the reliable in-app surface.
+- Bank/UPI transfer execution and verification remain external seller responsibilities. Key rotation for `app.jwt.secret` must preserve the ability to decrypt outstanding destination ciphertext; a controlled key-version/rotation plan is required before production.
+- Manual accessibility, device/slow-network checks, two-seller Oracle authorization matrix, seller pilot and production rollout approval remain open.
