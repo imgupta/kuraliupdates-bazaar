@@ -6,6 +6,7 @@ import { SellerActionButton } from './SellerActionButton';
 export const SellerReturnsWorkspace: React.FC = () => {
   const [rows,setRows]=useState<any[]>([]);
   const [busy,setBusy]=useState<string|null>(null);
+  const [loading,setLoading]=useState(true);
   const [busyAction,setBusyAction]=useState<string|null>(null);
   const [error,setError]=useState('');
   const [references,setReferences]=useState<Record<string,string>>({});
@@ -13,14 +14,14 @@ export const SellerReturnsWorkspace: React.FC = () => {
   const [conditions,setConditions]=useState<Record<string,string>>({});
   const [receiptNotes,setReceiptNotes]=useState<Record<string,string>>({});
   const [reasons,setReasons]=useState<Record<string,string>>({});
-  const load=useCallback(async()=>{try{setError('');setRows(await sellerReturnsApi.list());}catch(e:any){setError(e.message||'Unable to load returns');}},[]);
+  const load=useCallback(async()=>{setLoading(true);try{setError('');setRows(await sellerReturnsApi.list());}catch(e:any){setError(e.message||'Unable to load returns');}finally{setLoading(false);}},[]);
   useEffect(()=>{void load();},[load]);
   const act=async(id:string,action:string,fn:()=>Promise<any>)=>{setBusy(id);setBusyAction(id+':'+action);try{await fn();await load();}catch(e:any){setError(e.message||'Action failed');}finally{setBusy(null);setBusyAction(null);}};
   const action=(r:any)=>String(r.status||'').toUpperCase();
   return <section className="space-y-4">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1"><h2 className="text-lg font-black text-slate-900">Physical returns & refunds</h2><p className="max-w-2xl text-xs leading-relaxed text-slate-500">Approve the return, receive it from the delivery agent, then refund using the original payment mode.</p></div><button onClick={()=>void load()} className="rounded-xl border p-2" aria-label="Refresh returns"><RefreshCw className="h-4 w-4"/></button></div>
+    <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1"><h2 className="text-lg font-black text-slate-900">Physical returns & refunds</h2><p className="max-w-2xl text-xs leading-relaxed text-slate-500">Approve the return, receive it from the delivery agent, then refund using the original payment mode.</p></div><SellerActionButton type="button" onClick={() => void load()} pending={loading} pendingLabel="Refreshing…" className="rounded-xl border p-2" aria-label="Refresh returns"><RefreshCw className="h-4 w-4"/></SellerActionButton></div>
     {error&&<p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-    {rows.length===0?<div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-500">No physical return requests yet.</div>:rows.map(r=>{const s=action(r);return <article key={r.returnId} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+    {loading?<p role="status" aria-live="polite" className="rounded-2xl border bg-white p-6 text-center text-sm text-slate-500">Loading return requests…</p>:rows.length===0?<div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-500">No physical return requests yet.</div>:rows.map(r=>{const s=action(r);return <article key={r.returnId} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
       <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-mono text-xs font-bold text-blue-700">{r.returnId}</p><p className="mt-1 text-sm font-bold">Order #{r.orderId}</p><p className="text-xs text-slate-500">Item {r.itemId} · Qty {r.quantity} · ₹{Number(r.returnAmount||0).toFixed(2)}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-[10px] font-extrabold">{s.replaceAll('_',' ')}</span></div>
       <p className="text-xs text-slate-600">Reason: {r.reason}</p><p className="text-xs font-semibold text-slate-700">Original payment: {r.originalPaymentMethod}</p>
       {s==='REQUESTED'&&<div className="space-y-2"><input value={reasons[r.returnId]||''} onChange={e=>setReasons(v=>({...v,[r.returnId]:e.target.value}))} placeholder="Reason if rejecting (required)" className="w-full rounded-xl border p-2 text-sm"/><div className="flex gap-2"><SellerActionButton type="button" disabled={!!busy && busy!==r.returnId} pending={busyAction===r.returnId+':approve'} pendingLabel="Approving…" onClick={() => void act(r.returnId, 'approve', () => sellerReturnsApi.decide(r.returnId,true))} className="flex-1 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-bold text-white"><CheckCircle2 className="mr-1 inline h-4 w-4"/>Approve</SellerActionButton><SellerActionButton type="button" disabled={!(reasons[r.returnId]||'').trim() || (!!busy && busy!==r.returnId)} pending={busyAction===r.returnId+':reject'} pendingLabel="Rejecting…" onClick={() => void act(r.returnId, 'reject', () => sellerReturnsApi.decide(r.returnId,false,reasons[r.returnId]))} className="flex-1 rounded-xl border px-3 py-2 text-xs font-bold"><XCircle className="mr-1 inline h-4 w-4"/>Reject</SellerActionButton></div></div>}
