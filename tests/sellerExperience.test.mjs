@@ -216,6 +216,7 @@ test('seller unavailable-item workflow is accepted-order-only, item-scoped and i
   assert.match(adjustmentService, /ITEM_VALUE_REMOVED \+ DELIVERY_FEE_REFUND/);
   assert.match(adjustmentService, /REFUND_DETAILS_REQUIRED/);
   assert.match(adjustmentService, /REFUND_REPORTED/);
+  assert.match(adjustmentService, /P\.TITLE AS/);
   assert.match(adjustmentMigration, /SELLER_ORDER_ADJUSTMENT_BATCHES/);
   assert.match(adjustmentMigration, /SELLER_ORDER_ADJUSTMENT_ITEMS/);
   assert.match(adjustmentMigration, /SELLER_ORDER_ADJUSTMENT_EVENTS/);
