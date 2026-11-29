@@ -124,17 +124,19 @@ public class SellerOrderAdjustmentService {
             if (current < total) { allUnavailable = false; break; }
         }
 
-        BigDecimal deliveryFee = decimal(order.get("DELIVERY_FEE"));
-        BigDecimal deliveryRefund = allUnavailable ? deliveryFee : BigDecimal.ZERO;
-        BigDecimal removedValue = itemValueRemoved.add(deliveryRefund).setScale(2, RoundingMode.HALF_UP);
         BigDecimal originalTotal = Optional.ofNullable(jdbc.queryForObject(
                 "SELECT MIN(ORIGINAL_TOTAL_AMOUNT) FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE ORDER_ID=?",
                 BigDecimal.class, orderId)).orElse(decimal(order.get("TOTAL_AMOUNT")));
         BigDecimal previouslyRemoved = Optional.ofNullable(jdbc.queryForObject(
-                "SELECT NVL(SUM(ITEM_VALUE_REMOVED),0) FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE ORDER_ID=?",
+                "SELECT NVL(SUM(ITEM_VALUE_REMOVED + DELIVERY_FEE_REFUND),0) FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE ORDER_ID=?",
                 BigDecimal.class, orderId)).orElse(BigDecimal.ZERO);
         BigDecimal remainingOrderValue = originalTotal.subtract(previouslyRemoved).max(BigDecimal.ZERO);
-        removedValue = removedValue.min(remainingOrderValue).setScale(2, RoundingMode.DOWN);
+        itemValueRemoved = itemValueRemoved.min(remainingOrderValue).setScale(2, RoundingMode.DOWN);
+        // On the final all-items-unavailable adjustment, remove the entire remaining delivery/rounding balance exactly once.
+        BigDecimal deliveryRefund = allUnavailable
+                ? remainingOrderValue.subtract(itemValueRemoved).max(BigDecimal.ZERO).setScale(2, RoundingMode.DOWN)
+                : BigDecimal.ZERO;
+        BigDecimal removedValue = itemValueRemoved.add(deliveryRefund).setScale(2, RoundingMode.DOWN);
         BigDecimal adjustedTotal = remainingOrderValue.subtract(removedValue).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
         if (adjustedTotal.signum() == 0 && !allUnavailable)
             throw new ApiException(HttpStatus.CONFLICT, "This adjustment would leave a zero-value order with products still pending. Contact support to review the order.");
@@ -144,9 +146,9 @@ public class SellerOrderAdjustmentService {
         String status = refundRequired ? "REFUND_DETAILS_REQUIRED" : "NO_REFUND_REQUIRED";
         String batchId = "OADJ-" + UUID.randomUUID().toString().replace("-","").substring(0,20).toUpperCase(Locale.ROOT);
         LocalDateTime now = LocalDateTime.now();
-        jdbc.update("INSERT INTO SELLER_ORDER_ADJUSTMENT_BATCHES (BATCH_ID,ORDER_ID,SELLER_ID,BUYER_USER_ID,STATUS,PAYMENT_METHOD,PAYMENT_STATUS_SNAPSHOT,ORIGINAL_TOTAL_AMOUNT,ITEM_VALUE_REMOVED,REFUND_AMOUNT,ADJUSTED_TOTAL_AMOUNT,REASON,IDEMPOTENCY_KEY,CREATED_BY,CREATED_AT,UPDATED_AT) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        jdbc.update("INSERT INTO SELLER_ORDER_ADJUSTMENT_BATCHES (BATCH_ID,ORDER_ID,SELLER_ID,BUYER_USER_ID,STATUS,PAYMENT_METHOD,PAYMENT_STATUS_SNAPSHOT,ORIGINAL_TOTAL_AMOUNT,ITEM_VALUE_REMOVED,DELIVERY_FEE_REFUND,REFUND_AMOUNT,ADJUSTED_TOTAL_AMOUNT,REASON,IDEMPOTENCY_KEY,CREATED_BY,CREATED_AT,UPDATED_AT) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 batchId, orderId, seller.getSellerId(), str(order,"BUYER_USER_ID"), status, str(order,"PAYMENT_METHOD"),
-                str(order,"PAYMENT_STATUS"), originalTotal, removedValue, refundAmount, adjustedTotal, note, key,
+                str(order,"PAYMENT_STATUS"), originalTotal, itemValueRemoved, deliveryRefund, refundAmount, adjustedTotal, note, key,
                 seller.getUserId(), now, now);
         for (Map.Entry<String,Map<String,Object>> selection : itemSnapshots.entrySet()) {
             jdbc.update("INSERT INTO SELLER_ORDER_ADJUSTMENT_ITEMS (ADJUSTMENT_ITEM_ID,BATCH_ID,ORDER_ID,ITEM_ID,UNAVAILABLE_QUANTITY,ITEM_VALUE_REMOVED,CREATED_AT) VALUES (?,?,?,?,?,?,?)",
