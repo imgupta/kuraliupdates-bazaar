@@ -46,6 +46,8 @@ public class SellerOrderAdjustmentService {
         Map<String,Object> order = one("SELECT ORDER_ID,SELLER_ID,BUYER_USER_ID,BUYER_EMAIL,BUYER_PHONE,STATUS,PAYMENT_METHOD,PAYMENT_STATUS,FULFILMENT_STATUS,SUBTOTAL,NVL(BILL_DISCOUNT_AMOUNT,0) AS BILL_DISCOUNT_AMOUNT,NVL(COUPON_DISCOUNT_AMOUNT,0) AS COUPON_DISCOUNT_AMOUNT,NVL(DELIVERY_FEE,0) AS DELIVERY_FEE,TOTAL_AMOUNT FROM ORDERS WHERE ORDER_ID=? FOR UPDATE", orderId);
         if (!seller.getSellerId().equals(str(order,"SELLER_ID")))
             throw new ApiException(HttpStatus.NOT_FOUND, "Order not found");
+        if (str(order,"BUYER_USER_ID").isBlank())
+            throw new ApiException(HttpStatus.CONFLICT, "This legacy order has no verified buyer account link. Contact support before changing its payable amount.");
         if (!"ACCEPTED_BY_SELLER".equalsIgnoreCase(str(order,"STATUS")))
             throw new ApiException(HttpStatus.CONFLICT, "Unavailable items can only be reported after accepting the order and before dispatch");
         List<Map<String,Object>> replayAfterLock = jdbc.queryForList(
@@ -119,8 +121,9 @@ public class SellerOrderAdjustmentService {
                 BigDecimal.class, orderId)).orElse(BigDecimal.ZERO);
         BigDecimal adjustedTotal = originalTotal.subtract(previouslyRemoved).subtract(removedValue).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
         boolean paid = "PAID".equalsIgnoreCase(str(order,"PAYMENT_STATUS"));
-        String status = paid ? "REFUND_DETAILS_REQUIRED" : "NO_REFUND_REQUIRED";
         BigDecimal refundAmount = paid ? removedValue : BigDecimal.ZERO;
+        boolean refundRequired = paid && refundAmount.signum() > 0;
+        String status = refundRequired ? "REFUND_DETAILS_REQUIRED" : "NO_REFUND_REQUIRED";
         String batchId = "OADJ-" + UUID.randomUUID().toString().replace("-","").substring(0,20).toUpperCase(Locale.ROOT);
         LocalDateTime now = LocalDateTime.now();
         jdbc.update("INSERT INTO SELLER_ORDER_ADJUSTMENT_BATCHES (BATCH_ID,ORDER_ID,SELLER_ID,BUYER_USER_ID,STATUS,PAYMENT_METHOD,PAYMENT_STATUS_SNAPSHOT,ORIGINAL_TOTAL_AMOUNT,ITEM_VALUE_REMOVED,REFUND_AMOUNT,ADJUSTED_TOTAL_AMOUNT,REASON,IDEMPOTENCY_KEY,CREATED_BY,CREATED_AT,UPDATED_AT) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
