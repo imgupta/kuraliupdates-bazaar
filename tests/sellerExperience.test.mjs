@@ -7,6 +7,7 @@ const portal = read('../src/features/seller/SellerPortal.tsx');
 const actionButton = read('../src/components/Seller/SellerActionButton.tsx');
 const navigation = read('../src/components/Seller/SellerWorkspaceNavigation.tsx');
 const overview = read('../src/components/Seller/SellerOverviewWorkspace.tsx');
+const orders = read('../src/components/Seller/SellerOrdersWorkspace.tsx');
 const complaints = read('../src/components/Seller/SellerComplaintsWorkspace.tsx');
 const returns = read('../src/components/Seller/SellerReturnsWorkspace.tsx');
 const payments = read('../src/components/Seller/SellerPaymentWorkspace.tsx');
@@ -62,4 +63,16 @@ test('seller Home is an extracted task-first workspace with actionable queues', 
   assert.match(overview, /onFilterOrders/);
   assert.match(overview, /onEditProduct/);
   assert.match(overview, /aria-labelledby="seller-home-title"/);
+});
+
+test('seller Orders workspace provides searchable and filterable responsive order queues', () => {
+  assert.match(portal, /SellerOrdersWorkspace/);
+  assert.match(orders, /Search order ID, buyer or address/);
+  assert.match(orders, /Filter by status/);
+  assert.match(orders, /Active orders/);
+  assert.match(orders, /Completed orders/);
+  assert.match(orders, /Seller-direct UPI payment/);
+  assert.match(orders, /onAdvanceOrder/);
+  assert.match(orders, /onDecidePayment/);
+  assert.match(orders, /SellerActionButton/);
 });
