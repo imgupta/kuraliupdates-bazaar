@@ -56,7 +56,7 @@ The dedicated buyer tracking page keeps the selected order's status, ETA, timeli
 
 ### Data, security and performance
 - The existing buyer order collection is reused; no new API, database table, migration or vendor is introduced.
-- Switching changes the selected order ID and reuses the existing single-order tracking page and its single 15-second polling loop. The live map continues to receive the same tracking snapshot as the page.
+- Switching changes the selected order ID and reuses the existing single-order tracking page and its single 15-second polling loop. The previous order's tracking snapshot and pickup input are cleared immediately before selection changes, preventing stale rider/GPS details from appearing under another order. The live map continues to receive the same current-order snapshot as the page.
 - Each order's existing buyer ownership checks remain authoritative on the backend. The carousel is a navigation aid, not an authorization boundary.
 - No rider location is fetched for every card; detailed GPS remains scoped to the selected order.
 
