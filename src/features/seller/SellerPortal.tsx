@@ -11,6 +11,7 @@ import { SellerReturnsWorkspace } from '../../components/Seller/SellerReturnsWor
 import { SellerPurchaseInvoiceWorkspace } from '../../components/Seller/SellerPurchaseInvoiceWorkspace';
 import { sellerPaymentsApi } from '../../services/domains/sellerPaymentsApi';
 import { SellerAddressEditor } from '../../components/Seller/SellerAddressEditor';
+import { filterSellerOrders, filterSellerProducts, sellerOrderBuckets, sellerStockBuckets } from '../../entities/sellerDashboardSelectors';
 
 
 export const SellerDashboard: React.FC = () => {
@@ -35,7 +36,7 @@ export const SellerDashboard: React.FC = () => {
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState('ALL');
   const [inventorySearch, setInventorySearch] = useState('');
-  const [inventoryStockFilter, setInventoryStockFilter] = useState('ALL');
+  const [inventoryStockFilter, setInventoryStockFilter] = useState<'ALL' | 'IN_STOCK' | 'LOW' | 'OUT'>('ALL');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -238,30 +239,20 @@ export const SellerDashboard: React.FC = () => {
   };
 
   const sellerProducts = useMemo(() => products, [products]);
-  const filteredProducts = useMemo(() => { const q=inventorySearch.trim().toLowerCase(); return sellerProducts.filter(p => { const matchesQuery=!q||[p.title,p.category,p.id,p.unit].some(v=>String(v||'').toLowerCase().includes(q)); const stock=Number(p.stock||0); const matchesStock=inventoryStockFilter==='ALL'||(inventoryStockFilter==='IN_STOCK'&&stock>5)||(inventoryStockFilter==='LOW'&&stock>0&&stock<=5)||(inventoryStockFilter==='OUT'&&stock<=0); return matchesQuery&&matchesStock; }); },[sellerProducts,inventorySearch,inventoryStockFilter]);
-  const completedOrders = useMemo(
-    () => orders.filter(o => ['DELIVERED', 'COMPLETED'].includes(String(o.status || '').toUpperCase())),
-    [orders]
+  const filteredProducts = useMemo(
+    () => filterSellerProducts(sellerProducts, inventorySearch, inventoryStockFilter),
+    [sellerProducts, inventorySearch, inventoryStockFilter],
   );
+  const orderBuckets = useMemo(() => sellerOrderBuckets(orders), [orders]);
+  const { completed: completedOrders, incoming: incomingOrders, awaitingAcceptance, awaitingPickup } = orderBuckets;
   const sellerChats = useMemo(() => chats.filter(chat => chat.sellerId === (seller?.sellerId || seller?.id || user.sellerId)
     && ['PENDING_SELLER', 'PENDING_BUYER', 'ACCEPTED'].includes(String(chat.bargainStatus || (chat.currentAgreedPrice != null ? 'ACCEPTED' : 'PENDING_SELLER')).toUpperCase())), [chats, seller?.sellerId, seller?.id, user.sellerId]);
   const pendingOffers = useMemo(() => sellerChats.reduce((count, chat) => count + chat.messages.filter(message => message.offer?.status === 'pending' && message.offer.senderRole === 'buyer').length, 0), [sellerChats]);
-  const incomingOrders = useMemo(
-    () => orders.filter(o => !['DELIVERED', 'COMPLETED', 'CANCELLED'].includes(String(o.status || '').toUpperCase())),
-    [orders]
+  const { lowStock: lowStockProducts, outOfStock: outOfStockProducts } = useMemo(() => sellerStockBuckets(products), [products]);
+  const filteredOrders = useMemo(
+    () => filterSellerOrders(orders, orderSearch, orderStatusFilter),
+    [orders, orderSearch, orderStatusFilter],
   );
-
-  const lowStockProducts = products.filter(p => Number(p.stock) > 0 && Number(p.stock) <= 5);
-  const outOfStockProducts = products.filter(p => Number(p.stock) <= 0);
-  const awaitingAcceptance = orders.filter(o => String(o.status || '').toUpperCase() === 'PLACED');
-  const awaitingPickup = orders.filter(o => String(o.status || '').toUpperCase() === 'ACCEPTED_BY_SELLER');
-  const filteredOrders = orders.filter(o => {
-    const status = String(o.status || '').toUpperCase();
-    const query = orderSearch.trim().toLowerCase();
-    const matchesStatus = orderStatusFilter === 'ALL' || status === orderStatusFilter;
-    const matchesQuery = !query || [o.orderId, o.buyerName, o.deliveryAddress].some(value => String(value || '').toLowerCase().includes(query));
-    return matchesStatus && matchesQuery;
-  });
 
   if (loading) return <div className="p-10 text-center text-sm font-bold text-slate-500">Loading your store…</div>;
 
@@ -404,7 +395,7 @@ export const SellerDashboard: React.FC = () => {
       {activeTab === 'inventory' && (
         <div className="min-w-0 space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-lg font-black">Product inventory</h2><p className="mt-1 text-xs text-slate-500">Search, filter and manage your products.</p></div><button type="button" disabled={!isApproved} onClick={() => { setEditingId(null); setForm(emptyForm); setActiveTab('add'); }} className="min-h-11 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">+ Add product</button></div>
-          <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]"><input type="search" value={inventorySearch} onChange={e=>setInventorySearch(e.target.value)} placeholder="Search product name, category or ID…" aria-label="Search products" className="min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 text-sm"/><select aria-label="Filter inventory by stock" value={inventoryStockFilter} onChange={e=>setInventoryStockFilter(e.target.value)} className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm sm:w-48"><option value="ALL">All stock levels</option><option value="IN_STOCK">In stock</option><option value="LOW">Low stock (1–5)</option><option value="OUT">Out of stock</option></select></div>
+          <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]"><input type="search" value={inventorySearch} onChange={e=>setInventorySearch(e.target.value)} placeholder="Search product name, category or ID…" aria-label="Search products" className="min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 text-sm"/><select aria-label="Filter inventory by stock" value={inventoryStockFilter} onChange={e=>setInventoryStockFilter(e.target.value as 'ALL' | 'IN_STOCK' | 'LOW' | 'OUT')} className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm sm:w-48"><option value="ALL">All stock levels</option><option value="IN_STOCK">In stock</option><option value="LOW">Low stock (1–5)</option><option value="OUT">Out of stock</option></select></div>
           <div className="flex flex-wrap justify-between gap-2 text-xs text-slate-500"><span>Showing {filteredProducts.length} of {sellerProducts.length} products</span>{(inventorySearch||inventoryStockFilter!=='ALL')&&<button type="button" onClick={()=>{setInventorySearch('');setInventoryStockFilter('ALL');}} className="font-bold text-blue-700">Clear filters</button>}</div>
           {filteredProducts.length === 0 ? <div className="p-12 text-center bg-white rounded-3xl border border-slate-200"><Package className="w-12 h-12 text-slate-300 mx-auto mb-3" /><p className="font-bold text-slate-700 text-sm">{sellerProducts.length === 0 ? "No products in your catalog yet." : "No products match your search or stock filter."}</p><button disabled={!isApproved} onClick={() => setActiveTab('add')} className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold disabled:opacity-50">+ Add First Product</button></div> :
             <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{filteredProducts.map(p => (

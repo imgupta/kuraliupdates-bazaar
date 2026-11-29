@@ -21,6 +21,7 @@ import { bazaarApi } from '../../services/api';
 import { buyerPaymentsApi } from '../../services/domains/buyerPaymentsApi';
 import type { CartItem } from '../../types';
 import { getCheckoutDeliveryLocation } from '../../entities/checkoutDeliveryLocation';
+import { buyNowDeliveryFee, checkoutItemSubtotal, checkoutPickupTotal, checkoutReferenceSavings, checkoutSellerIds, checkoutUnitPrice } from '../../entities/checkoutPricing';
 
 interface CheckoutModalProps {
   onClose: () => void;
@@ -31,16 +32,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items }) 
   const { cart, cartCalculations, createOrder, user, updateCartQuantity } = useApp();
   const checkoutItems = items ?? cart;
   const isolatedBuyNow = items !== undefined;
-  const checkoutItemSubtotal = checkoutItems.reduce((sum, item) => sum + (item.negotiatedPrice ?? item.product.sellerPrice * (1 - (item.product.additionalDiscountPercent || 0) / 100)) * item.quantity, 0);
-  const displayedSubtotal = isolatedBuyNow ? checkoutItemSubtotal : cartCalculations.itemSubtotal;
-  const referenceSavings = checkoutItems.reduce((sum, item) => {
-    const effectivePrice = item.negotiatedPrice
-      ?? Number((item.product.sellerPrice * (1 - (item.product.additionalDiscountPercent || 0) / 100)).toFixed(2));
-    return sum + Math.max(0, item.product.mrp - effectivePrice) * item.quantity;
-  }, 0);
-  const buyNowSeller = checkoutItems[0]?.product;
-  const buyNowDeliveryFee = buyNowSeller && checkoutItemSubtotal >= Number(buyNowSeller.minOrderForFreeDelivery ?? 499)
-    ? 0 : Number(buyNowSeller?.baseDeliveryFee ?? 35);
+  const itemSubtotal = checkoutItemSubtotal(checkoutItems);
+  const displayedSubtotal = isolatedBuyNow ? itemSubtotal : cartCalculations.itemSubtotal;
+  const referenceSavings = checkoutReferenceSavings(checkoutItems);
+  const buyNowFee = buyNowDeliveryFee(checkoutItems, itemSubtotal);
   const defaultAddress = user.savedAddresses?.find(address => address.isDefault) || user.savedAddresses?.[0];
   const [selectedAddressId, setSelectedAddressId] = useState(defaultAddress?.id || '');
   const selectedAddress = user.savedAddresses?.find(address => address.id === selectedAddressId) || defaultAddress;
@@ -70,8 +65,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items }) 
   const [paymentOptions, setPaymentOptions] = useState<Record<string,{codEnabled:boolean;upiEnabled:boolean}>>({});
   const [paymentOptionsLoading, setPaymentOptionsLoading] = useState(false);
   const [paymentOptionsError, setPaymentOptionsError] = useState('');
-  const sellerIdsKey = Array.from(new Set(checkoutItems.map(item => item.product.sellerId))).sort().join('|');
-  const checkoutSellerIds = sellerIdsKey.split('|').filter(Boolean);
+  const sellerIdsKey = checkoutSellerIds(checkoutItems).join('|');
+  const checkoutSellerIdList = sellerIdsKey.split('|').filter(Boolean);
   useEffect(() => {
     const sellerIds = sellerIdsKey.split('|').filter(Boolean);
     if (!sellerIds.length) return;
@@ -93,15 +88,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items }) 
     }).finally(() => { if (active) setPaymentOptionsLoading(false); });
     return () => { active = false; };
   }, [sellerIdsKey]);
-  const codAvailable = checkoutSellerIds.length > 0 && !paymentOptionsLoading && checkoutSellerIds.every(id => paymentOptions[id]?.codEnabled);
-  const upiAvailable = checkoutSellerIds.length > 0 && !paymentOptionsLoading && checkoutSellerIds.every(id => paymentOptions[id]?.upiEnabled);
+  const codAvailable = checkoutSellerIdList.length > 0 && !paymentOptionsLoading && checkoutSellerIdList.every(id => paymentOptions[id]?.codEnabled);
+  const upiAvailable = checkoutSellerIdList.length > 0 && !paymentOptionsLoading && checkoutSellerIdList.every(id => paymentOptions[id]?.upiEnabled);
   const [isProcessing, setIsProcessing] = useState(false);
   const [checkoutStep, setCheckoutStep] = useState<'review' | 'payment'>('review');
   const [fulfilmentMode, setFulfilmentMode] = useState<'DELIVERY' | 'STORE_PICKUP'>('DELIVERY');
-  const displayedDeliveryFee = fulfilmentMode === 'STORE_PICKUP' ? 0 : isolatedBuyNow ? buyNowDeliveryFee : cartCalculations.deliveryFee;
-  const displayedTotal = isolatedBuyNow ? checkoutItemSubtotal + displayedDeliveryFee : cartCalculations.finalTotal;
+  const displayedDeliveryFee = fulfilmentMode === 'STORE_PICKUP' ? 0 : isolatedBuyNow ? buyNowFee : cartCalculations.deliveryFee;
+  const displayedTotal = isolatedBuyNow ? itemSubtotal + displayedDeliveryFee : cartCalculations.finalTotal;
   const multiSellerCart = new Set(checkoutItems.map(item => item.product.sellerId)).size > 1;
-  const pickupTotal = isolatedBuyNow ? checkoutItemSubtotal : Math.max(0, cartCalculations.subtotal - cartCalculations.billDiscount - cartCalculations.couponDiscount);
+  const pickupTotal = checkoutPickupTotal(isolatedBuyNow, itemSubtotal, cartCalculations);
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -269,7 +264,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items }) 
           <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">Order review · {checkoutItems.reduce((total, item) => total + item.quantity, 0)} units across {checkoutItems.length} products</h3>
             {checkoutItems.map(item => {
-              const unitPrice = item.negotiatedPrice ?? Number((item.product.sellerPrice * (1 - (item.product.additionalDiscountPercent || 0) / 100)).toFixed(2));
+              const unitPrice = checkoutUnitPrice(item);
               const maxQuantity = Math.max(0, Number(item.product.stock) || 0);
               return (
                 <div key={item.product.id} className="flex items-center justify-between gap-3 text-xs">
@@ -323,7 +318,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items }) 
             <div className="pt-2 border-t border-slate-200 flex justify-between items-baseline font-extrabold text-sm text-slate-900">
               <span>Final Total</span>
               <span className="text-base text-amber-600 font-black">
-                ₹{(fulfilmentMode === 'STORE_PICKUP' ? (isolatedBuyNow ? checkoutItemSubtotal : pickupTotal) : displayedTotal).toFixed(2)}
+                ₹{(fulfilmentMode === 'STORE_PICKUP' ? (isolatedBuyNow ? itemSubtotal : pickupTotal) : displayedTotal).toFixed(2)}
               </span>
             </div>
           </div>

@@ -7,14 +7,7 @@ import {
 import { buyerApi } from '../../services/domains/buyerApi';
 import { DailyHelpBooking, DailyHelpService, DailyHelpSlot } from '../../types';
 import { useApp } from '../../context/AppContext';
-
-const formatDuration = (seconds: number) => {
-  const safe = Math.max(0, seconds);
-  const h = Math.floor(safe / 3600);
-  const m = Math.floor((safe % 3600) / 60);
-  const s = safe % 60;
-  return h > 0 ? `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-};
+import { bookableStartTimes, formatDailyHelpDate as formatDate, formatDailyHelpTime as formatTime, formatDuration, indiaDateString } from '../../entities/dailyHelpScheduling';
 
 const statusLabel: Record<string, string> = {
   SEARCHING: 'Finding a nearby professional',
@@ -36,38 +29,6 @@ const bookingStages = [
   { key: 'IN_PROGRESS', label: 'In progress' },
   { key: 'COMPLETED', label: 'Completed' },
 ];
-
-const indiaDateString = (date = new Date()) => new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
-}).format(date);
-
-const formatTime = (time: string) => time?.slice(0, 5) || '';
-const formatDate = (date: string) => new Date(`${date}T00:00:00+05:30`).toLocaleDateString('en-IN', {
-  weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata',
-});
-
-const bookableStartTimes = (slot: DailyHelpSlot, durationHours: number) => {
-  const [startHour, startMinute] = formatTime(slot.startTime).split(':').map(Number);
-  const [endHour, endMinute] = formatTime(slot.endTime).split(':').map(Number);
-  const windowStart = startHour * 60 + startMinute;
-  const windowEnd = endHour * 60 + endMinute;
-  const now = new Date();
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  }).formatToParts(now);
-  const currentMinute = Number(parts.find(part => part.type === 'hour')?.value || 0) * 60
-    + Number(parts.find(part => part.type === 'minute')?.value || 0);
-  const earliest = slot.slotDate === indiaDateString(now) ? Math.max(windowStart, currentMinute) : windowStart;
-  const first = Math.ceil(earliest / 15) * 15;
-  const isToday = slot.slotDate === indiaDateString(now);
-  return Array.from({ length: Math.max(0, Math.floor((windowEnd - first - durationHours * 60) / 15) + 1) }, (_, index) => first + index * 15)
-    .filter(minute => {
-      if (!isToday) return true;
-      const instant = new Date(`${slot.slotDate}T${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}:00+05:30`);
-      return instant.getTime() >= now.getTime();
-    })
-    .map(minute => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`);
-};
 
 const categoryIcon = (category: string) => {
   const value = category.toLowerCase();

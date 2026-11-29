@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const component = readFileSync('src/components/Buyer/DailyHelpHome.tsx', 'utf8');
 const guide = readFileSync('docs/DAILY-HELP-BUYER-EXPERIENCE.md', 'utf8');
+const scheduling = readFileSync('src/entities/dailyHelpScheduling.ts', 'utf8');
 
 test('Daily Help buyer discovery is catalogue-backed and interactive', () => {
   for (const phrase of [
@@ -36,7 +37,7 @@ test('time choices and OTP lifecycle remain guarded', () => {
     "['ARRIVING', 'READY_TO_START'].includes(currentBooking.status)",
     "currentBooking.status === 'IN_PROGRESS'",
     'The service timer starts only after this OTP is verified.',
-  ]) assert.ok(component.includes(phrase), `Missing time/OTP guard: ${phrase}`);
+  ]) assert.ok(component.includes(phrase) || scheduling.includes(phrase), `Missing time/OTP guard: ${phrase}`);
 });
 
 test('buyer redesign documents unsupported future features honestly', () => {
