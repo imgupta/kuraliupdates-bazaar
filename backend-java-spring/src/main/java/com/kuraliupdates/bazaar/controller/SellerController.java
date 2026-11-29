@@ -127,9 +127,15 @@ public class SellerController {
             @PathVariable String orderId,
             @RequestHeader("Idempotency-Key") String idempotencyKey,
             @RequestBody java.util.Map<String,Object> payload) {
-        @SuppressWarnings("unchecked")
-        List<java.util.Map<String,Object>> items = payload == null ? null : (List<java.util.Map<String,Object>>) payload.get("items");
-        String reason = payload == null ? null : String.valueOf(payload.getOrDefault("reason", ""));
+        Object rawItems = payload == null ? null : payload.get("items");
+        if (!(rawItems instanceof List<?> items))
+            return ResponseEntity.<java.util.Map<String,Object>>badRequest().build();
+        for (Object item : items) {
+            if (!(item instanceof java.util.Map<?,?>))
+                return ResponseEntity.<java.util.Map<String,Object>>badRequest().build();
+        }
+        Object rawReason = payload == null ? null : payload.get("reason");
+        String reason = rawReason instanceof String value ? value : null;
         return ResponseEntity.ok(orderAdjustmentService.create(bearerToken(authorization), orderId, items, reason, idempotencyKey));
     }
 
