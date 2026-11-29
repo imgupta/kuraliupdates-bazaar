@@ -3,7 +3,7 @@ import type { Order } from '../types';
 type BuyerIdentity = { email?: string | null; phone?: string | null };
 
 const normalizeEmail = (value?: string | null) => String(value || '').trim().toLowerCase();
-const normalizePhone = (value?: string | null) => String(value || '').replace(/\\D/g, '').slice(-10);
+const normalizePhone = (value?: string | null) => String(value || '').replace(/\D/g, '').slice(-10);
 
 export const matchesBuyerOrderIdentity = (order: Pick<Order, 'buyerEmail' | 'buyerPhone'>, identity: BuyerIdentity): boolean => {
   const email = normalizeEmail(identity.email);
@@ -19,7 +19,7 @@ const TERMINAL_ORDER_STATUSES = new Set([
 ]);
 
 export const isActiveBuyerOrder = (order: Pick<Order, 'status'>): boolean => {
-  const status = String(order.status || 'placed').trim().replace(/[\\s-]+/g, '_').toLowerCase();
+  const status = String(order.status || 'placed').trim().replace(/[\s-]+/g, '_').toLowerCase();
   return !TERMINAL_ORDER_STATUSES.has(status);
 };
 
