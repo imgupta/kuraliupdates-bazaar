@@ -15,6 +15,7 @@ import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpSlotRequest;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpSlotResponse;
 import com.kuraliupdates.bazaar.entity.DailyHelpBookingEntity;
 import com.kuraliupdates.bazaar.entity.DailyHelpProfessionalEntity;
+import com.kuraliupdates.bazaar.entity.DailyHelpProfessionalSlotEntity;
 import com.kuraliupdates.bazaar.entity.DailyHelpServiceEntity;
 import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.repository.DailyHelpBookingRepository;
