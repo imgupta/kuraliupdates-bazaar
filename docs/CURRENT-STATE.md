@@ -450,3 +450,12 @@ PR #453 source now contains the pre-fulfilment seller unavailable-item flow (buy
 The current implementation uses separate Orders-domain adjustment batch/item/event tables, order/item locks, seller-scoped idempotency, cumulative unavailable quantity checks, server-side amount calculation, encrypted refund destinations and audited seller reveal. Unpaid orders receive an adjusted payable without refund. Paid orders require buyer refund details and seller-reported external transfer reference. No platform fund movement is introduced.
 
 **Status:** source implementation in progress; exact-head CI and code review pending. V61 has not been confirmed applied to Oracle. No transactional staging test, external bank/UPI verification, production deployment, two-seller Oracle matrix or seller pilot is claimed.
+
+
+### Exact source checkpoint — PR #453, 29 November 2026
+
+- Latest inspected source head: `566a2895af5ded168dff40d720ff053e53876129`.
+- Current-head CI workflows were queued at checkpoint time; no current-head pass is claimed.
+- Intermediate head `84b6e777b923abcfaba547c1aee00ae46bf4caa4`: frontend checks passed; backend Maven build/test passed with 487 tests, 0 failures/errors/skips, including 7 seller-adjustment negative-path tests and 2 AES-GCM destination tests. Browser E2E was cancelled because a newer commit superseded it; Java CodeQL and some Docker checks were still in progress at last poll.
+- Subsequent source updates separated delivery/final-balance refund from item value, updated buyer/seller breakdown display, and added further UPI payment-state guards. They require a fresh exact-head run.
+- PR remains draft/unmerged. No Oracle V61 migration, staging transaction journey, production deployment or seller pilot is claimed.
