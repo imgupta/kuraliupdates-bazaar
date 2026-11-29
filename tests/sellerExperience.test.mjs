@@ -6,6 +6,7 @@ const read = path => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
 const portal = read('../src/features/seller/SellerPortal.tsx');
 const actionButton = read('../src/components/Seller/SellerActionButton.tsx');
 const navigation = read('../src/components/Seller/SellerWorkspaceNavigation.tsx');
+const overview = read('../src/components/Seller/SellerOverviewWorkspace.tsx');
 const complaints = read('../src/components/Seller/SellerComplaintsWorkspace.tsx');
 const returns = read('../src/components/Seller/SellerReturnsWorkspace.tsx');
 const payments = read('../src/components/Seller/SellerPaymentWorkspace.tsx');
@@ -50,4 +51,15 @@ test('seller operational workspaces expose visible loading and action feedback',
   assert.match(returns, /busyAction/);
   assert.match(complaints, /pending=\{busy===r\.issueId\}/);
   assert.match(payments, /actionBusy/);
+});
+
+test('seller Home is an extracted task-first workspace with actionable queues', () => {
+  assert.match(portal, /SellerOverviewWorkspace/);
+  assert.match(overview, /Your store today/);
+  assert.match(overview, /Needs acceptance/);
+  assert.match(overview, /Ready for pickup/);
+  assert.match(overview, /Inventory attention/);
+  assert.match(overview, /onFilterOrders/);
+  assert.match(overview, /onEditProduct/);
+  assert.match(overview, /aria-labelledby="seller-home-title"/);
 });
