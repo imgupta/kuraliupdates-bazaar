@@ -687,11 +687,40 @@ export const SellerDashboard: React.FC = () => {
         <div className="bg-white rounded-3xl border border-slate-200 p-6 max-w-2xl">
           <h3 className="text-base font-extrabold text-slate-900 mb-1">{editingId ? 'Edit Product' : 'Add Product to Store Inventory'}</h3>
           <form onSubmit={submitProduct} className="space-y-4 text-xs">
-            <input value={form.title} onChange={e => setForm({...form,title:e.target.value})} placeholder="Product title / brand name *" className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" required />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><select value={form.category} onChange={e => setForm({...form,category:e.target.value})} className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl">{PRODUCT_CATEGORIES.map(c=><option key={c}>{c}</option>)}</select><input value={form.unit} onChange={e => setForm({...form,unit:e.target.value})} placeholder="Packaging unit" className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" /></div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3"><input type="number" min="0.01" step="0.01" value={form.mrp} onChange={e => setForm({...form,mrp:e.target.value})} placeholder="MRP ₹ *" className="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" required /><input type="number" min="0.01" step="0.01" value={form.sellerPrice} onChange={e => setForm({...form,sellerPrice:e.target.value})} placeholder="Selling price ₹ *" className="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" required /><input type="number" min="0" max="100" step="0.01" value={form.additionalDiscount} onChange={e => setForm({...form,additionalDiscount:e.target.value})} placeholder="Extra discount %" className="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" /></div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><input type="number" min="0" step="1" value={form.stock} onChange={e => setForm({...form,stock:e.target.value})} placeholder="Stock quantity" className="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" /><input type="url" value={form.image} onChange={e => setForm({...form,image:e.target.value})} placeholder="Product image URL (optional)" className="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" /></div>
-            <textarea rows={3} value={form.description} onChange={e => setForm({...form,description:e.target.value})} placeholder="Product description" className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" />
+            <label className="block font-semibold text-slate-700">Product name / brand *
+              <input value={form.title} onChange={e => setForm({...form,title:e.target.value})} placeholder="e.g. Amul Taaza Milk" className="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" required />
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="block font-semibold text-slate-700">Product category
+                <select value={form.category} onChange={e => setForm({...form,category:e.target.value})} className="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl">{PRODUCT_CATEGORIES.map(c=><option key={c}>{c}</option>)}</select>
+              </label>
+              <label className="block font-semibold text-slate-700">Pack size / selling unit
+                <input value={form.unit} onChange={e => setForm({...form,unit:e.target.value})} placeholder="e.g. 1 kg, 500 ml, 1 piece" className="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" />
+              </label>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <label className="block font-semibold text-slate-700">MRP (₹) *
+                <input type="number" min="0.01" step="0.01" value={form.mrp} onChange={e => setForm({...form,mrp:e.target.value})} placeholder="Maximum retail price" className="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" required />
+              </label>
+              <label className="block font-semibold text-slate-700">Your selling price (₹) *
+                <input type="number" min="0.01" step="0.01" value={form.sellerPrice} onChange={e => setForm({...form,sellerPrice:e.target.value})} placeholder="Price customers pay" className="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" required />
+              </label>
+              <label className="block font-semibold text-slate-700">Extra discount (%)
+                <input type="number" min="0" max="100" step="0.01" value={form.additionalDiscount} onChange={e => setForm({...form,additionalDiscount:e.target.value})} placeholder="0 if no extra discount" className="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" />
+              </label>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="block font-semibold text-slate-700">Available stock quantity
+                <input id="seller-product-stock" type="number" min="0" step="1" value={form.stock} onChange={e => setForm({...form,stock:e.target.value})} aria-describedby="seller-product-stock-help" className="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" />
+                <span id="seller-product-stock-help" className="mt-1 block font-normal text-slate-500">Enter how many units you physically have ready to sell. Use 0 when none are available; customers will see this product as out of stock. Unit: {form.unit.trim() || 'piece'}.</span>
+              </label>
+              <label className="block font-semibold text-slate-700">Product image URL (optional)
+                <input type="url" value={form.image} onChange={e => setForm({...form,image:e.target.value})} placeholder="https://…" className="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" />
+              </label>
+            </div>
+            <label className="block font-semibold text-slate-700">Product description (optional)
+              <textarea rows={3} value={form.description} onChange={e => setForm({...form,description:e.target.value})} placeholder="Add product details customers should know" className="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" />
+            </label>
             <div className="flex gap-2"><SellerActionButton type="submit" pending={saving} pendingLabel="Saving product…" disabled={!isApproved} className="flex-1 py-3 bg-blue-600 text-white font-bold rounded-xl">{editingId ? 'Save Product Changes' : 'Publish Product'}</SellerActionButton>{editingId && <button type="button" onClick={() => {setEditingId(null);setForm(emptyForm);setActiveTab('inventory')}} className="px-4 py-3 border rounded-xl font-bold">Cancel</button>}</div>
           </form>
         </div>
@@ -772,10 +801,18 @@ export const SellerDashboard: React.FC = () => {
         <div className="bg-white rounded-3xl border border-slate-200 p-6 max-w-xl space-y-5">
           <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-2xl bg-amber-50 flex items-center justify-center"><Percent className="w-5 h-5 text-amber-600" /></div><div><h3 className="font-extrabold text-sm">Bill Discount Configuration</h3><p className="text-xs text-slate-500">These rules are stored against your seller account.</p></div></div>
           <form onSubmit={addDiscount} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input type="number" min="0" step="1" value={discountMin} onChange={e=>setDiscountMin(e.target.value)} placeholder="Minimum bill ₹" className="px-3 py-2 bg-slate-50 border rounded-xl text-xs" />
-            <select value={discountType} onChange={e=>setDiscountType(e.target.value as any)} className="px-3 py-2 bg-slate-50 border rounded-xl text-xs"><option value="percentage">Percentage OFF</option><option value="flat">Flat ₹ OFF</option></select>
-            <input type="number" min="0.01" step="0.01" value={discountValue} onChange={e=>setDiscountValue(e.target.value)} placeholder="Discount value" className="px-3 py-2 bg-slate-50 border rounded-xl text-xs" />
-            <input value={discountDescription} onChange={e=>setDiscountDescription(e.target.value)} placeholder="Description (optional)" className="px-3 py-2 bg-slate-50 border rounded-xl text-xs" />
+            <label className="block text-xs font-semibold text-slate-700">Minimum bill amount (₹)
+              <input type="number" min="0" step="1" value={discountMin} onChange={e=>setDiscountMin(e.target.value)} placeholder="e.g. 500" className="mt-1 w-full px-3 py-2 bg-slate-50 border rounded-xl text-xs" />
+            </label>
+            <label className="block text-xs font-semibold text-slate-700">Discount type
+              <select value={discountType} onChange={e=>setDiscountType(e.target.value as any)} className="mt-1 w-full px-3 py-2 bg-slate-50 border rounded-xl text-xs"><option value="percentage">Percentage OFF</option><option value="flat">Flat ₹ OFF</option></select>
+            </label>
+            <label className="block text-xs font-semibold text-slate-700">Discount value ({discountType === 'percentage' ? '%' : '₹'})
+              <input type="number" min="0.01" step="0.01" value={discountValue} onChange={e=>setDiscountValue(e.target.value)} placeholder={discountType === 'percentage' ? 'e.g. 5' : 'e.g. 50'} className="mt-1 w-full px-3 py-2 bg-slate-50 border rounded-xl text-xs" />
+            </label>
+            <label className="block text-xs font-semibold text-slate-700">Description (optional)
+              <input value={discountDescription} onChange={e=>setDiscountDescription(e.target.value)} placeholder="e.g. Weekend offer" className="mt-1 w-full px-3 py-2 bg-slate-50 border rounded-xl text-xs" />
+            </label>
             <SellerActionButton type="submit" pending={discountActionBusy==='create'} disabled={!isApproved || !!discountActionBusy} pendingLabel="Adding discount…" className="sm:col-span-2 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold">Add Discount Rule</SellerActionButton>
           </form>
           <div className="space-y-2">{discounts.length === 0 ? <p className="text-xs text-slate-400 bg-slate-50 rounded-xl p-3">No discount rules configured.</p> : discounts.map(d=><div key={d.ruleId} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border"><div><p className="text-xs font-bold">Orders above ₹{Number(d.minBillAmount).toFixed(0)} → {d.discountPercentage != null ? `${d.discountPercentage}% OFF` : `₹${d.flatDiscount} OFF`}</p><p className="text-[11px] text-slate-500">{d.description}</p></div><SellerActionButton type="button" onClick={() => void removeDiscount(d.ruleId)} disabled={!!discountActionBusy && discountActionBusy !== d.ruleId} pending={discountActionBusy===d.ruleId} pendingLabel="Removing…" className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg"><Trash2 className="w-4 h-4"/></SellerActionButton></div>)}</div>
