@@ -52,6 +52,7 @@ export const SellerDashboard: React.FC = () => {
   const [addressSaving, setAddressSaving] = useState(false);
   const knownOrderIds = useRef<Set<string> | null>(null);
   const pollingInFlight = useRef(false);
+  const orderMutationInFlight = useRef(false);
 
   const emptyForm = { title: '', category: PRODUCT_CATEGORIES[0], mrp: '', sellerPrice: '', additionalDiscount: '0', stock: '25', unit: '1 kg', image: '', description: '' };
   const [form, setForm] = useState(emptyForm);
@@ -90,7 +91,7 @@ export const SellerDashboard: React.FC = () => {
   useEffect(() => {
     if (!seller?.sellerId) return;
     const poll = async () => {
-      if (pollingInFlight.current) return;
+      if (pollingInFlight.current || orderMutationInFlight.current) return;
       pollingInFlight.current = true;
       try {
         const latest = await sellerApi.getSellerOrders();
@@ -251,7 +252,8 @@ export const SellerDashboard: React.FC = () => {
   };
 
   const advanceOrder = async (order: any) => {
-    if (orderActionBusy) return;
+    if (orderMutationInFlight.current) return;
+    orderMutationInFlight.current = true;
     const next = String(order.status).toUpperCase() === 'PLACED' ? 'ACCEPTED_BY_SELLER' : 'READY_FOR_PICKUP';
     setOrderActionBusy(String(order.orderId));
     try {
@@ -259,7 +261,7 @@ export const SellerDashboard: React.FC = () => {
       setOrders(prev => prev.map(o => o.orderId === order.orderId ? saved : o));
       showToast(next === 'ACCEPTED_BY_SELLER' ? 'Order accepted.' : 'Order marked ready for pickup.', 'success');
     } catch (err: any) { showToast(err?.message || 'Unable to update order.', 'error'); }
-    finally { setOrderActionBusy(null); }
+    finally { orderMutationInFlight.current = false; setOrderActionBusy(null); }
   };
 
   const sellerProducts = useMemo(() => products, [products]);
