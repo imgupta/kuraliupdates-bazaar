@@ -67,7 +67,7 @@ test('tracking page places issue reporting in Help & Support and active orders a
   const detailsIndex = page.indexOf('>Order details</span>');
   assert.ok(helpIndex >= 0, 'Help & Support section should be present');
   assert.ok(issueIndex > helpIndex, 'Order issue form should be inside Help & Support');
-  assert.ok(detailsIndex > issueIndex, 'Order details should remain before the bottom support/orders area');
+  assert.ok(detailsIndex >= 0 && detailsIndex < helpIndex, 'Order details should remain before Help & Support and the bottom orders area');
   assert.ok(carouselIndex > helpIndex, 'Active orders carousel should appear after Help & Support');
   assert.ok(carouselIndex > page.indexOf('<BuyerReturnPanel'), 'Active orders should be after returns and at the end of the tracking content');
   assert.doesNotMatch(page.slice(0, carouselIndex), /Your active orders/);
