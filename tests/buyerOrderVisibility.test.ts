@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { matchesBuyerOrderIdentity, isActiveBuyerOrder, mergeBuyerOrderSnapshots } from '../src/entities/buyerOrderVisibility';
 import type { Order } from '../src/types';
+import { readFileSync } from 'node:fs';
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 const order = (overrides: Partial<Order> = {}): Order => ({
   id: 'ORD-1', buyerName: 'Buyer', buyerEmail: 'buyer@example.com', buyerPhone: '+91 98765 43210',
@@ -46,4 +48,15 @@ test('remote checkout group replaces an optimistic local checkout group', () => 
   const merged = mergeBuyerOrderSnapshots([remote], [local], { email: 'buyer@example.com' }, now);
   assert.equal(merged.length, 1);
   assert.equal(merged[0].id, 'SELLER-ORDER-1');
+});
+
+
+test('buyer order list refresh is automatic and stale sync preserves confirmed checkout', () => {
+  const account = read('../src/components/Buyer/BuyerAccountPage.tsx');
+  const sync = read('../src/context/useBackendSync.ts');
+  const placement = read('../src/context/useOrderDeliveryOperations.ts');
+  assert.match(account, /if \(section === 'orders' \|\| section === 'current'\) void refreshBuyerOrders\(\)/);
+  assert.match(account, /matchesBuyerOrderIdentity\(order, user\)/);
+  assert.match(sync, /mergeBuyerOrderSnapshots\(remoteBuyerOrders, prev, user\)/);
+  assert.match(placement, /setOrders\(prev => \[buyerOrder, \.\.\.prev\.filter/);
 });
