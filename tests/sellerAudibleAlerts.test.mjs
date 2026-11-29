@@ -14,6 +14,8 @@ test('seller new orders create an audible, persistent acknowledgement alert', ()
 test('seller cancellation and new customer issue changes are surfaced', () => {
   assert.match(source, /kind: 'cancel'/);
   assert.match(source, /kind: 'issue'/);
+  assert.match(source, /seller-cancel-/);
+  assert.match(source, /seller-issues-/);
   assert.match(source, /knownComplaintCount\.current !== null && nextComplaintCount > knownComplaintCount\.current/);
 });
 
