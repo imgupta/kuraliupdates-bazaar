@@ -6,6 +6,7 @@ import { OrderTrackingPage } from './OrderTrackingPage';
 import { buyerOrdersApi } from '../../services/domains/buyerOrdersApi';
 import { buyerApi } from '../../services/domains/buyerApi';
 import type { DailyHelpBooking } from '../../types';
+import { isActiveBuyerOrder, matchesBuyerOrderIdentity } from '../../entities/buyerOrderVisibility';
 
 const emptyLocation = null;
 const terminalDailyHelpStatuses = new Set(['COMPLETED', 'CANCELLED']);
@@ -21,7 +22,7 @@ const dailyHelpStatusLabel: Record<string, string> = {
 };
 
 export const BuyerAccountPage: React.FC = () => {
-  const { user, orders, updateUserProfile, createBuyerAddress, updateBuyerAddress, setDefaultBuyerAddress, showToast, syncWithBackend } = useApp();
+  const { user, orders, updateUserProfile, createBuyerAddress, updateBuyerAddress, setDefaultBuyerAddress, showToast, syncWithBackend, refreshBuyerOrders } = useApp();
   const [trackingOrderId, setTrackingOrderId] = useState<string | null>(null);
   const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
   const [section, setSection] = useState<'overview' | 'profile' | 'addresses' | 'orders' | 'current' | 'dailyHelpHistory' | 'help'>('overview');
@@ -38,8 +39,14 @@ export const BuyerAccountPage: React.FC = () => {
   const [label, setLabel] = useState('Home');
 
   const addresses = user.savedAddresses || [];
-  const buyerOrders = useMemo(() => orders.filter(o => !user.email || o.buyerEmail === user.email), [orders, user.email]);
-  const currentOrders = buyerOrders.filter(o => !['delivered', 'cancelled'].includes(o.status));
+  const buyerOrders = useMemo(() => orders.filter(order => matchesBuyerOrderIdentity(order, user)), [orders, user.email, user.phone]);
+  const currentOrders = buyerOrders.filter(isActiveBuyerOrder);
+
+  // Revalidate when the buyer opens either order list; the current context snapshot
+  // remains visible immediately while the authenticated list request completes.
+  useEffect(() => {
+    if (section === 'orders' || section === 'current') void refreshBuyerOrders();
+  }, [section, refreshBuyerOrders]);
 
   useEffect(() => {
     if (section !== 'dailyHelpHistory' || !user.phone) return;
