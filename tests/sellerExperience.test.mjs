@@ -14,6 +14,10 @@ const returns = read('../src/components/Seller/SellerReturnsWorkspace.tsx');
 const payments = read('../src/components/Seller/SellerPaymentWorkspace.tsx');
 const invoices = read('../src/components/Seller/SellerPurchaseInvoiceWorkspace.tsx');
 const sellerStyles = read('../src/index.css');
+const buyerAdjustments = read('../src/components/Buyer/BuyerOrderAdjustmentPanel.tsx');
+const adjustmentService = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerOrderAdjustmentService.java');
+const destinationCrypto = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/RefundDestinationCrypto.java');
+const adjustmentMigration = read('../backend-java-spring/src/main/resources/db/migration/V61__seller_order_item_unavailability_and_refunds.sql');
 
 test('seller action button exposes pending, live and reduced-motion states', () => {
   assert.match(actionButton, /aria-busy=\{pending \|\| undefined\}/);
@@ -195,4 +199,34 @@ test('seller payment records expose supported seller-funded refund controls', ()
   assert.doesNotMatch(portal, /activeTab === 'payments' && <SellerPaymentWorkspace hidePaymentRecords/);
   assert.match(payments, /seller-funded refund/);
   assert.match(payments, /Actual bank\/UPI refund reference after sending refund/);
+});
+
+
+test('seller unavailable-item workflow is accepted-order-only, item-scoped and idempotent', () => {
+  assert.match(orders, /ACCEPTED_BY_SELLER: 0/);
+  assert.match(orders, /Unavailable qty/);
+  assert.match(orders, /Confirm unavailable items/);
+  assert.match(adjustmentService, /ACCEPTED_BY_SELLER/);
+  assert.match(adjustmentService, /FOR UPDATE/);
+  assert.match(adjustmentService, /Idempotency key is required/);
+  assert.match(adjustmentService, /unavailable quantity exceeds the remaining quantity/i);
+  assert.match(adjustmentService, /buyer approval is not required/);
+  assert.match(adjustmentService, /REFUND_DETAILS_REQUIRED/);
+  assert.match(adjustmentService, /REFUND_REPORTED/);
+  assert.match(adjustmentMigration, /SELLER_ORDER_ADJUSTMENT_BATCHES/);
+  assert.match(adjustmentMigration, /SELLER_ORDER_ADJUSTMENT_ITEMS/);
+  assert.match(adjustmentMigration, /SELLER_ORDER_ADJUSTMENT_EVENTS/);
+});
+
+test('refund destinations are encrypted, masked in lists and explicitly revealed with audit', () => {
+  assert.match(destinationCrypto, /AES\/GCM\/NoPadding/);
+  assert.match(destinationCrypto, /KuraliUpdates\/SellerOrderRefundDestination\/AES-GCM\/v1/);
+  assert.match(adjustmentService, /DESTINATION_CIPHERTEXT/);
+  assert.match(adjustmentService, /REFUND_DESTINATION_VIEWED/);
+  assert.match(adjustmentService, /revealRefundDestination/);
+  assert.match(adjustmentService, /REFUND_ATTEMPT_FAILED_CONFIRMED_NO_TRANSFER/);
+  assert.match(buyerAdjustments, /Submit refund details/);
+  assert.match(buyerAdjustments, /Bank account/);
+  assert.match(buyerAdjustments, /GPay-linked mobile number/);
+  assert.match(buyerAdjustments, /not independently verified/);
 });
