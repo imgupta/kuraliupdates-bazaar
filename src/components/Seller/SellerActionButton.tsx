@@ -26,7 +26,7 @@ export const SellerActionButton: React.FC<SellerActionButtonProps> = ({
     type={type}
     disabled={disabled || pending}
     aria-busy={pending || undefined}
-    className={['transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-55', className].filter(Boolean).join(' ')}
+    className={['transition-colors seller-token-focus disabled:cursor-not-allowed disabled:opacity-55', className].filter(Boolean).join(' ')}
   >
     <span className="inline-flex min-w-0 items-center justify-center gap-2">
       {pending && <LoaderCircle aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" />}
