@@ -162,3 +162,12 @@ The earlier section stating this capability was not implemented is superseded by
 - Existing admin refunds or legacy payment-record refunds block this new workflow to prevent overlap. Idempotency, order/item locks, cumulative quantity checks and unique refund references are enforced in source.
 
 **Not yet verified:** exact-head CI, Oracle V61 migration, transactional Oracle locking/rollback, full end-to-end buyer/seller refund journey, two-seller authorization matrix, external bank/UPI reconciliation, accessibility/device tests, seller pilot and deployment. Seller-reported completion is not independently verified by KuraliUpdates. No funds are moved by the platform.
+
+
+### 29 November 2026 — refund overlap and return-quantity safeguards
+
+The unavailable-item workflow is now guarded against the pre-existing full-payment refund workflow in both directions. Buyer whole-payment refund requests and seller whole-payment refund initiation lock the order and reject when an item-level adjustment already has a positive refund amount. Conversely, creating a pre-fulfilment adjustment rejects an active/processed legacy seller refund or admin refund.
+
+Post-delivery physical return requests and buyer return eligibility subtract quantities already marked unavailable and previously returned. Return value applies the original order-level bill/coupon discount factor, avoiding a refund calculated from the undiscounted line total.
+
+Exact-head automated verification on `a62f04171959f3cadf22c5e4c478a8c6f6c20ca8`: frontend pass; backend 490/490; staging smoke 8/8; browser E2E 5 passed/7 skipped (OTP suppression/capture not confirmed); dependency, CodeQL Java/Kotlin + JS/TS, ZAP, Docker exclusion, complexity, source-size/duplication and synthetic-session preflight passed. Oracle V61 and full transactional staging journey remain unverified.
