@@ -58,6 +58,17 @@ public class SellerOrderAdjustmentService {
                 throw new ApiException(HttpStatus.CONFLICT, "This idempotency key was already used for another order");
             return sellerCase(String.valueOf(replayAfterLock.get(0).get("BATCH_ID")), seller.getSellerId(), true);
         }
+        boolean orderPaid = "PAID".equalsIgnoreCase(str(order,"PAYMENT_STATUS"));
+        if ("UPI".equalsIgnoreCase(str(order,"PAYMENT_METHOD"))) {
+            List<Map<String,Object>> paymentRows = jdbc.queryForList("SELECT PAYMENT_STATUS,REFUND_STATUS FROM ORDER_SELLER_PAYMENTS WHERE ORDER_ID=?", orderId);
+            if (!paymentRows.isEmpty()) {
+                String paymentState = String.valueOf(paymentRows.get(0).get("PAYMENT_STATUS"));
+                if ("AWAITING_SELLER_CONFIRMATION".equalsIgnoreCase(paymentState))
+                    throw new ApiException(HttpStatus.CONFLICT, "The buyer has submitted a UPI reference. Verify the payment first, then record unavailable items.");
+                if ("PAYMENT_CONFIRMED".equalsIgnoreCase(paymentState) != orderPaid)
+                    throw new ApiException(HttpStatus.CONFLICT, "Order and seller payment states do not match. Refresh payment status or contact support.");
+            }
+        }
         Integer adminRefunds = jdbc.queryForObject("SELECT COUNT(*) FROM ADMIN_ORDER_REFUNDS WHERE ORDER_ID=? AND STATUS IN ('REQUESTED','PROCESSED')", Integer.class, orderId);
         Integer legacySellerRefunds = jdbc.queryForObject("SELECT COUNT(*) FROM ORDER_SELLER_PAYMENTS WHERE ORDER_ID=? AND REFUND_STATUS IN ('REQUESTED','INITIATED_BY_SELLER','COMPLETED_BY_SELLER')", Integer.class, orderId);
         if ((adminRefunds != null && adminRefunds > 0) || (legacySellerRefunds != null && legacySellerRefunds > 0))
@@ -122,7 +133,7 @@ public class SellerOrderAdjustmentService {
         BigDecimal remainingOrderValue = originalTotal.subtract(previouslyRemoved).max(BigDecimal.ZERO);
         removedValue = removedValue.min(remainingOrderValue).setScale(2, RoundingMode.DOWN);
         BigDecimal adjustedTotal = remainingOrderValue.subtract(removedValue).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
-        boolean paid = "PAID".equalsIgnoreCase(str(order,"PAYMENT_STATUS"));
+        boolean paid = orderPaid;
         BigDecimal refundAmount = paid ? removedValue : BigDecimal.ZERO;
         boolean refundRequired = paid && refundAmount.signum() > 0;
         String status = refundRequired ? "REFUND_DETAILS_REQUIRED" : "NO_REFUND_REQUIRED";
