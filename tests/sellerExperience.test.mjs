@@ -79,7 +79,7 @@ test('seller catalogue and store mutations reconcile uncertain outcomes and pres
   assert.match(portal, /getMySellerDocuments\(\)[\s\S]{0,180}getSellerOnboardingStatus\(\)/);
   assert.match(portal, /verify the saved address before submitting again/);
   assert.match(portal, /check whether it is open or closed before trying again/);
-  assert.match(portal, /check whether the product was saved before submitting again/);
+  assert.match(portal, /Check whether the product was saved before submitting again/);
   assert.match(portal, /verify whether the product is still listed before trying again/);
   assert.match(portal, /check whether the rule exists before adding it again/);
   assert.match(portal, /verify whether this rule remains before trying again/);
