@@ -398,9 +398,9 @@ export const SellerDashboard: React.FC = () => {
     finally { orderMutationInFlight.current = false; setOrderActionBusy(null); }
   };
 
-  const markOrderItemsUnavailable = async (order: any, items: Array<{itemId:string;unavailableQuantity:number}>, reason: string) => {
+  const markOrderItemsUnavailable = async (order: any, items: Array<{itemId:string;unavailableQuantity:number}>, reason: string): Promise<boolean> => {
     const orderId = String(order.orderId);
-    if (adjustmentActionBusy || orderMutationInFlight.current) return;
+    if (adjustmentActionBusy || orderMutationInFlight.current) return false;
     if (!adjustmentIdempotencyKeys.current[orderId]) {
       adjustmentIdempotencyKeys.current[orderId] = typeof crypto !== 'undefined' && 'randomUUID' in crypto
         ? crypto.randomUUID()
@@ -411,12 +411,17 @@ export const SellerDashboard: React.FC = () => {
     try {
       await sellerApi.createSellerOrderAdjustment(orderId, items, reason, adjustmentIdempotencyKeys.current[orderId]);
       delete adjustmentIdempotencyKeys.current[orderId];
-      const [latestOrders, latestAdjustments] = await Promise.all([
-        sellerApi.getSellerOrders(), sellerApi.getSellerOrderAdjustments(),
-      ]);
-      setOrders(latestOrders || []);
-      setOrderAdjustments(latestAdjustments || []);
-      showToast('Unavailable item quantities saved. Check the refund status before preparing the remaining items.', 'success');
+      try {
+        const [latestOrders, latestAdjustments] = await Promise.all([
+          sellerApi.getSellerOrders(), sellerApi.getSellerOrderAdjustments(),
+        ]);
+        setOrders(latestOrders || []);
+        setOrderAdjustments(latestAdjustments || []);
+        showToast('Unavailable item quantities saved.', 'success');
+      } catch {
+        showToast('Unavailable item quantities were submitted. Refresh the order and refund queue to confirm the updated server state.', 'info');
+      }
+      return true;
     } catch (error: any) {
       try {
         const [latestOrders, latestAdjustments] = await Promise.all([
@@ -426,6 +431,7 @@ export const SellerDashboard: React.FC = () => {
         setOrderAdjustments(latestAdjustments || []);
       } catch { /* Keep the idempotency key so an uncertain retry cannot create a second adjustment. */ }
       showToast((error?.message || 'Unable to confirm unavailable items.') + ' The order and adjustment list were refreshed. Retry with the same selection only after checking the current status.', 'error');
+      return false;
     } finally {
       orderMutationInFlight.current = false;
       setAdjustmentActionBusy(null);
