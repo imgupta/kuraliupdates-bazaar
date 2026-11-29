@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ShoppingBag } from 'lucide-react';
 import { SellerActionButton as ActionButton } from './SellerActionButton';
 
@@ -59,6 +59,13 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
   const [confirmedNoTransfer, setConfirmedNoTransfer] = useState<Record<string,boolean>>({});
   const [revealedDestinations, setRevealedDestinations] = useState<Record<string,any>>({});
   const [revealingBatchId, setRevealingBatchId] = useState<string | null>(null);
+  useEffect(() => {
+    setRevealedDestinations(current => Object.fromEntries(Object.entries(current).filter(([batchId, details]) => {
+      const latest = orderAdjustments.find(adjustment => adjustment.batchId === batchId);
+      return latest && ['REFUND_READY','REFUND_PENDING'].includes(latest.status)
+        && String((details as any).updatedAt) === String(latest.updatedAt);
+    })));
+  }, [orderAdjustments]);
   const revealDestination = async (batchId: string) => {
     if (revealingBatchId) return;
     setRevealingBatchId(batchId);
