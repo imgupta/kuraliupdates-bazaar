@@ -489,3 +489,11 @@ This section supersedes earlier statements in this document that pre-fulfilment 
 ### Exact-head CI checkpoint — PR #453, 29 November 2026
 
 Latest inspected head: `566a2895af5ded168dff40d720ff053e53876129`; exact-head workflows were queued and must be rerun/inspected. Intermediate head `84b6e777b923abcfaba547c1aee00ae46bf4caa4` (full SHA `84b6e777b923abcfaba547c1aee00ae46bf4caa4`) passed frontend checks and backend Maven (487 tests, 0 failures/errors/skips). Browser E2E was cancelled by newer commits; not a pass. Later source changes to refund amount breakdown and UPI payment-state guards are not covered by that intermediate result.
+
+
+### Cross-workflow safeguards and exact-head verification — 29 November 2026
+
+- The existing whole-payment seller refund request/initiation is blocked when an item-level unavailable-product refund amount exists. Both buyer request and seller initiation lock the order and check the adjustment ledger to serialize the competing workflows.
+- Physical return requests subtract unavailable item quantities and previous active return quantities. Buyer return eligibility exposes the remaining returnable quantity. Return amount uses the same prorated order-level bill/coupon discount factor as the pre-fulfilment item adjustment.
+- Verified head `a62f04171959f3cadf22c5e4c478a8c6f6c20ca8`: frontend checks/build passed; backend Maven 490 tests, 0 failures/errors/skips; read-only staging smoke 8/8; browser E2E 5 passed and 7 skipped (OTP email suppression/capture not confirmed); dependency, CodeQL Java/Kotlin + JS/TS, OWASP ZAP, Docker image exclusion, complexity, source-size/duplication and synthetic-session preflight passed.
+- CI does not apply or validate V61 on Oracle and does not establish the full transactional seller/buyer journey. Keep the PR draft until Oracle migration rehearsal, two-seller concurrency/authorization and transactional staging checks are complete.
