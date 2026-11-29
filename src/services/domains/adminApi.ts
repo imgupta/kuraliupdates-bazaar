@@ -16,6 +16,30 @@ export const adminApi = {
     return data;
   },
 
+  async getComplaintSuspensionPolicy(): Promise<any> {
+    const res = await fetch(`${API_BASE_URL}/admin/payment-destinations/complaint-suspension-policy`, { headers: adminAuthHeaders(), cache: 'no-store' });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.message || `Unable to load complaint suspension policy (HTTP ${res.status})`);
+    return data;
+  },
+
+  async getComplaintSuspensionPolicyHistory(): Promise<any[]> {
+    const res = await fetch(`${API_BASE_URL}/admin/payment-destinations/complaint-suspension-policy/history`, { headers: adminAuthHeaders(), cache: 'no-store' });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.message || `Unable to load policy history (HTTP ${res.status})`);
+    return Array.isArray(data) ? data : [];
+  },
+
+  async updateComplaintSuspensionPolicy(threshold: number): Promise<any> {
+    const res = await fetch(`${API_BASE_URL}/admin/payment-destinations/complaint-suspension-policy`, {
+      method: 'PUT', headers: { ...adminAuthHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ threshold }),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.message || `Unable to update complaint suspension policy (HTTP ${res.status})`);
+    return data;
+  },
+
   async getSellerDocuments(sellerId: string): Promise<any[]> {
     const res = await fetch(`${API_BASE_URL}/admin/sellers/${encodeURIComponent(sellerId)}/documents`, { headers: adminAuthHeaders(), cache: 'no-store' });
     const data = await res.json().catch(() => null);
