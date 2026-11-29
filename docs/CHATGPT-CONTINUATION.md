@@ -303,3 +303,16 @@ Verified code head `a62f04171959f3cadf22c5e4c478a8c6f6c20ca8`:
 New safeguards in this checkpoint: payment-record whole refunds are blocked when an item-level refund amount exists; buyer refund requests use the same guard; physical return quantities subtract pre-fulfilment unavailable quantities and use the same order-discount factor. This prevents cross-workflow duplicate refunds.
 
 Still required: isolated Oracle V61 forward/rollback rehearsal; real buyer/seller synthetic end-to-end flow; independent two-seller IDOR and concurrency matrix; notification outbox delivery verification; bank/UPI reconciliation; accessibility/device and seller pilot. No deployment or migration has been performed. Keep PR #453 draft/unmerged.
+
+
+### Final PR #453 exact-head verification — 29 November 2026
+
+- Latest source head: `e5bbe29b207b72bf065ef40bca46243ac2a6bb6a`.
+- Frontend TypeScript, registered regression tests and production build: passed.
+- Backend Maven: `BUILD SUCCESS`; 490 tests, 0 failures, 0 errors, 0 skipped.
+- Read-only staging API smoke: 8 passed, 0 failed. Only liveness, database-backed readiness and anonymous-access guards were exercised; catalogue/availability probes were intentionally skipped.
+- Browser E2E: 5 passed, 7 skipped. OTP-driven login/transactional scenarios remain skipped because staging email suppression/capture is not confirmed. Skipped scenarios are not passes.
+- Dependency scan, CodeQL Java/Kotlin and JavaScript/TypeScript, OWASP ZAP staging baseline, Docker image/build-context exclusion checks, source-size/duplication, TypeScript/Java complexity and role-session/synthetic-fixture preflight: passed.
+- The E2E job uploaded its Playwright report artifact. The separate private-report publication check was skipped by workflow configuration.
+- V61 has not been applied to Oracle. No Oracle transactional migration test, full authenticated buyer/seller adjustment/refund journey, two-seller Oracle IDOR/concurrency matrix, bank/UPI verification, production deployment or seller pilot is claimed.
+- PR #453 remains draft/unmerged pending Oracle and manual release gates.
