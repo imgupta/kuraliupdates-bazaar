@@ -115,3 +115,16 @@ The older source baseline recorded above differs from the PR #450 baseline. Reva
 The seller portal now attempts an authoritative read-back after uncertain failures for seller document correction uploads, shop address updates, store availability changes, product create/update/delete, and discount create/delete. The UI preserves correction/product form input where applicable and instructs the seller to verify the refreshed server state before retrying. Discount validation runs before entering the pending state so invalid input cannot strand the action in a busy state. The selected workspace is retained for the browser tab session; the Add/Edit Product workspace is intentionally not persisted because its unsaved form is not durable.
 
 These are frontend reconciliation safeguards only. They do not provide server-side idempotency, prove that an operation failed or succeeded when read-back also fails, or replace backend ownership/state-transition checks. Manual accessibility, device, performance and seller-pilot gates remain open.
+
+
+## 29 November 2026 — four-section seller navigation follow-up
+
+The follow-up branch `feat/seller-simple-navigation-notifications-refunds` groups existing seller workspaces into Home, Orders, Products and Store & support. Store settings now have a dedicated workspace for availability and address updates; payment records and seller-funded refund actions are visible in Payments & refunds; physical return/refund cases remain under Orders. Complaints and bargaining chats are grouped under Store & support while retaining their existing separate APIs.
+
+Inventory cards support one-unit stock adjustments through the existing seller-owned product update API, with authoritative catalogue reload after uncertain failures. No stock movement ledger, bulk inventory API or audit history is implied.
+
+Opt-in browser notifications are delivered only while the seller portal is open: the existing 15-second order poll detects new order IDs and can show a browser notification after explicit permission. This is not background push or a durable notification inbox.
+
+**Not implemented:** pre-fulfilment item-level out-of-stock partial refunds. The current payment refund contract is payment-record scoped and the return-case workflow is post-delivery. A dedicated Orders-domain item/quantity refund contract with recalculation, idempotency, buyer notice/consent, ownership, concurrency and audit evidence is required before a partial refund action can safely be exposed. No platform funds are moved.
+
+This is a frontend-only enhancement using existing API contracts. Exact-head CI, manual accessibility/device checks and seller pilot remain pending; no deployment or database migration is claimed.

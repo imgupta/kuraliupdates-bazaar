@@ -239,3 +239,14 @@ Before merge, rerun exact-head frontend/backend CI, E2E, security and Docker che
 Latest seller branch follow-up: 5d9ecd00df20be935240b7035ffb88e409af4419 (PR #450, branch docs/seller-portal-large-pr-plan). In addition to order/payment/return/complaint/invoice reconciliation, seller document correction upload, address update, store availability, product create/update/delete and discount create/delete now attempt authoritative read-back after uncertain failures. Invalid discount values are validated before setting the pending state. Workspace selection persists for the browser tab; Add/Edit Product is deliberately excluded because its form draft is not persisted. Added regression assertions and updated the seller plan/design/operations/current-state docs.
 
 The exact-head workflows for this latest follow-up must be confirmed. Earlier exact-head pass a8744bffd919da3e05f3dcd05ea14d2e8fce0175 does not verify the new commits. Human gates remain: full source/API/role/ownership/state inventory, semantic token audit, manual accessibility/contrast, real viewport/200% zoom/Android/slow-network checks, and owner-approved seller pilot. No backend/API/schema/payment/auth/hosting change or deployment is claimed.
+
+
+## Latest handoff — seller navigation/operations follow-up (29 November 2026)
+
+- Active branch: `feat/seller-simple-navigation-notifications-refunds`, based on main `299ccb591edd1f636ee334bb0e176d02c89e2259`.
+- Initial code checkpoint: `6a920cfa3780d572ab6294770ce206a2bdc83da2`; exact-head CI is pending.
+- Implemented source slice: four primary navigation sections (Home, Orders, Products, Store & support); Store settings workspace; visible existing payment/refund records; opt-in browser notifications while the seller page is open; one-unit inventory stock controls with server-state read-back after uncertain outcomes; complaints and bargaining grouped under Store & support but kept on their current separate APIs.
+- Important boundary: no background push or durable notification inbox. Browser notifications require permission and the seller page to remain open/authenticated.
+- Important refund boundary: pre-fulfilment item-level out-of-stock partial refunds are not yet implemented. Existing payment refunds are payment-record scoped; existing item-level return cases are post-delivery. A dedicated Orders-domain contract for item/quantity, buyer notice/consent, amount recalculation, seller ownership, idempotency, concurrency and audit is needed before adding a safe partial refund action.
+- No backend/API/DTO/schema/migration/auth/payment/hosting/residency/runtime-topology change. Seller-direct payments and seller-executed refunds remain unchanged.
+- Next: finish docs and source review, run exact-head frontend/backend/security/browser workflows, inspect the actual PR head/checks, and leave Oracle-backed authorization, human accessibility/device checks, seller pilot and deployment gates open until directly verified.

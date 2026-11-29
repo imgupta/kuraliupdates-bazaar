@@ -410,3 +410,17 @@ PR #450 remains open and blocked on exact-head automated verification and human 
 The existing seller redesign branch adds read-back/reconciliation after uncertain seller document, address, store-availability, product and discount mutations. Invalid discount values are rejected before the action enters its pending state, fixing a path that could leave the control busy. Seller workspace selection now survives a page refresh within the same browser tab; the unsaved Add/Edit Product form is not persisted. Regression assertions cover these behaviors.
 
 The exact-head automated suite must be rerun for these latest commits. The earlier exact-head checks remain valid only for their recorded SHA. Manual responsive/accessibility/200% zoom/low-end Android checks, complete source/API/authorization inventory, full semantic token audit and owner-approved seller pilot remain open. No deployment or production acceptance is claimed.
+
+
+## 29 November 2026 — seller operations follow-up in progress
+
+Branch `feat/seller-simple-navigation-notifications-refunds` (base `299ccb591edd1f636ee334bb0e176d02c89e2259`) begins a frontend-only seller usability follow-up:
+- Four primary seller sections: Home, Orders, Products, Store & support, with secondary links retaining existing capabilities.
+- Dedicated Store settings workspace for availability/address; existing payment/refund records are exposed in Payments & refunds.
+- Opt-in browser notifications for newly detected orders while the seller portal is open; this uses existing 15-second polling and is not background push/durable inbox.
+- One-unit inventory stock increase/decrease controls use the existing seller product update endpoint and reconcile uncertain outcomes by reloading catalogue state.
+- Complaints and bargaining are grouped under Store & support but continue to use separate existing APIs.
+
+Pre-fulfilment item-level out-of-stock partial refunds are **not implemented**: existing payment refund records are payment-scoped and return cases are post-delivery. A dedicated Orders-domain contract and tests are required before safely exposing partial refund actions. Seller-direct payments and externally executed seller refunds remain unchanged.
+
+Initial code checkpoint: `6a920cfa3780d572ab6294770ce206a2bdc83da2`. Exact-head CI, human accessibility/device checks, seller pilot, Oracle-backed authorization evidence and deployment are not yet verified. No migration or runtime change is included.
