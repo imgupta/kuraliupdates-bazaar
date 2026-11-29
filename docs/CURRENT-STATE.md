@@ -3,7 +3,7 @@
 ## 29 November 2026 — Seller experience plan and repository checkpoint
 
 - Latest inspected `main` baseline: `31b036e7744ec63809cd9508786600d86d3c8b8d` (PRs #448 and #449 merged).
-- Seller redesign is **planned, not implemented**. The source-backed implementation contract is [Seller Experience Implementation Plan](SELLER-EXPERIENCE-IMPLEMENTATION-PLAN.md); shared web/future-native semantics are in [Seller Experience Design System](SELLER-EXPERIENCE-DESIGN-SYSTEM.md).
+- Seller redesign implementation is **in progress in PR #450**; it is not merged or released. The source-backed implementation contract is [Seller Experience Implementation Plan](SELLER-EXPERIENCE-IMPLEMENTATION-PLAN.md); shared web/future-native semantics are in [Seller Experience Design System](SELLER-EXPERIENCE-DESIGN-SYSTEM.md).
 - Focused source inspection confirmed `/seller` is implemented through `src/features/seller/SellerPortal.tsx` (legacy export at `src/components/Seller/SellerDashboard.tsx`), with existing overview, inventory, orders, add/edit, discounts, chats, payments, returns, complaints, purchase invoices, onboarding/documents, store availability and address capabilities. Exact route/action/API/authz/test inventory remains a mandatory preflight task at implementation PR base.
 - The plan is designed for **one consolidated implementation PR** with ordered internal workstreams/commits and gates; it does not authorize API/schema/payment/auth/hosting/runtime changes or native app work.
 - This checkpoint updates documentation only; it is not evidence that the redesign, tests, staging pilot or release have occurred.
