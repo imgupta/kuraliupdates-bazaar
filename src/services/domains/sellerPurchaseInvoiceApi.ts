@@ -6,8 +6,23 @@ const auth = () => {
   return { Authorization: `Bearer ${token}` };
 };
 const read = async (res: Response) => {
-  const data = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(data?.message || `Request failed (HTTP ${res.status})`);
+  const raw = await res.text();
+  let data: any = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
+  if (!res.ok) {
+    const details = data?.message ?? data?.detail ?? data?.error_description ?? data?.error ?? data?.title ?? data?.errors;
+    const message = Array.isArray(details) ? details.map((v:any) => typeof v === 'string' ? v : v?.defaultMessage || v?.message || JSON.stringify(v)).join('; ')
+      : details && typeof details === 'object' ? Object.values(details).flat().join('; ')
+      : typeof details === 'string' ? details : raw && raw.length < 400 ? raw : '';
+    const fallback = res.status === 400 ? 'Please check the bill details and try again.'
+      : res.status === 401 ? 'Your seller session has expired. Please sign in again.'
+      : res.status === 403 ? 'Your seller account is not allowed to perform this action.'
+      : res.status === 404 ? 'This bill or product line could not be found. Refresh the bill and try again.'
+      : res.status === 409 ? 'This bill has changed. Refresh it and check its current status.'
+      : res.status >= 500 ? 'The server could not complete this action. Your changes may not have been saved. Refresh the bill before retrying.' : `Request failed (HTTP ${res.status}).`;
+    throw new Error(message || fallback);
+  }
+  if (!data && raw) throw new Error('The server returned an unreadable response. Refresh the bill and try again.');
   return data;
 };
 export const sellerPurchaseInvoiceApi = {
