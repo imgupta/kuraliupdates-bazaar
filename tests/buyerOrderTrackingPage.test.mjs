@@ -41,7 +41,7 @@ test('tracking page preserves order actions and marketplace details', () => {
 });
 
 
-test('buyer tracking renders a swipeable active-order carousel with selectable pagination dots', () => {
+test('buyer tracking switches orders through swipeable cards, pagination dots, and snapshot isolation', () => {
   const page = read('../src/components/Buyer/OrderTrackingPage.tsx');
   const portal = read('../src/features/buyer/BuyerPortal.tsx');
   const account = read('../src/components/Buyer/BuyerAccountPage.tsx');
