@@ -290,7 +290,7 @@ public class SellerDirectPaymentService {
         String normalized = status == null || status.isBlank() ? "OPEN" : status.trim().toUpperCase(Locale.ROOT);
         if (!Set.of("OPEN","IN_REVIEW","RESOLVED","CLOSED","ALL").contains(normalized))
             throw new ApiException(HttpStatus.BAD_REQUEST, "Unsupported issue status");
-        String sql = "SELECT i.ISSUE_ID AS \"issueId\",i.ORDER_ID AS \"orderId\",i.BUYER_EMAIL AS \"buyerEmail\",i.ISSUE_TYPE AS \"issueType\",i.DESCRIPTION AS \"description\",i.STATUS AS \"status\",i.CREATED_AT AS \"createdAt\",i.UPDATED_AT AS \"updatedAt\",o.SELLER_ID AS \"sellerId\" FROM ORDER_ISSUES i JOIN ORDERS o ON o.ORDER_ID=i.ORDER_ID"
+        String sql = "SELECT i.ISSUE_ID AS \"issueId\",i.ORDER_ID AS \"orderId\",i.BUYER_EMAIL AS \"buyerEmail\",i.ISSUE_TYPE AS \"issueType\",i.DESCRIPTION AS \"description\",i.STATUS AS \"status\",i.PRIORITY AS \"priority\",i.FIRST_RESPONSE_DUE_AT AS \"firstResponseDueAt\",i.ESCALATION_DUE_AT AS \"escalationDueAt\",i.ESCALATED_AT AS \"escalatedAt\",i.SELLER_RESPONSE AS \"sellerResponse\",i.SELLER_RESPONDED_AT AS \"sellerRespondedAt\",i.CREATED_AT AS \"createdAt\",i.UPDATED_AT AS \"updatedAt\",o.SELLER_ID AS \"sellerId\" FROM ORDER_ISSUES i JOIN ORDERS o ON o.ORDER_ID=i.ORDER_ID"
                 + ("ALL".equals(normalized) ? "" : " WHERE i.STATUS=?") + " ORDER BY i.CREATED_AT DESC";
         return "ALL".equals(normalized) ? jdbc.queryForList(sql) : jdbc.queryForList(sql, normalized);
     }
