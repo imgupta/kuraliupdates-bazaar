@@ -1,0 +1,155 @@
+import React from 'react';
+import { ShoppingBag } from 'lucide-react';
+import type { SellerActionButton } from './SellerActionButton';
+import { SellerActionButton as ActionButton } from './SellerActionButton';
+
+type SellerOrder = {
+  orderId: string | number;
+  status?: string;
+  buyerName?: string;
+  deliveryAddress?: string;
+  paymentMethod?: string;
+  placedAt?: string;
+  totalAmount?: number | string;
+};
+
+type SellerPayment = {
+  paymentId: string;
+  orderId?: string | number;
+  paymentStatus?: string;
+  expectedAmount?: number | string;
+  utrReference?: string;
+};
+
+type Props = {
+  incomingOrders: SellerOrder[];
+  completedOrders: SellerOrder[];
+  filteredOrders: SellerOrder[];
+  sellerPayments: SellerPayment[];
+  orderSearch: string;
+  orderStatusFilter: string;
+  orderActionBusy: string | null;
+  paymentActionBusy: string | null;
+  onSearchChange: (value: string) => void;
+  onStatusChange: (value: string) => void;
+  onAdvanceOrder: (order: SellerOrder) => void;
+  onDecidePayment: (payment: SellerPayment, confirm: boolean) => void;
+};
+
+const money = (value: unknown) => '₹' + Number(value || 0).toFixed(2);
+const dateLabel = (value?: string) => value ? new Date(value).toLocaleString() : 'Date unavailable';
+
+export const SellerOrdersWorkspace: React.FC<Props> = ({
+  incomingOrders, completedOrders, filteredOrders, sellerPayments,
+  orderSearch, orderStatusFilter, orderActionBusy, paymentActionBusy,
+  onSearchChange, onStatusChange, onAdvanceOrder, onDecidePayment,
+}) => {
+  const active = filteredOrders.filter(order =>
+    !['DELIVERED', 'COMPLETED', 'CANCELLED'].includes(String(order.status || '').toUpperCase()),
+  );
+  const completed = filteredOrders.filter(order =>
+    ['DELIVERED', 'COMPLETED'].includes(String(order.status || '').toUpperCase()),
+  );
+
+  return (
+    <div className="space-y-5" aria-labelledby="seller-orders-title">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 id="seller-orders-title" className="text-lg font-black text-slate-950">Orders</h1>
+          <p className="mt-1 text-xs text-slate-500">Review new orders, prepare accepted orders and check completed deliveries.</p>
+        </div>
+        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">{incomingOrders.length} active · {completedOrders.length} completed</span>
+      </header>
+
+      <section className="grid gap-2 rounded-2xl border border-slate-200 bg-white p-3 sm:grid-cols-[minmax(0,1fr)_220px]">
+        <label className="min-w-0">
+          <span className="mb-1 block text-[11px] font-bold text-slate-600">Search orders</span>
+          <input
+            type="search"
+            value={orderSearch}
+            onChange={event => onSearchChange(event.target.value)}
+            placeholder="Search order ID, buyer or address"
+            className="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          />
+        </label>
+        <label>
+          <span className="mb-1 block text-[11px] font-bold text-slate-600">Filter by status</span>
+          <select value={orderStatusFilter} onChange={event => onStatusChange(event.target.value)} className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+            <option value="ALL">All statuses</option>
+            <option value="PLACED">Needs acceptance</option>
+            <option value="ACCEPTED_BY_SELLER">Ready for pickup</option>
+            <option value="READY_FOR_PICKUP">Ready for pickup</option>
+            <option value="DELIVERED">Delivered</option>
+            <option value="COMPLETED">Completed</option>
+            <option value="CANCELLED">Cancelled</option>
+          </select>
+        </label>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-extrabold text-slate-800">Active orders ({active.length})</h2>
+        {active.length === 0 ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
+            <ShoppingBag aria-hidden="true" className="mx-auto mb-3 h-10 w-10 text-slate-300" />
+            <p className="text-sm font-bold">{orderSearch || orderStatusFilter !== 'ALL' ? 'No orders match these filters.' : 'No pending orders. New orders will appear here.'}</p>
+            {(orderSearch || orderStatusFilter !== 'ALL') && <button type="button" onClick={() => { onSearchChange(''); onStatusChange('ALL'); }} className="mt-3 text-xs font-bold text-blue-700">Clear filters</button>}
+          </div>
+        ) : active.map(order => {
+          const status = String(order.status || '').toUpperCase();
+          const next = status === 'PLACED' ? 'Accept Order' : status === 'ACCEPTED_BY_SELLER' ? 'Mark Ready for Pickup' : null;
+          const payment = sellerPayments.find(item => String(item.orderId) === String(order.orderId));
+          return (
+            <article key={order.orderId} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+              <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-blue-700">#{order.orderId}</span>
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase">{status.replaceAll('_', ' ')}</span>
+                  </div>
+                  <p className="mt-2 break-words text-xs font-bold">{order.buyerName || 'Buyer'} · {order.deliveryAddress || 'Delivery address unavailable'}</p>
+                  <p className="mt-1 text-[11px] text-slate-500">{order.paymentMethod || 'Payment method unavailable'} · {dateLabel(order.placedAt)}</p>
+                </div>
+                <div className="flex items-center justify-between gap-3 md:justify-end">
+                  <span className="whitespace-nowrap text-sm font-black tabular-nums">{money(order.totalAmount)}</span>
+                  {next && <ActionButton type="button" onClick={() => onAdvanceOrder(order)} pending={orderActionBusy === String(order.orderId)} disabled={!!orderActionBusy} pendingLabel="Updating order…" className="min-h-10 rounded-xl bg-blue-700 px-3 py-2 text-xs font-bold text-white">{next}</ActionButton>}
+                </div>
+              </div>
+              {payment && (
+                <section className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3" aria-label="Seller-direct UPI payment">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-slate-800">Seller-direct UPI payment</span>
+                    <span className="rounded-full bg-white px-2 py-1 text-[10px] font-bold text-slate-700">{String(payment.paymentStatus || '').replaceAll('_', ' ').toLowerCase()}</span>
+                  </div>
+                  <p className="text-xs text-slate-700">Amount: <strong>{money(payment.expectedAmount)}</strong> · UTR: <strong>{payment.utrReference || 'Not submitted'}</strong></p>
+                  {payment.paymentStatus === 'AWAITING_SELLER_CONFIRMATION' && (
+                    <div className="flex flex-wrap gap-2">
+                      <ActionButton type="button" disabled={!!paymentActionBusy && paymentActionBusy !== payment.paymentId} pending={paymentActionBusy === payment.paymentId} pendingLabel="Updating payment…" onClick={() => onDecidePayment(payment, true)} className="min-h-10 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">Confirm received</ActionButton>
+                      <ActionButton type="button" disabled={!!paymentActionBusy && paymentActionBusy !== payment.paymentId} onClick={() => onDecidePayment(payment, false)} className="min-h-10 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-bold text-rose-700">Reject reference</ActionButton>
+                    </div>
+                  )}
+                </section>
+              )}
+            </article>
+          );
+        })}
+      </section>
+
+      <section className="space-y-3 border-t border-slate-200 pt-4">
+        <h2 className="text-sm font-extrabold text-slate-800">Completed orders ({completed.length})</h2>
+        {completed.length === 0 ? <p className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">Completed orders will appear here.</p> : completed.map(order => (
+          <article key={order.orderId} className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:flex-row md:items-center">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-xs font-bold text-emerald-700">#{order.orderId}</span>
+                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">{String(order.status || '').replaceAll('_', ' ')}</span>
+              </div>
+              <p className="mt-2 break-words text-xs font-bold">{order.buyerName || 'Buyer'} · {order.deliveryAddress || 'Delivery address unavailable'}</p>
+              <p className="mt-1 text-[11px] text-slate-500">{order.paymentMethod || 'Payment method unavailable'} · {dateLabel(order.placedAt)}</p>
+            </div>
+            <span className="whitespace-nowrap text-sm font-black tabular-nums">{money(order.totalAmount)}</span>
+          </article>
+        ))}
+      </section>
+    </div>
+  );
+};
