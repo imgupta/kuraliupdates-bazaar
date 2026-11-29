@@ -137,7 +137,16 @@ export const SellerDashboard: React.FC = () => {
       setDocumentUploadFile(null);
       showToast('Replacement document uploaded for admin review.', 'success');
     } catch (error: any) {
-      showToast(error?.message || 'Unable to upload replacement document.', 'error');
+      let reconciled = false;
+      try {
+        const [documents, status] = await Promise.all([sellerApi.getMySellerDocuments(), sellerApi.getSellerOnboardingStatus()]);
+        setSellerDocuments(documents);
+        setOnboardingStatus(status);
+        reconciled = true;
+      } catch { /* Keep the draft and last-known state; manual refresh remains available. */ }
+      showToast((error?.message || 'Unable to confirm document upload.') + (reconciled
+        ? ' Document status was refreshed; verify whether the replacement is listed before uploading again.'
+        : ' Current document status could not be refreshed. Retry only after checking the document list.'), 'error');
     } finally { setDocumentUploadBusy(false); }
   };
 
@@ -150,7 +159,12 @@ export const SellerDashboard: React.FC = () => {
       setAddressEditorOpen(false);
       showToast('Shop address saved. Admin re-verification is required before delivery resumes from the new location.', 'success');
     } catch (error: any) {
-      showToast(error?.message || 'Unable to update shop address.', 'error');
+      let reconciled = false;
+      try { setSeller(await sellerApi.getCurrentSeller()); reconciled = true; }
+      catch { /* Keep the editor open and preserve the entered address. */ }
+      showToast((error?.message || 'Unable to confirm shop address update.') + (reconciled
+        ? ' Store details were refreshed; verify the saved address before submitting again.'
+        : ' Store details could not be refreshed. Keep this form open and verify the address before retrying.'), 'error');
     } finally { setAddressSaving(false); }
   };
 
@@ -161,7 +175,14 @@ export const SellerDashboard: React.FC = () => {
       const updated = await sellerApi.setStoreAvailability(Boolean(seller.storeOpen) === false);
       setSeller(updated);
       showToast(updated.storeOpen ? 'Your store is now open for new orders.' : 'Your store is closed. Existing orders remain active.', 'success');
-    } catch (error: any) { showToast(error?.message || 'Unable to update store availability.', 'error'); }
+    } catch (error: any) {
+      let reconciled = false;
+      try { setSeller(await sellerApi.getCurrentSeller()); reconciled = true; }
+      catch { /* Keep the last known store status. */ }
+      showToast((error?.message || 'Unable to confirm store availability.') + (reconciled
+        ? ' Store status was refreshed; check whether it is open or closed before trying again.'
+        : ' Store status could not be refreshed. Manually verify it before retrying.'), 'error');
+    }
     finally { setAvailabilitySaving(false); }
   };
 
@@ -205,7 +226,15 @@ export const SellerDashboard: React.FC = () => {
       showToast(editingId ? 'Product updated successfully.' : 'Product published successfully.', 'success');
       setForm(emptyForm); setEditingId(null); setActiveTab('inventory');
     } catch (err: any) {
-      showToast(err?.message || 'Unable to save product.', 'error');
+      let reconciled = false;
+      try {
+        const latest = await sellerApi.getSellerProducts();
+        setProducts((latest || []).map((product: any) => mapSellerProduct(product, seller)));
+        reconciled = true;
+      } catch { /* Preserve the form and last-known catalogue. */ }
+      showToast((err?.message || 'Unable to confirm product save.') + (reconciled
+        ? ' Your catalogue was refreshed. Check whether the product was saved before submitting again.'
+        : ' Your catalogue could not be refreshed. Keep the form and verify the product list before retrying.'), 'error');
     } finally { setSaving(false); }
   };
 
@@ -216,19 +245,29 @@ export const SellerDashboard: React.FC = () => {
       await sellerApi.deleteSellerProduct(id);
       setProducts(prev => prev.filter(p => p.id !== id));
       showToast('Product removed from inventory.', 'success');
-    } catch (err: any) { showToast(err?.message || 'Unable to remove product.', 'error'); }
+    } catch (err: any) {
+      let reconciled = false;
+      try {
+        const latest = await sellerApi.getSellerProducts();
+        setProducts((latest || []).map((product: any) => mapSellerProduct(product, seller)));
+        reconciled = true;
+      } catch { /* Keep the last-known catalogue. */ }
+      showToast((err?.message || 'Unable to confirm product removal.') + (reconciled
+        ? ' Inventory was refreshed; verify whether the product is still listed before trying again.'
+        : ' Inventory could not be refreshed. Verify the product status before retrying.'), 'error');
+    }
     finally { setProductRemovalBusy(null); }
   };
 
   const addDiscount = async (e: React.FormEvent) => {
     e.preventDefault();
     if (discountActionBusy) return;
-    setDiscountActionBusy('create');
     const minBillAmount = Number(discountMin), value = Number(discountValue);
     if (!Number.isFinite(minBillAmount) || minBillAmount < 0 || !Number.isFinite(value) || value <= 0) {
       showToast('Enter valid discount values.', 'error'); return;
     }
     if (discountType === 'percentage' && value > 100) { showToast('Percentage cannot exceed 100%.', 'error'); return; }
+    setDiscountActionBusy('create');
     try {
       const saved = await sellerApi.createSellerDiscount({
         minBillAmount,
@@ -239,7 +278,14 @@ export const SellerDashboard: React.FC = () => {
       setDiscounts(prev => [...prev, saved].sort((a,b) => Number(a.minBillAmount)-Number(b.minBillAmount)));
       setDiscountDescription('');
       showToast('Bill discount rule added.', 'success');
-    } catch (err: any) { showToast(err?.message || 'Unable to add discount.', 'error'); }
+    } catch (err: any) {
+      let reconciled = false;
+      try { setDiscounts((await sellerApi.getSellerDiscounts()) || []); reconciled = true; }
+      catch { /* Keep last-known discount rules. */ }
+      showToast((err?.message || 'Unable to confirm discount rule creation.') + (reconciled
+        ? ' Discount rules were refreshed; check whether the rule exists before adding it again.'
+        : ' Discount rules could not be refreshed. Verify the current rules before retrying.'), 'error');
+    }
     finally { setDiscountActionBusy(null); }
   };
 
@@ -250,7 +296,14 @@ export const SellerDashboard: React.FC = () => {
       await sellerApi.deleteSellerDiscount(ruleId);
       setDiscounts(prev => prev.filter(d => d.ruleId !== ruleId));
       showToast('Discount rule removed.', 'success');
-    } catch (err: any) { showToast(err?.message || 'Unable to remove discount.', 'error'); }
+    } catch (err: any) {
+      let reconciled = false;
+      try { setDiscounts((await sellerApi.getSellerDiscounts()) || []); reconciled = true; }
+      catch { /* Keep last-known discount rules. */ }
+      showToast((err?.message || 'Unable to confirm discount rule removal.') + (reconciled
+        ? ' Discount rules were refreshed; verify whether this rule remains before trying again.'
+        : ' Discount rules could not be refreshed. Verify the rule status before retrying.'), 'error');
+    }
     finally { setDiscountActionBusy(null); }
   };
 
