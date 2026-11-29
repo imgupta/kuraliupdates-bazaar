@@ -94,6 +94,7 @@ public class OrderService {
             if (product.getSeller() == null || !"APPROVED".equalsIgnoreCase(product.getSeller().getStatus())) {
                 throw new ApiException(HttpStatus.CONFLICT, "Product seller is not approved");
             }
+            enforceComplaintSellerEligibility(product.getSeller().getSellerId());
             if (!"STORE_PICKUP".equals(fulfilmentMode)) {
                 validateSellerDeliveryRadius(product.getSeller(), request.deliveryLatitude(), request.deliveryLongitude());
             }
@@ -680,6 +681,25 @@ public class OrderService {
         // The controller has already authorized ROLE_BUYER from the active session.
         // USERS.ROLE is only the account's primary profile and must not override
         // a valid role-scoped session for a multi-profile account.
+    }
+
+    /**
+     * Serializes checkout eligibility against complaint creation/resolution for this seller.
+     * Manual seller approval/status is checked independently above and is never auto-overridden.
+     */
+    private void enforceComplaintSellerEligibility(String sellerId) {
+        jdbc.queryForList("SELECT SELLER_ID FROM SELLERS WHERE SELLER_ID=? FOR UPDATE", sellerId);
+        Integer unresolved = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM ORDER_ISSUES i JOIN ORDERS o ON o.ORDER_ID=i.ORDER_ID WHERE o.SELLER_ID=? AND i.STATUS NOT IN ('RESOLVED','CLOSED')",
+                Integer.class, sellerId);
+        int count = unresolved == null ? 0 : unresolved;
+        if (count >= 5) {
+            jdbc.update("UPDATE SELLERS SET COMPLAINT_SUSPENDED=1,COMPLAINT_SUSPENDED_AT=COALESCE(COMPLAINT_SUSPENDED_AT,?),COMPLAINT_SUSPENSION_REASON=? WHERE SELLER_ID=?",
+                    LocalDateTime.now(), "Five or more unresolved customer complaints", sellerId);
+            throw new ApiException(HttpStatus.CONFLICT, "This store is temporarily unable to accept new orders while it resolves customer complaints.");
+        }
+        jdbc.update("UPDATE SELLERS SET COMPLAINT_SUSPENDED=0,COMPLAINT_SUSPENDED_AT=NULL,COMPLAINT_SUSPENSION_REASON=NULL WHERE SELLER_ID=? AND COMPLAINT_SUSPENDED=1",
+                sellerId);
     }
 
 }
