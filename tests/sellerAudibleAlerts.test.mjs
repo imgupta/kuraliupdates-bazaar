@@ -20,5 +20,7 @@ test('seller cancellation and new customer issue changes are surfaced', () => {
 test('browser notification permission remains opt-in and audio is best-effort', () => {
   assert.match(source, /Notification\.requestPermission\(\)/);
   assert.match(source, /AudioContextConstructor/);
+  assert.match(source, /setSoundAlertsEnabled\(true\)/);
+  assert.match(source, /pendingSellerAlerts\.length === 0 \|\| !soundAlertsEnabled/);
   assert.match(source, /Audio is best-effort/);
 });
