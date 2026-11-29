@@ -145,3 +145,20 @@ Automated workflows on this exact head completed successfully:
 - Backend Docker image security gate passed, including image/build-context exclusion checks; source-size/duplication and TypeScript/Java complexity reports completed successfully.
 
 This exact-head CI is not a manual seller acceptance, Oracle-backed two-seller authorization test, stock concurrency/ledger proof, screen-reader/physical-device/200% zoom test, seller pilot, or production deployment. No migration or deployment was performed. Pre-fulfilment item-level out-of-stock partial refunds remain unimplemented for the API-contract reasons above.
+
+
+## 29 November 2026 — PR #453 pre-fulfilment unavailable-item/refund implementation (source in progress)
+
+The earlier section stating this capability was not implemented is superseded by this source update. PR #453 now includes a dedicated Orders-domain adjustment model; it does not reuse the post-delivery physical return workflow or the payment-record refund API.
+
+- Seller orders are sorted with `ACCEPTED_BY_SELLER` at the top. The View order disclosure shows the order item snapshot and permits unavailable quantity entry per item.
+- Seller can submit one or more item/quantity exceptions without buyer approval. The server requires an approved owning seller and an accepted, not-yet-dispatched order.
+- For unpaid orders, the order payable is recalculated and no refund is created. For paid orders, a buyer refund destination is required before the seller can execute an external refund.
+- Supported destinations: UPI ID, GPay-linked mobile number and bank account (holder, account number and IFSC). Bank/UPI details are AES-GCM encrypted at rest. List responses are masked; the seller must explicitly reveal details, and the reveal is audited.
+- Seller executes the refund outside KuraliUpdates, starts the refund attempt in the portal, then records the actual reference. If the transfer failed, the seller must confirm no transfer occurred before the case returns to ready.
+- Partial unavailable items preserve the delivery fee. When all order items are unavailable, the delivery fee is also removed/refunded and the order is cancelled.
+- Buyer tracking exposes unavailable quantities, adjusted payable, refund amount and status, and allows the buyer to submit missing refund details. Buyer approval is not required.
+- V61 creates adjustment batch, item and event tables. Buyer notices are queued in the existing notice outbox; this does not imply provider delivery.
+- Existing admin refunds or legacy payment-record refunds block this new workflow to prevent overlap. Idempotency, order/item locks, cumulative quantity checks and unique refund references are enforced in source.
+
+**Not yet verified:** exact-head CI, Oracle V61 migration, transactional Oracle locking/rollback, full end-to-end buyer/seller refund journey, two-seller authorization matrix, external bank/UPI reconciliation, accessibility/device tests, seller pilot and deployment. Seller-reported completion is not independently verified by KuraliUpdates. No funds are moved by the platform.
