@@ -3,7 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { BuyerHome } from '../../components/Buyer/BuyerHome';
 import { CartDrawer } from '../../components/Buyer/CartDrawer';
 import { CheckoutModal } from '../../components/Buyer/CheckoutModal';
-import { OrderTrackingModal } from '../../components/Buyer/OrderTrackingModal';
+import { OrderTrackingPage } from '../../components/Buyer/OrderTrackingPage';
 import { NegotiationChatModal } from '../../components/Buyer/NegotiationChatModal';
 import type { CartItem, Product } from '../../types';
 
@@ -54,7 +54,7 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
         <CheckoutModal items={buyNowItems ?? undefined} onClose={() => { setIsCheckoutOpen(false); setBuyNowItems(null); }} />
       )}
       {trackingOrderId && (
-        <OrderTrackingModal
+        <OrderTrackingPage
           orderId={trackingOrderId}
           onClose={() => setTrackingOrderId(null)}
         />
