@@ -209,7 +209,7 @@ test('seller unavailable-item workflow is accepted-order-only, item-scoped and i
   assert.match(orders, /Confirm unavailable items/);
   assert.match(adjustmentService, /ACCEPTED_BY_SELLER/);
   assert.match(adjustmentService, /FOR UPDATE/);
-  assert.match(adjustmentService, /Idempotency key is required/);
+  assert.match(adjustmentService, /idempotency key is required/i);
   assert.match(adjustmentService, /unavailable quantity exceeds the remaining quantity/i);
   assert.match(adjustmentService, /buyer approval is not required/);
   assert.match(adjustmentService, /REFUND_DETAILS_REQUIRED/);
