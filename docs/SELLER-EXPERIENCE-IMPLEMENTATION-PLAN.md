@@ -1,6 +1,6 @@
 # Seller Portal Redesign — Single-PR Implementation Plan
 
-**Status:** Implementation in progress in consolidated PR #450.  
+**Status:** Core seller workspace implementation and follow-up hardening are in PR #450; manual release gates remain open.  
 **Research refreshed:** 29 November 2026.  
 **Repository audit baseline:** \`main\` at \`31b036e7744ec63809cd9508786600d86d3c8b8d\`.  
 **Design-system companion:** [Seller Experience Design System](SELLER-EXPERIENCE-DESIGN-SYSTEM.md).  
@@ -17,11 +17,14 @@ Implementation is underway in the same consolidated PR #450. The following sourc
 - Updated SellerPortal to use the new navigation and action button, corrected Total Orders to use the full order collection, added refresh feedback, guarded overlapping order polling/mutations, and changed initial data loading to tolerate independent section failures while surfacing a retry warning.
 - Added scoped pending states for order actions, product deletion, discount mutations, seller payment confirmation and child workspace return/payment actions.
 - Added loading/refresh states to complaints, returns, payment records and purchase bills.
+- Added post-failure authoritative read-back for seller document upload, shop address, store availability, product create/update/delete and discount create/delete; the UI preserves form input and instructs sellers to verify current server state before retrying.
+- Fixed a validation-path bug where an invalid discount form could leave its create action permanently busy; validation now completes before the pending state begins.
+- Persisted the last safe seller workspace in tab-scoped `sessionStorage`; the unfinished Add/Edit Product workspace is deliberately not persisted so a refresh does not imply that an unsaved form was retained.
 - Added regression assertions for action accessibility, responsive navigation and order refresh/mutation behavior; updated the seller business-management test to follow the extracted navigation component.
 
-**Remaining release gates:** full W0 source/API/authorization/role/test inventory; final screen-by-screen modernization; manual keyboard/screen-reader/contrast and real-device checks at 320/360/390/768/1024+ px; low-end Android/slow-network validation; consented seller pilot and rollout approval. These cannot be truthfully closed by source edits or CI alone. No backend/API/schema/payment/auth/hosting changes are part of this implementation.
+**Remaining release gates:** complete W0 source/API/authorization/role/test inventory and explicit mapping of every seller mutation; full semantic token extraction after complete palette/contrast audit; manual keyboard/screen-reader/contrast and real-device checks at 320/360/390/768/1024+ px and 200% zoom; low-end Android/slow-network validation; consented seller pilot and owner rollout approval. These cannot be truthfully closed by source edits or CI alone. No backend/API/schema/payment/auth/hosting changes are part of this implementation.
 
-**Verification checkpoint:** an earlier CI attempt caught a navigation TypeScript typing error; that was corrected. A subsequent run confirmed TypeScript and multiple frontend regression steps passed but exposed a legacy seller test coupled to the old inline navigation; the test was updated for the extracted component. CI is being rerun on the latest branch head. Do not treat earlier partial passes as final PR verification.
+**Verification checkpoint:** exact-head CI/security/Docker workflows passed on `a8744bffd919da3e05f3dcd05ea14d2e8fce0175`. Subsequent implementation commits add seller mutation reconciliation, safe workspace persistence and regression assertions; those commits require a fresh exact-head workflow run. Do not treat the prior head's passes as verification of the new commits.
 
 ## 1. Outcome and hard boundaries
 
