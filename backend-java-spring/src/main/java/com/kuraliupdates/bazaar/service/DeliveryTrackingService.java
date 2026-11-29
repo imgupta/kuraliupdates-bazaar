@@ -89,9 +89,16 @@ public class DeliveryTrackingService {
         if (agent != null) {
             result.put("agentId", agent.getAgentId());
             result.put("agentName", agent.getFullName());
-            result.put("agentLatitude", agent.getCurrentLatitude());
-            result.put("agentLongitude", agent.getCurrentLongitude());
-            result.put("agentLocationUpdatedAt", agent.getLocationUpdatedAt());
+            result.put("agentPhone", agent.getPhone());
+            result.put("agentVehicleType", agent.getVehicleType());
+            result.put("agentVehicleNumber", agent.getVehicleNumber());
+            // Exact rider coordinates are shared only while this delivery is active.
+            // Historical orders retain partner identity but never expose a stale live position.
+            if (isLiveTrackingActive(order)) {
+                result.put("agentLatitude", agent.getCurrentLatitude());
+                result.put("agentLongitude", agent.getCurrentLongitude());
+                result.put("agentLocationUpdatedAt", agent.getLocationUpdatedAt());
+            }
         }
         return result;
     }
@@ -137,8 +144,13 @@ public class DeliveryTrackingService {
     private boolean riderTrackingIsActive(OrderEntity order) {
         // Match the delivery work queue: riders may view location/address only
         // while an assigned job is in progress, not after delivery completion.
-        return "ASSIGNED_TO_DELIVERY".equalsIgnoreCase(order.getStatus())
-                || "PICKED_UP".equalsIgnoreCase(order.getStatus());
+        return isLiveTrackingActive(order);
+    }
+
+    private boolean isLiveTrackingActive(OrderEntity order) {
+        return order != null && ("ASSIGNED_TO_DELIVERY".equalsIgnoreCase(order.getStatus())
+                || "PICKED_UP".equalsIgnoreCase(order.getStatus())
+                || "OUT_FOR_DELIVERY".equalsIgnoreCase(order.getStatus()));
     }
 
     private boolean matchesActiveAgentSession(DeliveryAgentEntity agent, UserSessionEntity session) {
