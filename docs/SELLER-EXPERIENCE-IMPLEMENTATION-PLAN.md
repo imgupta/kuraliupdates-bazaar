@@ -396,7 +396,7 @@ This follow-up stays within the existing seller-web API and business-rule bounda
 - Store open/close and shop-address editing are moved from the large banner into a dedicated Store settings workspace. Address-change re-verification warning remains explicit.
 - Existing seller-direct payment records and refund actions are exposed in the normal Payments & refunds workspace. Refund execution remains external and seller-funded; sellers record the actual reference after executing the refund.
 - Existing item-level physical return workflow remains under Orders → Returns & refunds. Its eligibility is still post-delivery and governed by configured category return policies.
-- Inventory cards gain one-unit stock increase/decrease actions using the existing seller-owned product update endpoint. Failed/uncertain writes reload the seller catalogue and tell the seller to verify the current quantity before retrying. No stock movement ledger or bulk import is claimed.
+- Inventory surfaces low-stock and out-of-stock counts as direct filters, and product cards label stock health clearly. Quantity changes continue through the existing product edit flow; no new mutation API, stock movement ledger or bulk import is claimed.
 - New-order browser notifications are opt-in. The existing 15-second seller-page polling detects newly appearing order IDs and, when browser permission is granted, shows a notification containing only the order ID. Clicking it focuses the page and opens Orders. This is not a durable notification centre, push subscription or background delivery; the seller portal must remain open and authenticated.
 - Customer complaints and buyer bargaining conversations are grouped under Store & support but remain separate workspaces backed by their existing APIs.
 
@@ -409,7 +409,7 @@ This follow-up stays within the existing seller-web API and business-rule bounda
 
 - Exact-head frontend TypeScript, seller regression suite, seller portal build, browser E2E, backend verification and security scans must be checked on the final PR head.
 - Validate four-section navigation at mobile and desktop sizes, browser refresh/session persistence, notification permission denied/granted behavior, click-through to Orders, polling cleanup and no duplicate first-load alerts.
-- Validate stock increase/decrease, zero-stock lower bound, seller approval guard, request failure read-back and no duplicate blind retry.
+- Validate low-stock/out-of-stock counts, direct filter actions, accurate per-product stock labels and empty filter states.
 - Validate payment/refund workspace displays existing seller-funded actions without changing refund state semantics; run the already-defined synthetic return/refund lifecycle separately where an isolated staging fixture is available.
 - Manual keyboard/screen-reader/contrast, 320–1024+ px and 200% zoom, physical-device/low-end Android/slow-network, Oracle-backed owner-IDOR and seller pilot gates remain human/database-backed and open until independently evidenced.
 - No API, DTO, schema, migration, authentication, payment semantics, hosting, residency or runtime-topology change is included. No deployment or Oracle migration is claimed.

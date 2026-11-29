@@ -171,16 +171,17 @@ test('seller navigation is simplified into four operational sections with groupe
   assert.match(portal, /activeTab === 'settings'/);
 });
 
-test('seller order alerts remain opt-in and quick stock updates reconcile authoritative inventory', () => {
+test('seller order alerts remain opt-in and inventory highlights low/out-of-stock items', () => {
   assert.match(portal, /Notification\.requestPermission\(\)/);
   assert.match(portal, /Notification\.permission === 'granted'/);
   assert.match(portal, /seller-order-\$\{orderNumber\}/);
   assert.match(portal, /setActiveTab\('orders'\)/);
-  assert.match(portal, /updateSellerProduct\(product\.id/);
-  assert.match(portal, /Check the current quantity before changing it again/);
-  assert.match(inventory, /Decrease stock for/);
-  assert.match(inventory, /Increase stock for/);
-  assert.match(inventory, /stockActionBusy/);
+  assert.match(inventory, /lowStockCount/);
+  assert.match(inventory, /outOfStockCount/);
+  assert.match(inventory, /aria-pressed=\{stockFilter === 'LOW'\}/);
+  assert.match(inventory, /aria-pressed=\{stockFilter === 'OUT'\}/);
+  assert.match(inventory, /Out of stock/);
+  assert.match(inventory, /Low stock/);
 });
 
 test('seller payment records expose supported seller-funded refund controls', () => {

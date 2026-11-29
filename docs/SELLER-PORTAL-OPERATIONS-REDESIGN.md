@@ -121,7 +121,7 @@ These are frontend reconciliation safeguards only. They do not provide server-si
 
 The follow-up branch `feat/seller-simple-navigation-notifications-refunds` groups existing seller workspaces into Home, Orders, Products and Store & support. Store settings now have a dedicated workspace for availability and address updates; payment records and seller-funded refund actions are visible in Payments & refunds; physical return/refund cases remain under Orders. Complaints and bargaining chats are grouped under Store & support while retaining their existing separate APIs.
 
-Inventory cards support one-unit stock adjustments through the existing seller-owned product update API, with authoritative catalogue reload after uncertain failures. No stock movement ledger, bulk inventory API or audit history is implied.
+Inventory highlights low-stock and out-of-stock counts as direct filters and labels each product's stock health. Quantity changes continue through the existing product edit flow; no new stock mutation endpoint, movement ledger, bulk inventory API or audit history is implied.
 
 Opt-in browser notifications are delivered only while the seller portal is open: the existing 15-second order poll detects new order IDs and can show a browser notification after explicit permission. This is not background push or a durable notification inbox.
 

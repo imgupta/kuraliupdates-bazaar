@@ -63,7 +63,6 @@ export const SellerDashboard: React.FC = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [orderActionBusy, setOrderActionBusy] = useState<string | null>(null);
   const [productRemovalBusy, setProductRemovalBusy] = useState<string | null>(null);
-  const [stockActionBusy, setStockActionBusy] = useState<string | null>(null);
   const [desktopAlertsEnabled, setDesktopAlertsEnabled] = useState(() => typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted');
   const [discountActionBusy, setDiscountActionBusy] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -307,45 +306,6 @@ export const SellerDashboard: React.FC = () => {
     finally { setProductRemovalBusy(null); }
   };
 
-  const adjustProductStock = async (product: Product, delta: number) => {
-    if (!isApproved || stockActionBusy) return;
-    const nextStock = Math.max(0, Math.floor(Number(product.stock) + delta));
-    if (!Number.isFinite(nextStock) || nextStock === product.stock) return;
-    const actionKey = product.id + (delta > 0 ? ':increase' : ':decrease');
-    setStockActionBusy(actionKey);
-    try {
-      const saved = await sellerApi.updateSellerProduct(product.id, {
-        title: product.title,
-        category: product.category,
-        description: product.description || '',
-        imageUrl: product.image || null,
-        mrp: product.mrp,
-        sellerPrice: product.sellerPrice,
-        additionalDiscountPercent: product.additionalDiscountPercent || 0,
-        stock: nextStock,
-        unit: product.unit || '1 pc',
-        tags: product.tags || [],
-        isFeatured: Boolean(product.isFeatured),
-      });
-      if (!saved) throw new Error('No response from seller service');
-      const mapped = mapSellerProduct(saved, seller);
-      setProducts(previous => previous.map(item => item.id === product.id ? mapped : item));
-      showToast(nextStock === 0 ? 'Stock updated. This item is now out of stock.' : 'Stock updated successfully.', 'success');
-    } catch (error: any) {
-      let reconciled = false;
-      try {
-        const latest = await sellerApi.getSellerProducts();
-        setProducts((latest || []).map((item: any) => mapSellerProduct(item, seller)));
-        reconciled = true;
-      } catch { /* Keep the current catalogue and require a manual refresh. */ }
-      showToast((error?.message || 'Unable to confirm stock update.') + (reconciled
-        ? ' Inventory was refreshed. Check the current quantity before changing it again.'
-        : ' Inventory could not be refreshed. Check the product quantity before retrying.'), 'error');
-    } finally {
-      setStockActionBusy(null);
-    }
-  };
-
   const addDiscount = async (e: React.FormEvent) => {
     e.preventDefault();
     if (discountActionBusy) return;
@@ -565,13 +525,13 @@ export const SellerDashboard: React.FC = () => {
           stockFilter={inventoryStockFilter}
           isApproved={isApproved}
           removalBusy={productRemovalBusy}
-          stockActionBusy={stockActionBusy}
+          lowStockCount={lowStockProducts.length}
+          outOfStockCount={outOfStockProducts.length}
           onSearchChange={setInventorySearch}
           onStockFilterChange={setInventoryStockFilter}
           onAddProduct={() => { setEditingId(null); setForm(emptyForm); setActiveTab('add'); }}
           onEditProduct={startEdit}
           onRemoveProduct={id => void removeProduct(id)}
-          onAdjustStock={(product, delta) => void adjustProductStock(product, delta)}
         />
       )}
 

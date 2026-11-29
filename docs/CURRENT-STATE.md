@@ -418,7 +418,7 @@ Branch `feat/seller-simple-navigation-notifications-refunds` (base `299ccb591edd
 - Four primary seller sections: Home, Orders, Products, Store & support, with secondary links retaining existing capabilities.
 - Dedicated Store settings workspace for availability/address; existing payment/refund records are exposed in Payments & refunds.
 - Opt-in browser notifications for newly detected orders while the seller portal is open; this uses existing 15-second polling and is not background push/durable inbox.
-- One-unit inventory stock increase/decrease controls use the existing seller product update endpoint and reconcile uncertain outcomes by reloading catalogue state.
+- Inventory adds direct low-stock/out-of-stock summary filters and explicit per-product stock health labels; stock quantity changes continue through the existing product edit flow.
 - Complaints and bargaining are grouped under Store & support but continue to use separate existing APIs.
 
 Pre-fulfilment item-level out-of-stock partial refunds are **not implemented**: existing payment refund records are payment-scoped and return cases are post-delivery. A dedicated Orders-domain contract and tests are required before safely exposing partial refund actions. Seller-direct payments and externally executed seller refunds remain unchanged.
