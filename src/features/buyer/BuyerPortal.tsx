@@ -57,6 +57,7 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
         <OrderTrackingPage
           orderId={trackingOrderId}
           onClose={() => setTrackingOrderId(null)}
+          onSwitchOrder={setTrackingOrderId}
         />
       )}
       {!trackingOrderId && <NegotiationChatModal />}
