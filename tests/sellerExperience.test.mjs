@@ -134,3 +134,23 @@ test('seller high-impact actions reconcile server state after uncertain outcomes
   assert.match(portal, /Orders were refreshed; verify the current status before retrying/);
   assert.match(invoices, /grid-cols-1 gap-2 sm:grid-cols-3/);
 });
+
+
+test('seller return, complaint and invoice controls have programmatic labels', () => {
+  assert.match(returns, /Reason if rejecting \(required\)<input/);
+  assert.match(returns, /Inspection notes \(optional\)<input/);
+  assert.match(returns, /Actual refund reference \/ cash receipt number<input/);
+  assert.match(complaints, /Your response to the customer<textarea/);
+  assert.match(invoices, /htmlFor="seller-purchase-bill-file"/);
+  assert.match(invoices, /id="seller-purchase-bill-file"[^>]*aria-describedby="seller-purchase-bill-file-help"/);
+});
+
+test('seller address editor exposes dialog semantics and semantic focus is applied to all controls', () => {
+  const addressEditor = read('../src/components/Seller/SellerAddressEditor.tsx');
+  assert.match(addressEditor, /role="dialog"/);
+  assert.match(addressEditor, /aria-modal="true"/);
+  assert.match(addressEditor, /aria-labelledby="seller-address-dialog-title"/);
+  assert.match(sellerStyles, /\.seller-experience :is\(button, a, input, select, textarea, \[tabindex\]\):focus-visible/);
+  assert.match(sellerStyles, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(sellerStyles, /\.seller-experience \.bg-white[\s\S]*var\(--seller-surface\)/);
+});
