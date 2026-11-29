@@ -9,6 +9,7 @@
 Implemented in the current PR branch:
 - `SellerActionButton`: accessible pending state, immediate visible progress, focus-visible and reduced-motion behavior.
 - `SellerWorkspaceNavigation`: mobile selector and desktop workspace navigation.
+- `SellerOverviewWorkspace`, `SellerOrdersWorkspace` and `SellerInventoryWorkspace`: extracted focused responsive workspaces for task queues, searchable order lifecycle queues and stock-filtered catalogue management.
 - Selected seller order, return, complaint, payment and purchase-bill actions now use the shared pending-feedback primitive or scoped busy state.
 
 Still planned/unverified: complete token extraction and CSS value mapping, every seller action's success/failure/unknown-outcome handling, navigation persistence, screen-reader/manual accessibility review and native platform adaptations. The component contracts below remain the target standard; do not assume every listed component exists.
