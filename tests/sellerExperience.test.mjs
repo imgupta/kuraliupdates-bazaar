@@ -159,3 +159,32 @@ test('seller address editor exposes dialog semantics and semantic focus is appli
   assert.match(sellerStyles, /\.seller-experience \.text-slate-700 \{\s*color: var\(--seller-text-label\)/);
   assert.match(sellerStyles, /\.seller-experience \.border-slate-300 \{\s*border-color: var\(--seller-border-control\)/);
 });
+
+
+test('seller navigation is simplified into four operational sections with grouped workspaces', () => {
+  assert.match(navigation, /Main seller sections/);
+  assert.match(navigation, /Store & support/);
+  assert.match(navigation, /Returns & refunds/);
+  assert.match(navigation, /Purchase bills/);
+  assert.match(navigation, /aria-current=\{activeSection\.id === id \? 'page' : undefined\}/);
+  assert.match(portal, /activeTab === 'settings'/);
+});
+
+test('seller order alerts remain opt-in and quick stock updates reconcile authoritative inventory', () => {
+  assert.match(portal, /Notification\.requestPermission\(\)/);
+  assert.match(portal, /Notification\.permission === 'granted'/);
+  assert.match(portal, /seller-order-\$\{orderNumber\}/);
+  assert.match(portal, /setActiveTab\('orders'\)/);
+  assert.match(portal, /updateSellerProduct\(product\.id/);
+  assert.match(portal, /Check the current quantity before changing it again/);
+  assert.match(inventory, /Decrease stock for/);
+  assert.match(inventory, /Increase stock for/);
+  assert.match(inventory, /stockActionBusy/);
+});
+
+test('seller payment records expose supported seller-funded refund controls', () => {
+  assert.match(portal, /activeTab === 'payments' && <SellerPaymentWorkspace \/>/);
+  assert.doesNotMatch(portal, /activeTab === 'payments' && <SellerPaymentWorkspace hidePaymentRecords/);
+  assert.match(payments, /seller-funded refund/);
+  assert.match(payments, /Actual bank\/UPI refund reference after sending refund/);
+});

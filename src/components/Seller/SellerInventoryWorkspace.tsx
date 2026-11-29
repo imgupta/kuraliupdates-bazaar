@@ -12,16 +12,18 @@ type Props = {
   stockFilter: StockFilter;
   isApproved: boolean;
   removalBusy: string | null;
+  stockActionBusy: string | null;
   onSearchChange: (value: string) => void;
   onStockFilterChange: (value: StockFilter) => void;
   onAddProduct: () => void;
   onEditProduct: (product: Product) => void;
   onRemoveProduct: (productId: string) => void;
+  onAdjustStock: (product: Product, delta: number) => void;
 };
 
 export const SellerInventoryWorkspace: React.FC<Props> = ({
-  products, totalProducts, search, stockFilter, isApproved, removalBusy,
-  onSearchChange, onStockFilterChange, onAddProduct, onEditProduct, onRemoveProduct,
+  products, totalProducts, search, stockFilter, isApproved, removalBusy, stockActionBusy,
+  onSearchChange, onStockFilterChange, onAddProduct, onEditProduct, onRemoveProduct, onAdjustStock,
 }) => (
   <section className="min-w-0 space-y-4" aria-labelledby="seller-inventory-title">
     <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -73,8 +75,14 @@ export const SellerInventoryWorkspace: React.FC<Props> = ({
                 <div className="mt-2 flex items-baseline gap-2"><span className="text-sm font-black">{'₹' + product.sellerPrice}</span><span className="text-xs text-slate-400 line-through">{'₹' + product.mrp}</span></div>
               </div>
             </div>
-            <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
-              <span className={product.stock === 0 ? 'font-semibold text-rose-600' : 'font-semibold text-slate-600'}>Stock: {product.stock}</span>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs">
+              <div className="flex items-center gap-2">
+                <span className={product.stock === 0 ? 'font-semibold text-rose-600' : product.stock <= 5 ? 'font-semibold text-amber-700' : 'font-semibold text-slate-600'}>Stock: {product.stock}</span>
+                <div className="inline-flex items-center gap-1" aria-label={'Adjust stock for ' + product.title}>
+                  <SellerActionButton type="button" aria-label={'Decrease stock for ' + product.title} disabled={!isApproved || product.stock <= 0 || !!stockActionBusy} pending={stockActionBusy === product.id + ':decrease'} pendingLabel="Updating…" onClick={() => onAdjustStock(product, -1)} className="h-8 min-w-8 rounded-lg border border-slate-300 px-2 text-sm font-bold">−</SellerActionButton>
+                  <SellerActionButton type="button" aria-label={'Increase stock for ' + product.title} disabled={!isApproved || !!stockActionBusy} pending={stockActionBusy === product.id + ':increase'} pendingLabel="Updating…" onClick={() => onAdjustStock(product, 1)} className="h-8 min-w-8 rounded-lg border border-slate-300 px-2 text-sm font-bold">+</SellerActionButton>
+                </div>
+              </div>
               <div className="flex gap-1">
                 <button type="button" aria-label={'Edit ' + product.title} onClick={() => onEditProduct(product)} disabled={!isApproved} className="rounded-lg p-2 text-blue-600 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 disabled:opacity-40"><Pencil aria-hidden="true" className="h-4 w-4" /></button>
                 <SellerActionButton type="button" aria-label={'Remove ' + product.title} onClick={() => onRemoveProduct(product.id)} disabled={!isApproved || (!!removalBusy && removalBusy !== product.id)} pending={removalBusy === product.id} pendingLabel="Removing…" className="rounded-lg p-2 text-rose-600 hover:bg-rose-50"><Trash2 aria-hidden="true" className="h-4 w-4" /></SellerActionButton>
