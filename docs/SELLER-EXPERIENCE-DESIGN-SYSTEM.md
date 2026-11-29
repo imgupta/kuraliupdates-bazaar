@@ -1,8 +1,17 @@
 # Seller Experience Design System
 
-**Status:** Planned specification; not yet implemented in source.  
+**Status:** Partially implemented in PR #450; remaining design-system work is planned.  
 **Companion:** [Single-PR Seller Implementation Plan](SELLER-EXPERIENCE-IMPLEMENTATION-PLAN.md).  
 **Scope:** Seller web now; shared contract for future iOS/Android, with native implementation deferred.
+
+## Implementation mapping — 29 November 2026
+
+Implemented in the current PR branch:
+- `SellerActionButton`: accessible pending state, immediate visible progress, focus-visible and reduced-motion behavior.
+- `SellerWorkspaceNavigation`: mobile selector and desktop workspace navigation.
+- Selected seller order, return, complaint, payment and purchase-bill actions now use the shared pending-feedback primitive or scoped busy state.
+
+Still planned/unverified: complete token extraction and CSS value mapping, every seller action's success/failure/unknown-outcome handling, navigation persistence, screen-reader/manual accessibility review and native platform adaptations. The component contracts below remain the target standard; do not assume every listed component exists.
 
 ## 1. Principles
 
