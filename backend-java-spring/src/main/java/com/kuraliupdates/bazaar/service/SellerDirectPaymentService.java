@@ -302,14 +302,44 @@ public class SellerDirectPaymentService {
         List<Map<String,Object>> rows = jdbc.queryForList("SELECT ORDER_ID,STATUS FROM ORDER_ISSUES WHERE ISSUE_ID=? FOR UPDATE", issueId);
         if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "Order issue not found");
         String previous = String.valueOf(rows.get(0).get("STATUS"));
-        jdbc.update("UPDATE ORDER_ISSUES SET STATUS=?,UPDATED_AT=? WHERE ISSUE_ID=?", next, LocalDateTime.now(), issueId);
+        LocalDateTime now = LocalDateTime.now();
+        jdbc.update("UPDATE ORDER_ISSUES SET STATUS=?,UPDATED_AT=?,RESOLVED_AT=?,CLOSED_BY=? WHERE ISSUE_ID=?",
+                next, now, Set.of("RESOLVED","CLOSED").contains(next) ? now : null,
+                Set.of("RESOLVED","CLOSED").contains(next) ? actor : null, issueId);
         audit(null, null, null, actor, "ADMIN", "ORDER_ISSUE_STATUS_UPDATED", previous, next, issueId);
         return Map.of("issueId", issueId, "status", next);
     }
 
+    @Transactional(readOnly = true)
+    public List<Map<String,Object>> buyerOrderIssues(String buyerUserId) {
+        return jdbc.queryForList("SELECT i.ISSUE_ID AS \"issueId\",i.ORDER_ID AS \"orderId\",i.ISSUE_TYPE AS \"issueType\",i.DESCRIPTION AS \"description\",i.STATUS AS \"status\",i.PRIORITY AS \"priority\",i.FIRST_RESPONSE_DUE_AT AS \"firstResponseDueAt\",i.ESCALATION_DUE_AT AS \"escalationDueAt\",i.ESCALATED_AT AS \"escalatedAt\",i.SELLER_RESPONSE AS \"sellerResponse\",i.SELLER_RESPONDED_AT AS \"sellerRespondedAt\",i.CREATED_AT AS \"createdAt\",i.UPDATED_AT AS \"updatedAt\" FROM ORDER_ISSUES i WHERE i.BUYER_USER_ID=? ORDER BY i.CREATED_AT DESC", buyerUserId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String,Object>> sellerOrderIssues(String sellerId) {
+        return jdbc.queryForList("SELECT i.ISSUE_ID AS \"issueId\",i.ORDER_ID AS \"orderId\",i.BUYER_EMAIL AS \"buyerEmail\",i.ISSUE_TYPE AS \"issueType\",i.DESCRIPTION AS \"description\",i.STATUS AS \"status\",i.PRIORITY AS \"priority\",i.FIRST_RESPONSE_DUE_AT AS \"firstResponseDueAt\",i.ESCALATION_DUE_AT AS \"escalationDueAt\",i.ESCALATED_AT AS \"escalatedAt\",i.CREATED_AT AS \"createdAt\" FROM ORDER_ISSUES i JOIN ORDERS o ON o.ORDER_ID=i.ORDER_ID WHERE o.SELLER_ID=? ORDER BY CASE WHEN i.STATUS IN ('RESOLVED','CLOSED') THEN 1 ELSE 0 END, i.CREATED_AT DESC", sellerId);
+    }
+
+    @Transactional
+    public Map<String,Object> respondToSellerIssue(String sellerId, String issueId, String response, String actor) {
+        String detail = response == null ? "" : response.trim();
+        if (detail.isBlank() || detail.length() > 1000)
+            throw new ApiException(HttpStatus.BAD_REQUEST, "A response of up to 1000 characters is required");
+        List<Map<String,Object>> rows = jdbc.queryForList("SELECT i.STATUS FROM ORDER_ISSUES i JOIN ORDERS o ON o.ORDER_ID=i.ORDER_ID WHERE i.ISSUE_ID=? AND o.SELLER_ID=? FOR UPDATE", issueId, sellerId);
+        if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "Complaint not found for this seller");
+        String status = String.valueOf(rows.get(0).get("STATUS"));
+        if (Set.of("RESOLVED","CLOSED").contains(status))
+            throw new ApiException(HttpStatus.CONFLICT, "A closed complaint cannot receive a seller response");
+        LocalDateTime now = LocalDateTime.now();
+        jdbc.update("UPDATE ORDER_ISSUES SET SELLER_RESPONSE=?,SELLER_RESPONDED_AT=?,STATUS='IN_REVIEW',UPDATED_AT=? WHERE ISSUE_ID=?", detail, now, now, issueId);
+        jdbc.update("INSERT INTO ORDER_ISSUE_AUDIT (EVENT_ID,ISSUE_ID,ACTOR_EMAIL,ACTOR_ROLE,ACTION,PREVIOUS_STATE,NEXT_STATE,DETAILS) VALUES (?,?,?,'SELLER','SELLER_RESPONSE',?,'IN_REVIEW',?)",
+                "IEV-" + UUID.randomUUID().toString().replace("-", "").substring(0,20).toUpperCase(Locale.ROOT), issueId, actor, status, detail);
+        return Map.of("issueId", issueId, "status", "IN_REVIEW", "sellerResponse", detail, "sellerRespondedAt", now);
+    }
+
     @Transactional
     public Map<String,Object> createIssue(String orderId, String buyerUserId, String buyerEmail, String issueType, String description) {
-        List<Map<String,Object>> owned = jdbc.queryForList("SELECT ORDER_ID FROM ORDERS WHERE ORDER_ID=? AND BUYER_USER_ID=?",
+        List<Map<String,Object>> owned = jdbc.queryForList("SELECT ORDER_ID,SELLER_ID FROM ORDERS WHERE ORDER_ID=? AND BUYER_USER_ID=?",
                 orderId, buyerUserId);
         if (owned.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "Order not found");
         String type = issueType == null ? "" : issueType.trim().toUpperCase(Locale.ROOT);
@@ -318,8 +348,11 @@ public class SellerDirectPaymentService {
         String detail = description == null ? "" : description.trim();
         if (detail.isBlank() || detail.length() > 1000) throw new ApiException(HttpStatus.BAD_REQUEST, "Issue description is required (maximum 1000 characters)");
         String id = "ISS-" + UUID.randomUUID().toString().replace("-", "").substring(0, 20).toUpperCase(Locale.ROOT);
-        jdbc.update("INSERT INTO ORDER_ISSUES (ISSUE_ID,ORDER_ID,BUYER_USER_ID,BUYER_EMAIL,ISSUE_TYPE,DESCRIPTION,STATUS) VALUES (?,?,?,?,?,?,'OPEN')",
-                id, orderId, buyerUserId, buyerEmail, type, detail);
+        LocalDateTime now = LocalDateTime.now();
+        jdbc.update("INSERT INTO ORDER_ISSUES (ISSUE_ID,ORDER_ID,BUYER_USER_ID,BUYER_EMAIL,ISSUE_TYPE,DESCRIPTION,STATUS,PRIORITY,FIRST_RESPONSE_DUE_AT,ESCALATION_DUE_AT) VALUES (?,?,?,?,?,?,'OPEN','NORMAL',?,?)",
+                id, orderId, buyerUserId, buyerEmail, type, detail, now.plusHours(1), now.plusHours(3));
+        jdbc.update("INSERT INTO ORDER_ISSUE_AUDIT (EVENT_ID,ISSUE_ID,ACTOR_EMAIL,ACTOR_ROLE,ACTION,NEXT_STATE,DETAILS) VALUES (?,?,?,'BUYER','COMPLAINT_CREATED','OPEN',?)",
+                "IEV-" + UUID.randomUUID().toString().replace("-", "").substring(0,20).toUpperCase(Locale.ROOT), id, buyerEmail, type);
         audit(null, null, null, buyerUserId, "BUYER", "ORDER_ISSUE_CREATED", null, "OPEN", id + ": " + type);
         return Map.of("issueId", id, "orderId", orderId, "issueType", type, "status", "OPEN");
     }
