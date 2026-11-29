@@ -63,7 +63,7 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
     setRevealedDestinations(current => Object.fromEntries(Object.entries(current).filter(([batchId, details]) => {
       const latest = orderAdjustments.find(adjustment => adjustment.batchId === batchId);
       return latest && ['REFUND_READY','REFUND_PENDING'].includes(latest.status)
-        && String((details as any).updatedAt) === String(latest.updatedAt);
+        && String((details as any).destinationVersion) === String(latest.destinationVersion);
     })));
   }, [orderAdjustments]);
   const revealDestination = async (batchId: string) => {
