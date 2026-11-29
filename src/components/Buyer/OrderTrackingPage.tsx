@@ -247,63 +247,11 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
             </div>
           </section>
 
-          {activeOrders.length > 1 && (
-            <section className="space-y-2 lg:col-span-12" aria-label="Switch between active orders">
-              <div className="flex items-center justify-between px-1">
-                <div>
-                  <h2 className="text-xs font-black uppercase tracking-wider text-slate-800">Your active orders</h2>
-                  <p className="mt-0.5 text-[10px] text-slate-500">Swipe to switch tracking between orders</p>
-                </div>
-                <span className="text-[10px] font-bold text-slate-500">{activeOrders.length} active</span>
-              </div>
-              <div ref={carouselRef} onScroll={handleOrderCarouselScroll}
-                className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                aria-label="Active order carousel">
-                {activeOrders.map(candidate => {
-                  const selected = candidate.id === orderId || candidate.checkoutGroupId === orderId;
-                  const candidateStatus = String(candidate.status || 'placed').replace(/_/g, ' ').toLowerCase();
-                  const eta = candidate.estimatedDeliveryTime || (candidate.estimatedDeliveryMins ? String(candidate.estimatedDeliveryMins) + ' min' : null);
-                  return (
-                    <button key={candidate.checkoutGroupId || candidate.id} type="button" data-order-carousel-card="true"
-                      aria-current={selected ? 'true' : undefined}
-                      aria-label={'Track order ' + candidate.id + ', ' + candidateStatus}
-                      onClick={() => switchTrackedOrder(candidate.checkoutGroupId || candidate.id)}
-                      className={'w-[78%] max-w-[17rem] shrink-0 snap-start rounded-2xl border p-3 text-left transition focus:outline-none focus:ring-2 focus:ring-emerald-500 sm:w-64 ' + (selected ? 'border-emerald-500 bg-emerald-50 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300')}>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-xs font-black text-slate-900">Order #{candidate.id}</span>
-                        <span className={'shrink-0 rounded-full px-2 py-1 text-[9px] font-extrabold capitalize ' + (selected ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600')}>{candidateStatus}</span>
-                      </div>
-                      <p className="mt-2 truncate text-[11px] font-semibold text-slate-700">{candidate.sellerName || 'KuraliUpdates order'}</p>
-                      <div className="mt-2 flex items-center justify-between gap-2">
-                        <span className="text-[10px] text-slate-500">{Array.isArray(candidate.items) ? candidate.items.length : 0} items · ₹{candidate.totalAmount}</span>
-                        <span className="text-[10px] font-extrabold text-slate-800">{eta || 'View status'} <span aria-hidden="true">›</span></span>
-                      </div>
-                      {selected && <p className="mt-2 text-[9px] font-extrabold uppercase tracking-wider text-emerald-700">Currently tracking</p>}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="flex items-center justify-center gap-2" aria-label="Choose active order">
-                {activeOrders.map((candidate, index) => (
-                  <button key={candidate.checkoutGroupId || candidate.id} type="button"
-                    onClick={() => scrollToOrder(index)}
-                    aria-label={'Show order ' + (index + 1) + ' of ' + activeOrders.length}
-                    aria-current={index === selectedOrderIndex ? 'true' : undefined}
-                    className={'h-2 rounded-full transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 ' + (index === selectedOrderIndex ? 'w-5 bg-emerald-600' : 'w-2 bg-slate-300 hover:bg-slate-400')} />
-                ))}
-              </div>
-            </section>
-          )}
-
           {String(order.paymentMethod || '').toUpperCase() === 'UPI' && (
             <div className="lg:col-span-4">
               <BuyerSellerPaymentPanel orderId={trackingOrderId} checkoutGroupId={order.checkoutGroupId} />
             </div>
           )}
-          <div className="lg:col-span-4">
-            <BuyerOrderIssuePanel orderIds={order.checkoutGroupOrderIds?.length ? order.checkoutGroupOrderIds : [trackingOrderId]} />
-          </div>
-
           <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-8">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-xs font-black uppercase tracking-wider text-slate-800">Order progress</h2>
@@ -450,9 +398,66 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
 
           {isDelivered && <div className="lg:col-span-8"><BuyerReturnPanel orderId={trackingOrderId} items={orderItems} /></div>}
 
-          <div className="rounded-xl bg-slate-100 px-3 py-3 text-center text-[11px] text-slate-600 lg:col-span-12">
-            <Headset className="mr-1 inline h-3.5 w-3.5" /> Need help with this order? Use Help &amp; Support from your account.
-          </div>
+
+
+          <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-12" aria-label="Help and support">
+            <div className="flex items-center gap-2">
+              <Headset className="h-4 w-4 text-amber-700" />
+              <div>
+                <h2 className="text-sm font-black text-slate-900">Help &amp; Support</h2>
+                <p className="mt-0.5 text-[11px] text-slate-500">Having a problem with this order? Tell us what happened and our support team will review it.</p>
+              </div>
+            </div>
+            <BuyerOrderIssuePanel orderIds={order.checkoutGroupOrderIds?.length ? order.checkoutGroupOrderIds : [trackingOrderId]} />
+          </section>
+
+          {activeOrders.length > 1 && (
+            <section className="space-y-2 lg:col-span-12" aria-label="Switch between active orders">
+              <div className="flex items-center justify-between px-1">
+                <div>
+                  <h2 className="text-xs font-black uppercase tracking-wider text-slate-800">Your active orders</h2>
+                  <p className="mt-0.5 text-[10px] text-slate-500">Swipe to switch tracking between orders</p>
+                </div>
+                <span className="text-[10px] font-bold text-slate-500">{activeOrders.length} active</span>
+              </div>
+              <div ref={carouselRef} onScroll={handleOrderCarouselScroll}
+                className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                aria-label="Active order carousel">
+                {activeOrders.map(candidate => {
+                  const selected = candidate.id === orderId || candidate.checkoutGroupId === orderId;
+                  const candidateStatus = String(candidate.status || 'placed').replace(/_/g, ' ').toLowerCase();
+                  const eta = candidate.estimatedDeliveryTime || (candidate.estimatedDeliveryMins ? String(candidate.estimatedDeliveryMins) + ' min' : null);
+                  return (
+                    <button key={candidate.checkoutGroupId || candidate.id} type="button" data-order-carousel-card="true"
+                      aria-current={selected ? 'true' : undefined}
+                      aria-label={'Track order ' + candidate.id + ', ' + candidateStatus}
+                      onClick={() => switchTrackedOrder(candidate.checkoutGroupId || candidate.id)}
+                      className={'w-[78%] max-w-[17rem] shrink-0 snap-start rounded-2xl border p-3 text-left transition focus:outline-none focus:ring-2 focus:ring-emerald-500 sm:w-64 ' + (selected ? 'border-emerald-500 bg-emerald-50 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300')}>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-xs font-black text-slate-900">Order #{candidate.id}</span>
+                        <span className={'shrink-0 rounded-full px-2 py-1 text-[9px] font-extrabold capitalize ' + (selected ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600')}>{candidateStatus}</span>
+                      </div>
+                      <p className="mt-2 truncate text-[11px] font-semibold text-slate-700">{candidate.sellerName || 'KuraliUpdates order'}</p>
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <span className="text-[10px] text-slate-500">{Array.isArray(candidate.items) ? candidate.items.length : 0} items · ₹{candidate.totalAmount}</span>
+                        <span className="text-[10px] font-extrabold text-slate-800">{eta || 'View status'} <span aria-hidden="true">›</span></span>
+                      </div>
+                      {selected && <p className="mt-2 text-[9px] font-extrabold uppercase tracking-wider text-emerald-700">Currently tracking</p>}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex items-center justify-center gap-2" aria-label="Choose active order">
+                {activeOrders.map((candidate, index) => (
+                  <button key={candidate.checkoutGroupId || candidate.id} type="button"
+                    onClick={() => scrollToOrder(index)}
+                    aria-label={'Show order ' + (index + 1) + ' of ' + activeOrders.length}
+                    aria-current={index === selectedOrderIndex ? 'true' : undefined}
+                    className={'h-2 rounded-full transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 ' + (index === selectedOrderIndex ? 'w-5 bg-emerald-600' : 'w-2 bg-slate-300 hover:bg-slate-400')} />
+                ))}
+              </div>
+            </section>
+          )}
         </div>
 
         <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:px-6">
