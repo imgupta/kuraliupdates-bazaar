@@ -50,9 +50,10 @@ test('buyer tracking renders a swipeable active-order carousel with selectable p
   assert.match(page, /snap-x snap-mandatory/);
   assert.match(page, /onScroll=\{handleOrderCarouselScroll\}/);
   assert.match(page, /aria-label=\{'Show order/);
-  assert.match(page, /onSwitchOrder\(candidate\.checkoutGroupId \|\| candidate\.id\)/);
+  assert.match(page, /switchTrackedOrder\(candidate\.checkoutGroupId \|\| candidate\.id\)/);
   assert.match(page, /terminalStatuses/);
   assert.match(page, /seen\.has\(groupKey\)/);
+  assert.match(page, /setTrackingSnapshot\(null\)/);
   assert.match(portal, /onSwitchOrder=\{setTrackingOrderId\}/);
   assert.match(account, /onSwitchOrder=\{setTrackingOrderId\}/);
 });
