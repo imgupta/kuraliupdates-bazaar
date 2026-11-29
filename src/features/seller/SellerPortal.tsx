@@ -42,6 +42,7 @@ export const SellerDashboard: React.FC = () => {
   const [orders, setOrders] = useState<any[]>([]);
   const [sellerPayments, setSellerPayments] = useState<any[]>([]);
   const [orderAdjustments, setOrderAdjustments] = useState<any[]>([]);
+  const [complaintSummary, setComplaintSummary] = useState<any | null>(null);
   const [adjustmentActionBusy, setAdjustmentActionBusy] = useState<string | null>(null);
   const [paymentActionBusy, setPaymentActionBusy] = useState<string | null>(null);
   const [discounts, setDiscounts] = useState<any[]>([]);
@@ -93,8 +94,9 @@ export const SellerDashboard: React.FC = () => {
         sellerApi.getSellerOnboardingStatus(),
         sellerPaymentsApi.getPayments(),
         sellerApi.getSellerOrderAdjustments(),
+        sellerPaymentsApi.getComplaintSummary(),
       ]);
-      const [sellerResult, productsResult, ordersResult, discountsResult, documentsResult, onboardingResult, paymentsResult, adjustmentsResult] = results;
+      const [sellerResult, productsResult, ordersResult, discountsResult, documentsResult, onboardingResult, paymentsResult, adjustmentsResult, complaintSummaryResult] = results;
       const remoteSeller = sellerResult.status === 'fulfilled' ? sellerResult.value : null;
       if (sellerResult.status === 'rejected') throw sellerResult.reason;
       const remoteProducts = productsResult.status === 'fulfilled' ? productsResult.value : [];
@@ -104,12 +106,14 @@ export const SellerDashboard: React.FC = () => {
       const remoteOnboarding = onboardingResult.status === 'fulfilled' ? onboardingResult.value : null;
       const remotePayments = paymentsResult.status === 'fulfilled' ? paymentsResult.value : [];
       const remoteAdjustments = adjustmentsResult.status === 'fulfilled' ? adjustmentsResult.value : [];
+      const remoteComplaintSummary = complaintSummaryResult.status === 'fulfilled' ? complaintSummaryResult.value : null;
       const partialFailures = results.slice(1).filter(result => result.status === 'rejected').length;
       setSeller(remoteSeller);
       setProducts((remoteProducts || []).map((p: any) => mapSellerProduct(p, remoteSeller)));
       setOrders(remoteOrders || []);
       setSellerPayments(remotePayments || []);
       setOrderAdjustments(remoteAdjustments || []);
+      setComplaintSummary(remoteComplaintSummary);
       knownOrderIds.current = new Set((remoteOrders || []).map((order: any) => String(order.orderId || order.id)));
       setDiscounts((remoteDiscounts || []).map((d: any) => ({ ...d })));
       setSellerDocuments(remoteDocuments || []);
@@ -159,11 +163,12 @@ export const SellerDashboard: React.FC = () => {
         }
         knownOrderIds.current = nextIds;
         setOrders(latest || []);
-        const [latestPayments, latestAdjustments] = await Promise.allSettled([
-          sellerPaymentsApi.getPayments(), sellerApi.getSellerOrderAdjustments(),
+        const [latestPayments, latestAdjustments, latestComplaintSummary] = await Promise.allSettled([
+          sellerPaymentsApi.getPayments(), sellerApi.getSellerOrderAdjustments(), sellerPaymentsApi.getComplaintSummary(),
         ]);
         if (latestPayments.status === 'fulfilled') setSellerPayments(latestPayments.value || []);
         if (latestAdjustments.status === 'fulfilled') setOrderAdjustments(latestAdjustments.value || []);
+        if (latestComplaintSummary.status === 'fulfilled') setComplaintSummary(latestComplaintSummary.value);
       } catch (error) { console.warn('Seller order notification refresh failed:', error); }
       finally { pollingInFlight.current = false; }
     };
@@ -524,12 +529,15 @@ export const SellerDashboard: React.FC = () => {
         </div>
       </div>
 
+      {complaintSummary?.complaintSuspended && <div role="alert" className="rounded-2xl border border-rose-300 bg-rose-50 p-4 text-rose-900"><p className="text-sm font-extrabold">New orders are suspended due to unresolved customer issues</p><p className="mt-1 text-xs">You have {complaintSummary.unresolvedComplaintCount} unresolved complaints. Resolve or respond to cases in Customer issues. Existing orders remain available.</p><button type="button" onClick={() => setActiveTab('complaints')} className="mt-3 rounded-lg bg-rose-700 px-3 py-2 text-xs font-bold text-white">Open customer issues</button></div>}
+      {!complaintSummary?.complaintSuspended && complaintSummary && complaintSummary.unresolvedComplaintCount > 0 && complaintSummary.unresolvedComplaintCount >= complaintSummary.suspensionThreshold - 1 && <div role="status" className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"><strong>Customer issue warning:</strong> {complaintSummary.unresolvedComplaintCount} of {complaintSummary.suspensionThreshold} unresolved complaints. Your store is close to new-order suspension. <button type="button" onClick={() => setActiveTab('complaints')} className="font-extrabold underline">Review issues</button></div>}
       <SellerWorkspaceNavigation
         activeTab={activeTab}
         onChange={setActiveTab}
         orderCount={incomingOrders.length}
         productCount={sellerProducts.length}
         chatCount={sellerChats.length}
+        complaintCount={complaintSummary?.unresolvedComplaintCount || 0}
         isEditing={!!editingId}
       />
 

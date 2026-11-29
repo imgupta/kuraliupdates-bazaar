@@ -37,6 +37,35 @@ public class AdminSellerPaymentController {
         return ResponseEntity.ok(payments.updateIssueStatus(issueId, body == null ? null : body.get("status"), admin.getEmail()));
     }
 
+    @GetMapping("/complaint-suspension-policy")
+    public ResponseEntity<Map<String,Object>> complaintSuspensionPolicy(Authentication auth) {
+        requireAdmin(auth);
+        return ResponseEntity.ok(payments.complaintSuspensionPolicy());
+    }
+
+    @GetMapping("/complaint-suspension-policy/history")
+    public ResponseEntity<List<Map<String,Object>>> complaintSuspensionPolicyHistory(Authentication auth) {
+        requireAdmin(auth);
+        return ResponseEntity.ok(payments.complaintSuspensionPolicyHistory());
+    }
+
+    @PutMapping("/complaint-suspension-policy")
+    public ResponseEntity<Map<String,Object>> updateComplaintSuspensionPolicy(
+            @RequestBody Map<String,Object> body, Authentication auth) {
+        UserEntity admin = requireAdmin(auth);
+        Object raw = body == null ? null : body.get("threshold");
+        Integer threshold = raw instanceof Number number ? number.intValue() : null;
+        return ResponseEntity.ok(payments.updateComplaintSuspensionPolicy(threshold, admin.getEmail()));
+    }
+
+    private UserEntity requireAdmin(Authentication auth) {
+        if (auth == null || !(auth.getPrincipal() instanceof UserEntity admin)
+                || auth.getAuthorities().stream().map(GrantedAuthority::getAuthority)
+                        .noneMatch(a -> "ROLE_ADMIN".equalsIgnoreCase(a)))
+            throw new ApiException(HttpStatus.FORBIDDEN, "An active admin session is required");
+        return admin;
+    }
+
     @GetMapping("/cod-settings")
     public ResponseEntity<List<Map<String,Object>>> codSettings() {
         return ResponseEntity.ok(payments.codSettings());

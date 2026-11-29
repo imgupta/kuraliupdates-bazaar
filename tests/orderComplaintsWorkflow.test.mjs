@@ -43,3 +43,30 @@ test('complaint backend persists SLA deadlines, escalates idempotently and block
   assert.match(order, /COMPLAINT_SUSPENDED FROM SELLERS WHERE SELLER_ID=\? FOR UPDATE/);
   assert.match(order, /temporarily unable to accept new orders/);
 });
+
+
+test('seller complaint threshold is admin-configurable, audited and shown in a standalone seller section', () => {
+  const service = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerDirectPaymentService.java');
+  const adminController = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/AdminSellerPaymentController.java');
+  const migration = read('../backend-java-spring/src/main/resources/db/migration/V62__configurable_seller_complaint_suspension_threshold.sql');
+  const adminApi = read('../src/services/domains/adminApi.ts');
+  const adminScreen = read('../src/features/admin/AdminComplaintsTab.tsx');
+  const sellerApi = read('../src/services/domains/sellerPaymentsApi.ts');
+  const sellerScreen = read('../src/components/Seller/SellerComplaintsWorkspace.tsx');
+  const sellerNavigation = read('../src/components/Seller/SellerWorkspaceNavigation.tsx');
+  const sellerPortal = read('../src/features/seller/SellerPortal.tsx');
+  assert.match(migration, /SELLER_COMPLAINT_SUSPENSION_THRESHOLD', '5'/);
+  assert.match(migration, /SELLER_COMPLAINT_POLICY_AUDIT/);
+  assert.match(service, /threshold < 1 \|\| threshold > 50/);
+  assert.match(service, /complaintSuspensionThreshold\(\)/);
+  assert.match(service, /complaintSuspensionPolicyHistory\(\)/);
+  assert.match(service, /SELLER_COMPLAINT_POLICY_AUDIT/);
+  assert.match(adminController, /complaint-suspension-policy/);
+  assert.match(adminApi, /updateComplaintSuspensionPolicy/);
+  assert.match(adminScreen, /Save threshold/);
+  assert.match(sellerApi, /getComplaintSummary/);
+  assert.match(sellerScreen, /summary\.complaintSuspended/);
+  assert.match(sellerNavigation, /label: 'Customer issues'/);
+  assert.match(sellerPortal, /complaintCount=\{complaintSummary\?\.unresolvedComplaintCount/);
+  assert.match(sellerPortal, /New orders are suspended due to unresolved customer issues/);
+});

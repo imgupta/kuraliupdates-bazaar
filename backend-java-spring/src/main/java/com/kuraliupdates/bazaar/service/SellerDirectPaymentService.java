@@ -332,6 +332,77 @@ public class SellerDirectPaymentService {
         return Map.of("issueId", issueId, "status", next);
     }
 
+    private int complaintSuspensionThreshold() {
+        try {
+            Integer value = jdbc.queryForObject("SELECT TO_NUMBER(CONFIG_VALUE) FROM KU_COMPLIANCE_CONFIG WHERE CONFIG_KEY=?",
+                    Integer.class, "SELLER_COMPLAINT_SUSPENSION_THRESHOLD");
+            return value == null ? 5 : value;
+        } catch (org.springframework.dao.EmptyResultDataAccessException ex) {
+            return 5;
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String,Object> sellerComplaintSummary(String sellerId) {
+        Integer unresolved = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM ORDER_ISSUES i JOIN ORDERS o ON o.ORDER_ID=i.ORDER_ID WHERE o.SELLER_ID=? AND i.STATUS NOT IN ('RESOLVED','CLOSED')",
+                Integer.class, sellerId);
+        Map<String,Object> seller = jdbc.queryForMap("SELECT COMPLAINT_SUSPENDED AS \"complaintSuspended\" FROM SELLERS WHERE SELLER_ID=?", sellerId);
+        int threshold = complaintSuspensionThreshold();
+        int count = unresolved == null ? 0 : unresolved;
+        Map<String,Object> result = new LinkedHashMap<>();
+        result.put("unresolvedComplaintCount", count);
+        result.put("suspensionThreshold", threshold);
+        result.put("complaintSuspended", ((Number) seller.get("complaintSuspended")).intValue() == 1);
+        result.put("remainingBeforeSuspension", Math.max(0, threshold - count));
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String,Object> complaintSuspensionPolicy() {
+        Map<String,Object> config = jdbc.queryForMap(
+                "SELECT CONFIG_VALUE AS \"threshold\",UPDATED_BY AS \"updatedBy\",UPDATED_AT AS \"updatedAt\" FROM KU_COMPLIANCE_CONFIG WHERE CONFIG_KEY=?",
+                "SELLER_COMPLAINT_SUSPENSION_THRESHOLD");
+        Integer suspended = jdbc.queryForObject("SELECT COUNT(*) FROM SELLERS WHERE COMPLAINT_SUSPENDED=1", Integer.class);
+        Integer unresolved = jdbc.queryForObject("SELECT COUNT(*) FROM ORDER_ISSUES WHERE STATUS NOT IN ('RESOLVED','CLOSED')", Integer.class);
+        Map<String,Object> result = new LinkedHashMap<>(config);
+        result.put("threshold", Integer.parseInt(String.valueOf(config.get("threshold"))));
+        result.put("suspendedSellerCount", suspended == null ? 0 : suspended);
+        result.put("unresolvedComplaintCount", unresolved == null ? 0 : unresolved);
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String,Object>> complaintSuspensionPolicyHistory() {
+        return jdbc.queryForList("SELECT AUDIT_ID AS \"auditId\",PREVIOUS_THRESHOLD AS \"previousThreshold\",NEW_THRESHOLD AS \"newThreshold\",CHANGED_BY AS \"changedBy\",CHANGED_AT AS \"changedAt\" FROM SELLER_COMPLAINT_POLICY_AUDIT ORDER BY CHANGED_AT DESC FETCH FIRST 10 ROWS ONLY");
+    }
+
+    @Transactional
+    public Map<String,Object> updateComplaintSuspensionPolicy(Integer threshold, String actor) {
+        if (threshold == null || threshold < 1 || threshold > 50)
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Suspension threshold must be between 1 and 50 unresolved complaints");
+        List<Map<String,Object>> rows = jdbc.queryForList(
+                "SELECT CONFIG_VALUE FROM KU_COMPLIANCE_CONFIG WHERE CONFIG_KEY=? FOR UPDATE",
+                "SELLER_COMPLAINT_SUSPENSION_THRESHOLD");
+        if (rows.isEmpty()) throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Complaint suspension policy is not initialized");
+        int previous = Integer.parseInt(String.valueOf(rows.get(0).get("CONFIG_VALUE")));
+        if (previous != threshold) {
+            LocalDateTime now = LocalDateTime.now();
+            String changedBy = actor == null || actor.isBlank() ? "ADMIN" : actor.substring(0, Math.min(actor.length(), 64));
+            jdbc.update("UPDATE KU_COMPLIANCE_CONFIG SET CONFIG_VALUE=?,UPDATED_BY=?,UPDATED_AT=? WHERE CONFIG_KEY=?",
+                    String.valueOf(threshold), changedBy, now, "SELLER_COMPLAINT_SUSPENSION_THRESHOLD");
+            jdbc.update("INSERT INTO SELLER_COMPLAINT_POLICY_AUDIT (AUDIT_ID,PREVIOUS_THRESHOLD,NEW_THRESHOLD,CHANGED_BY,CHANGED_AT) VALUES (?,?,?,?,?)",
+                    UUID.randomUUID().toString(), previous, threshold, changedBy, now);
+            jdbc.queryForList("SELECT SELLER_ID FROM SELLERS ORDER BY SELLER_ID FOR UPDATE");
+            jdbc.update("UPDATE SELLERS s SET " +
+                    "COMPLAINT_SUSPENDED=CASE WHEN (SELECT COUNT(*) FROM ORDER_ISSUES i JOIN ORDERS o ON o.ORDER_ID=i.ORDER_ID WHERE o.SELLER_ID=s.SELLER_ID AND i.STATUS NOT IN ('RESOLVED','CLOSED'))>=? THEN 1 ELSE 0 END," +
+                    "COMPLAINT_SUSPENDED_AT=CASE WHEN (SELECT COUNT(*) FROM ORDER_ISSUES i JOIN ORDERS o ON o.ORDER_ID=i.ORDER_ID WHERE o.SELLER_ID=s.SELLER_ID AND i.STATUS NOT IN ('RESOLVED','CLOSED'))>=? THEN NVL(COMPLAINT_SUSPENDED_AT,?) ELSE NULL END," +
+                    "COMPLAINT_SUSPENSION_REASON=CASE WHEN (SELECT COUNT(*) FROM ORDER_ISSUES i JOIN ORDERS o ON o.ORDER_ID=i.ORDER_ID WHERE o.SELLER_ID=s.SELLER_ID AND i.STATUS NOT IN ('RESOLVED','CLOSED'))>=? THEN ? ELSE NULL END",
+                    threshold, threshold, now, threshold, "Reached the configured limit of " + threshold + " unresolved customer complaints");
+        }
+        return complaintSuspensionPolicy();
+    }
+
     @Transactional
     public void refreshComplaintSuspension(String orderId) {
         List<Map<String,Object>> sellers = jdbc.queryForList("SELECT SELLER_ID FROM ORDERS WHERE ORDER_ID=?", orderId);
@@ -339,9 +410,10 @@ public class SellerDirectPaymentService {
         String sellerId = String.valueOf(sellers.get(0).get("SELLER_ID"));
         jdbc.queryForList("SELECT SELLER_ID FROM SELLERS WHERE SELLER_ID=? FOR UPDATE", sellerId);
         Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM ORDER_ISSUES i JOIN ORDERS o ON o.ORDER_ID=i.ORDER_ID WHERE o.SELLER_ID=? AND i.STATUS NOT IN ('RESOLVED','CLOSED')", Integer.class, sellerId);
-        if (count != null && count >= 5) {
+        int threshold = complaintSuspensionThreshold();
+        if (count != null && count >= threshold) {
             jdbc.update("UPDATE SELLERS SET COMPLAINT_SUSPENDED=1,COMPLAINT_SUSPENDED_AT=COALESCE(COMPLAINT_SUSPENDED_AT,?),COMPLAINT_SUSPENSION_REASON=? WHERE SELLER_ID=? AND COMPLAINT_SUSPENDED=0",
-                    LocalDateTime.now(), "Five or more unresolved customer complaints", sellerId);
+                    LocalDateTime.now(), "Reached the configured limit of " + threshold + " unresolved customer complaints", sellerId);
         } else {
             jdbc.update("UPDATE SELLERS SET COMPLAINT_SUSPENDED=0,COMPLAINT_SUSPENDED_AT=NULL,COMPLAINT_SUSPENSION_REASON=NULL WHERE SELLER_ID=? AND COMPLAINT_SUSPENDED=1",
                     sellerId);

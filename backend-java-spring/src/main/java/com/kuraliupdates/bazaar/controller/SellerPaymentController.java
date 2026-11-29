@@ -34,6 +34,11 @@ public class SellerPaymentController {
         return ResponseEntity.ok(payments.sellerOrderIssues(currentSeller(authorization).getSellerId()));
     }
 
+    @GetMapping("/complaints/summary")
+    public ResponseEntity<Map<String,Object>> complaintSummary(@RequestHeader(value="Authorization",required=false) String authorization) {
+        return ResponseEntity.ok(payments.sellerComplaintSummary(currentSeller(authorization).getSellerId()));
+    }
+
     @PostMapping("/complaints/{issueId}/response")
     public ResponseEntity<Map<String,Object>> respondToComplaint(@RequestHeader(value="Authorization",required=false) String authorization,
             @PathVariable String issueId, @RequestBody Map<String,String> body) {

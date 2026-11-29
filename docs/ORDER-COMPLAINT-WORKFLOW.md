@@ -32,9 +32,12 @@ This document describes the delivered complaint workflow foundation, its operati
 - The scheduled SLA processor is enabled on the Spring Boot application via `@EnableScheduling`; it polls at the configured interval (`kurali.complaints.sla-poll-ms`, default 60 seconds).
 - Atomic database claims and persisted timestamps prevent repeat reminder/escalation records when multiple application instances process the same deadline.
 - Current SLA processing persists portal-visible system messages and audit events. It does **not** deliver email, SMS, or push notifications.
-- Four unresolved complaints are the warning threshold in the operating policy; five or more unresolved complaints trigger the complaint-specific seller suspension flag.
+- The global unresolved-complaint suspension threshold is admin-configurable (1–50) and defaults to five. It is stored in `KU_COMPLIANCE_CONFIG` as `SELLER_COMPLAINT_SUSPENSION_THRESHOLD`.
+- The seller warning appears one complaint below the currently configured threshold. Reaching the threshold sets the complaint-specific seller suspension flag.
 - The unresolved count is across the seller's orders. Seller checkout checks the suspension flag server-side while locking the seller row.
-- Resolving/closing a complaint recalculates the unresolved count and clears complaint suspension below five. This does not clear a separate manual seller suspension or change seller approval status.
+- Admins can update the threshold from Admin → Complaints & disputes. Every change records the previous/new value, admin identity and timestamp in `SELLER_COMPLAINT_POLICY_AUDIT`; existing sellers are recalculated in the same transaction.
+- Resolving/closing a complaint recalculates the unresolved count and clears complaint suspension below the configured threshold. This does not clear a separate manual seller suspension or change seller approval status.
+- Flyway V62 seeds the default threshold and creates the policy audit table. Apply V62 to non-production Oracle before enabling the new admin setting.
 - Existing orders and complaint handling remain available while new checkout is blocked.
 
 ### Refund and return boundary

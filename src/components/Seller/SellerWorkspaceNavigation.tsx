@@ -9,13 +9,14 @@ type Props = {
   activeTab: SellerWorkspaceTab;
   onChange: (tab: SellerWorkspaceTab) => void;
   orderCount: number;
+  complaintCount: number;
   productCount: number;
   chatCount: number;
   isEditing: boolean;
 };
 
 export const SellerWorkspaceNavigation: React.FC<Props> = ({
-  activeTab, onChange, orderCount, productCount, chatCount, isEditing,
+  activeTab, onChange, orderCount, complaintCount, productCount, chatCount, isEditing,
 }) => {
   const sections = [
     { id: 'home', label: 'Home', icon: Store, count: undefined, tabs: [{ id: 'overview', label: 'Overview' }] },
@@ -29,10 +30,12 @@ export const SellerWorkspaceNavigation: React.FC<Props> = ({
       { id: 'purchase', label: 'Purchase bills' },
       { id: 'discounts', label: 'Discounts' },
     ] },
+    { id: 'issues', label: 'Customer issues', icon: MessageSquare, count: complaintCount, tabs: [
+      { id: 'complaints', label: 'Customer issues', count: complaintCount },
+    ] },
     { id: 'store', label: 'Store & support', icon: Settings, count: chatCount, tabs: [
       { id: 'settings', label: 'Store settings' },
       { id: 'payments', label: 'Payments & refunds' },
-      { id: 'complaints', label: 'Customer issues' },
       { id: 'chats', label: 'Buyer chats', count: chatCount },
     ] },
   ] as const;
@@ -41,7 +44,7 @@ export const SellerWorkspaceNavigation: React.FC<Props> = ({
 
   return (
     <nav aria-label="Seller sections" className="space-y-2">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Main seller sections">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5" role="group" aria-label="Main seller sections">
         {sections.map(({ id, label, icon: Icon, count }) => (
           <button
             key={id}
