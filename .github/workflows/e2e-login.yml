@@ -56,6 +56,8 @@ jobs:
         run: node --test tests/dailyHelpBuyerExperience.test.mjs
       - name: Buyer order tracking page regression tests
         run: node --test tests/buyerOrderTrackingPage.test.mjs
+      - name: Buyer order visibility and immediate refresh regression tests
+        run: node --import tsx --test tests/buyerOrderVisibility.test.ts
       - name: Frontend route registry regression tests
         run: node --import tsx --test tests/routeConfig.test.ts
       - name: Role route access policy regression tests
