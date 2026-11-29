@@ -40,6 +40,7 @@ class DailyHelpServiceTest {
     @Mock private DailyHelpBookingRepository bookingRepository;
     @Mock private DailyHelpProfessionalSlotRepository slotRepository;
     @Mock private JdbcTemplate jdbcTemplate;
+    @org.mockito.Spy @InjectMocks private DailyHelpSchedulingService schedulingService;
     @InjectMocks private DailyHelpService dailyHelpService;
 
     @org.junit.jupiter.api.BeforeEach
