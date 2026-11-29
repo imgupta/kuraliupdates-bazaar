@@ -267,3 +267,17 @@ Automated workflows on this exact head completed successfully:
 - Backend Docker image security gate passed, including image/build-context exclusion checks; source-size/duplication and TypeScript/Java complexity reports completed successfully.
 
 This exact-head CI is not a manual seller acceptance, Oracle-backed two-seller authorization test, stock concurrency/ledger proof, screen-reader/physical-device/200% zoom test, seller pilot, or production deployment. No migration or deployment was performed. Pre-fulfilment item-level out-of-stock partial refunds remain unimplemented for the API-contract reasons above.
+
+
+## 29 November 2026 — PR #453 unavailable-item refund implementation continuation
+
+PR #453 now includes source for seller accepted-order prioritisation, item detail and unavailable quantity selection, Orders-domain adjustment batches/items/events (V61), buyer UPI/GPay/bank destination submission, AES-GCM encryption, explicit audited seller destination reveal, seller external refund attempt/completion/failure controls and buyer tracking status. Buyer approval is not mandatory. Unpaid orders are repriced with no refund; paid orders require seller-executed external refund. All-items-unavailable cancels the order and removes delivery fee; partial unavailability retains delivery fee.
+
+Continue by:
+1. Inspect current PR #453 head and all changed files; do not trust the older 8f0/7270 exact-head checkpoint for the current source.
+2. Run exact-head frontend, Maven, browser E2E, CodeQL, dependency scan, ZAP and Docker checks; inspect logs on failures.
+3. Add/verify backend negative tests for owner mismatch, accepted-only state, quantity bounds/cumulative quantities, idempotency replay/race, order/item locks, refund amount calculation, overlap with existing refunds, duplicate transaction reference, destination encryption/reveal access, and every refund transition.
+4. Rehearse V61 on isolated Oracle, including rollback/forward-fix, unique constraints, locking and concurrent attempts using synthetic identities.
+5. Validate buyer and seller UI on staging; verify notice outbox delivery separately (the outbox alone is not delivery evidence).
+6. Keep PR draft/unmerged until exact-head CI and required review gates pass. Do not deploy or merge based solely on source presence.
+7. Preserve seller-direct payments and seller-executed refunds. No platform fund custody, escrow, aggregator or automatic bank/UPI transfer.
