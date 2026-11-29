@@ -97,7 +97,7 @@ test('seller high-impact actions reconcile server state after uncertain outcomes
   assert.match(payments, /Payment settings were reloaded to check whether the change reached the server/);
   assert.match(complaints, /The complaint was refreshed to check its current server status/);
   assert.match(complaints, /Your response draft was kept/);
-  assert.match(invoices, /do not submit the same bill again until its current status is confirmed/);
+  assert.match(invoices, /Do not submit the same bill again until its current status is confirmed/);
   assert.match(invoices, /const billReconciled=await open\(invoiceId\)/);
   assert.match(invoices, /const listReconciled=await refresh\(\)\.then\(\(\)=>true\)\.catch\(\(\)=>false\)/);
   assert.match(portal, /Payment records were refreshed; verify the current status before retrying/);
