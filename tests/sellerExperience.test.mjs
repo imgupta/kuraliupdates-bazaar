@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const read = path => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
+const portal = read('../src/features/seller/SellerPortal.tsx');
+const actionButton = read('../src/components/Seller/SellerActionButton.tsx');
+const navigation = read('../src/components/Seller/SellerWorkspaceNavigation.tsx');
+const complaints = read('../src/components/Seller/SellerComplaintsWorkspace.tsx');
+const returns = read('../src/components/Seller/SellerReturnsWorkspace.tsx');
+const payments = read('../src/components/Seller/SellerPaymentWorkspace.tsx');
+const invoices = read('../src/components/Seller/SellerPurchaseInvoiceWorkspace.tsx');
+
+test('seller action button exposes pending, live and reduced-motion states', () => {
+  assert.match(actionButton, /aria-busy=\{pending \|\| undefined\}/);
+  assert.match(actionButton, /role="status"/);
+  assert.match(actionButton, /aria-live="polite"/);
+  assert.match(actionButton, /motion-reduce:animate-none/);
+  assert.match(actionButton, /disabled=\{disabled \|\| pending\}/);
+  assert.match(actionButton, /focus-visible:ring-2/);
+});
+
+test('seller navigation provides a compact mobile selector and accessible desktop workspaces', () => {
+  assert.match(navigation, /aria-label="Seller sections"/);
+  assert.match(navigation, /aria-label="Seller workspace"/);
+  assert.match(navigation, /sm:hidden/);
+  assert.match(navigation, /sm:grid/);
+  assert.match(navigation, /aria-current=\{activeTab === id \? 'page' : undefined\}/);
+  for (const workspace of ['overview', 'orders', 'inventory', 'returns', 'complaints', 'purchase', 'chats', 'add', 'discounts', 'payments']) {
+    assert.match(navigation, new RegExp("id: '" + workspace + "'"));
+  }
+});
+
+test('seller portal uses the shared shell and avoids polling during order mutations', () => {
+  assert.match(portal, /SellerWorkspaceNavigation/);
+  assert.match(portal, /SellerActionButton/);
+  assert.match(portal, /pollingInFlight\.current/);
+  assert.match(portal, /orderMutationInFlight\.current/);
+  assert.match(portal, /Promise\.allSettled/);
+  assert.match(portal, /pending=\{refreshing\}/);
+  assert.match(portal, /Total Orders[\s\S]{0,180}\{orders\.length\}/);
+});
+
+test('seller operational workspaces expose visible loading and action feedback', () => {
+  for (const source of [complaints, returns, payments, invoices]) {
+    assert.match(source, /SellerActionButton/);
+    assert.match(source, /role="status"/);
+    assert.match(source, /Loading/);
+  }
+  assert.match(returns, /busyAction/);
+  assert.match(complaints, /pending=\{busy===r\.issueId\}/);
+  assert.match(payments, /actionBusy/);
+});
