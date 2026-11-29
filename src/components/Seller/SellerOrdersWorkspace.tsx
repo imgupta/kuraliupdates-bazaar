@@ -62,7 +62,7 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
   const revealDestination = async (batchId: string) => {
     if (revealingBatchId) return;
     setRevealingBatchId(batchId);
-    try { setRevealedDestinations(current => ({...current,[batchId]:await onRevealRefund(batchId)})); }
+    try { const details = await onRevealRefund(batchId); setRevealedDestinations(current => ({...current,[batchId]:details})); }
     finally { setRevealingBatchId(null); }
   };
   const active = filteredOrders.filter(order =>
