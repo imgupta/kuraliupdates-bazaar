@@ -30,8 +30,9 @@ class RefundDestinationCryptoTest {
                 new MockEnvironment().withProperty("app.jwt.secret", "test-secret-with-at-least-32-characters-123456789"),
                 new ObjectMapper());
         String encrypted = crypto.encrypt(Map.of("upiId", "synthetic@bank"));
-        char last = encrypted.charAt(encrypted.length() - 1);
-        String tampered = encrypted.substring(0, encrypted.length() - 1) + (last == 'A' ? 'B' : 'A');
+        int index = 18;
+        char changed = encrypted.charAt(index) == 'A' ? 'B' : 'A';
+        String tampered = encrypted.substring(0, index) + changed + encrypted.substring(index + 1);
         assertThrows(IllegalStateException.class, () -> crypto.decrypt(tampered));
     }
 }
