@@ -50,6 +50,12 @@ public class BuyerPaymentController {
         return ResponseEntity.ok(payments.requestRefund(orderId, buyer.getUserId(), buyer.getEmail(), body == null ? null : body.get("reason")));
     }
 
+    @GetMapping("/issues")
+    public ResponseEntity<java.util.List<Map<String,Object>>> issues(Authentication auth) {
+        UserEntity buyer = requireBuyer(auth);
+        return ResponseEntity.ok(payments.buyerOrderIssues(buyer.getUserId()));
+    }
+
     @PostMapping("/{orderId}/issues")
     public ResponseEntity<Map<String,Object>> issue(@PathVariable String orderId,
             @RequestBody Map<String,String> body, Authentication auth) {
