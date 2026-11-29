@@ -484,3 +484,8 @@ The current implementation uses separate Orders-domain adjustment batch/item/eve
 - The E2E job uploaded its Playwright report artifact. The separate private-report publication check was skipped by workflow configuration.
 - V61 has not been applied to Oracle. No Oracle transactional migration test, full authenticated buyer/seller adjustment/refund journey, two-seller Oracle IDOR/concurrency matrix, bank/UPI verification, production deployment or seller pilot is claimed.
 - PR #453 remains draft/unmerged pending Oracle and manual release gates.
+
+
+## 30 November 2026 — seller form labelling follow-up
+
+A single follow-up PR is in progress to make all seller form fields visibly labelled. Product add/edit and bill discount forms now have explicit labels; stock quantity explains physical available units, zero/out-of-stock behavior and the selected pack unit. Manual purchase-bill entry fields are labelled. Existing labels across order, refund, returns, complaints, payments, address and inventory workspaces are retained. Automated regression assertions are added. No backend/API/schema/payment/auth/hosting changes. Exact-head CI and PR review remain pending; no deployment or seller acceptance is claimed.
