@@ -33,9 +33,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items }) 
   const checkoutItems = items ?? cart;
   const isolatedBuyNow = items !== undefined;
   const itemSubtotal = checkoutItemSubtotal(checkoutItems);
-  const displayedSubtotal = isolatedBuyNow ? checkoutItemSubtotal : cartCalculations.itemSubtotal;
+  const displayedSubtotal = isolatedBuyNow ? itemSubtotal : cartCalculations.itemSubtotal;
   const referenceSavings = checkoutReferenceSavings(checkoutItems);
-  const buyNowSeller = checkoutItems[0]?.product;
   const buyNowFee = buyNowDeliveryFee(checkoutItems, itemSubtotal);
   const defaultAddress = user.savedAddresses?.find(address => address.isDefault) || user.savedAddresses?.[0];
   const [selectedAddressId, setSelectedAddressId] = useState(defaultAddress?.id || '');
@@ -90,12 +89,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items }) 
     return () => { active = false; };
   }, [sellerIdsKey]);
   const codAvailable = checkoutSellerIdList.length > 0 && !paymentOptionsLoading && checkoutSellerIdList.every(id => paymentOptions[id]?.codEnabled);
-  const upiAvailable = checkoutSellerIds.length > 0 && !paymentOptionsLoading && checkoutSellerIds.every(id => paymentOptions[id]?.upiEnabled);
+  const upiAvailable = checkoutSellerIdList.length > 0 && !paymentOptionsLoading && checkoutSellerIdList.every(id => paymentOptions[id]?.upiEnabled);
   const [isProcessing, setIsProcessing] = useState(false);
   const [checkoutStep, setCheckoutStep] = useState<'review' | 'payment'>('review');
   const [fulfilmentMode, setFulfilmentMode] = useState<'DELIVERY' | 'STORE_PICKUP'>('DELIVERY');
   const displayedDeliveryFee = fulfilmentMode === 'STORE_PICKUP' ? 0 : isolatedBuyNow ? buyNowFee : cartCalculations.deliveryFee;
-  const displayedTotal = isolatedBuyNow ? checkoutItemSubtotal + displayedDeliveryFee : cartCalculations.finalTotal;
+  const displayedTotal = isolatedBuyNow ? itemSubtotal + displayedDeliveryFee : cartCalculations.finalTotal;
   const multiSellerCart = new Set(checkoutItems.map(item => item.product.sellerId)).size > 1;
   const pickupTotal = checkoutPickupTotal(isolatedBuyNow, itemSubtotal, cartCalculations);
 
