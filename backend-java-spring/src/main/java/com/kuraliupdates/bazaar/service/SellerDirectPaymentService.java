@@ -337,8 +337,9 @@ public class SellerDirectPaymentService {
                 now);
         for (Map<String,Object> issue : overdue) {
             String id = String.valueOf(issue.get("ISSUE_ID"));
-            jdbc.update("UPDATE ORDER_ISSUES SET ESCALATED_AT=?,PRIORITY='HIGH',UPDATED_AT=? WHERE ISSUE_ID=? AND ESCALATED_AT IS NULL",
+            int claimed = jdbc.update("UPDATE ORDER_ISSUES SET ESCALATED_AT=?,PRIORITY='HIGH',UPDATED_AT=? WHERE ISSUE_ID=? AND ESCALATED_AT IS NULL AND STATUS NOT IN ('RESOLVED','CLOSED')",
                     now, now, id);
+            if (claimed != 1) continue;
             jdbc.update("INSERT INTO ORDER_ISSUE_MESSAGES (MESSAGE_ID,ISSUE_ID,ACTOR_EMAIL,ACTOR_ROLE,MESSAGE_TEXT,INTERNAL_FLAG) VALUES (?,?,?,'SYSTEM',?,1)",
                     "IM-" + UUID.randomUUID().toString().replace("-", "").substring(0,20).toUpperCase(Locale.ROOT), id,
                     "system@kuraliupdates.com", "Complaint automatically escalated to Admin after the three-hour response window.");
@@ -346,10 +347,11 @@ public class SellerDirectPaymentService {
                     "IEV-" + UUID.randomUUID().toString().replace("-", "").substring(0,20).toUpperCase(Locale.ROOT), id,
                     "system@kuraliupdates.com", "Three-hour seller response deadline elapsed");
         }
-        List<Map<String,Object>> reminders = jdbc.queryForList("SELECT ISSUE_ID FROM ORDER_ISSUES WHERE STATUS NOT IN ('RESOLVED','CLOSED') AND FIRST_RESPONSE_DUE_AT<=? AND SELLER_RESPONDED_AT IS NULL AND NOT EXISTS (SELECT 1 FROM ORDER_ISSUE_MESSAGES m WHERE m.ISSUE_ID=ORDER_ISSUES.ISSUE_ID AND m.ACTOR_ROLE='SYSTEM' AND m.MESSAGE_TEXT='Seller response reminder: one hour has elapsed.')",
-                now);
+        List<Map<String,Object>> reminders = jdbc.queryForList("SELECT ISSUE_ID FROM ORDER_ISSUES WHERE STATUS NOT IN ('RESOLVED','CLOSED') AND FIRST_RESPONSE_DUE_AT<=? AND SELLER_RESPONDED_AT IS NULL AND FIRST_RESPONSE_REMINDER_AT IS NULL", now);
         for (Map<String,Object> issue : reminders) {
             String id = String.valueOf(issue.get("ISSUE_ID"));
+            int claimed = jdbc.update("UPDATE ORDER_ISSUES SET FIRST_RESPONSE_REMINDER_AT=? WHERE ISSUE_ID=? AND FIRST_RESPONSE_REMINDER_AT IS NULL AND SELLER_RESPONDED_AT IS NULL AND STATUS NOT IN ('RESOLVED','CLOSED')", now, id);
+            if (claimed != 1) continue;
             jdbc.update("INSERT INTO ORDER_ISSUE_MESSAGES (MESSAGE_ID,ISSUE_ID,ACTOR_EMAIL,ACTOR_ROLE,MESSAGE_TEXT,INTERNAL_FLAG) VALUES (?,?,?,'SYSTEM',?,1)",
                     "IM-" + UUID.randomUUID().toString().replace("-", "").substring(0,20).toUpperCase(Locale.ROOT), id,
                     "system@kuraliupdates.com", "Seller response reminder: one hour has elapsed.");
