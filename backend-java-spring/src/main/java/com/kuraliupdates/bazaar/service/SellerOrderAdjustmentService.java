@@ -65,6 +65,8 @@ public class SellerOrderAdjustmentService {
                 String paymentState = String.valueOf(paymentRows.get(0).get("PAYMENT_STATUS"));
                 if ("AWAITING_SELLER_CONFIRMATION".equalsIgnoreCase(paymentState))
                     throw new ApiException(HttpStatus.CONFLICT, "The buyer has submitted a UPI reference. Verify the payment first, then record unavailable items.");
+                if ("CANCELLED".equalsIgnoreCase(paymentState) && !orderPaid)
+                    throw new ApiException(HttpStatus.CONFLICT, "The UPI payment attempt is cancelled. Contact support before changing this order.");
                 if ("PAYMENT_CONFIRMED".equalsIgnoreCase(paymentState) != orderPaid)
                     throw new ApiException(HttpStatus.CONFLICT, "Order and seller payment states do not match. Refresh payment status or contact support.");
             }
