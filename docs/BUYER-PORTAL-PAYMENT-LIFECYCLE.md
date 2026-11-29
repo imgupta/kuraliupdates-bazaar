@@ -102,7 +102,7 @@ Buyer issues are linked to the authenticated buyer and exact seller suborder. Ad
 | Favourites and lists | `BuyerSavedListsPanel` | Device-local favourites; create/delete named lists; add/remove products; add available items to cart |
 | Checkout | `CheckoutModal`, buyer order API | Server revalidation; seller-grouped suborders; COD or verified seller-direct UPI; ETA only from admin configuration |
 | Per-seller payment | `BuyerSellerPaymentPanel` | UPI instructions/payee snapshot; UTR submit; awaiting seller confirmation; confirmed/rejected/expired; seller-funded refund request |
-| Support and status | `BuyerOrderIssuePanel`, `OrderTrackingModal` | Issue category/details; seller suborder status; delivery milestones; Buy Again at current catalogue price/stock |
+| Support and status | `BuyerOrderIssuePanel`, `OrderTrackingPage` | Issue category/details; seller suborder status; delivery milestones; Buy Again at current catalogue price/stock |
 
 ## Bargain and checkout sequence
 
