@@ -13,6 +13,7 @@ This is the execution contract for one consolidated seller-portal implementation
 Implementation is underway in the same consolidated PR #450. The following source changes are present on the working branch:
 - Added `SellerActionButton` with pending acknowledgement, `aria-busy`, live status text, focus-visible styling and reduced-motion spinner behavior.
 - Added `SellerWorkspaceNavigation`: compact mobile workspace selector and responsive desktop navigation; navigation is extracted from the large portal component.
+- Extracted `SellerOverviewWorkspace`, `SellerOrdersWorkspace` and `SellerInventoryWorkspace` from the portal orchestrator. Home now has task-first attention cards; Orders has search/status filters and distinct active/completed/cancelled queues; Inventory has responsive search/stock filters and labelled product actions.
 - Updated SellerPortal to use the new navigation and action button, corrected Total Orders to use the full order collection, added refresh feedback, guarded overlapping order polling/mutations, and changed initial data loading to tolerate independent section failures while surfacing a retry warning.
 - Added scoped pending states for order actions, product deletion, discount mutations, seller payment confirmation and child workspace return/payment actions.
 - Added loading/refresh states to complaints, returns, payment records and purchase bills.
