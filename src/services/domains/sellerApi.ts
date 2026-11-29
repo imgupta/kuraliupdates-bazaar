@@ -213,6 +213,58 @@ export const sellerApi = {
       return data;
     },
 
+  async getSellerOrderAdjustments(): Promise<any[]> {
+      const token = localStorage.getItem('kurali_auth_token');
+      if (!token) throw new Error('Your seller session has expired. Please sign in again.');
+      const res = await fetch(`${API_BASE_URL}/sellers/me/order-adjustments`, { headers: { Accept: 'application/json', Authorization: `Bearer ${token}` }, cache: 'no-store' });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.message || `Unable to load order adjustments (HTTP ${res.status})`);
+      return Array.isArray(data) ? data : [];
+    },
+
+  async createSellerOrderAdjustment(orderId: string, items: Array<{ itemId: string; unavailableQuantity: number }>, reason: string, idempotencyKey: string): Promise<any> {
+      const token = localStorage.getItem('kurali_auth_token');
+      if (!token) throw new Error('Your seller session has expired. Please sign in again.');
+      const res = await fetch(`${API_BASE_URL}/sellers/me/orders/${encodeURIComponent(orderId)}/unavailable-items`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}`, 'Idempotency-Key': idempotencyKey },
+        body: JSON.stringify({ items, reason }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.message || `Unable to update unavailable items (HTTP ${res.status})`);
+      return data;
+    },
+
+  async startSellerOrderRefund(batchId: string): Promise<any> {
+      const token = localStorage.getItem('kurali_auth_token');
+      if (!token) throw new Error('Your seller session has expired. Please sign in again.');
+      const res = await fetch(`${API_BASE_URL}/sellers/me/order-adjustments/${encodeURIComponent(batchId)}/refund/start`, { method: 'POST', headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.message || `Unable to start refund (HTTP ${res.status})`);
+      return data;
+    },
+
+  async completeSellerOrderRefund(batchId: string, reference: string): Promise<any> {
+      const token = localStorage.getItem('kurali_auth_token');
+      if (!token) throw new Error('Your seller session has expired. Please sign in again.');
+      const res = await fetch(`${API_BASE_URL}/sellers/me/order-adjustments/${encodeURIComponent(batchId)}/refund/complete`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ reference }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.message || `Unable to record refund (HTTP ${res.status})`);
+      return data;
+    },
+
+  async failSellerOrderRefund(batchId: string, reason: string, confirmsNoTransfer: boolean): Promise<any> {
+      const token = localStorage.getItem('kurali_auth_token');
+      if (!token) throw new Error('Your seller session has expired. Please sign in again.');
+      const res = await fetch(`${API_BASE_URL}/sellers/me/order-adjustments/${encodeURIComponent(batchId)}/refund/failed`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ reason, confirmsNoTransfer }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.message || `Unable to update refund attempt (HTTP ${res.status})`);
+      return data;
+    },
+
   async getSellerDiscounts(): Promise<any[]> {
       const token = localStorage.getItem('kurali_auth_token');
       if (!token) return [];
