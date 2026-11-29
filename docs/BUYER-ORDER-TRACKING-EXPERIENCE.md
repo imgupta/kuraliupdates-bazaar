@@ -67,3 +67,10 @@ The dedicated buyer tracking page keeps the selected order's status, ETA, timeli
 - Checkout-group seller sub-orders are not duplicated.
 - Delivered/cancelled orders are not shown as active.
 - No API, persistence, payment, refund, location-sharing or deployment behavior changes.
+
+
+## Tracking page layout update
+
+- The order issue form is grouped under a dedicated **Help & Support** section instead of appearing beside the primary tracking content.
+- The active-orders carousel is placed at the end of the tracking page so the selected order's status, progress, delivery information, details and support remain the primary content.
+- Existing order switching, issue submission and tracking behavior are unchanged.
