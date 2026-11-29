@@ -184,3 +184,8 @@ Exact-head automated verification on `a62f04171959f3cadf22c5e4c478a8c6f6c20ca8`:
 - The E2E job uploaded its Playwright report artifact. The separate private-report publication check was skipped by workflow configuration.
 - V61 has not been applied to Oracle. No Oracle transactional migration test, full authenticated buyer/seller adjustment/refund journey, two-seller Oracle IDOR/concurrency matrix, bank/UPI verification, production deployment or seller pilot is claimed.
 - PR #453 remains draft/unmerged pending Oracle and manual release gates.
+
+
+## Seller form label pass — 30 November 2026
+
+All editable seller-facing form controls now have persistent visible labels rather than relying on placeholders. Product add/edit fields identify product name, category, pack size/unit, MRP, selling price, extra discount, available stock, image URL and description. Stock includes inline guidance explaining that it is the physical quantity currently available to sell, that zero is valid and means buyers see the product as out of stock, and which pack unit the entered count represents. Bill discount fields and manual purchase-bill line fields also have visible labels. Existing labelled controls for orders, unavailable quantities/refunds, returns, complaints, UPI destination, address and inventory filters are retained. No API, backend, database, migration, payment or stock mutation semantics changed.
