@@ -20,6 +20,21 @@ import { SellerInventoryWorkspace } from '../../components/Seller/SellerInventor
 import { filterSellerOrders, filterSellerProducts, sellerOrderBuckets, sellerStockBuckets } from '../../entities/sellerDashboardSelectors';
 
 
+const SELLER_WORKSPACE_SESSION_KEY = 'kuraliupdates:seller-workspace:v1';
+const SELLER_WORKSPACE_TABS = ['overview', 'inventory', 'orders', 'add', 'discounts', 'chats', 'payments', 'returns', 'complaints', 'purchase'] as const;
+type SellerWorkspaceTab = typeof SELLER_WORKSPACE_TABS[number];
+
+const getInitialSellerWorkspaceTab = (): SellerWorkspaceTab => {
+  try {
+    const stored = window.sessionStorage.getItem(SELLER_WORKSPACE_SESSION_KEY);
+    return SELLER_WORKSPACE_TABS.includes(stored as SellerWorkspaceTab) && stored !== 'add'
+      ? stored as SellerWorkspaceTab
+      : 'overview';
+  } catch {
+    return 'overview';
+  }
+};
+
 export const SellerDashboard: React.FC = () => {
   const { user, setIsSellerRegisterOpen, showToast, chats, setActiveChatId } = useApp();
   const [seller, setSeller] = useState<any | null>(null);
@@ -39,7 +54,7 @@ export const SellerDashboard: React.FC = () => {
   const [discountType, setDiscountType] = useState<'percentage' | 'flat'>('percentage');
   const [discountValue, setDiscountValue] = useState('5');
   const [discountDescription, setDiscountDescription] = useState('');
-  const [activeTab, setActiveTab] = useState<'overview' | 'inventory' | 'orders' | 'add' | 'discounts' | 'chats' | 'payments' | 'returns' | 'complaints' | 'purchase'>('overview');
+  const [activeTab, setActiveTab] = useState<SellerWorkspaceTab>(getInitialSellerWorkspaceTab);
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState('ALL');
   const [inventorySearch, setInventorySearch] = useState('');
@@ -102,6 +117,15 @@ export const SellerDashboard: React.FC = () => {
   };
 
   useEffect(() => { load(); }, []);
+
+  useEffect(() => {
+    try {
+      if (activeTab === 'add') window.sessionStorage.removeItem(SELLER_WORKSPACE_SESSION_KEY);
+      else window.sessionStorage.setItem(SELLER_WORKSPACE_SESSION_KEY, activeTab);
+    } catch {
+      // Storage may be disabled; navigation remains fully usable for this session.
+    }
+  }, [activeTab]);
 
   useEffect(() => {
     if (!seller?.sellerId) return;
