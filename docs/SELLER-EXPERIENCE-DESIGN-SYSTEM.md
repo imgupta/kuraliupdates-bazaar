@@ -1,6 +1,6 @@
 # Seller Experience Design System
 
-**Status:** Shared action/navigation foundations are implemented in PR #450; full semantic styling and manual accessibility validation remain open.  
+**Status:** Shared action/navigation foundations and the scoped semantic token foundation are implemented in PR #450; full seller-wide token adoption and manual accessibility validation remain open.  
 **Companion:** [Single-PR Seller Implementation Plan](SELLER-EXPERIENCE-IMPLEMENTATION-PLAN.md).  
 **Scope:** Seller web now; shared contract for future iOS/Android, with native implementation deferred.
 
@@ -12,9 +12,10 @@ Implemented in the current PR branch:
 - `SellerOverviewWorkspace`, `SellerOrdersWorkspace` and `SellerInventoryWorkspace`: extracted focused responsive workspaces for task queues, searchable order lifecycle queues and stock-filtered catalogue management.
 - Selected seller order, return, complaint, payment and purchase-bill actions now use the shared pending-feedback primitive or scoped busy state.
 - Safe workspace selection is retained in tab-scoped session storage; the unsaved Add/Edit Product form is excluded from persistence.
+- `src/index.css` now defines a seller-scoped semantic palette mapped to the existing Tailwind slate/blue/status values; `SellerActionButton` and workspace navigation use the shared focus-ring token. The scope is limited to `.seller-experience` and does not alter other portals.
 - Seller document, address, availability, catalogue and discount mutations now attempt authoritative read-back after uncertain failures and explicitly warn against blind retries.
 
-Still planned/unverified: complete token extraction and CSS value mapping, exhaustive success/failure/unknown-outcome coverage for every seller action, screen-reader/manual accessibility review, real-device/200% zoom validation and native platform adaptations. The component contracts below remain the target standard; do not assume every listed component exists.
+Still planned/unverified: extend semantic tokens across every seller surface after the full colour/contrast audit, exhaustive success/failure/unknown-outcome coverage for every seller action, screen-reader/manual accessibility review, real-device/200% zoom validation and native platform adaptations. The component contracts below remain the target standard; do not assume every listed component exists.
 
 ## 1. Principles
 
@@ -154,3 +155,8 @@ This specification is partially implemented. The implementation PR must map ever
 The PR follow-up now also reconciles uncertain complaint-response, UPI destination-save and purchase-bill posting outcomes. The complaint response draft is retained when the request fails; payment settings and invoice state are reloaded before the seller is told how to proceed.
 
 The semantic token contract remains **planned, not implemented**. No final token values or global class migration should be introduced until the current Tailwind v4/theme usage, existing brand palette, contrast and all seller surfaces are inventoried. Manual keyboard/screen-reader/contrast and real-device checks remain unverified. The web implementation does not include native iOS/Android adaptations.
+
+
+## 29 November 2026 — scoped semantic token foundation
+
+The current seller shell now scopes semantic CSS variables in `src/index.css` using the palette already present in the seller UI. Shared action buttons and workspace navigation consume the focus-ring token. This is a foundation, not a complete migration: the remaining seller screens still contain explicit Tailwind colour/spacing classes and require a source-backed inventory plus contrast verification before broad replacement.
