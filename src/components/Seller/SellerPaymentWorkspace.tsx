@@ -10,6 +10,7 @@ export const SellerPaymentWorkspace: React.FC<{ hidePaymentRecords?: boolean; hi
   const [payments, setPayments] = useState<any[]>([]);
   const [refundRefs, setRefundRefs] = useState<Record<string,string>>({});
   const [busy, setBusy] = useState(false);
+  const [actionBusy, setActionBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
 
   const load = async () => {
@@ -36,16 +37,18 @@ export const SellerPaymentWorkspace: React.FC<{ hidePaymentRecords?: boolean; hi
     finally { setBusy(false); }
   };
   const decide = async (paymentId: string, confirm: boolean) => {
-    setBusy(true);
+    if (actionBusy) return;
+    setActionBusy(paymentId);
     try { await sellerPaymentsApi.decidePayment(paymentId, confirm, confirm ? '' : 'Seller could not verify this UTR. Contact buyer for clarification.'); await load(); }
     catch (e: any) { setError(e?.message || 'Unable to update payment status.'); }
-    finally { setBusy(false); }
+    finally { setActionBusy(null); }
   };
   const refund = async (paymentId: string, action: 'INITIATE'|'COMPLETE'|'REJECT') => {
-    setBusy(true);
+    if (actionBusy) return;
+    setActionBusy(paymentId);
     try { await sellerPaymentsApi.updateRefund(paymentId, action, refundRefs[paymentId]); await load(); }
     catch (e: any) { setError(e?.message || 'Unable to update refund.'); }
-    finally { setBusy(false); }
+    finally { setActionBusy(null); }
   };
   const label = (value: string) => String(value || '').replaceAll('_',' ').toLowerCase();
 
@@ -65,9 +68,9 @@ export const SellerPaymentWorkspace: React.FC<{ hidePaymentRecords?: boolean; hi
       {payments.filter(p => ['REQUESTED','INITIATED_BY_SELLER'].includes(String(p.refundStatus || '').toUpperCase())).length===0 && hideDestination ? <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">No open refund requests. New buyer requests will appear here.</p> : payments.length===0 ? <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">No seller-direct UPI payment records yet.</p> : payments.map(p=><article key={p.paymentId} className="rounded-xl border border-slate-200 p-3 space-y-2">
         <div className="flex items-start justify-between gap-2"><div><p className="text-xs font-extrabold">Order #{p.orderId}</p><p className="text-[11px] text-slate-500">Buyer: {p.buyerEmail}</p></div><span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold">{label(p.paymentStatus)}</span></div>
         <p className="text-sm font-black">₹{Number(p.expectedAmount||0).toFixed(2)} · UTR {p.utrReference || 'not submitted'}</p>
-        {p.paymentStatus==='AWAITING_SELLER_CONFIRMATION' && <div className="flex flex-wrap gap-2"><SellerActionButton type="button" disabled={busy} pending={busy} pendingLabel="Updating payment…" onClick={() => void decide(p.paymentId,true)} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">Confirm received</SellerActionButton><SellerActionButton type="button" disabled={busy} onClick={() => void decide(p.paymentId,false)} className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700">Reject reference</SellerActionButton></div>}
-        {p.refundStatus==='REQUESTED' && <div className="space-y-2"><p className="text-xs text-amber-800">Buyer refund request: {p.refundReason}</p><SellerActionButton type="button" disabled={busy} pending={busy} pendingLabel="Updating refund…" onClick={() => void refund(p.paymentId,'INITIATE')} className="rounded-lg border px-3 py-2 text-xs font-bold">I will initiate seller-funded refund</SellerActionButton><SellerActionButton type="button" disabled={busy} onClick={() => void refund(p.paymentId,'REJECT')} className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700">Reject refund request</SellerActionButton></div>}
-        {p.refundStatus==='INITIATED_BY_SELLER' && <div className="space-y-2"><label className="block text-[11px] font-semibold">Actual bank/UPI refund reference after sending refund<input value={refundRefs[p.paymentId]||''} onChange={e=>setRefundRefs(prev=>({...prev,[p.paymentId]:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2 text-xs" placeholder="Refund transaction reference"/></label><SellerActionButton type="button" disabled={busy||!refundRefs[p.paymentId]?.trim()} pending={busy} pendingLabel="Recording refund…" onClick={() => void refund(p.paymentId,'COMPLETE')} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">Record refund completed</SellerActionButton></div>}
+        {p.paymentStatus==='AWAITING_SELLER_CONFIRMATION' && <div className="flex flex-wrap gap-2"><SellerActionButton type="button" disabled={!!actionBusy} pending={actionBusy===p.paymentId} pendingLabel="Updating payment…" onClick={() => void decide(p.paymentId,true)} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">Confirm received</SellerActionButton><SellerActionButton type="button" disabled={busy} onClick={() => void decide(p.paymentId,false)} className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700">Reject reference</SellerActionButton></div>}
+        {p.refundStatus==='REQUESTED' && <div className="space-y-2"><p className="text-xs text-amber-800">Buyer refund request: {p.refundReason}</p><SellerActionButton type="button" disabled={!!actionBusy} pending={actionBusy===p.paymentId} pendingLabel="Updating refund…" onClick={() => void refund(p.paymentId,'INITIATE')} className="rounded-lg border px-3 py-2 text-xs font-bold">I will initiate seller-funded refund</SellerActionButton><SellerActionButton type="button" disabled={busy} onClick={() => void refund(p.paymentId,'REJECT')} className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700">Reject refund request</SellerActionButton></div>}
+        {p.refundStatus==='INITIATED_BY_SELLER' && <div className="space-y-2"><label className="block text-[11px] font-semibold">Actual bank/UPI refund reference after sending refund<input value={refundRefs[p.paymentId]||''} onChange={e=>setRefundRefs(prev=>({...prev,[p.paymentId]:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2 text-xs" placeholder="Refund transaction reference"/></label><SellerActionButton type="button" disabled={!!actionBusy||!refundRefs[p.paymentId]?.trim()} pending={actionBusy===p.paymentId} pendingLabel="Recording refund…" onClick={() => void refund(p.paymentId,'COMPLETE')} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">Record refund completed</SellerActionButton></div>}
       </article>)}
     </section>}
   </div>;
