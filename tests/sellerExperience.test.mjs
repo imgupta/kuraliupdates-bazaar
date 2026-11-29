@@ -153,4 +153,9 @@ test('seller address editor exposes dialog semantics and semantic focus is appli
   assert.match(sellerStyles, /\.seller-experience :is\(button, a, input, select, textarea, \[tabindex\]\):focus-visible/);
   assert.match(sellerStyles, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(sellerStyles, /\.seller-experience \.bg-white[\s\S]*var\(--seller-surface\)/);
+  for (const token of ['--seller-text-display:', '--seller-text-strong:', '--seller-text-label:', '--seller-text-faint:', '--seller-border-control:']) {
+    assert.ok(sellerStyles.includes(token), 'missing palette-preserving token ' + token);
+  }
+  assert.match(sellerStyles, /\.seller-experience \.text-slate-700 \{\s*color: var\(--seller-text-label\)/);
+  assert.match(sellerStyles, /\.seller-experience \.border-slate-300 \{\s*border-color: var\(--seller-border-control\)/);
 });
