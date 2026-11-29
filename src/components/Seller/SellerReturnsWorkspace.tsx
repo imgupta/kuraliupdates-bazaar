@@ -16,7 +16,7 @@ export const SellerReturnsWorkspace: React.FC = () => {
   const [reasons,setReasons]=useState<Record<string,string>>({});
   const load=useCallback(async()=>{setLoading(true);try{setError('');setRows(await sellerReturnsApi.list());}catch(e:any){setError(e.message||'Unable to load returns');}finally{setLoading(false);}},[]);
   useEffect(()=>{void load();},[load]);
-  const act=async(id:string,action:string,fn:()=>Promise<any>)=>{setBusy(id);setBusyAction(id+':'+action);try{await fn();await load();}catch(e:any){setError(e.message||'Action failed');}finally{setBusy(null);setBusyAction(null);}};
+  const act=async(id:string,action:string,fn:()=>Promise<any>)=>{setBusy(id);setBusyAction(id+':'+action);setError('');try{await fn();await load();}catch(e:any){await load();setError((e.message||'Unable to confirm this return action')+' The return list was refreshed to check its current server status before you retry.');}finally{setBusy(null);setBusyAction(null);}};
   const action=(r:any)=>String(r.status||'').toUpperCase();
   return <section className="space-y-4">
     <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1"><h2 className="text-lg font-black text-slate-900">Physical returns & refunds</h2><p className="max-w-2xl text-xs leading-relaxed text-slate-500">Approve the return, receive it from the delivery agent, then refund using the original payment mode.</p></div><SellerActionButton type="button" onClick={() => void load()} pending={loading} pendingLabel="Refreshing…" className="rounded-xl border p-2" aria-label="Refresh returns"><RefreshCw className="h-4 w-4"/></SellerActionButton></div>
