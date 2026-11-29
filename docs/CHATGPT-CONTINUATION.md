@@ -226,3 +226,10 @@ Never commit/log secrets, OTPs, tokens, Oracle wallet material or private seller
 Continued the existing seller redesign branch and PR #450. Added complaint response reconciliation with draft retention, UPI destination-save read-back, and purchase-bill posting read-back with an explicit no-blind-retry warning. Added regression assertions. No backend/API/schema/payment/auth/hosting change.
 
 Before merge, rerun exact-head frontend/backend CI, E2E, security and Docker checks. Complete/record the W0 route/API/authorization/ownership/state-transition inventory, then obtain manual keyboard/screen-reader/contrast, 320/360/390/768/1024+ responsive, 200% zoom and low-end Android/slow-network validation, plus owner-approved seller pilot/rollout. Semantic token extraction remains pending until the existing theme/palette is audited. Do not merge or deploy based on prior-head checks.
+
+
+## 29 November 2026 — PR #450 seller hardening continuation
+
+Latest seller branch follow-up: 5d9ecd00df20be935240b7035ffb88e409af4419 (PR #450, branch docs/seller-portal-large-pr-plan). In addition to order/payment/return/complaint/invoice reconciliation, seller document correction upload, address update, store availability, product create/update/delete and discount create/delete now attempt authoritative read-back after uncertain failures. Invalid discount values are validated before setting the pending state. Workspace selection persists for the browser tab; Add/Edit Product is deliberately excluded because its form draft is not persisted. Added regression assertions and updated the seller plan/design/operations/current-state docs.
+
+The exact-head workflows for this latest follow-up must be confirmed. Earlier exact-head pass a8744bffd919da3e05f3dcd05ea14d2e8fce0175 does not verify the new commits. Human gates remain: full source/API/role/ownership/state inventory, semantic token audit, manual accessibility/contrast, real viewport/200% zoom/Android/slow-network checks, and owner-approved seller pilot. No backend/API/schema/payment/auth/hosting change or deployment is claimed.
