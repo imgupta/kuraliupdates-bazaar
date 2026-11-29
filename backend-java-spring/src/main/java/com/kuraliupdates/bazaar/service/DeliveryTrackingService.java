@@ -95,12 +95,12 @@ public class DeliveryTrackingService {
         if (agent != null) {
             result.put("agentId", agent.getAgentId());
             result.put("agentName", agent.getFullName());
-            result.put("agentPhone", agent.getPhone());
             result.put("agentVehicleType", agent.getVehicleType());
             result.put("agentVehicleNumber", agent.getVehicleNumber());
-            // Exact rider coordinates are shared only while this delivery is active.
-            // Historical orders retain partner identity but never expose a stale live position.
+            // Contact details and exact rider coordinates are shared only while
+            // this delivery is active; historical orders retain no live PII.
             if (isLiveTrackingActive(order)) {
+                result.put("agentPhone", agent.getPhone());
                 result.put("agentLatitude", agent.getCurrentLatitude());
                 result.put("agentLongitude", agent.getCurrentLongitude());
                 result.put("agentLocationUpdatedAt", agent.getLocationUpdatedAt());
