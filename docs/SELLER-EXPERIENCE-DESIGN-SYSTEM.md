@@ -146,3 +146,9 @@ Do not force identical component geometry across platforms. Share meaning and in
 ## 10. Governance
 
 This specification is planned, not implemented. The implementation PR must map every token/component to actual source files, update source-backed route/API documentation, test all states and complete the [India PR Governance](INDIA-PR-GOVERNANCE.md) template. No legal, residency, payment or security approval is implied by a design-system document.
+
+## 29 November 2026 — implementation status correction
+
+The PR follow-up now also reconciles uncertain complaint-response, UPI destination-save and purchase-bill posting outcomes. The complaint response draft is retained when the request fails; payment settings and invoice state are reloaded before the seller is told how to proceed.
+
+The semantic token contract remains **planned, not implemented**. No final token values or global class migration should be introduced until the current Tailwind v4/theme usage, existing brand palette, contrast and all seller surfaces are inventoried. Manual keyboard/screen-reader/contrast and real-device checks remain unverified. The web implementation does not include native iOS/Android adaptations.
