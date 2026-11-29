@@ -39,7 +39,7 @@ const distanceKm = (a: Point, b: Point) => {
 };
 
 export const LiveOrderMap: React.FC<LiveOrderMapProps> = ({
-  orderId, fallbackBuyer, sellerAddress, orderStatus,
+  orderId, fallbackBuyer, sellerAddress, orderStatus, trackingSnapshot,
 }) => {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapReadyRef = useRef(false);
