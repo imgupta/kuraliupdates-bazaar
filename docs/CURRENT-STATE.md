@@ -1,5 +1,13 @@
 # Current implementation status and remaining work
 
+## 29 November 2026 — Seller experience plan and repository checkpoint
+
+- Latest inspected `main` baseline: `31b036e7744ec63809cd9508786600d86d3c8b8d` (PRs #448 and #449 merged).
+- Seller redesign implementation is **in progress in PR #450**; it is not merged or released. The source-backed implementation contract is [Seller Experience Implementation Plan](SELLER-EXPERIENCE-IMPLEMENTATION-PLAN.md); shared web/future-native semantics are in [Seller Experience Design System](SELLER-EXPERIENCE-DESIGN-SYSTEM.md).
+- Focused source inspection confirmed `/seller` is implemented through `src/features/seller/SellerPortal.tsx` (legacy export at `src/components/Seller/SellerDashboard.tsx`), with existing overview, inventory, orders, add/edit, discounts, chats, payments, returns, complaints, purchase invoices, onboarding/documents, store availability and address capabilities. Exact route/action/API/authz/test inventory remains a mandatory preflight task at implementation PR base.
+- The plan is designed for **one consolidated implementation PR** with ordered internal workstreams/commits and gates; it does not authorize API/schema/payment/auth/hosting/runtime changes or native app work.
+- This checkpoint records documentation and in-progress seller UI changes on PR #450. The PR is not merged or released; staging pilot and deployment have not occurred.
+
 ## 22 November 2026 — PR #382 security release and staging verification
 
 This is the latest evidence checkpoint and supersedes older status statements below wherever they conflict. Full evidence and the overall pending register are in [Security release checkpoint — 22 November 2026](SECURITY-RELEASE-2026-11-22.md).
@@ -378,3 +386,21 @@ See [Phase 1 completion report](PHASE-1-COMPLETION-REPORT.md), [Phase 1 matrix](
 - Buyer web changes: catalogue-backed search suggestions, explicit unit-price derivation for supported catalogue units, and category discovery in product details. Existing Buy Again, saved items, seller comparison, bargaining, cart/checkout and order tracking are retained.
 - No backend/API/schema/payment/order-state change or migration is intended. Loyalty/referrals and iOS are excluded.
 - Local TypeScript, unit/regression and buyer build checks are recorded in the branch session; exact-head GitHub CI, browser E2E, Render/Vercel deployment and staging runtime evidence are not yet verified.
+
+
+## 29 November 2026 — seller portal PR #450 follow-up
+
+PR #450 remains open. Its previously verified exact head passed frontend TypeScript/build/regression checks, browser E2E/read-only smoke, backend verification, dependency/CodeQL/ZAP scans and Docker image checks. A subsequent same-PR change adds post-failure authoritative reloads for purchase-bill item actions, returns, payments and SellerPortal order/payment mutations, plus a mobile invoice review layout adjustment and regression assertions. Re-run and record all gates against the new exact head before merge. Manual accessibility, real-device responsive/performance checks, complete source/API/authorization inventory and seller pilot approval remain open. No deployment, Oracle migration, production readiness or India residency is implied.
+
+## 29 November 2026 — PR #450 additional mutation recovery
+
+The same seller redesign PR now reloads authoritative complaint state after a failed seller response (while retaining the response draft), reloads UPI destination/payment settings after an uncertain destination save, and reloads purchase-bill/invoice state after an uncertain inventory-post action. Focused regression assertions were added. These changes do not provide backend idempotency.
+
+PR #450 remains open and blocked on exact-head automated verification and human release gates. W0 route/API/authorization/ownership/state-transition inventory, complete semantic token implementation, full seller-action state coverage, manual accessibility/device/200% zoom/low-end Android checks, seller pilot and owner approval are not complete. No staging rollout or production deployment is claimed.
+
+
+## 29 November 2026 — PR #450 seller mutation and navigation hardening
+
+The existing seller redesign branch adds read-back/reconciliation after uncertain seller document, address, store-availability, product and discount mutations. Invalid discount values are rejected before the action enters its pending state, fixing a path that could leave the control busy. Seller workspace selection now survives a page refresh within the same browser tab; the unsaved Add/Edit Product form is not persisted. Regression assertions cover these behaviors.
+
+The exact-head automated suite must be rerun for these latest commits. The earlier exact-head checks remain valid only for their recorded SHA. Manual responsive/accessibility/200% zoom/low-end Android checks, complete source/API/authorization inventory, full semantic token audit and owner-approved seller pilot remain open. No deployment or production acceptance is claimed.

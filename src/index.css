@@ -1,1 +1,30 @@
 @import "tailwindcss";
+
+
+/*
+ * Seller experience semantic tokens.
+ * Values map to the existing Tailwind slate/blue/status palette used by the
+ * seller surfaces; this introduces names, not a new brand palette.
+ */
+.seller-experience {
+  --seller-surface: #ffffff;
+  --seller-surface-muted: #f8fafc;
+  --seller-text-primary: #0f172a;
+  --seller-text-secondary: #475569;
+  --seller-text-muted: #64748b;
+  --seller-border-default: #e2e8f0;
+  --seller-action-primary: #2563eb;
+  --seller-focus-ring: #2563eb;
+  --seller-status-info: #1d4ed8;
+  --seller-status-success: #047857;
+  --seller-status-warning: #78350f;
+  --seller-status-danger: #be123c;
+  --seller-radius-control: 0.75rem;
+  --seller-radius-card: 1rem;
+  --seller-space-card: 1rem;
+}
+
+.seller-experience .seller-token-focus:focus-visible {
+  outline: 2px solid var(--seller-focus-ring);
+  outline-offset: 2px;
+}

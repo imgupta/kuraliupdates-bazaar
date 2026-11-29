@@ -1,5 +1,15 @@
 # Engineering handoff — KuraliUpdates
 
+## Latest handoff — 29 November 2026 (seller redesign planning)
+
+Latest inspected `main`: `31b036e7744ec63809cd9508786600d86d3c8b8d` (PRs #448 and #449 merged).
+
+- Seller redesign implementation is in progress in the same consolidated PR #450. Read [Seller Experience Implementation Plan](SELLER-EXPERIENCE-IMPLEMENTATION-PLAN.md) and [Seller Experience Design System](SELLER-EXPERIENCE-DESIGN-SYSTEM.md).
+- User preference: deliver related seller redesign work as one comprehensive implementation PR, not a series of partial seller UI releases. The plan sequences one branch/one PR into W0–W7 internal workstreams and ordered commits; all integration/release gates apply to the full PR.
+- First implementation step is W0 exact-base audit: routes/deep links/guards, components/tabs/actions, APIs/DTOs/authz/ownership/state transitions, tests, theme/tokens, polling/races, feature-flag and rollback support. Do not assume the existing seller docs are current; some have older source baselines.
+- Preserve existing seller workflows, seller-direct payment/refund model, APIs and business rules. No backend schema/payment/auth/hosting/topology changes and no iOS/Android source work without explicit approval.
+- Seller redesign code and focused regression tests are now present in PR #450; no staging pilot or deployment has been performed.
+
 ## Latest handoff — 22 November 2026
 
 The current execution checkpoint is PR #382 merge SHA `65918519b5a17c51299e80545a77351216a5fdce`. Read [Security release checkpoint](SECURITY-RELEASE-2026-11-22.md) first; it supersedes the historical execution checkpoints later in this file where they conflict.
@@ -200,3 +210,26 @@ Never commit/log secrets, OTPs, tokens, Oracle wallet material or private seller
 - Current changes: live catalogue-backed buyer search suggestions; safe unit-price derivation; category discovery labelled as non-equivalent recommendations; regression test references updated for current V48 migration and current card/detail action split.
 - No backend/schema/payment/order-state changes. Do not add speculative variant selectors until a real backend variant-group contract exists.
 - Local frontend checks passed in the active sandbox; rerun all local gates after final changes, then require exact-head GitHub CI. Inspect Vercel preview and Render status only for changed services; do not deploy production or claim staging acceptance without evidence.
+
+
+## 29 November 2026 — PR #450 seller mutation recovery follow-up
+
+- Continued in the same branch/PR #450; no second PR created.
+- Added server-state reconciliation after failed/uncertain purchase-bill item confirm/skip/manual-line, return, payment and SellerPortal order/payment mutations. UI tells the seller to verify the refreshed authoritative state before retrying; this is not backend idempotency.
+- Narrow invoice review layout now stacks fields on mobile and uses three columns at the small breakpoint.
+- Added seller experience regression assertions. Exact-head CI for the new commits is pending until GitHub Actions completes.
+- Still open: full W0 route/API/authorization/role inventory; manual keyboard/screen-reader/contrast review; actual 320/360/390/768/1024+ responsive and 200% zoom checks; Android/slow-network performance baseline; owner-approved seller pilot and rollout. CI is not a substitute for these checks.
+- No backend/API/schema/payment/auth/session/hosting/residency/runtime topology change; seller-direct payment and seller-executed refund semantics preserved.
+
+## 29 November 2026 — PR #450 recovery follow-up
+
+Continued the existing seller redesign branch and PR #450. Added complaint response reconciliation with draft retention, UPI destination-save read-back, and purchase-bill posting read-back with an explicit no-blind-retry warning. Added regression assertions. No backend/API/schema/payment/auth/hosting change.
+
+Before merge, rerun exact-head frontend/backend CI, E2E, security and Docker checks. Complete/record the W0 route/API/authorization/ownership/state-transition inventory, then obtain manual keyboard/screen-reader/contrast, 320/360/390/768/1024+ responsive, 200% zoom and low-end Android/slow-network validation, plus owner-approved seller pilot/rollout. Semantic token extraction remains pending until the existing theme/palette is audited. Do not merge or deploy based on prior-head checks.
+
+
+## 29 November 2026 — PR #450 seller hardening continuation
+
+Latest seller branch follow-up: 5d9ecd00df20be935240b7035ffb88e409af4419 (PR #450, branch docs/seller-portal-large-pr-plan). In addition to order/payment/return/complaint/invoice reconciliation, seller document correction upload, address update, store availability, product create/update/delete and discount create/delete now attempt authoritative read-back after uncertain failures. Invalid discount values are validated before setting the pending state. Workspace selection persists for the browser tab; Add/Edit Product is deliberately excluded because its form draft is not persisted. Added regression assertions and updated the seller plan/design/operations/current-state docs.
+
+The exact-head workflows for this latest follow-up must be confirmed. Earlier exact-head pass a8744bffd919da3e05f3dcd05ea14d2e8fce0175 does not verify the new commits. Human gates remain: full source/API/role/ownership/state inventory, semantic token audit, manual accessibility/contrast, real viewport/200% zoom/Android/slow-network checks, and owner-approved seller pilot. No backend/API/schema/payment/auth/hosting change or deployment is claimed.

@@ -1,5 +1,7 @@
 # Seller Portal Operations Redesign
 
+> **Current implementation plan:** use [Seller Experience Implementation Plan](SELLER-EXPERIENCE-IMPLEMENTATION-PLAN.md) for the consolidated one-PR execution sequence and acceptance gates, and [Seller Experience Design System](SELLER-EXPERIENCE-DESIGN-SYSTEM.md) for shared interaction/token/accessibility contracts. This document retains its historical capability audit and implementation notes; revalidate its older source baseline against the implementation PR base before treating individual details as current.
+
 ## Purpose
 
 Upgrade the seller workspace from a collection of basic tabs into an operational home for KuraliUpdates local merchants. This is a capability-led redesign based on public seller documentation from Amazon Seller Central, Flipkart Seller Hub / Marketplace Seller APIs, and Flipkart Commerce Cloud seller-management documentation, adapted to KuraliUpdates' seller-direct payment and local fulfilment model.
@@ -100,3 +102,16 @@ These need explicit API/DTO/domain/ownership/transaction contracts, migration an
 - Negative tests for cross-seller payment/refund/order access.
 - Manual responsive acceptance on iPhone Safari and desktop.
 - No production launch claim until staging and deployed seller portal are checked.
+
+## PR #450 scope and historical implementation clarification — 29 November 2026
+
+This document contains a historical seller capability audit and previously implemented backend capability descriptions, including seller return cases and Oracle migrations V51/V52. Those backend capabilities predate/are outside the current PR #450 change set; they must not be attributed to PR #450 or treated as evidence that this PR changes backend APIs, DTOs, schema or migrations. PR #450 is limited to the existing seller web experience, React components/API clients and regression tests. Its PR description and [Seller Experience Implementation Plan](SELLER-EXPERIENCE-IMPLEMENTATION-PLAN.md) are authoritative for current scope and release status.
+
+The older source baseline recorded above differs from the PR #450 baseline. Revalidate historical claims against current main before using this file as a current API or authorization inventory.
+
+
+## 29 November 2026 — PR #450 mutation recovery follow-up
+
+The seller portal now attempts an authoritative read-back after uncertain failures for seller document correction uploads, shop address updates, store availability changes, product create/update/delete, and discount create/delete. The UI preserves correction/product form input where applicable and instructs the seller to verify the refreshed server state before retrying. Discount validation runs before entering the pending state so invalid input cannot strand the action in a busy state. The selected workspace is retained for the browser tab session; the Add/Edit Product workspace is intentionally not persisted because its unsaved form is not durable.
+
+These are frontend reconciliation safeguards only. They do not provide server-side idempotency, prove that an operation failed or succeeded when read-back also fails, or replace backend ownership/state-transition checks. Manual accessibility, device, performance and seller-pilot gates remain open.

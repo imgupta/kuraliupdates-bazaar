@@ -1,0 +1,136 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const read = path => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
+const portal = read('../src/features/seller/SellerPortal.tsx');
+const actionButton = read('../src/components/Seller/SellerActionButton.tsx');
+const navigation = read('../src/components/Seller/SellerWorkspaceNavigation.tsx');
+const overview = read('../src/components/Seller/SellerOverviewWorkspace.tsx');
+const orders = read('../src/components/Seller/SellerOrdersWorkspace.tsx');
+const inventory = read('../src/components/Seller/SellerInventoryWorkspace.tsx');
+const complaints = read('../src/components/Seller/SellerComplaintsWorkspace.tsx');
+const returns = read('../src/components/Seller/SellerReturnsWorkspace.tsx');
+const payments = read('../src/components/Seller/SellerPaymentWorkspace.tsx');
+const invoices = read('../src/components/Seller/SellerPurchaseInvoiceWorkspace.tsx');
+const sellerStyles = read('../src/index.css');
+
+test('seller action button exposes pending, live and reduced-motion states', () => {
+  assert.match(actionButton, /aria-busy=\{pending \|\| undefined\}/);
+  assert.match(actionButton, /role="status"/);
+  assert.match(actionButton, /aria-live="polite"/);
+  assert.match(actionButton, /motion-reduce:animate-none/);
+  assert.match(actionButton, /disabled=\{disabled \|\| pending\}/);
+  assert.match(actionButton, /seller-token-focus/);
+});
+
+test('seller navigation provides a compact mobile selector and accessible desktop workspaces', () => {
+  assert.match(navigation, /aria-label="Seller sections"/);
+  assert.match(navigation, /aria-label="Seller workspace"/);
+  assert.match(navigation, /sm:hidden/);
+  assert.match(navigation, /sm:grid/);
+  assert.match(navigation, /aria-current=\{activeTab === id \? 'page' : undefined\}/);
+  for (const workspace of ['overview', 'orders', 'inventory', 'returns', 'complaints', 'purchase', 'chats', 'add', 'discounts', 'payments']) {
+    assert.match(navigation, new RegExp("id: '" + workspace + "'"));
+  }
+});
+
+test('seller portal uses the shared shell and avoids polling during order mutations', () => {
+  assert.match(portal, /SellerWorkspaceNavigation/);
+  assert.match(portal, /SellerActionButton/);
+  assert.match(portal, /pollingInFlight\.current/);
+  assert.match(portal, /orderMutationInFlight\.current/);
+  assert.match(portal, /Promise\.allSettled/);
+  assert.match(portal, /pending=\{refreshing\}/);
+  assert.match(portal, /Total Orders[\s\S]{0,180}\{orders\.length\}/);
+});
+
+test('seller operational workspaces expose visible loading and action feedback', () => {
+  for (const source of [complaints, returns, payments, invoices]) {
+    assert.match(source, /SellerActionButton/);
+    assert.match(source, /role="status"/);
+    assert.match(source, /Loading/);
+  }
+  assert.match(returns, /busyAction/);
+  assert.match(complaints, /pending=\{busy===r\.issueId\}/);
+  assert.match(payments, /actionBusy/);
+});
+
+test('seller semantic tokens are scoped to the seller workspace and power shared focus styles', () => {
+  assert.match(portal, /className="seller-experience /);
+  for (const token of ['--seller-surface:', '--seller-text-primary:', '--seller-text-secondary:', '--seller-text-muted:', '--seller-border-default:', '--seller-action-primary:', '--seller-focus-ring:']) {
+    assert.ok(sellerStyles.includes(token), 'missing semantic token ' + token);
+  }
+  assert.match(sellerStyles, /\.seller-experience \.seller-token-focus:focus-visible/);
+  assert.match(actionButton, /seller-token-focus/);
+  assert.match(navigation, /seller-token-focus/);
+});
+
+test('seller workspace selection survives refresh without persisting an unfinished product form', () => {
+  assert.match(portal, /sessionStorage\.getItem\(SELLER_WORKSPACE_SESSION_KEY\)/);
+  assert.match(portal, /sessionStorage\.setItem\(SELLER_WORKSPACE_SESSION_KEY, activeTab\)/);
+  assert.match(portal, /activeTab === 'add'[\s\S]{0,100}sessionStorage\.removeItem/);
+  assert.match(portal, /catch \{[\s\S]{0,80}Storage may be disabled/);
+});
+
+test('seller catalogue and store mutations reconcile uncertain outcomes and preserve safe retries', () => {
+  const addDiscount = portal.slice(portal.indexOf('const addDiscount = async'), portal.indexOf('const removeDiscount = async'));
+  assert.ok(addDiscount.indexOf('Enter valid discount values.') < addDiscount.indexOf("setDiscountActionBusy('create')"));
+  assert.match(portal, /getMySellerDocuments\(\)[\s\S]{0,180}getSellerOnboardingStatus\(\)/);
+  assert.match(portal, /verify the saved address before submitting again/);
+  assert.match(portal, /check whether it is open or closed before trying again/);
+  assert.match(portal, /Check whether the product was saved before submitting again/);
+  assert.match(portal, /verify whether the product is still listed before trying again/);
+  assert.match(portal, /check whether the rule exists before adding it again/);
+  assert.match(portal, /verify whether this rule remains before trying again/);
+});
+
+test('seller Home is an extracted task-first workspace with actionable queues', () => {
+  assert.match(portal, /SellerOverviewWorkspace/);
+  assert.match(overview, /Your store today/);
+  assert.match(overview, /Needs acceptance/);
+  assert.match(overview, /Ready for pickup/);
+  assert.match(overview, /Inventory attention/);
+  assert.match(overview, /onFilterOrders/);
+  assert.match(overview, /onEditProduct/);
+  assert.match(overview, /aria-labelledby="seller-home-title"/);
+});
+
+test('seller Orders workspace provides searchable and filterable responsive order queues', () => {
+  assert.match(portal, /SellerOrdersWorkspace/);
+  assert.match(orders, /Search order ID, buyer or address/);
+  assert.match(orders, /Filter by status/);
+  assert.match(orders, /Active orders/);
+  assert.match(orders, /Completed orders/);
+  assert.match(orders, /Cancelled orders/);
+  assert.match(orders, /Seller-direct UPI payment/);
+  assert.match(orders, /onAdvanceOrder/);
+  assert.match(orders, /onDecidePayment/);
+  assert.match(orders, /SellerActionButton/);
+});
+
+test('seller inventory is extracted with accessible search, stock filters and item actions', () => {
+  assert.match(portal, /SellerInventoryWorkspace/);
+  assert.match(inventory, /Products & inventory/);
+  assert.match(inventory, /Search products/);
+  assert.match(inventory, /Stock level/);
+  assert.match(inventory, /Low stock \(1–5\)/);
+  assert.match(inventory, /aria-label=\{'Edit '/);
+  assert.match(inventory, /aria-label=\{'Remove '/);
+  assert.match(inventory, /pending=\{removalBusy === product\.id\}/);
+});
+
+test('seller high-impact actions reconcile server state after uncertain outcomes', () => {
+  assert.match(invoices, /The bill was refreshed to check its current server status before you retry/);
+  assert.match(returns, /The return list was refreshed to check its current server status before you retry/);
+  assert.match(payments, /Payment records were refreshed to check the current server status before you retry/);
+  assert.match(payments, /Payment settings were reloaded to check whether the change reached the server/);
+  assert.match(complaints, /The complaint was refreshed to check its current server status/);
+  assert.match(complaints, /Your response draft was kept/);
+  assert.match(invoices, /Do not submit the same bill again until its current status is confirmed/);
+  assert.match(invoices, /const billReconciled=await open\(invoiceId\)/);
+  assert.match(invoices, /const listReconciled=await refresh\(\)\.then\(\(\)=>true\)\.catch\(\(\)=>false\)/);
+  assert.match(portal, /Payment records were refreshed; verify the current status before retrying/);
+  assert.match(portal, /Orders were refreshed; verify the current status before retrying/);
+  assert.match(invoices, /grid-cols-1 gap-2 sm:grid-cols-3/);
+});
