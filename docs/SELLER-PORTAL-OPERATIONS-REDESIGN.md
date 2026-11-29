@@ -102,3 +102,9 @@ These need explicit API/DTO/domain/ownership/transaction contracts, migration an
 - Negative tests for cross-seller payment/refund/order access.
 - Manual responsive acceptance on iPhone Safari and desktop.
 - No production launch claim until staging and deployed seller portal are checked.
+
+## PR #450 scope and historical implementation clarification — 29 November 2026
+
+This document contains a historical seller capability audit and previously implemented backend capability descriptions, including seller return cases and Oracle migrations V51/V52. Those backend capabilities predate/are outside the current PR #450 change set; they must not be attributed to PR #450 or treated as evidence that this PR changes backend APIs, DTOs, schema or migrations. PR #450 is limited to the existing seller web experience, React components/API clients and regression tests. Its PR description and [Seller Experience Implementation Plan](SELLER-EXPERIENCE-IMPLEMENTATION-PLAN.md) are authoritative for current scope and release status.
+
+The older source baseline recorded above differs from the PR #450 baseline. Revalidate historical claims against current main before using this file as a current API or authorization inventory.
