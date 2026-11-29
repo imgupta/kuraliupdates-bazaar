@@ -88,14 +88,6 @@ function matching(tokens, start, open, close) {
 
 function functionRanges(tokens) {
   const ranges = [];
-  const inferArrowName = index => {
-    for (let j = index - 1, limit = Math.max(0, index - 40); j >= limit; j--) {
-      if ([';', '{', '}'].includes(tokens[j].value)) break;
-      if (tokens[j].value === '=' && /^[\\w$]+$/.test(tokens[j - 1]?.value || '')) return tokens[j - 1].value;
-      if (tokens[j].value === ':' && /^[\\w$]+$/.test(tokens[j - 1]?.value || '')) return tokens[j - 1].value;
-    }
-    return '<arrow>';
-  };
   const addBlock = (open, name) => {
     const end = matching(tokens, open, '{', '}');
     if (end > open) ranges.push({ start: open, end, name, line: tokens[open].line });

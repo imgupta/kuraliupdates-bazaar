@@ -9,7 +9,10 @@ on:
       - 'backend-java-spring/**'
       - 'src/**'
       - 'scripts/maintainability-audit.mjs'
+      - 'scripts/complexity-audit.mjs'
+      - 'backend-java-spring/config/pmd-complexity-ruleset.xml'
       - 'package.json'
+      - 'bun.lock'
   push:
     branches: [main]
     paths:
@@ -18,7 +21,10 @@ on:
       - 'backend-java-spring/**'
       - 'src/**'
       - 'scripts/maintainability-audit.mjs'
+      - 'scripts/complexity-audit.mjs'
+      - 'backend-java-spring/config/pmd-complexity-ruleset.xml'
       - 'package.json'
+      - 'bun.lock'
   workflow_dispatch:
 
 permissions:
@@ -51,3 +57,39 @@ jobs:
         uses: actions/checkout@v4
       - name: Run dependency-free source audit
         run: node scripts/maintainability-audit.mjs
+
+  code-complexity-baseline:
+    name: Report TypeScript and Java complexity
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install locked frontend dependencies
+        run: bun install --frozen-lockfile
+      - name: Generate TypeScript function complexity baseline
+        run: bun scripts/complexity-audit.mjs --output-dir artifacts/complexity
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: backend-java-spring/pom.xml
+      - name: Generate Java PMD complexity and duplication reports
+        working-directory: backend-java-spring
+        run: mvn -B -DskipTests pmd:pmd pmd:cpd
+      - name: Upload complexity reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: code-complexity-baseline
+          path: |
+            artifacts/complexity/
+            backend-java-spring/target/**/*.xml
+          if-no-files-found: warn
+          retention-days: 30
