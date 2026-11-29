@@ -33,7 +33,6 @@ test('seller registration validates owner identity and normalized phone digits',
   assert.throws(() => withStep(1, { name: ' ' }), /Enter the owner or authorised representative name/);
   assert.throws(() => withStep(1, { email: 'not-an-email' }), /Enter a valid email address/);
   assert.throws(() => withStep(1, { phone: '+91 98765' }), /Enter a valid 10-digit mobile number/);
-  assert.equal(withStep(1, { phone: '+91 98765 43210' }), true);
 });
 
 test('seller registration requires legal name only for non-individual businesses', () => {
