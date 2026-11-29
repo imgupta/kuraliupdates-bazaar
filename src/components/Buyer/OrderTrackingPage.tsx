@@ -63,26 +63,35 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
   const isDelivered = orderStatus === 'delivered';
   const isCancelled = orderStatus === 'cancelled';
   const isDeliveryOtpStage = ['picked_up', 'out_for_delivery'].includes(orderStatus);
-  const hasRider = Boolean(order?.deliveryAgentName || order?.deliveryAgentPhone);
+  const riderName = trackingSnapshot?.agentName || order?.deliveryAgentName;
+  const riderPhone = trackingSnapshot?.agentPhone || order?.deliveryAgentPhone;
+  const riderVehicle = [trackingSnapshot?.agentVehicleType || order?.deliveryAgentVehicle, trackingSnapshot?.agentVehicleNumber].filter(Boolean).join(' · ') || order?.deliveryAgentVehicle;
+  const hasRider = Boolean(riderName || riderPhone || trackingSnapshot?.agentId);
   const showMap = !isStorePickup && ['assigned_to_delivery', 'picked_up', 'out_for_delivery'].includes(orderStatus);
   const currentStepIndex = STEPS.findIndex(step => step.key === orderStatus);
   const copy = statusCopy[orderStatus] || { title: 'Order status update', message: 'We will keep you updated as your order progresses.' };
 
   useEffect(() => {
-    if (!order) return;
+    if (!order || ['delivered', 'cancelled'].includes(orderStatus)) return;
     let active = true;
+    let timer: number | undefined;
     const refresh = async () => {
       try {
         const snapshot = await buyerApi.getLiveTracking(trackingOrderId);
         if (active && snapshot) setTrackingSnapshot(snapshot);
       } catch {
         // A temporary tracking refresh failure must not interrupt the order screen.
+      } finally {
+        // Schedule after the request finishes so slow responses never overlap.
+        if (active) timer = window.setTimeout(() => { void refresh(); }, 15000);
       }
     };
     void refresh();
-    const timer = window.setInterval(() => { void refresh(); }, 15000);
-    return () => { active = false; window.clearInterval(timer); };
-  }, [order, trackingOrderId]);
+    return () => {
+      active = false;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [order, trackingOrderId, orderStatus]);
 
   const confirmPickup = async () => {
     if (!/^\d{4}$/.test(pickupOtp) || pickupSubmitting) return;
@@ -251,11 +260,11 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700"><Bike className="h-5 w-5" /></div>
                 <div className="min-w-0">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Your delivery partner</p>
-                  <p className="truncate text-sm font-extrabold text-slate-900">{order.deliveryAgentName || 'Delivery partner assigned'}</p>
-                  <p className="text-[11px] text-slate-500">{order.deliveryAgentVehicle || 'Vehicle details unavailable'}</p>
+                  <p className="truncate text-sm font-extrabold text-slate-900">{riderName || 'Delivery partner assigned'}</p>
+                  <p className="text-[11px] text-slate-500">{riderVehicle || 'Vehicle details unavailable'}</p>
                 </div>
               </div>
-              {order.deliveryAgentPhone && <a href={`tel:${order.deliveryAgentPhone}`} aria-label="Call delivery partner"
+              {riderPhone && <a href={`tel:${riderPhone}`} aria-label="Call delivery partner"
                 className="flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2.5 text-xs font-extrabold text-white hover:bg-emerald-800">
                 <Phone className="h-4 w-4" /> Call
               </a>}
