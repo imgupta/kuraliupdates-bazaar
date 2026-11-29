@@ -39,3 +39,20 @@ test('subscription billing and return reversals have idempotent Oracle ledger re
 test('admin can configure seller commission or subscription terms',()=>{
  assert.match(admin,/ROLE_ADMIN/); assert.match(admin,/COMMISSION/); assert.match(admin,/SUBSCRIPTION/); assert.match(admin,/HYBRID/); assert.match(admin,/subscription-invoices/);
 });
+
+
+test('invoice OCR parser rejects POS receipt data and only extracts structured supplier table rows',()=> {
+ const parser=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerInvoiceLineParser.java');
+ const parserTest=read('../backend-java-spring/src/test/java/com/kuraliupdates/bazaar/service/SellerInvoiceLineParserTest.java');
+ assert.match(parser,/SALES_RECEIPT/);
+ assert.match(parser,/TABLE_HEADER/);
+ assert.match(parserTest,/restaurantPosReceiptIsClassifiedAndProducesNoInventoryLines/);
+ assert.match(parserTest,/supplierInvoiceExtractsOnlyRowsUnderTheItemTable/);
+});
+test('seller bill upload has separate camera and existing-file actions with readable API errors',()=> {
+ assert.match(workspace,/Take photo with camera/);
+ assert.match(workspace,/Choose existing photo or PDF/);
+ assert.match(workspace,/capture="environment"/);
+ assert.match(api,/error_description/);
+ assert.match(api,/server could not complete this action/i);
+});
