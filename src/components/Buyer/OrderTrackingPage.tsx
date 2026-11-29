@@ -247,8 +247,6 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
             </div>
           </section>
 
-}
-
           {String(order.paymentMethod || '').toUpperCase() === 'UPI' && (
             <div className="lg:col-span-4">
               <BuyerSellerPaymentPanel orderId={trackingOrderId} checkoutGroupId={order.checkoutGroupId} />
@@ -459,7 +457,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
                 ))}
               </div>
             </section>
-          )
+          )}
         </div>
 
         <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:px-6">
