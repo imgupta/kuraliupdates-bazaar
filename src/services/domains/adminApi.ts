@@ -2,6 +2,20 @@ import { API_BASE_URL, adminAuthHeaders } from '../http/apiConfig';
 
 /** Domain-owned API operations; endpoint and fallback behavior retained from the legacy client. */
 export const adminApi = {
+
+  async getOrderIssues(status = 'ALL'): Promise<any[]> {
+    const res = await fetch(`${API_BASE_URL}/admin/payment-destinations/order-issues?status=${encodeURIComponent(status)}`, { headers: adminAuthHeaders(), cache: 'no-store' });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.message || `Unable to load complaints (HTTP ${res.status})`);
+    return Array.isArray(data) ? data : [];
+  },
+  async updateOrderIssue(issueId: string, status: string): Promise<any> {
+    const res = await fetch(`${API_BASE_URL}/admin/payment-destinations/order-issues/${encodeURIComponent(issueId)}`, { method: 'PATCH', headers: { ...adminAuthHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.message || `Unable to update complaint (HTTP ${res.status})`);
+    return data;
+  },
+
   async getSellerDocuments(sellerId: string): Promise<any[]> {
     const res = await fetch(`${API_BASE_URL}/admin/sellers/${encodeURIComponent(sellerId)}/documents`, { headers: adminAuthHeaders(), cache: 'no-store' });
     const data = await res.json().catch(() => null);
