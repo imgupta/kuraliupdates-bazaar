@@ -64,7 +64,7 @@ test('tracking page places issue reporting in Help & Support and active orders a
   const helpIndex = page.indexOf('aria-label="Help and support"');
   const issueIndex = page.indexOf('<BuyerOrderIssuePanel');
   const carouselIndex = page.indexOf('Your active orders');
-  const detailsIndex = page.indexOf('Order details');
+  const detailsIndex = page.indexOf('>Order details</span>');
   assert.ok(helpIndex >= 0, 'Help & Support section should be present');
   assert.ok(issueIndex > helpIndex, 'Order issue form should be inside Help & Support');
   assert.ok(detailsIndex > issueIndex, 'Order details should remain before the bottom support/orders area');
