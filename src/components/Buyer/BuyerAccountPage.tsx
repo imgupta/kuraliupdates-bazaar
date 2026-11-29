@@ -3,6 +3,7 @@ import { ArrowLeft, CalendarDays, CheckCircle2, ChevronRight, HelpCircle, MapPin
 import { useApp, SavedAddress } from '../../context/AppContext';
 import { LocationPicker, DeliveryLocation } from '../Auth/LocationPicker';
 import { OrderTrackingPage } from './OrderTrackingPage';
+import { BuyerHelpSupport } from './BuyerHelpSupport';
 import { buyerOrdersApi } from '../../services/domains/buyerOrdersApi';
 import { buyerApi } from '../../services/domains/buyerApi';
 import type { DailyHelpBooking } from '../../types';
@@ -193,7 +194,7 @@ export const BuyerAccountPage: React.FC = () => {
             {section === 'orders' && <Orders orders={buyerOrders} onTrack={setTrackingOrderId} onCancel={cancelBuyerOrder} cancellingOrderId={cancellingOrderId} title="Order history" />}
             {section === 'current' && <Orders orders={currentOrders} onTrack={setTrackingOrderId} onCancel={cancelBuyerOrder} cancellingOrderId={cancellingOrderId} title="Current order" current />}
             {section === 'dailyHelpHistory' && <DailyHelpHistory bookings={dailyHelpBookings} loading={dailyHelpLoading} />}
-            {section === 'help' && <section><Title icon={<HelpCircle />} title="Help" /><div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center"><HelpCircle className="w-10 h-10 mx-auto text-slate-300" /><h3 className="mt-3 font-black text-slate-900">Help center coming soon</h3><p className="mt-1 text-xs text-slate-500">Support, FAQs, refunds and order assistance will be added here.</p></div></section>}
+            {section === 'help' && <BuyerHelpSupport orderIds={buyerOrders.map(order => order.id)} />}
           </main>
         </div>
       </div>

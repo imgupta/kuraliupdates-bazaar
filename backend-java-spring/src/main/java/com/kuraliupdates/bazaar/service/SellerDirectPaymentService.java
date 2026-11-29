@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -289,7 +290,7 @@ public class SellerDirectPaymentService {
         String normalized = status == null || status.isBlank() ? "OPEN" : status.trim().toUpperCase(Locale.ROOT);
         if (!Set.of("OPEN","IN_REVIEW","RESOLVED","CLOSED","ALL").contains(normalized))
             throw new ApiException(HttpStatus.BAD_REQUEST, "Unsupported issue status");
-        String sql = "SELECT i.ISSUE_ID AS \"issueId\",i.ORDER_ID AS \"orderId\",i.BUYER_EMAIL AS \"buyerEmail\",i.ISSUE_TYPE AS \"issueType\",i.DESCRIPTION AS \"description\",i.STATUS AS \"status\",i.CREATED_AT AS \"createdAt\",i.UPDATED_AT AS \"updatedAt\",o.SELLER_ID AS \"sellerId\" FROM ORDER_ISSUES i JOIN ORDERS o ON o.ORDER_ID=i.ORDER_ID"
+        String sql = "SELECT i.ISSUE_ID AS \"issueId\",i.ORDER_ID AS \"orderId\",i.BUYER_EMAIL AS \"buyerEmail\",i.ISSUE_TYPE AS \"issueType\",i.DESCRIPTION AS \"description\",i.STATUS AS \"status\",i.PRIORITY AS \"priority\",i.FIRST_RESPONSE_DUE_AT AS \"firstResponseDueAt\",i.ESCALATION_DUE_AT AS \"escalationDueAt\",i.ESCALATED_AT AS \"escalatedAt\",i.SELLER_RESPONSE AS \"sellerResponse\",i.SELLER_RESPONDED_AT AS \"sellerRespondedAt\",i.CREATED_AT AS \"createdAt\",i.UPDATED_AT AS \"updatedAt\",o.SELLER_ID AS \"sellerId\" FROM ORDER_ISSUES i JOIN ORDERS o ON o.ORDER_ID=i.ORDER_ID"
                 + ("ALL".equals(normalized) ? "" : " WHERE i.STATUS=?") + " ORDER BY i.CREATED_AT DESC";
         return "ALL".equals(normalized) ? jdbc.queryForList(sql) : jdbc.queryForList(sql, normalized);
     }
@@ -302,14 +303,91 @@ public class SellerDirectPaymentService {
         List<Map<String,Object>> rows = jdbc.queryForList("SELECT ORDER_ID,STATUS FROM ORDER_ISSUES WHERE ISSUE_ID=? FOR UPDATE", issueId);
         if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "Order issue not found");
         String previous = String.valueOf(rows.get(0).get("STATUS"));
-        jdbc.update("UPDATE ORDER_ISSUES SET STATUS=?,UPDATED_AT=? WHERE ISSUE_ID=?", next, LocalDateTime.now(), issueId);
+        LocalDateTime now = LocalDateTime.now();
+        jdbc.update("UPDATE ORDER_ISSUES SET STATUS=?,UPDATED_AT=?,RESOLVED_AT=?,CLOSED_BY=? WHERE ISSUE_ID=?",
+                next, now, Set.of("RESOLVED","CLOSED").contains(next) ? now : null,
+                Set.of("RESOLVED","CLOSED").contains(next) ? actor : null, issueId);
         audit(null, null, null, actor, "ADMIN", "ORDER_ISSUE_STATUS_UPDATED", previous, next, issueId);
+        refreshComplaintSuspension(String.valueOf(rows.get(0).get("ORDER_ID")));
         return Map.of("issueId", issueId, "status", next);
     }
 
     @Transactional
+    public void refreshComplaintSuspension(String orderId) {
+        List<Map<String,Object>> sellers = jdbc.queryForList("SELECT SELLER_ID FROM ORDERS WHERE ORDER_ID=?", orderId);
+        if (sellers.isEmpty()) return;
+        String sellerId = String.valueOf(sellers.get(0).get("SELLER_ID"));
+        jdbc.queryForList("SELECT SELLER_ID FROM SELLERS WHERE SELLER_ID=? FOR UPDATE", sellerId);
+        Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM ORDER_ISSUES i JOIN ORDERS o ON o.ORDER_ID=i.ORDER_ID WHERE o.SELLER_ID=? AND i.STATUS NOT IN ('RESOLVED','CLOSED')", Integer.class, sellerId);
+        if (count != null && count >= 5) {
+            jdbc.update("UPDATE SELLERS SET COMPLAINT_SUSPENDED=1,COMPLAINT_SUSPENDED_AT=COALESCE(COMPLAINT_SUSPENDED_AT,?),COMPLAINT_SUSPENSION_REASON=? WHERE SELLER_ID=? AND COMPLAINT_SUSPENDED=0",
+                    LocalDateTime.now(), "Five or more unresolved customer complaints", sellerId);
+        } else {
+            jdbc.update("UPDATE SELLERS SET COMPLAINT_SUSPENDED=0,COMPLAINT_SUSPENDED_AT=NULL,COMPLAINT_SUSPENSION_REASON=NULL WHERE SELLER_ID=? AND COMPLAINT_SUSPENDED=1",
+                    sellerId);
+        }
+    }
+
+    /** Durable polling: messages and escalation state are committed to Oracle, so restarts do not lose deadlines. */
+    @Scheduled(fixedDelayString = "${kurali.complaints.sla-poll-ms:60000}")
+    @Transactional
+    public void processComplaintSlaDeadlines() {
+        LocalDateTime now = LocalDateTime.now();
+        List<Map<String,Object>> overdue = jdbc.queryForList("SELECT ISSUE_ID,BUYER_EMAIL,ORDER_ID FROM ORDER_ISSUES WHERE STATUS NOT IN ('RESOLVED','CLOSED') AND ESCALATION_DUE_AT<=? AND ESCALATED_AT IS NULL",
+                now);
+        for (Map<String,Object> issue : overdue) {
+            String id = String.valueOf(issue.get("ISSUE_ID"));
+            int claimed = jdbc.update("UPDATE ORDER_ISSUES SET ESCALATED_AT=?,PRIORITY='HIGH',UPDATED_AT=? WHERE ISSUE_ID=? AND ESCALATED_AT IS NULL AND STATUS NOT IN ('RESOLVED','CLOSED')",
+                    now, now, id);
+            if (claimed != 1) continue;
+            jdbc.update("INSERT INTO ORDER_ISSUE_MESSAGES (MESSAGE_ID,ISSUE_ID,ACTOR_EMAIL,ACTOR_ROLE,MESSAGE_TEXT,INTERNAL_FLAG) VALUES (?,?,?,'SYSTEM',?,1)",
+                    "IM-" + UUID.randomUUID().toString().replace("-", "").substring(0,20).toUpperCase(Locale.ROOT), id,
+                    "system@kuraliupdates.com", "Complaint automatically escalated to Admin after the three-hour response window.");
+            jdbc.update("INSERT INTO ORDER_ISSUE_AUDIT (EVENT_ID,ISSUE_ID,ACTOR_EMAIL,ACTOR_ROLE,ACTION,DETAILS) VALUES (?,?,?,'SYSTEM','SLA_ESCALATED',?)",
+                    "IEV-" + UUID.randomUUID().toString().replace("-", "").substring(0,20).toUpperCase(Locale.ROOT), id,
+                    "system@kuraliupdates.com", "Three-hour seller response deadline elapsed");
+        }
+        List<Map<String,Object>> reminders = jdbc.queryForList("SELECT ISSUE_ID FROM ORDER_ISSUES WHERE STATUS NOT IN ('RESOLVED','CLOSED') AND FIRST_RESPONSE_DUE_AT<=? AND SELLER_RESPONDED_AT IS NULL AND FIRST_RESPONSE_REMINDER_AT IS NULL", now);
+        for (Map<String,Object> issue : reminders) {
+            String id = String.valueOf(issue.get("ISSUE_ID"));
+            int claimed = jdbc.update("UPDATE ORDER_ISSUES SET FIRST_RESPONSE_REMINDER_AT=? WHERE ISSUE_ID=? AND FIRST_RESPONSE_REMINDER_AT IS NULL AND SELLER_RESPONDED_AT IS NULL AND STATUS NOT IN ('RESOLVED','CLOSED')", now, id);
+            if (claimed != 1) continue;
+            jdbc.update("INSERT INTO ORDER_ISSUE_MESSAGES (MESSAGE_ID,ISSUE_ID,ACTOR_EMAIL,ACTOR_ROLE,MESSAGE_TEXT,INTERNAL_FLAG) VALUES (?,?,?,'SYSTEM',?,1)",
+                    "IM-" + UUID.randomUUID().toString().replace("-", "").substring(0,20).toUpperCase(Locale.ROOT), id,
+                    "system@kuraliupdates.com", "Seller response reminder: one hour has elapsed.");
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String,Object>> buyerOrderIssues(String buyerUserId) {
+        return jdbc.queryForList("SELECT i.ISSUE_ID AS \"issueId\",i.ORDER_ID AS \"orderId\",i.ISSUE_TYPE AS \"issueType\",i.DESCRIPTION AS \"description\",i.STATUS AS \"status\",i.PRIORITY AS \"priority\",i.FIRST_RESPONSE_DUE_AT AS \"firstResponseDueAt\",i.ESCALATION_DUE_AT AS \"escalationDueAt\",i.ESCALATED_AT AS \"escalatedAt\",i.SELLER_RESPONSE AS \"sellerResponse\",i.SELLER_RESPONDED_AT AS \"sellerRespondedAt\",i.CREATED_AT AS \"createdAt\",i.UPDATED_AT AS \"updatedAt\" FROM ORDER_ISSUES i WHERE i.BUYER_USER_ID=? ORDER BY i.CREATED_AT DESC", buyerUserId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String,Object>> sellerOrderIssues(String sellerId) {
+        return jdbc.queryForList("SELECT i.ISSUE_ID AS \"issueId\",i.ORDER_ID AS \"orderId\",i.BUYER_EMAIL AS \"buyerEmail\",i.ISSUE_TYPE AS \"issueType\",i.DESCRIPTION AS \"description\",i.STATUS AS \"status\",i.PRIORITY AS \"priority\",i.FIRST_RESPONSE_DUE_AT AS \"firstResponseDueAt\",i.ESCALATION_DUE_AT AS \"escalationDueAt\",i.ESCALATED_AT AS \"escalatedAt\",i.CREATED_AT AS \"createdAt\" FROM ORDER_ISSUES i JOIN ORDERS o ON o.ORDER_ID=i.ORDER_ID WHERE o.SELLER_ID=? ORDER BY CASE WHEN i.STATUS IN ('RESOLVED','CLOSED') THEN 1 ELSE 0 END, i.CREATED_AT DESC", sellerId);
+    }
+
+    @Transactional
+    public Map<String,Object> respondToSellerIssue(String sellerId, String issueId, String response, String actor) {
+        String detail = response == null ? "" : response.trim();
+        if (detail.isBlank() || detail.length() > 1000)
+            throw new ApiException(HttpStatus.BAD_REQUEST, "A response of up to 1000 characters is required");
+        List<Map<String,Object>> rows = jdbc.queryForList("SELECT i.STATUS FROM ORDER_ISSUES i JOIN ORDERS o ON o.ORDER_ID=i.ORDER_ID WHERE i.ISSUE_ID=? AND o.SELLER_ID=? FOR UPDATE", issueId, sellerId);
+        if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "Complaint not found for this seller");
+        String status = String.valueOf(rows.get(0).get("STATUS"));
+        if (Set.of("RESOLVED","CLOSED").contains(status))
+            throw new ApiException(HttpStatus.CONFLICT, "A closed complaint cannot receive a seller response");
+        LocalDateTime now = LocalDateTime.now();
+        jdbc.update("UPDATE ORDER_ISSUES SET SELLER_RESPONSE=?,SELLER_RESPONDED_AT=?,STATUS='IN_REVIEW',UPDATED_AT=? WHERE ISSUE_ID=?", detail, now, now, issueId);
+        jdbc.update("INSERT INTO ORDER_ISSUE_AUDIT (EVENT_ID,ISSUE_ID,ACTOR_EMAIL,ACTOR_ROLE,ACTION,PREVIOUS_STATE,NEXT_STATE,DETAILS) VALUES (?,?,?,'SELLER','SELLER_RESPONSE',?,'IN_REVIEW',?)",
+                "IEV-" + UUID.randomUUID().toString().replace("-", "").substring(0,20).toUpperCase(Locale.ROOT), issueId, actor, status, detail);
+        return Map.of("issueId", issueId, "status", "IN_REVIEW", "sellerResponse", detail, "sellerRespondedAt", now);
+    }
+
+    @Transactional
     public Map<String,Object> createIssue(String orderId, String buyerUserId, String buyerEmail, String issueType, String description) {
-        List<Map<String,Object>> owned = jdbc.queryForList("SELECT ORDER_ID FROM ORDERS WHERE ORDER_ID=? AND BUYER_USER_ID=?",
+        List<Map<String,Object>> owned = jdbc.queryForList("SELECT ORDER_ID,SELLER_ID FROM ORDERS WHERE ORDER_ID=? AND BUYER_USER_ID=?",
                 orderId, buyerUserId);
         if (owned.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "Order not found");
         String type = issueType == null ? "" : issueType.trim().toUpperCase(Locale.ROOT);
@@ -318,8 +396,12 @@ public class SellerDirectPaymentService {
         String detail = description == null ? "" : description.trim();
         if (detail.isBlank() || detail.length() > 1000) throw new ApiException(HttpStatus.BAD_REQUEST, "Issue description is required (maximum 1000 characters)");
         String id = "ISS-" + UUID.randomUUID().toString().replace("-", "").substring(0, 20).toUpperCase(Locale.ROOT);
-        jdbc.update("INSERT INTO ORDER_ISSUES (ISSUE_ID,ORDER_ID,BUYER_USER_ID,BUYER_EMAIL,ISSUE_TYPE,DESCRIPTION,STATUS) VALUES (?,?,?,?,?,?,'OPEN')",
-                id, orderId, buyerUserId, buyerEmail, type, detail);
+        LocalDateTime now = LocalDateTime.now();
+        jdbc.update("INSERT INTO ORDER_ISSUES (ISSUE_ID,ORDER_ID,BUYER_USER_ID,BUYER_EMAIL,ISSUE_TYPE,DESCRIPTION,STATUS,PRIORITY,FIRST_RESPONSE_DUE_AT,ESCALATION_DUE_AT) VALUES (?,?,?,?,?,?,'OPEN','NORMAL',?,?)",
+                id, orderId, buyerUserId, buyerEmail, type, detail, now.plusHours(1), now.plusHours(3));
+        jdbc.update("INSERT INTO ORDER_ISSUE_AUDIT (EVENT_ID,ISSUE_ID,ACTOR_EMAIL,ACTOR_ROLE,ACTION,NEXT_STATE,DETAILS) VALUES (?,?,?,'BUYER','COMPLAINT_CREATED','OPEN',?)",
+                "IEV-" + UUID.randomUUID().toString().replace("-", "").substring(0,20).toUpperCase(Locale.ROOT), id, buyerEmail, type);
+        refreshComplaintSuspension(orderId);
         audit(null, null, null, buyerUserId, "BUYER", "ORDER_ISSUE_CREATED", null, "OPEN", id + ": " + type);
         return Map.of("issueId", id, "orderId", orderId, "issueType", type, "status", "OPEN");
     }

@@ -94,6 +94,7 @@ public class OrderService {
             if (product.getSeller() == null || !"APPROVED".equalsIgnoreCase(product.getSeller().getStatus())) {
                 throw new ApiException(HttpStatus.CONFLICT, "Product seller is not approved");
             }
+            enforceComplaintSellerEligibility(product.getSeller().getSellerId());
             if (!"STORE_PICKUP".equals(fulfilmentMode)) {
                 validateSellerDeliveryRadius(product.getSeller(), request.deliveryLatitude(), request.deliveryLongitude());
             }
@@ -680,6 +681,17 @@ public class OrderService {
         // The controller has already authorized ROLE_BUYER from the active session.
         // USERS.ROLE is only the account's primary profile and must not override
         // a valid role-scoped session for a multi-profile account.
+    }
+
+    /**
+     * Serializes checkout eligibility against complaint creation/resolution for this seller.
+     * Manual seller approval/status is checked independently above and is never auto-overridden.
+     */
+    private void enforceComplaintSellerEligibility(String sellerId) {
+        List<Map<String,Object>> rows = jdbc.queryForList("SELECT COMPLAINT_SUSPENDED FROM SELLERS WHERE SELLER_ID=? FOR UPDATE", sellerId);
+        if (rows.isEmpty() || ((Number) rows.get(0).getOrDefault("COMPLAINT_SUSPENDED", 0)).intValue() == 1) {
+            throw new ApiException(HttpStatus.CONFLICT, "This store is temporarily unable to accept new orders while it resolves customer complaints.");
+        }
     }
 
 }

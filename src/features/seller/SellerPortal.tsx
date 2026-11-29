@@ -8,6 +8,7 @@ import { mapSellerProduct } from '../../entities/sellerProduct';
 import { NegotiationChatModal } from '../../components/Buyer/NegotiationChatModal';
 import { SellerPaymentWorkspace } from '../../components/Seller/SellerPaymentWorkspace';
 import { SellerReturnsWorkspace } from '../../components/Seller/SellerReturnsWorkspace';
+import { SellerComplaintsWorkspace } from '../../components/Seller/SellerComplaintsWorkspace';
 import { SellerPurchaseInvoiceWorkspace } from '../../components/Seller/SellerPurchaseInvoiceWorkspace';
 import { sellerPaymentsApi } from '../../services/domains/sellerPaymentsApi';
 import { SellerAddressEditor } from '../../components/Seller/SellerAddressEditor';
@@ -32,7 +33,7 @@ export const SellerDashboard: React.FC = () => {
   const [discountType, setDiscountType] = useState<'percentage' | 'flat'>('percentage');
   const [discountValue, setDiscountValue] = useState('5');
   const [discountDescription, setDiscountDescription] = useState('');
-  const [activeTab, setActiveTab] = useState<'overview' | 'inventory' | 'orders' | 'add' | 'discounts' | 'chats' | 'payments' | 'returns' | 'purchase'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'inventory' | 'orders' | 'add' | 'discounts' | 'chats' | 'payments' | 'returns' | 'complaints' | 'purchase'>('overview');
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState('ALL');
   const [inventorySearch, setInventorySearch] = useState('');
@@ -350,7 +351,7 @@ export const SellerDashboard: React.FC = () => {
               {lowStockProducts.length + outOfStockProducts.length === 0 && <p className="mt-4 rounded-xl bg-emerald-50 p-4 text-xs text-emerald-800">No low-stock products detected.</p>}
             </section>
           </div>
-          <div className="grid gap-3 sm:grid-cols-3"><button onClick={() => setActiveTab('inventory')} className="rounded-xl border bg-white p-4 text-left text-xs font-bold">Manage products<span className="mt-1 block font-normal text-slate-500">Prices, descriptions and stock</span></button><button onClick={() => setActiveTab('returns')} className="rounded-xl border bg-white p-4 text-left text-xs font-bold">Returns & refunds<span className="mt-1 block font-normal text-slate-500">Physical item pickup, seller receipt and original-mode refunds</span></button><button onClick={() => setActiveTab('payments')} className="rounded-xl border bg-white p-4 text-left text-xs font-bold">UPI & payment settings<span className="mt-1 block font-normal text-slate-500">Direct payment destination</span></button></div>
+          <div className="grid gap-3 sm:grid-cols-3"><button onClick={() => setActiveTab('inventory')} className="rounded-xl border bg-white p-4 text-left text-xs font-bold">Manage products<span className="mt-1 block font-normal text-slate-500">Prices, descriptions and stock</span></button><button onClick={() => setActiveTab('returns')} className="rounded-xl border bg-white p-4 text-left text-xs font-bold">Returns & refunds<span className="mt-1 block font-normal text-slate-500">Physical item pickup, seller receipt and original-mode refunds</span></button><button onClick={() => setActiveTab('complaints')} className="rounded-xl border bg-white p-4 text-left text-xs font-bold">Customer complaints<span className="mt-1 block font-normal text-slate-500">Review reported order issues and respond</span></button><button onClick={() => setActiveTab('payments')} className="rounded-xl border bg-white p-4 text-left text-xs font-bold">UPI & payment settings<span className="mt-1 block font-normal text-slate-500">Direct payment destination</span></button></div>
         </section>
       )}
 
@@ -423,6 +424,7 @@ export const SellerDashboard: React.FC = () => {
 
       {activeTab === 'payments' && <SellerPaymentWorkspace hidePaymentRecords />}
       {activeTab === 'returns' && <SellerReturnsWorkspace />}
+      {activeTab === 'complaints' && <SellerComplaintsWorkspace />}
       {activeTab === 'purchase' && <SellerPurchaseInvoiceWorkspace />}
 
       {activeTab === 'orders' && (

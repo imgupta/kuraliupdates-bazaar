@@ -1,0 +1,24 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { RefreshCw, MessageSquareText } from 'lucide-react';
+import { sellerPaymentsApi } from '../../services/domains/sellerPaymentsApi';
+
+export const SellerComplaintsWorkspace: React.FC = () => {
+  const [rows,setRows]=useState<any[]>([]);
+  const [responses,setResponses]=useState<Record<string,string>>({});
+  const [busy,setBusy]=useState<string|null>(null);
+  const [error,setError]=useState('');
+  const load=useCallback(async()=>{try{setError('');setRows(await sellerPaymentsApi.getComplaints());}catch(e:any){setError(e?.message||'Unable to load complaints');}},[]);
+  useEffect(()=>{void load();},[load]);
+  const respond=async(id:string)=>{setBusy(id);try{await sellerPaymentsApi.respondToComplaint(id,responses[id]||'');setResponses(v=>({...v,[id]:''}));await load();}catch(e:any){setError(e?.message||'Unable to send response');}finally{setBusy(null);}};
+  return <section className="space-y-4">
+    <div className="flex items-center justify-between gap-3"><div><h2 className="text-lg font-black text-slate-900">Customer complaints</h2><p className="text-xs text-slate-500">Review order issues and respond promptly. Unresolved cases may be escalated to support.</p></div><button onClick={()=>void load()} className="rounded-xl border p-2" aria-label="Refresh complaints"><RefreshCw className="h-4 w-4"/></button></div>
+    {error&&<p role="alert" className="rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{error}</p>}
+    {rows.length===0?<div className="rounded-2xl border bg-white p-8 text-center text-sm text-slate-500">No customer complaints.</div>:rows.map(r=><article key={r.issueId} className="space-y-3 rounded-2xl border bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2"><div className="font-bold text-sm">Order #{r.orderId} · {String(r.issueType||'').replaceAll('_',' ')}</div><span className="rounded-full bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-800">{r.status}</span></div>
+      <p className="text-xs text-slate-700 whitespace-pre-wrap">{r.description}</p>
+      <div className="grid gap-1 text-[11px] text-slate-500 sm:grid-cols-2"><span>First response due: {r.firstResponseDueAt ? new Date(r.firstResponseDueAt).toLocaleString() : '—'}</span><span>Escalation due: {r.escalationDueAt ? new Date(r.escalationDueAt).toLocaleString() : '—'}</span></div>
+      <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] font-bold text-slate-600">Your latest response</p><p className="mt-1 text-xs text-slate-700">{r.sellerResponse||'No response yet'}</p></div>
+      {!['RESOLVED','CLOSED'].includes(String(r.status).toUpperCase())&&<div className="space-y-2"><textarea value={responses[r.issueId]||''} onChange={e=>setResponses(v=>({...v,[r.issueId]:e.target.value}))} maxLength={1000} rows={2} placeholder="Write a response to the customer" className="w-full rounded-xl border p-3 text-xs"/><button disabled={busy===r.issueId||!(responses[r.issueId]||'').trim()} onClick={()=>void respond(r.issueId)} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white disabled:opacity-40"><MessageSquareText className="h-3 w-3"/>{busy===r.issueId?'Sending…':'Send response'}</button></div>}
+    </article>)}
+  </section>;
+};
