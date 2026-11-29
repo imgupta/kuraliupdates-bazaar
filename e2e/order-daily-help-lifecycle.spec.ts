@@ -608,19 +608,33 @@ test.describe("Guarded transactional order and Daily Help lifecycle E2E", () => 
       ?? sellerOwnedNegotiationProduct.price ?? sellerOwnedNegotiationProduct.sellerPrice) * 0.9;
     const rejectionChatResponse = await request.post(apiBase + "/negotiations", {
       headers: taggedAuth(buyerToken, runId),
-      data: {
-        productId: sellerOwnedNegotiationProduct.productId,
-        startingOfferPrice: Math.round(rejectionPrice * 100) / 100,
-        openingMessage: "E2E seller rejection regression",
-      },
+      data: { productId: sellerOwnedNegotiationProduct.productId },
       timeout: 20_000,
     });
-    expect(rejectionChatResponse.status()).toBe(200);
-    const rejectionChat = await rejectionChatResponse.json();
+    expect(rejectionChatResponse.status(), "buyer opens a draft negotiation conversation").toBe(200);
+    const rejectionDraft = await rejectionChatResponse.json();
+    expect(rejectionDraft.messages ?? [], "opening a draft must not submit an offer").toHaveLength(0);
+
+    // The negotiation API deliberately separates draft creation from offer
+    // submission. Submit the offer through the same messages endpoint used by
+    // the buyer UI before asking the seller to reject it.
+    const submitRejectionOfferResponse = await request.post(
+      apiBase + "/negotiations/" + encodeURIComponent(rejectionDraft.id) + "/messages",
+      {
+        headers: { ...taggedAuth(buyerToken, runId), "X-Active-Role": "BUYER" },
+        data: {
+          text: "E2E seller rejection regression",
+          offerPrice: Math.round(rejectionPrice * 100) / 100,
+        },
+        timeout: 20_000,
+      },
+    );
+    expect(submitRejectionOfferResponse.status(), "buyer explicitly submits a pending offer").toBe(200);
+    const rejectionChat = await submitRejectionOfferResponse.json();
     const pendingBuyerOffer = (rejectionChat.messages ?? []).find((message: any) =>
       message.senderRole === "buyer" && message.offer?.status === "pending"
     );
-    expect(pendingBuyerOffer).toBeTruthy();
+    expect(pendingBuyerOffer, "submitted buyer offer should be pending for seller response").toBeTruthy();
     const sellerRejectResponse = await request.post(
       apiBase + "/negotiations/" + encodeURIComponent(rejectionChat.id)
         + "/offers/" + encodeURIComponent(pendingBuyerOffer.offer.id) + "/respond",
