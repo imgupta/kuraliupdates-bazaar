@@ -134,8 +134,15 @@ export const DeliveryDashboard: React.FC = () => {
       }
     : currentAgent;
 
+  // Share precise rider location only while at least one delivery is active.
+  // The backend independently enforces the same rule for non-browser clients.
+  const hasActiveDelivery = [...myAssignedOrders, ...orders].some(order =>
+    order.deliveryAgentId === agent?.id
+      && ['assigned_to_delivery', 'picked_up', 'out_for_delivery'].includes(String(order.status).toLowerCase())
+  );
+
   useEffect(() => {
-    if (!agent?.id || !navigator.geolocation) return;
+    if (!agent?.id || !hasActiveDelivery || !navigator.geolocation) return;
 
     // GPS is collected locally and sent directly to our backend.
     // Google Maps is NOT involved in rider-location updates.
@@ -187,7 +194,7 @@ export const DeliveryDashboard: React.FC = () => {
     );
 
     return () => navigator.geolocation.clearWatch(watchId);
-  }, [agent?.id]);
+  }, [agent?.id, hasActiveDelivery]);
 
   const toggleRiderAvailability = async () => {
     if (!backendAgent || availabilitySaving || String(backendAgent.status || '').toUpperCase() !== 'ACTIVE') return;
