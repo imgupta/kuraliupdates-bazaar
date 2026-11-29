@@ -9,10 +9,15 @@
 .seller-experience {
   --seller-surface: #ffffff;
   --seller-surface-muted: #f8fafc;
+  --seller-text-display: #020617;
   --seller-text-primary: #0f172a;
+  --seller-text-strong: #1e293b;
+  --seller-text-label: #334155;
   --seller-text-secondary: #475569;
   --seller-text-muted: #64748b;
+  --seller-text-faint: #94a3b8;
   --seller-border-default: #e2e8f0;
+  --seller-border-control: #cbd5e1;
   --seller-action-primary: #2563eb;
   --seller-focus-ring: #2563eb;
   --seller-status-info: #1d4ed8;
@@ -44,25 +49,40 @@
   background-color: var(--seller-surface-muted);
 }
 
-.seller-experience .text-slate-950,
+.seller-experience .text-slate-950 {
+  color: var(--seller-text-display);
+}
+
 .seller-experience .text-slate-900 {
   color: var(--seller-text-primary);
 }
 
-.seller-experience .text-slate-800,
-.seller-experience .text-slate-700,
+.seller-experience .text-slate-800 {
+  color: var(--seller-text-strong);
+}
+
+.seller-experience .text-slate-700 {
+  color: var(--seller-text-label);
+}
+
 .seller-experience .text-slate-600 {
   color: var(--seller-text-secondary);
 }
 
-.seller-experience .text-slate-500,
-.seller-experience .text-slate-400 {
+.seller-experience .text-slate-500 {
   color: var(--seller-text-muted);
 }
 
-.seller-experience .border-slate-200,
-.seller-experience .border-slate-300 {
+.seller-experience .text-slate-400 {
+  color: var(--seller-text-faint);
+}
+
+.seller-experience .border-slate-200 {
   border-color: var(--seller-border-default);
+}
+
+.seller-experience .border-slate-300 {
+  border-color: var(--seller-border-control);
 }
 
 .seller-experience :is(button, a, input, select, textarea, [tabindex]):focus-visible {
