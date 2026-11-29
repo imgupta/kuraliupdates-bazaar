@@ -136,9 +136,12 @@ export const DeliveryDashboard: React.FC = () => {
 
   // Share precise rider location only while at least one delivery is active.
   // The backend independently enforces the same rule for non-browser clients.
-  const hasActiveDelivery = [...myAssignedOrders, ...orders].some(order =>
+  const activeDeliveryStatuses = ['assigned_to_delivery', 'picked_up', 'out_for_delivery'];
+  const hasActiveDelivery = myAssignedOrders.some(order =>
+    activeDeliveryStatuses.includes(String(order.status).toLowerCase())
+  ) || orders.some(order =>
     order.deliveryAgentId === agent?.id
-      && ['assigned_to_delivery', 'picked_up', 'out_for_delivery'].includes(String(order.status).toLowerCase())
+      && activeDeliveryStatuses.includes(String(order.status).toLowerCase())
   );
 
   useEffect(() => {
