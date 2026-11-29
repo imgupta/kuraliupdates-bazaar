@@ -57,3 +57,18 @@ test('buyer tracking switches orders through swipeable cards, pagination dots, a
   assert.match(portal, /onSwitchOrder=\{setTrackingOrderId\}/);
   assert.match(account, /onSwitchOrder=\{setTrackingOrderId\}/);
 });
+
+
+test('tracking page places issue reporting in Help & Support and active orders at the bottom', () => {
+  const page = read('../src/components/Buyer/OrderTrackingPage.tsx');
+  const helpIndex = page.indexOf('aria-label="Help and support"');
+  const issueIndex = page.indexOf('<BuyerOrderIssuePanel');
+  const carouselIndex = page.indexOf('Your active orders');
+  const detailsIndex = page.indexOf('Order details');
+  assert.ok(helpIndex >= 0, 'Help & Support section should be present');
+  assert.ok(issueIndex > helpIndex, 'Order issue form should be inside Help & Support');
+  assert.ok(detailsIndex > issueIndex, 'Order details should remain before the bottom support/orders area');
+  assert.ok(carouselIndex > helpIndex, 'Active orders carousel should appear after Help & Support');
+  assert.ok(page.indexOf('Your active orders') > page.indexOf('BuyerReturnPanel'), 'Active orders should be at the end of the tracking content');
+  assert.doesNotMatch(page.slice(0, carouselIndex), /Your active orders/);
+});
