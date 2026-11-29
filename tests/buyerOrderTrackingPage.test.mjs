@@ -32,7 +32,7 @@ test('tracking page preserves order actions and marketplace details', () => {
     'BuyerSellerPaymentPanel',
     'BuyerOrderIssuePanel',
     'BuyerReturnPanel',
-    'delivery handover code',
+    'Delivery handover code',
     'One combined order',
     'Order details',
     'Buy again',
