@@ -9,6 +9,7 @@ import com.kuraliupdates.bazaar.entity.ProductEntity;
 import com.kuraliupdates.bazaar.entity.SellerEntity;
 import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.service.SellerService;
+import com.kuraliupdates.bazaar.service.SellerOrderAdjustmentService;
 import com.kuraliupdates.bazaar.repository.ProductRepository;
 import com.kuraliupdates.bazaar.repository.SellerRepository;
 import io.swagger.v3.oas.annotations.Operation;
@@ -30,6 +31,7 @@ public class SellerController {
     private final ProductRepository productRepository;
     private final SellerService sellerService;
     private final AuthService authService;
+    private final SellerOrderAdjustmentService orderAdjustmentService;
 
     @PostMapping("/register")
     @Operation(summary = "Legacy seller registration disabled; use OTP-verified seller onboarding")
@@ -109,6 +111,52 @@ public class SellerController {
     public ResponseEntity<List<OrderResponse>> getMyOrders(
             @RequestHeader(value = "Authorization", required = false) String authorization) {
         return ResponseEntity.ok(sellerService.getOrders(bearerToken(authorization)));
+    }
+
+    @GetMapping("/me/order-adjustments")
+    @Operation(summary = "List this seller's unavailable-item adjustments and seller-executed refunds")
+    public ResponseEntity<List<java.util.Map<String,Object>>> getMyOrderAdjustments(
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        return ResponseEntity.ok(orderAdjustmentService.sellerCases(bearerToken(authorization)));
+    }
+
+    @PostMapping("/me/orders/{orderId}/unavailable-items")
+    @Operation(summary = "Mark one or more order item quantities unavailable after seller acceptance")
+    public ResponseEntity<java.util.Map<String,Object>> markOrderItemsUnavailable(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String orderId,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @RequestBody java.util.Map<String,Object> payload) {
+        @SuppressWarnings("unchecked")
+        List<java.util.Map<String,Object>> items = payload == null ? null : (List<java.util.Map<String,Object>>) payload.get("items");
+        String reason = payload == null ? null : String.valueOf(payload.getOrDefault("reason", ""));
+        return ResponseEntity.ok(orderAdjustmentService.create(bearerToken(authorization), orderId, items, reason, idempotencyKey));
+    }
+
+    @PostMapping("/me/order-adjustments/{batchId}/refund/start")
+    public ResponseEntity<java.util.Map<String,Object>> startExternalOrderRefund(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String batchId) {
+        return ResponseEntity.ok(orderAdjustmentService.startRefund(bearerToken(authorization), batchId));
+    }
+
+    @PostMapping("/me/order-adjustments/{batchId}/refund/complete")
+    public ResponseEntity<java.util.Map<String,Object>> completeExternalOrderRefund(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String batchId,
+            @RequestBody java.util.Map<String,String> payload) {
+        return ResponseEntity.ok(orderAdjustmentService.completeRefund(bearerToken(authorization), batchId,
+                payload == null ? null : payload.get("reference")));
+    }
+
+    @PostMapping("/me/order-adjustments/{batchId}/refund/failed")
+    public ResponseEntity<java.util.Map<String,Object>> failExternalOrderRefund(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String batchId,
+            @RequestBody java.util.Map<String,Object> payload) {
+        return ResponseEntity.ok(orderAdjustmentService.refundFailed(bearerToken(authorization), batchId,
+                payload != null && Boolean.TRUE.equals(payload.get("confirmsNoTransfer")),
+                payload == null ? null : String.valueOf(payload.getOrDefault("reason", ""))));
     }
 
     @PostMapping("/me/orders/{orderId}/status")
