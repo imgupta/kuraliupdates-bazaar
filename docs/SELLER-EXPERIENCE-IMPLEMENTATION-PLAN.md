@@ -329,3 +329,15 @@ On the continuing PR #450 branch, the following code-level gaps were closed with
 - Seller experience regression tests assert these reconciliation paths.
 
 These are client-side recovery improvements, not backend idempotency guarantees. If a follow-up read also fails, the last known UI state may remain stale; the seller must manually refresh/check the authoritative record before retrying. Exact-head CI must be rerun after these commits. Manual accessibility, actual-device, performance, seller-pilot and rollout gates remain open and require human/owner validation.
+
+## 29 November 2026 — follow-up implementation checkpoint
+
+Additional uncertain-outcome gaps found during the PR #450 documentation/code review have been addressed in the same branch:
+- Complaint response failure now reloads the complaint list and retains the seller's response draft. The UI instructs the seller to verify the server-owned case state before retrying.
+- UPI destination save failure now reloads destination/payment settings and tells the seller to verify the persisted details and verification status before submitting again.
+- Purchase-bill posting failure now reloads the invoice and bill list, retaining the invoice context where available and explicitly warning against resubmitting until the server status and inventory are checked.
+- Regression assertions cover all three paths. These are client-side reconciliation improvements, not backend idempotency guarantees.
+
+**Still not complete and release-blocking:** W0 remains a partial source inventory, not a signed-off exhaustive route/API/authorization/ownership/state-transition matrix. Token extraction/value mapping has not been done because the current brand/theme values and source-wide usage have not yet been audited. Navigation persistence, full mutation-state coverage across every seller action, manual screen-reader/keyboard/contrast review, 320/360/390/768/1024+ device checks, 200% zoom, low-end Android/slow-network performance baseline and owner-approved seller pilot remain open. Do not mark W0/W1/W6/W7 complete based on these focused changes or CI alone.
+
+**Scope guard:** PR #450 remains a seller-web presentation/interaction change. Historical seller return/payment backend capabilities and migrations documented in older operational notes are not new changes in this PR. No backend endpoint, DTO, migration, payment/fund-flow, authorization, hosting or runtime-topology change is authorized here.
