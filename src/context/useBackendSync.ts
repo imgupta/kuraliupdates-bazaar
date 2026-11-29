@@ -157,7 +157,7 @@ export const useBackendSync = ({
         error: err instanceof Error ? err.message : String(err),
       }));
     }
-  }, [setBackendStatus, setOrders, setProducts, setSellers, setDeliveryAgents, syncDeliveryJobs, user.isSignedIn, user.role]);
+  }, [setBackendStatus, setOrders, setProducts, setSellers, setDeliveryAgents, syncDeliveryJobs, user.email, user.isSignedIn, user.phone, user.role]);
 
   return { syncWithBackend, refreshBuyerOrders };
 };
