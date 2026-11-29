@@ -11,6 +11,8 @@ import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpProfessionalResponse;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpServiceResponse;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpServiceAdminRequest;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpServiceAdminResponse;
+import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpSlotRequest;
+import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpSlotResponse;
 import com.kuraliupdates.bazaar.entity.DailyHelpBookingEntity;
 import com.kuraliupdates.bazaar.entity.DailyHelpProfessionalEntity;
 import com.kuraliupdates.bazaar.entity.DailyHelpServiceEntity;
