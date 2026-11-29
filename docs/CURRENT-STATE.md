@@ -489,3 +489,7 @@ The current implementation uses separate Orders-domain adjustment batch/item/eve
 ## 30 November 2026 — seller form labelling follow-up
 
 A single follow-up PR is in progress to make all seller form fields visibly labelled. Product add/edit and bill discount forms now have explicit labels; stock quantity explains physical available units, zero/out-of-stock behavior and the selected pack unit. Manual purchase-bill entry fields are labelled. Existing labels across order, refund, returns, complaints, payments, address and inventory workspaces are retained. Automated regression assertions are added. No backend/API/schema/payment/auth/hosting changes. Exact-head CI and PR review remain pending; no deployment or seller acceptance is claimed.
+
+
+## 30 November 2026 — purchase bill OCR accuracy work
+A consolidated PR adds separate mobile camera capture and existing image/PDF selection, conservative table-row OCR parsing, restaurant/POS receipt classification, exclusion of business/tax/total metadata from inventory candidates, and readable seller-side API errors. The sample receipt is represented by synthetic OCR text tests only; the original uploaded image is not committed. OCR suggestions still require seller confirmation. Exact-head CI and staging verification remain pending.
