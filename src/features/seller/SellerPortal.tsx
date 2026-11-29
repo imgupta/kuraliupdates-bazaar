@@ -206,6 +206,8 @@ export const SellerDashboard: React.FC = () => {
 
   const addDiscount = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (discountActionBusy) return;
+    setDiscountActionBusy('create');
     const minBillAmount = Number(discountMin), value = Number(discountValue);
     if (!Number.isFinite(minBillAmount) || minBillAmount < 0 || !Number.isFinite(value) || value <= 0) {
       showToast('Enter valid discount values.', 'error'); return;
@@ -222,14 +224,18 @@ export const SellerDashboard: React.FC = () => {
       setDiscountDescription('');
       showToast('Bill discount rule added.', 'success');
     } catch (err: any) { showToast(err?.message || 'Unable to add discount.', 'error'); }
+    finally { setDiscountActionBusy(null); }
   };
 
   const removeDiscount = async (ruleId: string) => {
+    if (discountActionBusy) return;
+    setDiscountActionBusy(ruleId);
     try {
       await sellerApi.deleteSellerDiscount(ruleId);
       setDiscounts(prev => prev.filter(d => d.ruleId !== ruleId));
       showToast('Discount rule removed.', 'success');
     } catch (err: any) { showToast(err?.message || 'Unable to remove discount.', 'error'); }
+    finally { setDiscountActionBusy(null); }
   };
 
   const decideOrderPayment = async (payment: any, confirm: boolean) => {
@@ -412,7 +418,7 @@ export const SellerDashboard: React.FC = () => {
             <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{filteredProducts.map(p => (
               <div key={p.id} className="min-w-0 bg-white rounded-2xl border border-slate-200 p-3 shadow-xs">
                 <div className="flex gap-3"><img src={p.image} alt={p.title} className="h-16 w-16 rounded-xl object-cover border border-slate-100 shrink-0" /><div className="min-w-0 flex-1"><span className="text-[10px] bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded-md">{p.category}</span><h4 className="font-bold text-xs text-slate-900 mt-1">{p.title}</h4><p className="text-[11px] text-slate-500">Unit: {p.unit}</p><div className="flex items-baseline gap-2 mt-2"><span className="font-black text-sm">₹{p.sellerPrice}</span><span className="text-xs text-slate-400 line-through">₹{p.mrp}</span></div></div></div>
-                <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between text-xs"><span className={`font-semibold ${p.stock === 0 ? 'text-rose-600' : 'text-slate-600'}`}>Stock: {p.stock}</span><div className="flex gap-1"><button onClick={() => startEdit(p)} disabled={!isApproved} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg disabled:opacity-40"><Pencil className="w-4 h-4" /></button><button onClick={() => removeProduct(p.id)} disabled={!isApproved} className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg disabled:opacity-40"><Trash2 className="w-4 h-4" /></button></div></div>
+                <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between text-xs"><span className={`font-semibold ${p.stock === 0 ? 'text-rose-600' : 'text-slate-600'}`}>Stock: {p.stock}</span><div className="flex gap-1"><button onClick={() => startEdit(p)} disabled={!isApproved} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg disabled:opacity-40"><Pencil className="w-4 h-4" /></button><SellerActionButton type="button" onClick={() => void removeProduct(p.id)} disabled={!isApproved || (!!productRemovalBusy && productRemovalBusy !== p.id)} pending={productRemovalBusy===p.id} pendingLabel="Removing…" className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg"><Trash2 className="w-4 h-4" /></SellerActionButton></div></div>
               </div>
             ))}</div>}
         </div>
@@ -462,9 +468,9 @@ export const SellerDashboard: React.FC = () => {
             <select value={discountType} onChange={e=>setDiscountType(e.target.value as any)} className="px-3 py-2 bg-slate-50 border rounded-xl text-xs"><option value="percentage">Percentage OFF</option><option value="flat">Flat ₹ OFF</option></select>
             <input type="number" min="0.01" step="0.01" value={discountValue} onChange={e=>setDiscountValue(e.target.value)} placeholder="Discount value" className="px-3 py-2 bg-slate-50 border rounded-xl text-xs" />
             <input value={discountDescription} onChange={e=>setDiscountDescription(e.target.value)} placeholder="Description (optional)" className="px-3 py-2 bg-slate-50 border rounded-xl text-xs" />
-            <button disabled={!isApproved} className="sm:col-span-2 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold disabled:opacity-50">Add Discount Rule</button>
+            <SellerActionButton type="submit" pending={discountActionBusy==='create'} disabled={!isApproved || !!discountActionBusy} pendingLabel="Adding discount…" className="sm:col-span-2 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold">Add Discount Rule</SellerActionButton>
           </form>
-          <div className="space-y-2">{discounts.length === 0 ? <p className="text-xs text-slate-400 bg-slate-50 rounded-xl p-3">No discount rules configured.</p> : discounts.map(d=><div key={d.ruleId} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border"><div><p className="text-xs font-bold">Orders above ₹{Number(d.minBillAmount).toFixed(0)} → {d.discountPercentage != null ? `${d.discountPercentage}% OFF` : `₹${d.flatDiscount} OFF`}</p><p className="text-[11px] text-slate-500">{d.description}</p></div><button onClick={()=>removeDiscount(d.ruleId)} className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg"><Trash2 className="w-4 h-4"/></button></div>)}</div>
+          <div className="space-y-2">{discounts.length === 0 ? <p className="text-xs text-slate-400 bg-slate-50 rounded-xl p-3">No discount rules configured.</p> : discounts.map(d=><div key={d.ruleId} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border"><div><p className="text-xs font-bold">Orders above ₹{Number(d.minBillAmount).toFixed(0)} → {d.discountPercentage != null ? `${d.discountPercentage}% OFF` : `₹${d.flatDiscount} OFF`}</p><p className="text-[11px] text-slate-500">{d.description}</p></div><SellerActionButton type="button" onClick={() => void removeDiscount(d.ruleId)} disabled={!!discountActionBusy && discountActionBusy !== d.ruleId} pending={discountActionBusy===d.ruleId} pendingLabel="Removing…" className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg"><Trash2 className="w-4 h-4"/></SellerActionButton></div>)}</div>
         </div>
       )}
     </div>
