@@ -391,3 +391,9 @@ See [Phase 1 completion report](PHASE-1-COMPLETION-REPORT.md), [Phase 1 matrix](
 ## 29 November 2026 — seller portal PR #450 follow-up
 
 PR #450 remains open. Its previously verified exact head passed frontend TypeScript/build/regression checks, browser E2E/read-only smoke, backend verification, dependency/CodeQL/ZAP scans and Docker image checks. A subsequent same-PR change adds post-failure authoritative reloads for purchase-bill item actions, returns, payments and SellerPortal order/payment mutations, plus a mobile invoice review layout adjustment and regression assertions. Re-run and record all gates against the new exact head before merge. Manual accessibility, real-device responsive/performance checks, complete source/API/authorization inventory and seller pilot approval remain open. No deployment, Oracle migration, production readiness or India residency is implied.
+
+## 29 November 2026 — PR #450 additional mutation recovery
+
+The same seller redesign PR now reloads authoritative complaint state after a failed seller response (while retaining the response draft), reloads UPI destination/payment settings after an uncertain destination save, and reloads purchase-bill/invoice state after an uncertain inventory-post action. Focused regression assertions were added. These changes do not provide backend idempotency.
+
+PR #450 remains open and blocked on exact-head automated verification and human release gates. W0 route/API/authorization/ownership/state-transition inventory, complete semantic token implementation, full seller-action state coverage, manual accessibility/device/200% zoom/low-end Android checks, seller pilot and owner approval are not complete. No staging rollout or production deployment is claimed.
