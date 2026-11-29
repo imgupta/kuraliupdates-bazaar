@@ -34,6 +34,7 @@ export const buyerPaymentsApi = {
   requestRefund: (orderId: string, reason: string) => request(`/buyers/orders/${encodeURIComponent(orderId)}/payment/refund`, {
     method: 'POST', body: JSON.stringify({ reason }),
   }),
+  getIssues: () => request('/buyers/orders/issues'),
   reportIssue: (orderId: string, issueType: string, description: string) => request(`/buyers/orders/${encodeURIComponent(orderId)}/issues`, {
     method: 'POST', body: JSON.stringify({ issueType, description }),
   }),
