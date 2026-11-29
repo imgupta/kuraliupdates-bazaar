@@ -28,6 +28,20 @@ export const BuyerOrderAdjustmentPanel: React.FC<{ orderId: string }> = ({ order
 
   useEffect(() => { void load(); }, [load]);
 
+  useEffect(() => {
+    let active = true;
+    let timer: number | undefined;
+    const poll = async () => {
+      await load();
+      if (active) timer = window.setTimeout(() => { void poll(); }, 15000);
+    };
+    timer = window.setTimeout(() => { void poll(); }, 15000);
+    return () => {
+      active = false;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [load]);
+
   const submit = async (batchId: string) => {
     if (busy) return;
     const payload: Record<string,string> = { type };
