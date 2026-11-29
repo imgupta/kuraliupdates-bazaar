@@ -146,6 +146,7 @@ const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ children })
         createBuyerAddress,
         updateBuyerAddress,
         setDefaultBuyerAddress,
+        refreshBuyerAddresses: () => refreshBuyerAddresses(),
         registerBuyer,
         sellers,
         currentSeller,

@@ -83,19 +83,19 @@ export const useBuyerProfileOperations = ({ user, setUser, showToast }: BuyerPro
   // Keep legacy client-side addresses visible when the server's address collection is empty.
   // The authenticated user response includes addresses too, so the follow-up request is a refresh,
   // not the only source of address state.
-  const refreshBuyerAddresses = (token: string, expectedEmail?: string) => {
-    void buyerApi.getBuyerAddresses(token).then(remoteAddresses => {
-      if (!remoteAddresses || readAuthToken() !== token) return;
-      const mappedAddresses = remoteAddresses.map(toSavedAddress).filter(address => Boolean(address.id));
-      setUser(prev => {
-        if (expectedEmail && (prev.email || '').toLowerCase() !== expectedEmail.toLowerCase()) return prev;
-        // A successful but empty response must not erase previously saved addresses. This is
-        // important for addresses created by older versions before server-side address sync.
-        const addresses = mappedAddresses.length > 0 ? mappedAddresses : (prev.savedAddresses || []);
-        const next = { ...prev, savedAddresses: addresses };
-        persistAuthSession(next);
-        return next;
-      });
+  const refreshBuyerAddresses = async (token = readAuthToken() || '', expectedEmail = user.email): Promise<void> => {
+    if (!token) return;
+    const remoteAddresses = await buyerApi.getBuyerAddresses(token);
+    if (!remoteAddresses || readAuthToken() !== token) return;
+    const mappedAddresses = remoteAddresses.map(toSavedAddress).filter(address => Boolean(address.id));
+    setUser(prev => {
+      if (expectedEmail && (prev.email || '').toLowerCase() !== expectedEmail.toLowerCase()) return prev;
+      // A successful but empty response must not erase previously saved addresses. This is
+      // important for addresses created by older versions before server-side address sync.
+      const addresses = mappedAddresses.length > 0 ? mappedAddresses : (prev.savedAddresses || []);
+      const next = { ...prev, savedAddresses: addresses };
+      persistAuthSession(next);
+      return next;
     });
   };
 
