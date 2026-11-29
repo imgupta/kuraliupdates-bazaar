@@ -25,8 +25,7 @@ public class SellerOrderAdjustmentService {
     public Map<String,Object> create(String token, String orderId, List<Map<String,Object>> requestedItems,
                                      String reason, String idempotencyKey) {
         SellerEntity seller = sellerService.getCurrentSeller(token);
-        if (!"APPROVED".equalsIgnoreCase(seller.getStatus()))
-            throw new ApiException(HttpStatus.FORBIDDEN, "An approved seller account is required");
+        requireApproved(seller);
         String key = clean(idempotencyKey, 100);
         if (key.isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST, "An idempotency key is required");
         if (requestedItems == null || requestedItems.isEmpty() || requestedItems.size() > 50)
@@ -132,8 +131,13 @@ public class SellerOrderAdjustmentService {
                 adjustedTotal, allUnavailable ? "CANCELLED" : str(order,"STATUS"),
                 allUnavailable ? "CANCELLED" : str(order,"FULFILMENT_STATUS"), now, orderId);
         if (!paid && "UPI".equalsIgnoreCase(str(order,"PAYMENT_METHOD"))) {
-            jdbc.update("UPDATE ORDER_SELLER_PAYMENTS SET EXPECTED_AMOUNT=?,UPDATED_AT=? WHERE ORDER_ID=? AND PAYMENT_STATUS IN ('AWAITING_PAYMENT','AWAITING_SELLER_CONFIRMATION')",
-                    adjustedTotal, now, orderId);
+            if (allUnavailable || adjustedTotal.signum() <= 0) {
+                jdbc.update("UPDATE ORDER_SELLER_PAYMENTS SET PAYMENT_STATUS='CANCELLED',UPDATED_AT=? WHERE ORDER_ID=? AND PAYMENT_STATUS IN ('AWAITING_PAYMENT','AWAITING_SELLER_CONFIRMATION','PAYMENT_REJECTED','PAYMENT_EXPIRED')",
+                        now, orderId);
+            } else {
+                jdbc.update("UPDATE ORDER_SELLER_PAYMENTS SET EXPECTED_AMOUNT=?,UPDATED_AT=? WHERE ORDER_ID=? AND PAYMENT_STATUS IN ('AWAITING_PAYMENT','AWAITING_SELLER_CONFIRMATION')",
+                        adjustedTotal, now, orderId);
+            }
         }
         event(batchId, seller.getUserId(), "SELLER", "ITEMS_MARKED_UNAVAILABLE", null, status,
                 "Selected unavailable item quantities; buyer approval is not required");
@@ -192,13 +196,9 @@ public class SellerOrderAdjustmentService {
 
     @Transactional(readOnly = true)
     public List<Map<String,Object>> sellerCases(String token) {
-        SellerEntity seller = sellerService.getCurrentSeller(token);
-        List<Map<String,Object>> result = jdbc.queryForList("SELECT BATCH_ID AS \"batchId\",ORDER_ID AS \"orderId\",BUYER_USER_ID AS \"buyerUserId\",STATUS AS \"status\",PAYMENT_METHOD AS \"paymentMethod\",REFUND_AMOUNT AS \"refundAmount\",ADJUSTED_TOTAL_AMOUNT AS \"adjustedTotalAmount\",DESTINATION_TYPE AS \"destinationType\",DESTINATION_CIPHERTEXT AS \"destinationCiphertext\",DESTINATION_MASKED AS \"destinationMasked\",REFUND_REFERENCE AS \"refundReference\",REASON AS \"reason\",CREATED_AT AS \"createdAt\",UPDATED_AT AS \"updatedAt\" FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE SELLER_ID=? ORDER BY CREATED_AT DESC", seller.getSellerId());
+        SellerEntity seller = approvedSeller(token);
+        List<Map<String,Object>> result = jdbc.queryForList("SELECT BATCH_ID AS \"batchId\",ORDER_ID AS \"orderId\",BUYER_USER_ID AS \"buyerUserId\",STATUS AS \"status\",PAYMENT_METHOD AS \"paymentMethod\",REFUND_AMOUNT AS \"refundAmount\",ADJUSTED_TOTAL_AMOUNT AS \"adjustedTotalAmount\",DESTINATION_TYPE AS \"destinationType\",DESTINATION_MASKED AS \"destinationMasked\",REFUND_REFERENCE AS \"refundReference\",REASON AS \"reason\",CREATED_AT AS \"createdAt\",UPDATED_AT AS \"updatedAt\" FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE SELLER_ID=? ORDER BY CREATED_AT DESC", seller.getSellerId());
         for (Map<String,Object> row : result) {
-            Object ciphertext = row.remove("destinationCiphertext");
-            if (ciphertext != null && Set.of("REFUND_READY","REFUND_PENDING").contains(str(row,"status"))) {
-                row.put("refundDestination", destinationCrypto.decrypt(String.valueOf(ciphertext)));
-            }
             row.put("items", jdbc.queryForList("SELECT ITEM_ID AS \"itemId\",UNAVAILABLE_QUANTITY AS \"unavailableQuantity\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\" FROM SELLER_ORDER_ADJUSTMENT_ITEMS WHERE BATCH_ID=? ORDER BY ITEM_ID", row.get("batchId")));
         }
         return result;
@@ -206,7 +206,7 @@ public class SellerOrderAdjustmentService {
 
     @Transactional
     public Map<String,Object> startRefund(String token, String batchId) {
-        SellerEntity seller = sellerService.getCurrentSeller(token);
+        SellerEntity seller = approvedSeller(token);
         Map<String,Object> batch = one("SELECT * FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE BATCH_ID=? AND SELLER_ID=? FOR UPDATE", batchId, seller.getSellerId());
         String status = str(batch,"STATUS");
         if ("REFUND_PENDING".equals(status)) return sellerCase(batchId, seller.getSellerId(), true);
@@ -218,7 +218,7 @@ public class SellerOrderAdjustmentService {
 
     @Transactional
     public Map<String,Object> completeRefund(String token, String batchId, String reference) {
-        SellerEntity seller = sellerService.getCurrentSeller(token);
+        SellerEntity seller = approvedSeller(token);
         String ref = clean(reference, 150);
         if (ref.length() < 6) throw new ApiException(HttpStatus.BAD_REQUEST, "Enter the actual UPI/bank transaction reference");
         Map<String,Object> batch = one("SELECT * FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE BATCH_ID=? AND SELLER_ID=? FOR UPDATE", batchId, seller.getSellerId());
@@ -240,7 +240,7 @@ public class SellerOrderAdjustmentService {
 
     @Transactional
     public Map<String,Object> refundFailed(String token, String batchId, boolean confirmsNoTransfer, String reason) {
-        SellerEntity seller = sellerService.getCurrentSeller(token);
+        SellerEntity seller = approvedSeller(token);
         if (!confirmsNoTransfer) throw new ApiException(HttpStatus.BAD_REQUEST, "Confirm that the bank/UPI transfer did not complete before allowing another attempt");
         String note = clean(reason, 500);
         if (note.isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST, "A failure reason is required");
@@ -252,11 +252,36 @@ public class SellerOrderAdjustmentService {
         return sellerCase(batchId, seller.getSellerId(), true);
     }
 
+    @Transactional
+    public Map<String,Object> revealRefundDestination(String token, String batchId) {
+        SellerEntity seller = approvedSeller(token);
+        Map<String,Object> batch = one("SELECT STATUS,DESTINATION_TYPE,DESTINATION_CIPHERTEXT,DESTINATION_MASKED FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE BATCH_ID=? AND SELLER_ID=? FOR UPDATE", batchId, seller.getSellerId());
+        if (!Set.of("REFUND_READY","REFUND_PENDING").contains(str(batch,"STATUS")))
+            throw new ApiException(HttpStatus.CONFLICT, "Refund destination is not available in the current state");
+        String ciphertext = str(batch,"DESTINATION_CIPHERTEXT");
+        if (ciphertext.isBlank()) throw new ApiException(HttpStatus.NOT_FOUND, "Refund destination has not been submitted by the buyer");
+        event(batchId, seller.getUserId(), "SELLER", "REFUND_DESTINATION_VIEWED", str(batch,"STATUS"), str(batch,"STATUS"), "Seller explicitly opened buyer refund destination; full details are not included in list responses");
+        Map<String,Object> result = new LinkedHashMap<>();
+        result.put("type", str(batch,"DESTINATION_TYPE"));
+        result.put("masked", str(batch,"DESTINATION_MASKED"));
+        result.putAll(destinationCrypto.decrypt(ciphertext));
+        return result;
+    }
+
+    private SellerEntity approvedSeller(String token) {
+        SellerEntity seller = sellerService.getCurrentSeller(token);
+        requireApproved(seller);
+        return seller;
+    }
+
+    private void requireApproved(SellerEntity seller) {
+        if (!"APPROVED".equalsIgnoreCase(seller.getStatus()))
+            throw new ApiException(HttpStatus.FORBIDDEN, "An approved seller account is required");
+    }
+
     private Map<String,Object> sellerCase(String batchId, String sellerId, boolean revealDestination) {
         Map<String,Object> row = one("SELECT BATCH_ID AS \"batchId\",ORDER_ID AS \"orderId\",BUYER_USER_ID AS \"buyerUserId\",STATUS AS \"status\",PAYMENT_METHOD AS \"paymentMethod\",REFUND_AMOUNT AS \"refundAmount\",ADJUSTED_TOTAL_AMOUNT AS \"adjustedTotalAmount\",DESTINATION_TYPE AS \"destinationType\",DESTINATION_CIPHERTEXT AS \"destinationCiphertext\",DESTINATION_MASKED AS \"destinationMasked\",REFUND_REFERENCE AS \"refundReference\",REASON AS \"reason\",CREATED_AT AS \"createdAt\",UPDATED_AT AS \"updatedAt\" FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE BATCH_ID=? AND SELLER_ID=?", batchId, sellerId);
-        Object ciphertext = row.remove("destinationCiphertext");
-        if (revealDestination && ciphertext != null && Set.of("REFUND_READY","REFUND_PENDING").contains(str(row,"status")))
-            row.put("refundDestination", destinationCrypto.decrypt(String.valueOf(ciphertext)));
+        row.remove("destinationCiphertext");
         row.put("items", jdbc.queryForList("SELECT ITEM_ID AS \"itemId\",UNAVAILABLE_QUANTITY AS \"unavailableQuantity\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\" FROM SELLER_ORDER_ADJUSTMENT_ITEMS WHERE BATCH_ID=? ORDER BY ITEM_ID", batchId));
         return row;
     }
