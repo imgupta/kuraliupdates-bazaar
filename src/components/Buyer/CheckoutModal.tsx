@@ -318,7 +318,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items }) 
             <div className="pt-2 border-t border-slate-200 flex justify-between items-baseline font-extrabold text-sm text-slate-900">
               <span>Final Total</span>
               <span className="text-base text-amber-600 font-black">
-                ₹{(fulfilmentMode === 'STORE_PICKUP' ? (isolatedBuyNow ? checkoutItemSubtotal : pickupTotal) : displayedTotal).toFixed(2)}
+                ₹{(fulfilmentMode === 'STORE_PICKUP' ? (isolatedBuyNow ? itemSubtotal : pickupTotal) : displayedTotal).toFixed(2)}
               </span>
             </div>
           </div>
