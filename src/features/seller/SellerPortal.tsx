@@ -31,6 +31,7 @@ export const SellerDashboard: React.FC = () => {
   const [sellerDocuments, setSellerDocuments] = useState<any[]>([]);
   const [onboardingStatus, setOnboardingStatus] = useState<any | null>(null);
   const [onboardingError, setOnboardingError] = useState('');
+  const [loadWarning, setLoadWarning] = useState('');
   const [documentUploadType, setDocumentUploadType] = useState('');
   const [documentUploadFile, setDocumentUploadFile] = useState<File | null>(null);
   const [documentUploadBusy, setDocumentUploadBusy] = useState(false);
@@ -91,7 +92,8 @@ export const SellerDashboard: React.FC = () => {
       setDiscounts((remoteDiscounts || []).map((d: any) => ({ ...d })));
       setSellerDocuments(remoteDocuments || []);
       setOnboardingStatus(remoteOnboarding || null);
-      setOnboardingError(partialFailures ? 'Some seller information could not be refreshed. Retry to load the missing sections.' : '');
+      setOnboardingError('');
+      setLoadWarning(partialFailures ? 'Some seller information could not be refreshed. Retry to load the missing sections.' : '');
       if (!remoteSeller) showToast('Seller store profile could not be loaded. Please sign in again.', 'error');
     } finally {
       setLoading(false);
@@ -297,9 +299,9 @@ export const SellerDashboard: React.FC = () => {
 
   return (
     <div className="w-full min-w-0 space-y-6 overflow-x-clip">
-      {onboardingError && isApproved && (
+      {loadWarning && (
         <div role="status" aria-live="polite" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-          <span>{onboardingError}</span>
+          <span>{loadWarning}</span>
           <SellerActionButton type="button" onClick={() => void load()} pending={refreshing} pendingLabel="Refreshing…" className="rounded-lg border border-amber-300 bg-white px-3 py-2 font-bold">Retry</SellerActionButton>
         </div>
       )}
