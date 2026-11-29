@@ -13,6 +13,7 @@ const complaints = read('../src/components/Seller/SellerComplaintsWorkspace.tsx'
 const returns = read('../src/components/Seller/SellerReturnsWorkspace.tsx');
 const payments = read('../src/components/Seller/SellerPaymentWorkspace.tsx');
 const invoices = read('../src/components/Seller/SellerPurchaseInvoiceWorkspace.tsx');
+const sellerStyles = read('../src/index.css');
 
 test('seller action button exposes pending, live and reduced-motion states', () => {
   assert.match(actionButton, /aria-busy=\{pending \|\| undefined\}/);
@@ -53,6 +54,16 @@ test('seller operational workspaces expose visible loading and action feedback',
   assert.match(returns, /busyAction/);
   assert.match(complaints, /pending=\{busy===r\.issueId\}/);
   assert.match(payments, /actionBusy/);
+});
+
+test('seller semantic tokens are scoped to the seller workspace and power shared focus styles', () => {
+  assert.match(portal, /className="seller-experience /);
+  for (const token of ['--seller-surface:', '--seller-text-primary:', '--seller-text-secondary:', '--seller-text-muted:', '--seller-border-default:', '--seller-action-primary:', '--seller-focus-ring:']) {
+    assert.ok(sellerStyles.includes(token), 'missing semantic token ' + token);
+  }
+  assert.match(sellerStyles, /\.seller-experience \.seller-token-focus:focus-visible/);
+  assert.match(actionButton, /seller-token-focus/);
+  assert.match(navigation, /seller-token-focus/);
 });
 
 test('seller workspace selection survives refresh without persisting an unfinished product form', () => {
