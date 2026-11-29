@@ -18,7 +18,7 @@ test('seller can open a purchase bill workflow from the portal',()=>{
  assert.match(portal,/SellerPurchaseInvoiceWorkspace/); assert.match(navigation,/id: 'purchase', label: 'Purchase bills'/);
 });
 test('invoice workspace requires seller review and selling price before posting stock',()=>{
- assert.match(workspace,/Upload purchase bill/); assert.match(workspace,/Confirm item/); assert.match(workspace,/Add confirmed products to inventory/); assert.match(workspace,/Customer discount/);
+ assert.match(workspace,/Add purchase bill/); assert.match(workspace,/Confirm item/); assert.match(workspace,/Add confirmed products to inventory/); assert.match(workspace,/Customer discount/);
  assert.match(api,/postToInventory/); assert.match(api,/review\(/); assert.match(api,/skip\(/); assert.match(api,/subscriptionInvoices/);
  assert.match(workspace,/postError&&/); assert.match(workspace,/role="alert" aria-live="assertive"/); assert.match(workspace,/Adding products…/);
 });
@@ -38,4 +38,21 @@ test('subscription billing and return reversals have idempotent Oracle ledger re
 });
 test('admin can configure seller commission or subscription terms',()=>{
  assert.match(admin,/ROLE_ADMIN/); assert.match(admin,/COMMISSION/); assert.match(admin,/SUBSCRIPTION/); assert.match(admin,/HYBRID/); assert.match(admin,/subscription-invoices/);
+});
+
+
+test('invoice OCR parser rejects POS receipt data and only extracts structured supplier table rows',()=> {
+ const parser=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerInvoiceLineParser.java');
+ const parserTest=read('../backend-java-spring/src/test/java/com/kuraliupdates/bazaar/service/SellerInvoiceLineParserTest.java');
+ assert.match(parser,/SALES_RECEIPT/);
+ assert.match(parser,/TABLE_HEADER/);
+ assert.match(parserTest,/restaurantPosReceiptIsClassifiedAndProducesNoInventoryLines/);
+ assert.match(parserTest,/supplierInvoiceExtractsOnlyRowsUnderTheItemTable/);
+});
+test('seller bill upload has separate camera and existing-file actions with readable API errors',()=> {
+ assert.match(workspace,/Take photo with camera/);
+ assert.match(workspace,/Choose existing photo or PDF/);
+ assert.match(workspace,/capture="environment"/);
+ assert.match(api,/error_description/);
+ assert.match(api,/server could not complete this action/i);
 });

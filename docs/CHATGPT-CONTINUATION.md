@@ -325,3 +325,12 @@ Still required: isolated Oracle V61 forward/rollback rehearsal; real buyer/selle
 - Stock help explains physical quantity available to sell, zero means out of stock, and the currently selected packaging unit. It is associated with the stock input using `aria-describedby`.
 - Added seller experience regression assertions. No backend/API/DTO/schema/migration/auth/payment/hosting/runtime topology change; no database or deployment operation.
 - Next: inspect the final diff, run registered seller experience and complete frontend checks, then require exact-head GitHub CI. Manual accessibility/device checks remain open.
+
+
+## 30 November 2026 — purchase bill OCR accuracy
+- Active branch: feat/seller-purchase-bill-ocr-accuracy, based on main b69024ab9f808eb9356b6372bfe7e6870fdce436.
+- Separate camera capture and existing image/PDF selection added to the seller purchase-bill workspace.
+- OCR parsing requires a recognizable item table and quantity/rate/amount row structure; restaurant/POS receipts are classified and must not create inventory candidates.
+- The sample sales receipt is covered through synthetic OCR text tests only; the original image is not committed.
+- Seller API error handling parses common Spring error shapes and provides actionable fallback guidance, especially after server errors where save/post status must be checked before retrying.
+- No database migration or live database operation is intended. Exact-head CI and manual staging validation remain pending.
