@@ -159,8 +159,11 @@ export const SellerDashboard: React.FC = () => {
         }
         knownOrderIds.current = nextIds;
         setOrders(latest || []);
-        const latestPayments = await sellerPaymentsApi.getPayments();
-        setSellerPayments(latestPayments || []);
+        const [latestPayments, latestAdjustments] = await Promise.allSettled([
+          sellerPaymentsApi.getPayments(), sellerApi.getSellerOrderAdjustments(),
+        ]);
+        if (latestPayments.status === 'fulfilled') setSellerPayments(latestPayments.value || []);
+        if (latestAdjustments.status === 'fulfilled') setOrderAdjustments(latestAdjustments.value || []);
       } catch (error) { console.warn('Seller order notification refresh failed:', error); }
       finally { pollingInFlight.current = false; }
     };
