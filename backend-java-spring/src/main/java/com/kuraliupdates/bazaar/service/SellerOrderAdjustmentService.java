@@ -219,7 +219,7 @@ public class SellerOrderAdjustmentService {
     public List<Map<String,Object>> buyerCases(String orderId, UserEntity buyer) {
         List<Map<String,Object>> owned = jdbc.queryForList("SELECT ORDER_ID FROM ORDERS WHERE ORDER_ID=? AND BUYER_USER_ID=?", orderId, buyer.getUserId());
         if (owned.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "Order not found");
-        List<Map<String,Object>> result = jdbc.queryForList("SELECT BATCH_ID AS \"batchId\",ORDER_ID AS \"orderId\",STATUS AS \"status\",PAYMENT_METHOD AS \"paymentMethod\",REFUND_AMOUNT AS \"refundAmount\",ADJUSTED_TOTAL_AMOUNT AS \"adjustedTotalAmount\",DESTINATION_MASKED AS \"destinationMasked\",REFUND_REFERENCE AS \"refundReference\",REASON AS \"reason\",CREATED_AT AS \"createdAt\",UPDATED_AT AS \"updatedAt\" FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE ORDER_ID=? AND BUYER_USER_ID=? ORDER BY CREATED_AT DESC", orderId, buyer.getUserId());
+        List<Map<String,Object>> result = jdbc.queryForList("SELECT BATCH_ID AS \"batchId\",ORDER_ID AS \"orderId\",STATUS AS \"status\",PAYMENT_METHOD AS \"paymentMethod\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\",DELIVERY_FEE_REFUND AS \"deliveryFeeRefund\",REFUND_AMOUNT AS \"refundAmount\",ADJUSTED_TOTAL_AMOUNT AS \"adjustedTotalAmount\",DESTINATION_MASKED AS \"destinationMasked\",REFUND_REFERENCE AS \"refundReference\",REASON AS \"reason\",CREATED_AT AS \"createdAt\",UPDATED_AT AS \"updatedAt\" FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE ORDER_ID=? AND BUYER_USER_ID=? ORDER BY CREATED_AT DESC", orderId, buyer.getUserId());
         for (Map<String,Object> row : result) row.put("items", jdbc.queryForList("SELECT ITEM_ID AS \"itemId\",UNAVAILABLE_QUANTITY AS \"unavailableQuantity\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\" FROM SELLER_ORDER_ADJUSTMENT_ITEMS WHERE BATCH_ID=? ORDER BY ITEM_ID", row.get("batchId")));
         return result;
     }
@@ -227,7 +227,7 @@ public class SellerOrderAdjustmentService {
     @Transactional(readOnly = true)
     public List<Map<String,Object>> sellerCases(String token) {
         SellerEntity seller = approvedSeller(token);
-        List<Map<String,Object>> result = jdbc.queryForList("SELECT BATCH_ID AS \"batchId\",ORDER_ID AS \"orderId\",BUYER_USER_ID AS \"buyerUserId\",STATUS AS \"status\",PAYMENT_METHOD AS \"paymentMethod\",REFUND_AMOUNT AS \"refundAmount\",ADJUSTED_TOTAL_AMOUNT AS \"adjustedTotalAmount\",DESTINATION_TYPE AS \"destinationType\",DESTINATION_MASKED AS \"destinationMasked\",REFUND_REFERENCE AS \"refundReference\",REASON AS \"reason\",CREATED_AT AS \"createdAt\",UPDATED_AT AS \"updatedAt\" FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE SELLER_ID=? ORDER BY CREATED_AT DESC", seller.getSellerId());
+        List<Map<String,Object>> result = jdbc.queryForList("SELECT BATCH_ID AS \"batchId\",ORDER_ID AS \"orderId\",BUYER_USER_ID AS \"buyerUserId\",STATUS AS \"status\",PAYMENT_METHOD AS \"paymentMethod\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\",DELIVERY_FEE_REFUND AS \"deliveryFeeRefund\",REFUND_AMOUNT AS \"refundAmount\",ADJUSTED_TOTAL_AMOUNT AS \"adjustedTotalAmount\",DESTINATION_TYPE AS \"destinationType\",DESTINATION_CIPHERTEXT AS \"destinationCiphertext\",DESTINATION_MASKED AS \"destinationMasked\",REFUND_REFERENCE AS \"refundReference\",REASON AS \"reason\",CREATED_AT AS \"createdAt\",UPDATED_AT AS \"updatedAt\" FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE SELLER_ID=? ORDER BY CREATED_AT DESC", seller.getSellerId());
         for (Map<String,Object> row : result) {
             String ciphertext = str(row,"destinationCiphertext");
             row.remove("destinationCiphertext");
@@ -322,7 +322,7 @@ public class SellerOrderAdjustmentService {
     }
 
     private Map<String,Object> sellerCase(String batchId, String sellerId, boolean revealDestination) {
-        Map<String,Object> row = one("SELECT BATCH_ID AS \"batchId\",ORDER_ID AS \"orderId\",BUYER_USER_ID AS \"buyerUserId\",STATUS AS \"status\",PAYMENT_METHOD AS \"paymentMethod\",REFUND_AMOUNT AS \"refundAmount\",ADJUSTED_TOTAL_AMOUNT AS \"adjustedTotalAmount\",DESTINATION_TYPE AS \"destinationType\",DESTINATION_CIPHERTEXT AS \"destinationCiphertext\",DESTINATION_MASKED AS \"destinationMasked\",REFUND_REFERENCE AS \"refundReference\",REASON AS \"reason\",CREATED_AT AS \"createdAt\",UPDATED_AT AS \"updatedAt\" FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE BATCH_ID=? AND SELLER_ID=?", batchId, sellerId);
+        Map<String,Object> row = one("SELECT BATCH_ID AS \"batchId\",ORDER_ID AS \"orderId\",BUYER_USER_ID AS \"buyerUserId\",STATUS AS \"status\",PAYMENT_METHOD AS \"paymentMethod\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\",DELIVERY_FEE_REFUND AS \"deliveryFeeRefund\",REFUND_AMOUNT AS \"refundAmount\",ADJUSTED_TOTAL_AMOUNT AS \"adjustedTotalAmount\",DESTINATION_TYPE AS \"destinationType\",DESTINATION_CIPHERTEXT AS \"destinationCiphertext\",DESTINATION_MASKED AS \"destinationMasked\",REFUND_REFERENCE AS \"refundReference\",REASON AS \"reason\",CREATED_AT AS \"createdAt\",UPDATED_AT AS \"updatedAt\" FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE BATCH_ID=? AND SELLER_ID=?", batchId, sellerId);
         Object ciphertext = row.remove("destinationCiphertext");
         if (ciphertext != null && !String.valueOf(ciphertext).isBlank())
             row.put("destinationVersion", destinationCrypto.version(String.valueOf(ciphertext), row.get("updatedAt")));
@@ -331,7 +331,7 @@ public class SellerOrderAdjustmentService {
     }
 
     private Map<String,Object> buyerCase(String batchId, String buyerId) {
-        Map<String,Object> row = one("SELECT BATCH_ID AS \"batchId\",ORDER_ID AS \"orderId\",STATUS AS \"status\",PAYMENT_METHOD AS \"paymentMethod\",REFUND_AMOUNT AS \"refundAmount\",ADJUSTED_TOTAL_AMOUNT AS \"adjustedTotalAmount\",DESTINATION_MASKED AS \"destinationMasked\",REFUND_REFERENCE AS \"refundReference\",REASON AS \"reason\",CREATED_AT AS \"createdAt\",UPDATED_AT AS \"updatedAt\" FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE BATCH_ID=? AND BUYER_USER_ID=?", batchId, buyerId);
+        Map<String,Object> row = one("SELECT BATCH_ID AS \"batchId\",ORDER_ID AS \"orderId\",STATUS AS \"status\",PAYMENT_METHOD AS \"paymentMethod\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\",DELIVERY_FEE_REFUND AS \"deliveryFeeRefund\",REFUND_AMOUNT AS \"refundAmount\",ADJUSTED_TOTAL_AMOUNT AS \"adjustedTotalAmount\",DESTINATION_MASKED AS \"destinationMasked\",REFUND_REFERENCE AS \"refundReference\",REASON AS \"reason\",CREATED_AT AS \"createdAt\",UPDATED_AT AS \"updatedAt\" FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE BATCH_ID=? AND BUYER_USER_ID=?", batchId, buyerId);
         row.put("items", jdbc.queryForList("SELECT ITEM_ID AS \"itemId\",UNAVAILABLE_QUANTITY AS \"unavailableQuantity\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\" FROM SELLER_ORDER_ADJUSTMENT_ITEMS WHERE BATCH_ID=? ORDER BY ITEM_ID", batchId));
         return row;
     }
