@@ -10,6 +10,7 @@ import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.repository.SellerRepository;
 import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.service.SellerInvoiceOcrService;
+import com.kuraliupdates.bazaar.service.SellerInvoiceLineParser;
 import com.kuraliupdates.bazaar.service.SellerSubscriptionBillingService;
 import com.kuraliupdates.bazaar.service.MalwareScanner;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +37,7 @@ public class SellerBusinessController {
     private final SellerRepository sellers;
     private final JdbcTemplate jdbc;
     private final SellerInvoiceOcrService ocr;
+    private final SellerInvoiceLineParser invoiceLineParser;
     private final SellerSubscriptionBillingService subscriptionBilling;
     private final MalwareScanner malwareScanner;
     private final SellerService sellerService;
@@ -70,7 +72,8 @@ public class SellerBusinessController {
         String invoiceId = "inv-" + UUID.randomUUID();
         String name = Optional.ofNullable(file.getOriginalFilename()).orElse("purchase-bill").replaceAll("[^A-Za-z0-9._-]", "_");
         String extracted = mime.equals("application/pdf") ? ocr.extractPdfText(bytes) : ocr.extractText(bytes);
-        String ocrStatus = extracted == null || extracted.isBlank() ? "MANUAL_REVIEW" : "EXTRACTED";
+        SellerInvoiceLineParser.ParseResult parsed = invoiceLineParser.parse(extracted);
+        String ocrStatus = parsed.lines().isEmpty() ? "MANUAL_REVIEW" : "EXTRACTED";
         try {
             List<String> previousDrafts = jdbc.queryForList("SELECT INVOICE_ID FROM SELLER_PURCHASE_INVOICES WHERE SELLER_ID=? AND INVOICE_STATUS='NEEDS_REVIEW' FOR UPDATE", String.class, seller.getSellerId());
             for (String previousId : previousDrafts) {
@@ -84,7 +87,8 @@ public class SellerBusinessController {
         }
         if (extracted != null) insertDraftLines(invoiceId, extracted);
         Map<String,Object> response = invoice(invoiceId, seller.getSellerId());
-        response.put("message", "Bill uploaded. Check every extracted item and enter its selling price before adding stock.");
+        response.put("documentType", parsed.documentType());
+        response.put("message", parsed.documentType().equals("SALES_RECEIPT") ? "This looks like a restaurant/POS sales receipt, not a supplier purchase bill. No inventory products were extracted." : parsed.lines().isEmpty() ? "No reliable product rows were found. Add products manually or upload a clearer supplier bill." : "Bill uploaded. Review every suggested product before adding stock.");
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -106,16 +110,17 @@ public class SellerBusinessController {
         byte[] bytes=(byte[])stored.get("FILE_DATA");
         String mime=Objects.toString(stored.get("CONTENT_TYPE"), "");
         String extracted="application/pdf".equalsIgnoreCase(mime)?ocr.extractPdfText(bytes):ocr.extractText(bytes);
-        if (extracted==null || extracted.isBlank()) {
+        SellerInvoiceLineParser.ParseResult parsed = invoiceLineParser.parse(extracted);
+        if (extracted==null || extracted.isBlank() || parsed.lines().isEmpty()) {
             String message=ocr.isConfigured()
                 ? "OCR provider returned no readable text. Check Google Cloud Vision API access, billing, permissions and image quality."
                 : "Invoice OCR is not configured. Set SELLER_INVOICE_VISION_API_KEY (or APP_SELLER_INVOICE_VISION_API_KEY) on the backend service.";
             jdbc.update("UPDATE SELLER_PURCHASE_INVOICES SET OCR_STATUS='MANUAL_REVIEW',OCR_TEXT=NULL,UPDATED_AT=? WHERE INVOICE_ID=? AND SELLER_ID=?", LocalDateTime.now(), invoiceId, seller.getSellerId());
-            return Map.of("invoiceId",invoiceId,"ocrStatus","MANUAL_REVIEW","message",message);
+            return Map.of("invoiceId",invoiceId,"ocrStatus","MANUAL_REVIEW","documentType",parsed.documentType(),"message",parsed.documentType().equals("SALES_RECEIPT") ? "This looks like a restaurant/POS sales receipt, not a supplier purchase bill. No inventory products were extracted." : message);
         }
         jdbc.update("UPDATE SELLER_PURCHASE_INVOICES SET OCR_STATUS='EXTRACTED',OCR_TEXT=?,UPDATED_AT=? WHERE INVOICE_ID=? AND SELLER_ID=?", extracted, LocalDateTime.now(), invoiceId, seller.getSellerId());
         insertDraftLines(invoiceId, extracted);
-        return Map.of("invoiceId",invoiceId,"ocrStatus","EXTRACTED","message","Bill re-read. Review every extracted product before adding stock.");
+        return Map.of("invoiceId",invoiceId,"ocrStatus","EXTRACTED","documentType",parsed.documentType(),"message","Bill re-read. Review every suggested product before adding stock.");
     }
 
     @GetMapping("/sellers/me/purchase-invoices/{invoiceId}")
@@ -254,23 +259,22 @@ public class SellerBusinessController {
     private Map<String,Object> invoice(String id,String sellerId) {
         Map<String,Object> header=jdbc.queryForMap("SELECT INVOICE_ID,FILE_NAME,CONTENT_TYPE,FILE_SIZE,OCR_STATUS,INVOICE_STATUS,CREATED_AT FROM SELLER_PURCHASE_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=?",id,sellerId);
         header.put("items",jdbc.queryForList("SELECT ITEM_ID,LINE_NUMBER,EXTRACTED_NAME,EXTRACTED_QUANTITY,UNIT,PURCHASE_UNIT_COST,MRP,SELLER_PRICE,DISCOUNT_PERCENT,CONFIDENCE,REVIEW_STATUS FROM SELLER_PURCHASE_INVOICE_ITEMS WHERE INVOICE_ID=? ORDER BY LINE_NUMBER",id));
+        String extractedText = jdbc.queryForObject("SELECT OCR_TEXT FROM SELLER_PURCHASE_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=?", String.class, id, sellerId);
+        SellerInvoiceLineParser.ParseResult parsed = invoiceLineParser.parse(extractedText);
+        header.put("documentType", parsed.documentType());
+        if (parsed.documentType().equals("SALES_RECEIPT")) header.put("reviewMessage", "This appears to be a point-of-sale receipt, not a supplier purchase bill.");
         return header;
     }
     private void insertDraftLines(String invoiceId,String text) {
+        SellerInvoiceLineParser.ParseResult parsed = invoiceLineParser.parse(text);
         int line=0;
-        for(String raw:text.split("\\R")) {
-            String value=raw.trim().replaceAll("\\s+"," ");
-            if(value.length()<3 || value.length()>255) continue;
-            java.util.regex.Matcher amount=java.util.regex.Pattern.compile("(?:₹|Rs\\.?\\s*)?([0-9]{1,7}(?:\\.[0-9]{1,2})?)\\s*$",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(value);
-            BigDecimal cost=null; String name=value;
-            if(amount.find()) { try { cost=new BigDecimal(amount.group(1)); name=value.substring(0,amount.start()).trim(); } catch(NumberFormatException ignored) {} }
-            name=name.replaceAll("^[0-9]+[.)\\s-]+","").trim();
-            if(name.length()<2 || name.matches("(?i).*(invoice|gstin|total|subtotal|tax|phone|address|date|amount due).*")) continue;
+        for (SellerInvoiceLineParser.Candidate candidate : parsed.lines()) {
             line++;
             jdbc.update("INSERT INTO SELLER_PURCHASE_INVOICE_ITEMS (ITEM_ID,INVOICE_ID,LINE_NUMBER,EXTRACTED_NAME,EXTRACTED_QUANTITY,UNIT,PURCHASE_UNIT_COST,CONFIDENCE,REVIEW_STATUS,CREATED_AT,UPDATED_AT) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                    "invi-"+UUID.randomUUID(),invoiceId,line,name,BigDecimal.ONE,"piece",cost,new BigDecimal("35"),"PENDING",LocalDateTime.now(),LocalDateTime.now());
+                    "invi-"+UUID.randomUUID(),invoiceId,line,candidate.name(),candidate.quantity(),candidate.unit(),candidate.unitCost(),candidate.confidence(),"PENDING",LocalDateTime.now(),LocalDateTime.now());
         }
     }
+
     private String sha256(byte[] bytes) {
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)); }
         catch (java.security.NoSuchAlgorithmException impossible) { throw new IllegalStateException("SHA-256 is unavailable", impossible); }
