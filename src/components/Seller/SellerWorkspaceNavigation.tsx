@@ -38,7 +38,7 @@ export const SellerWorkspaceNavigation: React.FC<Props> = ({
           aria-label="Seller workspace"
           value={activeTab}
           onChange={event => onChange(event.target.value as SellerWorkspaceTab)}
-          className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800 seller-token-focus"
         >
           {items.map(item => (
             <option key={item.id} value={item.id}>
