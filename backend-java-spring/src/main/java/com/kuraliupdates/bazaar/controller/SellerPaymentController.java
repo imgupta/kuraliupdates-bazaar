@@ -29,6 +29,19 @@ public class SellerPaymentController {
                 body == null ? null : body.get("payeeName"), seller.getEmail()));
     }
 
+    @GetMapping("/complaints")
+    public ResponseEntity<java.util.List<Map<String,Object>>> complaints(@RequestHeader(value="Authorization",required=false) String authorization) {
+        return ResponseEntity.ok(payments.sellerOrderIssues(currentSeller(authorization).getSellerId()));
+    }
+
+    @PostMapping("/complaints/{issueId}/response")
+    public ResponseEntity<Map<String,Object>> respondToComplaint(@RequestHeader(value="Authorization",required=false) String authorization,
+            @PathVariable String issueId, @RequestBody Map<String,String> body) {
+        SellerEntity seller = currentSeller(authorization);
+        return ResponseEntity.ok(payments.respondToSellerIssue(seller.getSellerId(), issueId,
+                body == null ? null : body.get("response"), seller.getEmail()));
+    }
+
     @GetMapping("/payments")
     public ResponseEntity<java.util.List<Map<String,Object>>> payments(@RequestHeader(value="Authorization",required=false) String authorization) {
         return ResponseEntity.ok(payments.sellerPayments(currentSeller(authorization).getSellerId()));
