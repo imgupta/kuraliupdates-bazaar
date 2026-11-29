@@ -346,3 +346,20 @@ Additional uncertain-outcome gaps found during the PR #450 documentation/code re
 **Still not complete and release-blocking:** W0 remains a partial source inventory, not a signed-off exhaustive route/API/authorization/ownership/state-transition matrix. Token extraction/value mapping has not been done because the current brand/theme values and source-wide usage have not yet been audited. Navigation persistence, full mutation-state coverage across every seller action, manual screen-reader/keyboard/contrast review, 320/360/390/768/1024+ device checks, 200% zoom, low-end Android/slow-network performance baseline and owner-approved seller pilot remain open. Do not mark W0/W1/W6/W7 complete based on these focused changes or CI alone.
 
 **Scope guard:** PR #450 remains a seller-web presentation/interaction change. Historical seller return/payment backend capabilities and migrations documented in older operational notes are not new changes in this PR. No backend endpoint, DTO, migration, payment/fund-flow, authorization, hosting or runtime-topology change is authorized here.
+
+
+## Post-merge closure follow-up — 29 November 2026
+
+PR #450 is merged as `4e2275b83ead897ef614eaa6a4fbedee26e742dd` and the six Vercel web projects reported READY on that commit. This follow-up is intentionally a separate PR.
+
+Implemented in `feat/seller-security-accessibility-closure`:
+- Re-read the seller controllers/services and documented the observed identity and owner-scope predicates for seller profile, products, orders, discounts, payment destinations, payments/refunds, complaints, returns, seller documents and purchase invoices in `SELLER-PORTAL-SOURCE-INVENTORY.md`.
+- Added negative cross-store service tests for seller payment confirmation/refund and seller return approval/receipt/refund. Existing SellerService tests already cover cross-seller product update/delete, order status and discount deletion.
+- Added visible labels for return rejection reason, return inspection notes, refund reference, complaint response and purchase-bill file selection; associated invoice upload help text.
+- Added labelled modal-dialog semantics to the shop-address editor.
+- Added a scoped semantic-token compatibility bridge for neutral seller surfaces/text/borders, global seller-control focus outlines and reduced-motion behavior.
+- Extended seller experience regression assertions for these accessibility/token contracts.
+
+The seller experience test is already registered in `.github/workflows/e2e-login.yml`; the new backend JUnit class is picked up by the existing Maven test phase. Exact-head CI is still required before merge.
+
+**Still open and not represented as complete:** Oracle-backed two-seller integration/IDOR tests; full bargaining/chat and onboarding route/API trace; route aliases, browser history/deep links and expired-session transition audit; all service/repository indirect access paths; modal focus trap/restoration; actual keyboard/screen-reader/contrast review; 320–1024+ px and 200% zoom device checks; low-end Android/slow-network profiling; consented seller pilot and owner rollout approval. These require authenticated staging access, database-backed fixtures and/or human device testing. Do not infer them from source assertions or CI.
