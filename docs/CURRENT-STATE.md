@@ -424,3 +424,20 @@ Branch `feat/seller-simple-navigation-notifications-refunds` (base `299ccb591edd
 Pre-fulfilment item-level out-of-stock partial refunds are **not implemented**: existing payment refund records are payment-scoped and return cases are post-delivery. A dedicated Orders-domain contract and tests are required before safely exposing partial refund actions. Seller-direct payments and externally executed seller refunds remain unchanged.
 
 Initial code checkpoint: `6a920cfa3780d572ab6294770ce206a2bdc83da2`. Exact-head CI, human accessibility/device checks, seller pilot, Oracle-backed authorization evidence and deployment are not yet verified. No migration or runtime change is included.
+
+
+## Exact-head verification checkpoint — 29 November 2026
+
+**PR #453 head:** `8f0a0bbb1a7eafea21fe5f593c2f9fa8577ec278`.
+
+Automated workflows on this exact head completed successfully:
+- Frontend checks: TypeScript, registered regression suites (including seller experience), and production build passed.
+- Backend Maven verification: 478 tests, 0 failures, 0 errors, 0 skipped; `BUILD SUCCESS`.
+- Read-only staging API smoke: 8 passed, 0 failed. Scope was liveness, database-backed readiness and anonymous-access guards; catalogue/availability probes were intentionally skipped.
+- Browser E2E: 5 passed, 7 skipped. OTP-driven login scenarios remained skipped because staging email suppression/capture was not confirmed. The skipped tests are not passes.
+- Dependency vulnerability scan passed.
+- CodeQL JavaScript/TypeScript passed; CodeQL Java/Kotlin passed.
+- OWASP ZAP staging baseline passed.
+- Backend Docker image security gate passed, including image/build-context exclusion checks; source-size/duplication and TypeScript/Java complexity reports completed successfully.
+
+This exact-head CI is not a manual seller acceptance, Oracle-backed two-seller authorization test, stock concurrency/ledger proof, screen-reader/physical-device/200% zoom test, seller pilot, or production deployment. No migration or deployment was performed. Pre-fulfilment item-level out-of-stock partial refunds remain unimplemented for the API-contract reasons above.
