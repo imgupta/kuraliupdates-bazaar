@@ -227,6 +227,8 @@ test('refund destinations are encrypted, masked in lists and explicitly revealed
   assert.match(destinationCrypto, /KuraliUpdates\/SellerOrderRefundDestination\/AES-GCM\/v1/);
   assert.match(adjustmentService, /DESTINATION_CIPHERTEXT/);
   assert.match(adjustmentService, /REFUND_DESTINATION_VIEWED/);
+  assert.match(adjustmentService, /expectedDestinationVersion/);
+  assert.match(adjustmentService, /destinationCrypto.version/);
   assert.match(adjustmentService, /revealRefundDestination/);
   assert.match(adjustmentService, /REFUND_ATTEMPT_FAILED_CONFIRMED_NO_TRANSFER/);
   assert.match(buyerAdjustments, /Submit refund details/);
