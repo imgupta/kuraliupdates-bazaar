@@ -376,6 +376,52 @@ class DeliveryTrackingServiceTest {
         assertEquals(new java.math.BigDecimal("76.5791000"), result.get("sellerLongitude"));
     }
 
+
+    @Test
+    void buyerTrackingHidesRiderCoordinatesAfterDeliveryIsCompleted() {
+        DeliveryAgentEntity assigned = DeliveryAgentEntity.builder()
+                .agentId("AGENT-HISTORY").userId("rider-id").email("rider@example.com")
+                .status("ACTIVE").fullName("Delivery Partner")
+                .currentLatitude(new java.math.BigDecimal("30.0"))
+                .currentLongitude(new java.math.BigDecimal("76.5"))
+                .locationUpdatedAt(LocalDateTime.now()).build();
+        OrderEntity order = OrderEntity.builder().orderId("ORD-HISTORY")
+                .buyerEmail("buyer@example.com").status("DELIVERED").deliveryAgent(assigned).build();
+        when(orderRepository.findById("ORD-HISTORY")).thenReturn(Optional.of(order));
+        when(sessionRepository.findBySessionToken(AuthService.hashSessionToken("buyer-history-token")))
+                .thenReturn(Optional.of(session("buyer-id")));
+        when(userRepository.findById("buyer-id")).thenReturn(Optional.of(
+                UserEntity.builder().userId("buyer-id").email("buyer@example.com").build()));
+
+        var result = trackingService.getOrderTracking("ORD-HISTORY", "buyer-history-token");
+
+        assertEquals("Delivery Partner", result.get("agentName"));
+        assertFalse(result.containsKey("agentLatitude"));
+        assertFalse(result.containsKey("agentLongitude"));
+        assertFalse(result.containsKey("agentLocationUpdatedAt"));
+    }
+
+    @Test
+    void assignedRiderCanContinueLiveTrackingDuringOutForDeliveryStatus() {
+        DeliveryAgentEntity assigned = DeliveryAgentEntity.builder()
+                .agentId("AGENT-OUT").userId("rider-id").email("rider@example.com")
+                .status("ACTIVE").currentLatitude(new java.math.BigDecimal("30.0"))
+                .currentLongitude(new java.math.BigDecimal("76.5")).build();
+        OrderEntity order = OrderEntity.builder().orderId("ORD-OUT")
+                .buyerEmail("buyer@example.com").status("OUT_FOR_DELIVERY").deliveryAgent(assigned).build();
+        when(orderRepository.findById("ORD-OUT")).thenReturn(Optional.of(order));
+        when(sessionRepository.findBySessionToken(AuthService.hashSessionToken("rider-out-token")))
+                .thenReturn(Optional.of(session("rider-id")));
+        when(userRepository.findById("rider-id")).thenReturn(Optional.of(
+                UserEntity.builder().userId("rider-id").email("rider@example.com").build()));
+
+        var result = trackingService.getOrderTracking("ORD-OUT", "rider-out-token");
+
+        assertEquals("AGENT-OUT", result.get("agentId"));
+        assertEquals(new java.math.BigDecimal("30.0"), result.get("agentLatitude"));
+        assertEquals(new java.math.BigDecimal("76.5"), result.get("agentLongitude"));
+    }
+
     private UserSessionEntity session(String userId) {
         return UserSessionEntity.builder().sessionToken("token-" + userId).userId(userId)
                 .activeRole(userId.startsWith("buyer") ? "BUYER" : "DELIVERY")
