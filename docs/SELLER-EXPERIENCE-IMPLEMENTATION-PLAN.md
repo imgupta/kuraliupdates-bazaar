@@ -488,4 +488,4 @@ This section supersedes earlier statements in this document that pre-fulfilment 
 
 ### Exact-head CI checkpoint — PR #453, 29 November 2026
 
-Latest inspected head: `566a2895af5ded168dff40d720ff053e53876129`; exact-head workflows were queued and must be rerun/inspected. Intermediate head `84b6e777b923abcfaba37a5b0` (full SHA `84b6e777b923abcfaba547c1aee00ae46bf4caa4`) passed frontend checks and backend Maven (487 tests, 0 failures/errors/skips). Browser E2E was cancelled by newer commits; not a pass. Later source changes to refund amount breakdown and UPI payment-state guards are not covered by that intermediate result.
+Latest inspected head: `566a2895af5ded168dff40d720ff053e53876129`; exact-head workflows were queued and must be rerun/inspected. Intermediate head `84b6e777b923abcfaba547c1aee00ae46bf4caa4` (full SHA `84b6e777b923abcfaba547c1aee00ae46bf4caa4`) passed frontend checks and backend Maven (487 tests, 0 failures/errors/skips). Browser E2E was cancelled by newer commits; not a pass. Later source changes to refund amount breakdown and UPI payment-state guards are not covered by that intermediate result.
