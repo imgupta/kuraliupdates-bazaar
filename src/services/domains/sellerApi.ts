@@ -243,10 +243,10 @@ export const sellerApi = {
       return data;
     },
 
-  async startSellerOrderRefund(batchId: string): Promise<any> {
+  async startSellerOrderRefund(batchId: string, destinationVersion: string): Promise<any> {
       const token = localStorage.getItem('kurali_auth_token');
       if (!token) throw new Error('Your seller session has expired. Please sign in again.');
-      const res = await fetch(`${API_BASE_URL}/sellers/me/order-adjustments/${encodeURIComponent(batchId)}/refund/start`, { method: 'POST', headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } });
+      const res = await fetch(`${API_BASE_URL}/sellers/me/order-adjustments/${encodeURIComponent(batchId)}/refund/start`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ destinationVersion }) });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.message || `Unable to start refund (HTTP ${res.status})`);
       return data;
