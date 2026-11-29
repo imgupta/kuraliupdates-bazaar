@@ -4,7 +4,8 @@
 **Research refreshed:** 29 November 2026.  
 **Repository audit baseline:** \`main\` at \`31b036e7744ec63809cd9508786600d86d3c8b8d\`.  
 **Design-system companion:** [Seller Experience Design System](SELLER-EXPERIENCE-DESIGN-SYSTEM.md).  
-**Existing operational reference:** [Seller Portal Operations Redesign](SELLER-PORTAL-OPERATIONS-REDESIGN.md).
+**Existing operational reference:** [Seller Portal Operations Redesign](SELLER-PORTAL-OPERATIONS-REDESIGN.md).  
+**Source inventory:** [Seller Portal Source Inventory](SELLER-PORTAL-SOURCE-INVENTORY.md) (partial W0 evidence; not a security sign-off).
 
 This is the execution contract for one consolidated seller-portal implementation PR. The work is large, but must be delivered as ordered, independently testable vertical workstreams on one branch, with logical commits and explicit integration gates. Do not ship partial redesigns. Do not start implementation until preflight and unresolved product decisions are closed.
 
@@ -23,7 +24,7 @@ Implementation is underway in the same consolidated PR #450. The following sourc
 - Added seller-scoped semantic CSS variables based on the existing Tailwind slate/blue/status palette; shared action buttons and workspace navigation now consume the focus-ring token without changing other portals.
 - Added regression assertions for action accessibility, responsive navigation and order refresh/mutation behavior; updated the seller business-management test to follow the extracted navigation component.
 
-**Remaining release gates:** complete W0 source/API/authorization/role/test inventory and explicit mapping of every seller mutation; complete semantic token adoption across remaining seller surfaces after palette/contrast audit; manual keyboard/screen-reader/contrast and real-device checks at 320/360/390/768/1024+ px and 200% zoom; low-end Android/slow-network validation; consented seller pilot and owner rollout approval. These cannot be truthfully closed by source edits or CI alone. No backend/API/schema/payment/auth/hosting changes are part of this implementation.
+**Remaining release gates:** complete the remaining W0 route/guard/API/DTO/service/repository/authorization/role/test inventory and explicit mapping of every seller mutation (partial source inventory is documented in `SELLER-PORTAL-SOURCE-INVENTORY.md`); complete semantic token adoption across remaining seller surfaces after palette/contrast audit; manual keyboard/screen-reader/contrast and real-device checks at 320/360/390/768/1024+ px and 200% zoom; low-end Android/slow-network validation; consented seller pilot and owner rollout approval. These cannot be truthfully closed by source edits or CI alone. No backend/API/schema/payment/auth/hosting changes are part of this implementation.
 
 **Verification checkpoint:** exact-head CI/security/Docker workflows passed on `a8744bffd919da3e05f3dcd05ea14d2e8fce0175`. Subsequent implementation commits add seller mutation reconciliation, safe workspace persistence and regression assertions; those commits require a fresh exact-head workflow run. Do not treat the prior head's passes as verification of the new commits.
 
