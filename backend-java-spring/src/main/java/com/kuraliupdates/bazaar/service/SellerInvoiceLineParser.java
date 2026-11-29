@@ -12,7 +12,7 @@ public class SellerInvoiceLineParser {
  private static final Pattern POS_SIGNAL=Pattern.compile("(?i)\\b(table|covers|waiter|thank you visit again|order token|captain)\\b");
  public ParseResult parse(String text){
   if(text==null||text.isBlank())return new ParseResult("UNKNOWN",List.of());
-  String normalized=text.replace('\\u0000',' ').replaceAll("[ \\t]+"," ");
+    String normalized=text.replaceAll("[ \\t]+"," ");
   String lower=normalized.toLowerCase(Locale.ROOT);
   long signals=POS_SIGNAL.matcher(lower).results().count();
   if(signals>=2||(lower.contains("thank you visit again")&&(lower.contains("table")||lower.contains("covers"))))return new ParseResult("SALES_RECEIPT",List.of());
