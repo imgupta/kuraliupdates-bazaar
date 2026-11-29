@@ -1,5 +1,5 @@
--- Extend the existing order-issue record into a durable complaint workflow.
--- SLA timestamps are persisted so enforcement can be scheduled/retried across restarts.
+-- Complaint workflow schema. Versions 50-57 are already occupied by other migrations.
+-- Keep this migration after the existing seller return and commercial schema migrations.
 ALTER TABLE ORDER_ISSUES ADD (
   PRIORITY VARCHAR2(16) DEFAULT 'NORMAL' NOT NULL,
   RESOLUTION_TYPE VARCHAR2(24),

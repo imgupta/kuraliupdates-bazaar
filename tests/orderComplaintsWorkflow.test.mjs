@@ -28,9 +28,9 @@ test('seller and Admin portals expose complaint workspaces', () => {
 test('complaint backend persists SLA deadlines, escalates idempotently and blocks suspended sellers at checkout', () => {
   const service = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerDirectPaymentService.java');
   const order = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/OrderService.java');
-  const migration = read('../backend-java-spring/src/main/resources/db/migration/V50__production_order_complaint_workflow.sql');
-  const suspension = read('../backend-java-spring/src/main/resources/db/migration/V51__complaint_seller_suspension.sql');
-  const reminder = read('../backend-java-spring/src/main/resources/db/migration/V52__complaint_sla_reminder_idempotency.sql');
+  const migration = read('../backend-java-spring/src/main/resources/db/migration/V58__production_order_complaint_workflow.sql');
+  const suspension = read('../backend-java-spring/src/main/resources/db/migration/V59__complaint_seller_suspension.sql');
+  const reminder = read('../backend-java-spring/src/main/resources/db/migration/V60__complaint_sla_reminder_idempotency.sql');
   assert.match(migration, /ESCALATION_DUE_AT/);
   assert.match(migration, /ORDER_ISSUE_AUDIT/);
   assert.match(service, /@Scheduled\(fixedDelayString/);
