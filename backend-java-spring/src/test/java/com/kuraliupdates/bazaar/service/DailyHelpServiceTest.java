@@ -40,11 +40,14 @@ class DailyHelpServiceTest {
     @Mock private DailyHelpBookingRepository bookingRepository;
     @Mock private DailyHelpProfessionalSlotRepository slotRepository;
     @Mock private JdbcTemplate jdbcTemplate;
-    @org.mockito.Spy @InjectMocks private DailyHelpSchedulingService schedulingService;
-    @InjectMocks private DailyHelpService dailyHelpService;
+    private DailyHelpSchedulingService schedulingService;
+    private DailyHelpService dailyHelpService;
 
     @org.junit.jupiter.api.BeforeEach
     void defaultTurnaroundBuffer() {
+        schedulingService = new DailyHelpSchedulingService(professionalRepository, bookingRepository, slotRepository);
+        dailyHelpService = new DailyHelpService(serviceRepository, professionalRepository, bookingRepository,
+                slotRepository, jdbcTemplate, schedulingService);
         lenient().when(jdbcTemplate.queryForObject(anyString(), eq(Integer.class), any(Object[].class))).thenReturn(15);
     }
 
