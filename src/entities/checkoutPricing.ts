@@ -13,7 +13,8 @@ export const checkoutUnitPrice = (item: CartItem): number => item.negotiatedPric
   ?? Number((item.product.sellerPrice * (1 - (item.product.additionalDiscountPercent || 0) / 100)).toFixed(2));
 
 export const checkoutItemSubtotal = (items: CartItem[]): number =>
-  items.reduce((sum, item) => sum + checkoutUnitPrice(item) * item.quantity, 0);
+  items.reduce((sum, item) => sum + (item.negotiatedPrice
+    ?? item.product.sellerPrice * (1 - (item.product.additionalDiscountPercent || 0) / 100)) * item.quantity, 0);
 
 export const checkoutReferenceSavings = (items: CartItem[]): number =>
   items.reduce((sum, item) => sum + Math.max(0, item.product.mrp - checkoutUnitPrice(item)) * item.quantity, 0);
