@@ -441,3 +441,12 @@ Automated workflows on this exact head completed successfully:
 - Backend Docker image security gate passed, including image/build-context exclusion checks; source-size/duplication and TypeScript/Java complexity reports completed successfully.
 
 This exact-head CI is not a manual seller acceptance, Oracle-backed two-seller authorization test, stock concurrency/ledger proof, screen-reader/physical-device/200% zoom test, seller pilot, or production deployment. No migration or deployment was performed. Pre-fulfilment item-level out-of-stock partial refunds remain unimplemented for the API-contract reasons above.
+
+
+## 29 November 2026 — PR #453 pre-fulfilment item adjustment source update
+
+PR #453 source now contains the pre-fulfilment seller unavailable-item flow (buyer approval not required), accepted-order priority and order item view, buyer refund destination submission, seller-executed external refund states and Oracle V61 migration source. This supersedes the earlier note in this document that this workflow was not implemented.
+
+The current implementation uses separate Orders-domain adjustment batch/item/event tables, order/item locks, seller-scoped idempotency, cumulative unavailable quantity checks, server-side amount calculation, encrypted refund destinations and audited seller reveal. Unpaid orders receive an adjusted payable without refund. Paid orders require buyer refund details and seller-reported external transfer reference. No platform fund movement is introduced.
+
+**Status:** source implementation in progress; exact-head CI and code review pending. V61 has not been confirmed applied to Oracle. No transactional staging test, external bank/UPI verification, production deployment, two-seller Oracle matrix or seller pilot is claimed.
