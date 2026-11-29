@@ -66,6 +66,8 @@ jobs:
         run: node --import tsx --test tests/userProfile.test.ts
       - name: Seller product mapping regression tests
         run: node --import tsx --test tests/sellerProduct.test.ts
+      - name: Extracted frontend domain logic regression tests
+        run: node --import tsx --test tests/frontendComplexityRefactors.test.ts
       - name: Seller business management regression tests
         run: node --test tests/sellerBusinessManagement.test.mjs
       - name: Buyer checkout grouping and cancellation regression tests
