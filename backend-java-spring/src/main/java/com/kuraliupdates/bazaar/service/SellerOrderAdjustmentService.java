@@ -220,7 +220,7 @@ public class SellerOrderAdjustmentService {
         List<Map<String,Object>> owned = jdbc.queryForList("SELECT ORDER_ID FROM ORDERS WHERE ORDER_ID=? AND BUYER_USER_ID=?", orderId, buyer.getUserId());
         if (owned.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "Order not found");
         List<Map<String,Object>> result = jdbc.queryForList("SELECT BATCH_ID AS \"batchId\",ORDER_ID AS \"orderId\",STATUS AS \"status\",PAYMENT_METHOD AS \"paymentMethod\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\",DELIVERY_FEE_REFUND AS \"deliveryFeeRefund\",REFUND_AMOUNT AS \"refundAmount\",ADJUSTED_TOTAL_AMOUNT AS \"adjustedTotalAmount\",DESTINATION_MASKED AS \"destinationMasked\",REFUND_REFERENCE AS \"refundReference\",REASON AS \"reason\",CREATED_AT AS \"createdAt\",UPDATED_AT AS \"updatedAt\" FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE ORDER_ID=? AND BUYER_USER_ID=? ORDER BY CREATED_AT DESC", orderId, buyer.getUserId());
-        for (Map<String,Object> row : result) row.put("items", jdbc.queryForList("SELECT ITEM_ID AS \"itemId\",UNAVAILABLE_QUANTITY AS \"unavailableQuantity\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\" FROM SELLER_ORDER_ADJUSTMENT_ITEMS WHERE BATCH_ID=? ORDER BY ITEM_ID", row.get("batchId")));
+        for (Map<String,Object> row : result) row.put("items", jdbc.queryForList("SELECT A.ITEM_ID AS \"itemId\",OI.PRODUCT_ID AS \"productId\",P.TITLE AS \"title\",A.UNAVAILABLE_QUANTITY AS \"unavailableQuantity\",A.ITEM_VALUE_REMOVED AS \"itemValueRemoved\" FROM SELLER_ORDER_ADJUSTMENT_ITEMS A JOIN ORDER_ITEMS OI ON OI.ITEM_ID=A.ITEM_ID AND OI.ORDER_ID=A.ORDER_ID JOIN PRODUCTS P ON P.PRODUCT_ID=OI.PRODUCT_ID WHERE A.BATCH_ID=? ORDER BY A.ITEM_ID", row.get("batchId")));
         return result;
     }
 
@@ -232,7 +232,7 @@ public class SellerOrderAdjustmentService {
             String ciphertext = str(row,"destinationCiphertext");
             row.remove("destinationCiphertext");
             if (!ciphertext.isBlank()) row.put("destinationVersion", destinationCrypto.version(ciphertext, row.get("updatedAt")));
-            row.put("items", jdbc.queryForList("SELECT ITEM_ID AS \"itemId\",UNAVAILABLE_QUANTITY AS \"unavailableQuantity\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\" FROM SELLER_ORDER_ADJUSTMENT_ITEMS WHERE BATCH_ID=? ORDER BY ITEM_ID", row.get("batchId")));
+            row.put("items", jdbc.queryForList("SELECT A.ITEM_ID AS \"itemId\",OI.PRODUCT_ID AS \"productId\",P.TITLE AS \"title\",A.UNAVAILABLE_QUANTITY AS \"unavailableQuantity\",A.ITEM_VALUE_REMOVED AS \"itemValueRemoved\" FROM SELLER_ORDER_ADJUSTMENT_ITEMS A JOIN ORDER_ITEMS OI ON OI.ITEM_ID=A.ITEM_ID AND OI.ORDER_ID=A.ORDER_ID JOIN PRODUCTS P ON P.PRODUCT_ID=OI.PRODUCT_ID WHERE A.BATCH_ID=? ORDER BY A.ITEM_ID", row.get("batchId")));
         }
         return result;
     }
@@ -326,13 +326,13 @@ public class SellerOrderAdjustmentService {
         Object ciphertext = row.remove("destinationCiphertext");
         if (ciphertext != null && !String.valueOf(ciphertext).isBlank())
             row.put("destinationVersion", destinationCrypto.version(String.valueOf(ciphertext), row.get("updatedAt")));
-        row.put("items", jdbc.queryForList("SELECT ITEM_ID AS \"itemId\",UNAVAILABLE_QUANTITY AS \"unavailableQuantity\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\" FROM SELLER_ORDER_ADJUSTMENT_ITEMS WHERE BATCH_ID=? ORDER BY ITEM_ID", batchId));
+        row.put("items", jdbc.queryForList("SELECT A.ITEM_ID AS \"itemId\",OI.PRODUCT_ID AS \"productId\",P.TITLE AS \"title\",A.UNAVAILABLE_QUANTITY AS \"unavailableQuantity\",A.ITEM_VALUE_REMOVED AS \"itemValueRemoved\" FROM SELLER_ORDER_ADJUSTMENT_ITEMS A JOIN ORDER_ITEMS OI ON OI.ITEM_ID=A.ITEM_ID AND OI.ORDER_ID=A.ORDER_ID JOIN PRODUCTS P ON P.PRODUCT_ID=OI.PRODUCT_ID WHERE A.BATCH_ID=? ORDER BY A.ITEM_ID", batchId));
         return row;
     }
 
     private Map<String,Object> buyerCase(String batchId, String buyerId) {
         Map<String,Object> row = one("SELECT BATCH_ID AS \"batchId\",ORDER_ID AS \"orderId\",STATUS AS \"status\",PAYMENT_METHOD AS \"paymentMethod\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\",DELIVERY_FEE_REFUND AS \"deliveryFeeRefund\",REFUND_AMOUNT AS \"refundAmount\",ADJUSTED_TOTAL_AMOUNT AS \"adjustedTotalAmount\",DESTINATION_MASKED AS \"destinationMasked\",REFUND_REFERENCE AS \"refundReference\",REASON AS \"reason\",CREATED_AT AS \"createdAt\",UPDATED_AT AS \"updatedAt\" FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE BATCH_ID=? AND BUYER_USER_ID=?", batchId, buyerId);
-        row.put("items", jdbc.queryForList("SELECT ITEM_ID AS \"itemId\",UNAVAILABLE_QUANTITY AS \"unavailableQuantity\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\" FROM SELLER_ORDER_ADJUSTMENT_ITEMS WHERE BATCH_ID=? ORDER BY ITEM_ID", batchId));
+        row.put("items", jdbc.queryForList("SELECT A.ITEM_ID AS \"itemId\",OI.PRODUCT_ID AS \"productId\",P.TITLE AS \"title\",A.UNAVAILABLE_QUANTITY AS \"unavailableQuantity\",A.ITEM_VALUE_REMOVED AS \"itemValueRemoved\" FROM SELLER_ORDER_ADJUSTMENT_ITEMS A JOIN ORDER_ITEMS OI ON OI.ITEM_ID=A.ITEM_ID AND OI.ORDER_ID=A.ORDER_ID JOIN PRODUCTS P ON P.PRODUCT_ID=OI.PRODUCT_ID WHERE A.BATCH_ID=? ORDER BY A.ITEM_ID", batchId));
         return row;
     }
 
