@@ -24,13 +24,14 @@ test('seller action button exposes pending, live and reduced-motion states', () 
   assert.match(actionButton, /seller-token-focus/);
 });
 
-test('seller navigation provides a compact mobile selector and accessible desktop workspaces', () => {
+test('seller navigation provides four primary sections and contextual mobile/desktop workspaces', () => {
   assert.match(navigation, /aria-label="Seller sections"/);
-  assert.match(navigation, /aria-label="Seller workspace"/);
+  assert.match(navigation, /aria-label="Main seller sections"/);
+  assert.match(navigation, /activeSection\.label \+ ' workspace'/);
   assert.match(navigation, /sm:hidden/);
-  assert.match(navigation, /sm:grid/);
-  assert.match(navigation, /aria-current=\{activeTab === id \? 'page' : undefined\}/);
-  for (const workspace of ['overview', 'orders', 'inventory', 'returns', 'complaints', 'purchase', 'chats', 'add', 'discounts', 'payments']) {
+  assert.match(navigation, /sm:flex/);
+  assert.match(navigation, /aria-current=\{activeSection\.id === id \? 'page' : undefined\}/);
+  for (const workspace of ['overview', 'orders', 'inventory', 'returns', 'complaints', 'purchase', 'chats', 'add', 'discounts', 'payments', 'settings']) {
     assert.match(navigation, new RegExp("id: '" + workspace + "'"));
   }
 });
