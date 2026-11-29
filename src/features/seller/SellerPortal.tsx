@@ -442,7 +442,7 @@ export const SellerDashboard: React.FC = () => {
     if (adjustmentActionBusy) return;
     setAdjustmentActionBusy(batchId);
     try {
-      if (action === 'start') await sellerApi.startSellerOrderRefund(batchId);
+      if (action === 'start') await sellerApi.startSellerOrderRefund(batchId, value);
       else if (action === 'complete') await sellerApi.completeSellerOrderRefund(batchId, value);
       else await sellerApi.failSellerOrderRefund(batchId, value, true);
       setOrderAdjustments((await sellerApi.getSellerOrderAdjustments()) || []);
@@ -680,7 +680,7 @@ export const SellerDashboard: React.FC = () => {
             try { return await sellerApi.revealSellerOrderRefundDestination(batchId); }
             catch (error: any) { showToast(error?.message || 'Unable to reveal refund destination.', 'error'); return {}; }
           }}
-          onStartRefund={batchId => void mutateOrderRefund(batchId,'start')}
+          onStartRefund={(batchId,version) => void mutateOrderRefund(batchId,'start',version)}
           onCompleteRefund={(batchId,reference) => void mutateOrderRefund(batchId,'complete',reference)}
           onFailRefund={(batchId,reason) => void mutateOrderRefund(batchId,'failed',reason)}
         />
