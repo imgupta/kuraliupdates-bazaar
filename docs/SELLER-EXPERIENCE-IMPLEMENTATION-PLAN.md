@@ -1,6 +1,6 @@
 # Seller Portal Redesign — Single-PR Implementation Plan
 
-**Status:** Core seller workspace implementation and follow-up hardening are in PR #450; manual release gates remain open.  
+**Status:** Core seller workspace implementation is merged in PR #450; ownership/accessibility follow-up is merged in PR #451. Automated PR checks passed; Oracle-backed and human/device release gates remain open.  
 **Research refreshed:** 29 November 2026.  
 **Repository audit baseline:** \`main\` at \`31b036e7744ec63809cd9508786600d86d3c8b8d\`.  
 **Design-system companion:** [Seller Experience Design System](SELLER-EXPERIENCE-DESIGN-SYSTEM.md).  
@@ -363,3 +363,23 @@ Implemented in `feat/seller-security-accessibility-closure`:
 The seller experience test is already registered in `.github/workflows/e2e-login.yml`; the new backend JUnit class is picked up by the existing Maven test phase. Exact-head CI is still required before merge.
 
 **Still open and not represented as complete:** Oracle-backed two-seller integration/IDOR tests; full bargaining/chat and onboarding route/API trace; route aliases, browser history/deep links and expired-session transition audit; all service/repository indirect access paths; modal focus trap/restoration; actual keyboard/screen-reader/contrast review; 320–1024+ px and 200% zoom device checks; low-end Android/slow-network profiling; consented seller pilot and owner rollout approval. These require authenticated staging access, database-backed fixtures and/or human device testing. Do not infer them from source assertions or CI.
+
+
+## Post-merge checkpoint — PR #451 (29 November 2026)
+
+PR #451 is merged to `main` as `6a2045b201b248dd2ee093cdc1656cfcbd9a773e`. Its exact-head automated checks passed: backend Maven (478 tests), frontend TypeScript/regression/production build, browser Playwright E2E, dependency vulnerability scan, CodeQL Java/JS, OWASP ZAP staging baseline, Docker image fixture exclusion, complexity and source-size/duplication audits.
+
+Implemented in #451:
+- Negative cross-seller service tests for seller payment confirmation/refund and return approval/receipt/refund.
+- Visible labels for seller return, complaint and purchase-bill controls; labelled address-editor dialog semantics.
+- Scoped seller neutral-palette compatibility tokens, focus styling and reduced-motion behavior.
+- Updated source inventory, design system, implementation plan, current-state and continuation docs.
+
+Not established by this merge:
+- Oracle-backed integration proof with two distinct seller identities or exhaustive HTTP/filter-chain/indirect-child-row authorization coverage.
+- Full bargaining/chat and onboarding/document route-to-repository trace; deep-link/history/refresh/expired-session verification.
+- Modal focus containment/restoration; manual keyboard/screen-reader and WCAG 2.2 AA contrast review.
+- 320/360/390/768/1024+ px, 200% zoom, physical Android/iOS browser, low-end device and slow-network validation.
+- Consented seller pilot, owner rollout approval or production deployment on the merge SHA.
+
+**Next workstream:** build isolated Oracle-backed two-seller fixtures and complete the seller ownership matrix; keep manual accessibility, device/performance and seller-pilot gates explicitly open. Do not change seller-direct payment or seller-executed refund semantics.
