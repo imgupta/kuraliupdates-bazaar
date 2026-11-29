@@ -133,6 +133,14 @@ public class SellerController {
         return ResponseEntity.ok(orderAdjustmentService.create(bearerToken(authorization), orderId, items, reason, idempotencyKey));
     }
 
+    @PostMapping("/me/order-adjustments/{batchId}/refund/destination")
+    @Operation(summary = "Reveal buyer refund destination after an explicit seller action; access is audited")
+    public ResponseEntity<java.util.Map<String,Object>> revealOrderRefundDestination(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String batchId) {
+        return ResponseEntity.ok(orderAdjustmentService.revealRefundDestination(bearerToken(authorization), batchId));
+    }
+
     @PostMapping("/me/order-adjustments/{batchId}/refund/start")
     public ResponseEntity<java.util.Map<String,Object>> startExternalOrderRefund(
             @RequestHeader(value = "Authorization", required = false) String authorization,
