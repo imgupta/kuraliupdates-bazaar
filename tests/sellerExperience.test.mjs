@@ -102,6 +102,10 @@ test('seller Orders workspace provides searchable and filterable responsive orde
   assert.match(orders, /Search order ID, buyer or address/);
   assert.match(orders, /Filter by status/);
   assert.match(orders, /Active orders/);
+  assert.match(orders, /Accepted · preparing/);
+  assert.match(orders, /ACCEPTED_BY_SELLER: 0/);
+  assert.match(orders, /View order · products and quantities/);
+  assert.match(orders, /order\.items \|\| \[\]/);
   assert.match(orders, /Completed orders/);
   assert.match(orders, /Cancelled orders/);
   assert.match(orders, /Seller-direct UPI payment/);
