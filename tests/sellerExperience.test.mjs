@@ -220,6 +220,7 @@ test('seller unavailable-item workflow is accepted-order-only, item-scoped and i
   assert.match(adjustmentMigration, /SELLER_ORDER_ADJUSTMENT_ITEMS/);
   assert.match(adjustmentMigration, /SELLER_ORDER_ADJUSTMENT_EVENTS/);
   assert.match(adjustmentMigration, /DELIVERY_FEE_REFUND/);
+  assert.match(adjustmentMigration, /UX_SELLER_ORDER_ADJ_BATCH_ITEM/);
 });
 
 test('refund destinations are encrypted, masked in lists and explicitly revealed with audit', () => {
@@ -229,6 +230,7 @@ test('refund destinations are encrypted, masked in lists and explicitly revealed
   assert.match(adjustmentService, /REFUND_DESTINATION_VIEWED/);
   assert.match(adjustmentService, /expectedDestinationVersion/);
   assert.match(adjustmentService, /destinationCrypto.version/);
+  assert.match(adjustmentService, /Buyer refund details changed/);
   assert.match(adjustmentService, /revealRefundDestination/);
   assert.match(adjustmentService, /REFUND_ATTEMPT_FAILED_CONFIRMED_NO_TRANSFER/);
   assert.match(buyerAdjustments, /Submit refund details/);
