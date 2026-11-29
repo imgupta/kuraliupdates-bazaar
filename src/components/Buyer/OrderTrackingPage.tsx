@@ -77,6 +77,14 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
   }, [orders, user.email, user.phone]);
   const carouselRef = useRef<HTMLDivElement>(null);
   const selectedOrderIndex = activeOrders.findIndex(candidate => candidate.id === orderId || candidate.checkoutGroupId === orderId);
+  const switchTrackedOrder = (nextOrderId: string) => {
+    if (nextOrderId === orderId || nextOrderId === order?.checkoutGroupId) return;
+    // Never let a previous order's rider/GPS snapshot flash under the newly selected order.
+    setTrackingSnapshot(null);
+    setPickupOtp('');
+    setDetailsOpen(false);
+    onSwitchOrder(nextOrderId);
+  };
   const handleOrderCarouselScroll = (event: React.UIEvent<HTMLDivElement>) => {
     const container = event.currentTarget;
     const firstCard = container.querySelector<HTMLElement>('[data-order-carousel-card="true"]');
@@ -85,7 +93,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
     const index = Math.max(0, Math.min(activeOrders.length - 1, Math.round(container.scrollLeft / cardStep)));
     const nextOrder = activeOrders[index];
     if (nextOrder && nextOrder.id !== orderId && nextOrder.checkoutGroupId !== orderId) {
-      onSwitchOrder(nextOrder.checkoutGroupId || nextOrder.id);
+      switchTrackedOrder(nextOrder.checkoutGroupId || nextOrder.id);
     }
   };
   const scrollToOrder = (index: number) => {
@@ -259,7 +267,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
                     <button key={candidate.checkoutGroupId || candidate.id} type="button" data-order-carousel-card="true"
                       aria-current={selected ? 'true' : undefined}
                       aria-label={'Track order ' + candidate.id + ', ' + candidateStatus}
-                      onClick={() => onSwitchOrder(candidate.checkoutGroupId || candidate.id)}
+                      onClick={() => switchTrackedOrder(candidate.checkoutGroupId || candidate.id)}
                       className={'w-[78%] max-w-[17rem] shrink-0 snap-start rounded-2xl border p-3 text-left transition focus:outline-none focus:ring-2 focus:ring-emerald-500 sm:w-64 ' + (selected ? 'border-emerald-500 bg-emerald-50 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300')}>
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate text-xs font-black text-slate-900">Order #{candidate.id}</span>
