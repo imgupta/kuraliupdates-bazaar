@@ -1,12 +1,26 @@
 # Seller Portal Redesign — Single-PR Implementation Plan
 
-**Status:** Planning baseline; implementation has not started.  
+**Status:** Implementation in progress in consolidated PR #450.  
 **Research refreshed:** 29 November 2026.  
 **Repository audit baseline:** \`main\` at \`31b036e7744ec63809cd9508786600d86d3c8b8d\`.  
 **Design-system companion:** [Seller Experience Design System](SELLER-EXPERIENCE-DESIGN-SYSTEM.md).  
 **Existing operational reference:** [Seller Portal Operations Redesign](SELLER-PORTAL-OPERATIONS-REDESIGN.md).
 
 This is the execution contract for one consolidated seller-portal implementation PR. The work is large, but must be delivered as ordered, independently testable vertical workstreams on one branch, with logical commits and explicit integration gates. Do not ship partial redesigns. Do not start implementation until preflight and unresolved product decisions are closed.
+
+## Implementation progress — 29 November 2026
+
+Implementation is underway in the same consolidated PR #450. The following source changes are present on the working branch:
+- Added `SellerActionButton` with pending acknowledgement, `aria-busy`, live status text, focus-visible styling and reduced-motion spinner behavior.
+- Added `SellerWorkspaceNavigation`: compact mobile workspace selector and responsive desktop navigation; navigation is extracted from the large portal component.
+- Updated SellerPortal to use the new navigation and action button, corrected Total Orders to use the full order collection, added refresh feedback, guarded overlapping order polling/mutations, and changed initial data loading to tolerate independent section failures while surfacing a retry warning.
+- Added scoped pending states for order actions, product deletion, discount mutations, seller payment confirmation and child workspace return/payment actions.
+- Added loading/refresh states to complaints, returns, payment records and purchase bills.
+- Added regression assertions for action accessibility, responsive navigation and order refresh/mutation behavior; updated the seller business-management test to follow the extracted navigation component.
+
+**Not complete:** full W0 source/API/authorization/role/test inventory, final screen-by-screen modernization, comprehensive async outcome reconciliation, invoice per-item action states, accessibility/browser verification, pilot and rollout. No backend/API/schema/payment/auth/hosting changes are part of the current implementation slice.
+
+**Verification checkpoint:** an earlier CI attempt caught a navigation TypeScript typing error; that was corrected. A subsequent run confirmed TypeScript and multiple frontend regression steps passed but exposed a legacy seller test coupled to the old inline navigation; the test was updated for the extracted component. CI is being rerun on the latest branch head. Do not treat earlier partial passes as final PR verification.
 
 ## 1. Outcome and hard boundaries
 
