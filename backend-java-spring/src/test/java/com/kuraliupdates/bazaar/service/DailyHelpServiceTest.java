@@ -55,7 +55,7 @@ class DailyHelpServiceTest {
         LocalDateTime windowEnd = date.atTime(23, 59);
         LocalDateTime now = date.atTime(11, 45);
 
-        assertTrue(DailyHelpService.hasBookableWindow(windowStart, windowEnd, now, 60));
+        assertTrue(DailyHelpSchedulingService.hasBookableWindow(windowStart, windowEnd, now, 60));
     }
 
     @Test
@@ -65,7 +65,7 @@ class DailyHelpServiceTest {
         LocalDateTime windowEnd = date.atTime(12, 45);
         LocalDateTime now = date.atTime(12, 0);
 
-        assertFalse(DailyHelpService.hasBookableWindow(windowStart, windowEnd, now, 60));
+        assertFalse(DailyHelpSchedulingService.hasBookableWindow(windowStart, windowEnd, now, 60));
     }
 
     @Test
@@ -75,7 +75,7 @@ class DailyHelpServiceTest {
         LocalDateTime windowEnd = date.atTime(17, 0);
         LocalDateTime now = date.minusDays(1).atTime(18, 0);
 
-        assertTrue(DailyHelpService.hasBookableWindow(windowStart, windowEnd, now, 60));
+        assertTrue(DailyHelpSchedulingService.hasBookableWindow(windowStart, windowEnd, now, 60));
     }
 
     @Test
