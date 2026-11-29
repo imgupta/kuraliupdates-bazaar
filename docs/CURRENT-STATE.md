@@ -471,3 +471,16 @@ The current implementation uses separate Orders-domain adjustment batch/item/eve
 - Dependency vulnerability scan, CodeQL Java/Kotlin, CodeQL JavaScript/TypeScript, OWASP ZAP staging baseline, Docker image/build-context exclusion checks, TypeScript/Java complexity reports, source-size/duplication reports, and role-session/synthetic-fixture preflight passed.
 - Private Playwright report publication was skipped by workflow configuration; this is not a test failure.
 - This CI does not validate Oracle V61 migration execution, real seller/buyer transactional journey, two-seller Oracle authorization/concurrency, bank/UPI transfer or production deployment. V61 remains unapplied; PR remains draft/unmerged.
+
+
+### Final PR #453 exact-head verification — 29 November 2026
+
+- Latest source head: `e5bbe29b207b72bf065ef40bca46243ac2a6bb6a`.
+- Frontend TypeScript, registered regression tests and production build: passed.
+- Backend Maven: `BUILD SUCCESS`; 490 tests, 0 failures, 0 errors, 0 skipped.
+- Read-only staging API smoke: 8 passed, 0 failed. Only liveness, database-backed readiness and anonymous-access guards were exercised; catalogue/availability probes were intentionally skipped.
+- Browser E2E: 5 passed, 7 skipped. OTP-driven login/transactional scenarios remain skipped because staging email suppression/capture is not confirmed. Skipped scenarios are not passes.
+- Dependency scan, CodeQL Java/Kotlin and JavaScript/TypeScript, OWASP ZAP staging baseline, Docker image/build-context exclusion checks, source-size/duplication, TypeScript/Java complexity and role-session/synthetic-fixture preflight: passed.
+- The E2E job uploaded its Playwright report artifact. The separate private-report publication check was skipped by workflow configuration.
+- V61 has not been applied to Oracle. No Oracle transactional migration test, full authenticated buyer/seller adjustment/refund journey, two-seller Oracle IDOR/concurrency matrix, bank/UPI verification, production deployment or seller pilot is claimed.
+- PR #453 remains draft/unmerged pending Oracle and manual release gates.
