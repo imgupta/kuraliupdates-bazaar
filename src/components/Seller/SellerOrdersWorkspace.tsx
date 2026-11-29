@@ -1,6 +1,5 @@
 import React from 'react';
 import { ShoppingBag } from 'lucide-react';
-import type { SellerActionButton } from './SellerActionButton';
 import { SellerActionButton as ActionButton } from './SellerActionButton';
 
 type SellerOrder = {
