@@ -286,7 +286,7 @@ public class SellerOrderAdjustmentService {
     @Transactional
     public Map<String,Object> revealRefundDestination(String token, String batchId) {
         SellerEntity seller = approvedSeller(token);
-        Map<String,Object> batch = one("SELECT STATUS,DESTINATION_TYPE,DESTINATION_CIPHERTEXT,DESTINATION_MASKED FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE BATCH_ID=? AND SELLER_ID=? FOR UPDATE", batchId, seller.getSellerId());
+        Map<String,Object> batch = one("SELECT STATUS,DESTINATION_TYPE,DESTINATION_CIPHERTEXT,DESTINATION_MASKED,UPDATED_AT FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE BATCH_ID=? AND SELLER_ID=? FOR UPDATE", batchId, seller.getSellerId());
         if (!Set.of("REFUND_READY","REFUND_PENDING").contains(str(batch,"STATUS")))
             throw new ApiException(HttpStatus.CONFLICT, "Refund destination is not available in the current state");
         String ciphertext = str(batch,"DESTINATION_CIPHERTEXT");
@@ -295,6 +295,7 @@ public class SellerOrderAdjustmentService {
         Map<String,Object> result = new LinkedHashMap<>();
         result.put("type", str(batch,"DESTINATION_TYPE"));
         result.put("masked", str(batch,"DESTINATION_MASKED"));
+        result.put("updatedAt", batch.get("UPDATED_AT"));
         result.putAll(destinationCrypto.decrypt(ciphertext));
         return result;
     }
