@@ -18,7 +18,7 @@ export const SellerWorkspaceNavigation: React.FC<Props> = ({
   activeTab, onChange, orderCount, productCount, chatCount, isEditing,
 }) => {
   const sections = [
-    { id: 'home', label: 'Home', icon: Store, tabs: [{ id: 'overview', label: 'Overview' }] },
+    { id: 'home', label: 'Home', icon: Store, count: undefined, tabs: [{ id: 'overview', label: 'Overview' }] },
     { id: 'orders', label: 'Orders', icon: ShoppingBag, count: orderCount, tabs: [
       { id: 'orders', label: 'All orders', count: orderCount },
       { id: 'returns', label: 'Returns & refunds' },
