@@ -226,3 +226,14 @@ The new audit runs on pull requests and pushes affecting source code. It is
 informational: it does not fail a build based on arbitrary file-size thresholds
 or guessed duplicate matches. Existing frontend/backend/E2E tests remain the
 behavioural safety gates.
+
+
+## 29 November 2026 — Daily Help scheduling responsibility extraction
+
+PR #439 extracts availability-window discovery and professional slot management from `DailyHelpService` into `DailyHelpSchedulingService`. The existing `DailyHelpService` API remains as a transactional facade, so controller/service call sites do not change. The moved operations retain their repository row locks, transaction annotations, India-local time handling, overlap checks and active-booking cancellation guard. Booking creation and OTP lifecycle orchestration remain in `DailyHelpService` to avoid splitting the booking transaction boundary.
+
+- `DailyHelpService.java`: reduced from 674 to approximately 570 lines.
+- New `DailyHelpSchedulingService.java`: approximately 162 lines.
+- Added focused scheduling tests for invalid duration, active-booking cancellation protection, successful cancellation and reuse of cancelled windows.
+- Existing `DailyHelpServiceTest` continues to exercise the facade and booking lifecycle; the extracted scheduling-window helper is now owned by `DailyHelpSchedulingService`.
+- These are structural measurements only. Cyclomatic/cognitive complexity scores and semantic duplication have not been measured in this change.
