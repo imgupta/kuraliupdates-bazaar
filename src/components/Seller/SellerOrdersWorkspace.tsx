@@ -36,7 +36,7 @@ type Props = {
   onDecidePayment: (payment: SellerPayment, confirm: boolean) => void;
   orderAdjustments: any[];
   adjustmentActionBusy: string | null;
-  onMarkUnavailable: (order: SellerOrder, items: Array<{ itemId: string; unavailableQuantity: number }>, reason: string) => void;
+  onMarkUnavailable: (order: SellerOrder, items: Array<{ itemId: string; unavailableQuantity: number }>, reason: string) => Promise<boolean>;
   onRevealRefund: (batchId: string) => Promise<any>;
   onStartRefund: (batchId: string) => void;
   onCompleteRefund: (batchId: string, reference: string) => void;
@@ -153,7 +153,7 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
                     <p className="text-xs font-extrabold text-amber-950">Report unavailable products</p>
                     <p className="text-[11px] text-amber-900">Enter the unavailable quantity for one or more products. Buyer approval is not required. The server recalculates the payable/refund amount.</p>
                     <label className="block text-xs font-semibold text-slate-700">Reason<input value={unavailableReasons[String(order.orderId)] || ''} onChange={event => setUnavailableReasons(current => ({...current,[String(order.orderId)]:event.target.value}))} maxLength={500} className="mt-1 min-h-10 w-full rounded-lg border bg-white px-3" placeholder="e.g. Stock not available"/></label>
-                    <button type="button" disabled={adjustmentActionBusy === String(order.orderId) || !(order.items || []).some(item => Number(unavailableQuantities[String(order.orderId)]?.[item.itemId || ''] || 0) > 0) || !(unavailableReasons[String(order.orderId)] || '').trim()} onClick={() => onMarkUnavailable(order,(order.items || []).filter(item => item.itemId && Number(unavailableQuantities[String(order.orderId)]?.[item.itemId] || 0) > 0).map(item => ({itemId:item.itemId!,unavailableQuantity:Number(unavailableQuantities[String(order.orderId)]?.[item.itemId!] || 0)})),unavailableReasons[String(order.orderId)] || '')} className="min-h-10 w-full rounded-lg bg-amber-800 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{adjustmentActionBusy === String(order.orderId) ? 'Saving unavailable items…' : 'Confirm unavailable items'}</button>
+                    <button type="button" disabled={adjustmentActionBusy === String(order.orderId) || !(order.items || []).some(item => Number(unavailableQuantities[String(order.orderId)]?.[item.itemId || ''] || 0) > 0) || !(unavailableReasons[String(order.orderId)] || '').trim()} onClick={async () => { const saved = await onMarkUnavailable(order,(order.items || []).filter(item => item.itemId && Number(unavailableQuantities[String(order.orderId)]?.[item.itemId] || 0) > 0).map(item => ({itemId:item.itemId!,unavailableQuantity:Number(unavailableQuantities[String(order.orderId)]?.[item.itemId!] || 0)})),unavailableReasons[String(order.orderId)] || ''); if (saved) { setUnavailableQuantities(current => ({...current,[String(order.orderId)]:{}})); setUnavailableReasons(current => ({...current,[String(order.orderId)]:''})); } }} className="min-h-10 w-full rounded-lg bg-amber-800 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{adjustmentActionBusy === String(order.orderId) ? 'Saving unavailable items…' : 'Confirm unavailable items'}</button>
                   </div>}
                 </div>
               </details>
