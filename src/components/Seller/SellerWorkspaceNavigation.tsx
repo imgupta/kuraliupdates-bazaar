@@ -18,16 +18,16 @@ export const SellerWorkspaceNavigation: React.FC<Props> = ({
   activeTab, onChange, orderCount, productCount, chatCount, isEditing,
 }) => {
   const items = [
-    { id: 'overview', label: 'Home', icon: Store },
+    { id: 'overview', label: 'Home', count: undefined, icon: Store },
     { id: 'orders', label: 'Orders', count: orderCount, icon: ShoppingBag },
     { id: 'inventory', label: 'Products', count: productCount, icon: Package },
-    { id: 'returns', label: 'Returns', icon: RefreshCw },
-    { id: 'complaints', label: 'Complaints', icon: MessageSquare },
-    { id: 'purchase', label: 'Purchase bills', icon: FileText },
+    { id: 'returns', label: 'Returns', count: undefined, icon: RefreshCw },
+    { id: 'complaints', label: 'Complaints', count: undefined, icon: MessageSquare },
+    { id: 'purchase', label: 'Purchase bills', count: undefined, icon: FileText },
     { id: 'chats', label: 'Bargaining', count: chatCount, icon: MessageSquare },
-    { id: 'add', label: isEditing ? 'Edit product' : 'Add product', icon: PlusCircle },
-    { id: 'discounts', label: 'Discounts', icon: Percent },
-    { id: 'payments', label: 'Payments', icon: Wallet },
+    { id: 'add', label: isEditing ? 'Edit product' : 'Add product', count: undefined, icon: PlusCircle },
+    { id: 'discounts', label: 'Discounts', count: undefined, icon: Percent },
+    { id: 'payments', label: 'Payments', count: undefined, icon: Wallet },
   ] as const;
 
   return (
