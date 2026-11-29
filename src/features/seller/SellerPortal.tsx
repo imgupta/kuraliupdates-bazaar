@@ -141,9 +141,13 @@ export const SellerDashboard: React.FC = () => {
           newOrders.forEach((order: any) => {
             const orderNumber = String(order.orderId || order.id);
             showToast(`New order received: #${orderNumber}`, 'success');
-            if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
-              const notice = new Notification('New KuraliUpdates order', { body: `Order #${orderNumber} is waiting for your review.`, tag: `seller-order-${orderNumber}` });
-              notice.onclick = () => { window.focus(); setActiveTab('orders'); notice.close(); };
+            if (typeof window !== 'undefined' && 'Notification' in window && document.visibilityState === 'hidden' && Notification.permission === 'granted') {
+              try {
+                const notice = new Notification('New KuraliUpdates order', { body: `Order #${orderNumber} is waiting for your review.`, tag: `seller-order-${orderNumber}` });
+                notice.onclick = () => { window.focus(); setActiveTab('orders'); notice.close(); };
+              } catch {
+                // The in-portal toast has already been shown; browser notification is best-effort.
+              }
             }
           });
         }

@@ -174,6 +174,8 @@ test('seller navigation is simplified into four operational sections with groupe
 test('seller order alerts remain opt-in and inventory highlights low/out-of-stock items', () => {
   assert.match(portal, /Notification\.requestPermission\(\)/);
   assert.match(portal, /Notification\.permission === 'granted'/);
+  assert.match(portal, /document\.visibilityState === 'hidden'/);
+  assert.match(portal, /browser notification is best-effort/);
   assert.match(portal, /seller-order-\$\{orderNumber\}/);
   assert.match(portal, /setActiveTab\('orders'\)/);
   assert.match(inventory, /lowStockCount/);
