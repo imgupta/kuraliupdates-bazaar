@@ -236,7 +236,7 @@ const Overview = ({ user, addresses, currentOrders, onSection }: any) => (
     <Card icon={<MapPin />} title="My address" value={addresses.find((a: SavedAddress) => a.isDefault)?.formattedAddress || addresses[0]?.addressLine1 || user.address || 'No address added'} action="Manage addresses" onClick={() => onSection('addresses')} />
     <Card icon={<Package />} title="Order history" value={`${currentOrders.length} current order(s) • View all orders`} action="View orders" onClick={() => onSection('orders')} />
     <Card icon={<User />} title="Profile" value={user.email || user.phone || ''} action="Update profile" onClick={() => onSection('profile')} />
-    <Card icon={<HelpCircle />} title="Help" value="Support center" action="Coming soon" onClick={() => onSection('help')} />
+    <Card icon={<HelpCircle />} title="Help & Support" value="Report an order problem, submit a complaint and track store responses." action="Open Help & Support" onClick={() => onSection('help')} />
   </div></section>
 );
 
