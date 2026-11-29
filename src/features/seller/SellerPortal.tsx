@@ -13,6 +13,7 @@ import { SellerPurchaseInvoiceWorkspace } from '../../components/Seller/SellerPu
 import { sellerPaymentsApi } from '../../services/domains/sellerPaymentsApi';
 import { SellerAddressEditor } from '../../components/Seller/SellerAddressEditor';
 import { SellerActionButton } from '../../components/Seller/SellerActionButton';
+import { SellerWorkspaceNavigation } from '../../components/Seller/SellerWorkspaceNavigation';
 import { filterSellerOrders, filterSellerProducts, sellerOrderBuckets, sellerStockBuckets } from '../../entities/sellerDashboardSelectors';
 
 
@@ -323,21 +324,14 @@ export const SellerDashboard: React.FC = () => {
         </div>
       </div>
 
-      <nav aria-label="Seller sections" className="grid w-full min-w-0 grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm sm:grid-cols-4">
-        {[
-          ['overview', Store, 'Overview'],
-          ['orders', ShoppingBag, `Orders (${incomingOrders.length})`],
-          ['returns', RefreshCw, 'Returns & refunds'],
-          ['inventory', Package, `Inventory (${sellerProducts.length})`],
-          ['purchase', FileText, 'Scan purchase bill'],
-          ['chats', MessageSquare, `Bargaining Chats (${sellerChats.length})${pendingOffers ? ` • ${pendingOffers} pending` : ''}`],
-          ['add', PlusCircle, editingId ? 'Edit Product' : 'Upload New Product'],
-          ['discounts', Percent, 'Bill Discounts'],
-          ['payments', Wallet, 'Payments & UPI'],
-        ].map(([tab, Icon, label]: any) => (
-          <button key={tab} onClick={() => setActiveTab(tab)} className={`flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl px-2 py-3 text-center text-xs font-bold leading-tight transition ${activeTab === tab ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100'}`}><Icon className="h-4 w-4 shrink-0" /><span className="min-w-0 whitespace-normal break-words">{label}</span></button>
-        ))}
-      </nav>
+      <SellerWorkspaceNavigation
+        activeTab={activeTab}
+        onChange={setActiveTab}
+        orderCount={incomingOrders.length}
+        productCount={sellerProducts.length}
+        chatCount={sellerChats.length}
+        isEditing={!!editingId}
+      />
 
 
       {activeTab === 'overview' && (
