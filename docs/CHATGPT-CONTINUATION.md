@@ -220,3 +220,9 @@ Never commit/log secrets, OTPs, tokens, Oracle wallet material or private seller
 - Added seller experience regression assertions. Exact-head CI for the new commits is pending until GitHub Actions completes.
 - Still open: full W0 route/API/authorization/role inventory; manual keyboard/screen-reader/contrast review; actual 320/360/390/768/1024+ responsive and 200% zoom checks; Android/slow-network performance baseline; owner-approved seller pilot and rollout. CI is not a substitute for these checks.
 - No backend/API/schema/payment/auth/session/hosting/residency/runtime topology change; seller-direct payment and seller-executed refund semantics preserved.
+
+## 29 November 2026 — PR #450 recovery follow-up
+
+Continued the existing seller redesign branch and PR #450. Added complaint response reconciliation with draft retention, UPI destination-save read-back, and purchase-bill posting read-back with an explicit no-blind-retry warning. Added regression assertions. No backend/API/schema/payment/auth/hosting change.
+
+Before merge, rerun exact-head frontend/backend CI, E2E, security and Docker checks. Complete/record the W0 route/API/authorization/ownership/state-transition inventory, then obtain manual keyboard/screen-reader/contrast, 320/360/390/768/1024+ responsive, 200% zoom and low-end Android/slow-network validation, plus owner-approved seller pilot/rollout. Semantic token extraction remains pending until the existing theme/palette is audited. Do not merge or deploy based on prior-head checks.
