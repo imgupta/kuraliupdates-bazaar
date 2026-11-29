@@ -11,6 +11,7 @@ import { SellerReturnsWorkspace } from '../../components/Seller/SellerReturnsWor
 import { SellerPurchaseInvoiceWorkspace } from '../../components/Seller/SellerPurchaseInvoiceWorkspace';
 import { sellerPaymentsApi } from '../../services/domains/sellerPaymentsApi';
 import { SellerAddressEditor } from '../../components/Seller/SellerAddressEditor';
+import { filterSellerOrders, filterSellerProducts, sellerOrderBuckets, sellerStockBuckets } from '../../entities/sellerDashboardSelectors';
 
 
 export const SellerDashboard: React.FC = () => {
@@ -238,30 +239,20 @@ export const SellerDashboard: React.FC = () => {
   };
 
   const sellerProducts = useMemo(() => products, [products]);
-  const filteredProducts = useMemo(() => { const q=inventorySearch.trim().toLowerCase(); return sellerProducts.filter(p => { const matchesQuery=!q||[p.title,p.category,p.id,p.unit].some(v=>String(v||'').toLowerCase().includes(q)); const stock=Number(p.stock||0); const matchesStock=inventoryStockFilter==='ALL'||(inventoryStockFilter==='IN_STOCK'&&stock>5)||(inventoryStockFilter==='LOW'&&stock>0&&stock<=5)||(inventoryStockFilter==='OUT'&&stock<=0); return matchesQuery&&matchesStock; }); },[sellerProducts,inventorySearch,inventoryStockFilter]);
-  const completedOrders = useMemo(
-    () => orders.filter(o => ['DELIVERED', 'COMPLETED'].includes(String(o.status || '').toUpperCase())),
-    [orders]
+  const filteredProducts = useMemo(
+    () => filterSellerProducts(sellerProducts, inventorySearch, inventoryStockFilter),
+    [sellerProducts, inventorySearch, inventoryStockFilter],
   );
+  const orderBuckets = useMemo(() => sellerOrderBuckets(orders), [orders]);
+  const { completed: completedOrders, incoming: incomingOrders, awaitingAcceptance, awaitingPickup } = orderBuckets;
   const sellerChats = useMemo(() => chats.filter(chat => chat.sellerId === (seller?.sellerId || seller?.id || user.sellerId)
     && ['PENDING_SELLER', 'PENDING_BUYER', 'ACCEPTED'].includes(String(chat.bargainStatus || (chat.currentAgreedPrice != null ? 'ACCEPTED' : 'PENDING_SELLER')).toUpperCase())), [chats, seller?.sellerId, seller?.id, user.sellerId]);
   const pendingOffers = useMemo(() => sellerChats.reduce((count, chat) => count + chat.messages.filter(message => message.offer?.status === 'pending' && message.offer.senderRole === 'buyer').length, 0), [sellerChats]);
-  const incomingOrders = useMemo(
-    () => orders.filter(o => !['DELIVERED', 'COMPLETED', 'CANCELLED'].includes(String(o.status || '').toUpperCase())),
-    [orders]
+  const { lowStock: lowStockProducts, outOfStock: outOfStockProducts } = useMemo(() => sellerStockBuckets(products), [products]);
+  const filteredOrders = useMemo(
+    () => filterSellerOrders(orders, orderSearch, orderStatusFilter),
+    [orders, orderSearch, orderStatusFilter],
   );
-
-  const lowStockProducts = products.filter(p => Number(p.stock) > 0 && Number(p.stock) <= 5);
-  const outOfStockProducts = products.filter(p => Number(p.stock) <= 0);
-  const awaitingAcceptance = orders.filter(o => String(o.status || '').toUpperCase() === 'PLACED');
-  const awaitingPickup = orders.filter(o => String(o.status || '').toUpperCase() === 'ACCEPTED_BY_SELLER');
-  const filteredOrders = orders.filter(o => {
-    const status = String(o.status || '').toUpperCase();
-    const query = orderSearch.trim().toLowerCase();
-    const matchesStatus = orderStatusFilter === 'ALL' || status === orderStatusFilter;
-    const matchesQuery = !query || [o.orderId, o.buyerName, o.deliveryAddress].some(value => String(value || '').toLowerCase().includes(query));
-    return matchesStatus && matchesQuery;
-  });
 
   if (loading) return <div className="p-10 text-center text-sm font-bold text-slate-500">Loading your store…</div>;
 
