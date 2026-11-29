@@ -67,6 +67,7 @@ export const SellerDashboard: React.FC = () => {
   const [orderActionBusy, setOrderActionBusy] = useState<string | null>(null);
   const [productRemovalBusy, setProductRemovalBusy] = useState<string | null>(null);
   const [desktopAlertsEnabled, setDesktopAlertsEnabled] = useState(() => typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted');
+  const [soundAlertsEnabled, setSoundAlertsEnabled] = useState(false);
   const [pendingSellerAlerts, setPendingSellerAlerts] = useState<Array<{ id: string; kind: 'order' | 'issue' | 'cancel'; message: string }>>([]);
   const [discountActionBusy, setDiscountActionBusy] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -286,22 +287,23 @@ export const SellerDashboard: React.FC = () => {
   };
 
   useEffect(() => {
-    if (pendingSellerAlerts.length === 0) return;
+    if (pendingSellerAlerts.length === 0 || !soundAlertsEnabled) return;
     playSellerAlertTone();
     const timer = window.setInterval(playSellerAlertTone, 8000);
     return () => window.clearInterval(timer);
-  }, [pendingSellerAlerts.length]);
+  }, [pendingSellerAlerts.length, soundAlertsEnabled]);
 
   const acknowledgeSellerAlert = (id: string) => setPendingSellerAlerts(current => current.filter(alert => alert.id !== id));
 
   const enableDesktopAlerts = async () => {
+    playSellerAlertTone();
+    setSoundAlertsEnabled(true);
     if (!('Notification' in window)) {
-      showToast('This browser does not support desktop notifications. Keep the seller portal open and use Refresh to check orders.', 'error');
+      showToast('Sound alerts are enabled. This browser does not support desktop notifications; keep the seller portal open.', 'success');
       return;
     }
     try {
       const permission = await Notification.requestPermission();
-      playSellerAlertTone();
       const enabled = permission === 'granted';
       setDesktopAlertsEnabled(enabled);
       showToast(enabled ? 'Desktop order alerts are enabled while this seller portal is open.' : 'Desktop alerts were not enabled. You can still see new-order alerts inside the portal.', enabled ? 'success' : 'error');
@@ -577,7 +579,7 @@ export const SellerDashboard: React.FC = () => {
             <SellerActionButton type="button" onClick={() => void load()} pending={refreshing} pendingLabel="Refreshing…" className="min-w-0 flex-1 basis-[calc(50%-0.25rem)] px-3 py-2.5 bg-blue-800/60 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 sm:basis-auto sm:flex-none"><RefreshCw className="w-4 h-4" />Refresh</SellerActionButton>
             <button onClick={() => { setEditingId(null); setForm(emptyForm); setActiveTab('add'); }} disabled={!isApproved} className="min-w-0 flex-1 basis-[calc(50%-0.25rem)] px-3 py-2.5 bg-white text-blue-800 font-bold rounded-xl text-xs disabled:opacity-50 flex items-center justify-center gap-1.5 sm:basis-auto sm:flex-none"><PlusCircle className="w-4 h-4" />Add Inventory</button>
             <button type="button" onClick={() => setActiveTab('settings')} className="min-w-0 flex-1 basis-full px-3 py-2.5 bg-blue-800/60 rounded-xl text-xs font-bold sm:basis-auto sm:flex-none">Manage store</button>
-            {'Notification' in window && <button type="button" onClick={() => void enableDesktopAlerts()} aria-pressed={desktopAlertsEnabled} className="min-w-0 flex-1 basis-full rounded-xl border border-white/30 bg-white/10 px-3 py-2.5 text-xs font-bold sm:basis-auto sm:flex-none">{desktopAlertsEnabled ? 'Desktop alerts enabled' : 'Enable desktop alerts'}</button>}
+            <button type="button" onClick={() => void enableDesktopAlerts()} aria-pressed={soundAlertsEnabled && desktopAlertsEnabled} className="min-w-0 flex-1 basis-full rounded-xl border border-white/30 bg-white/10 px-3 py-2.5 text-xs font-bold sm:basis-auto sm:flex-none">{soundAlertsEnabled ? (desktopAlertsEnabled ? 'Sound & desktop alerts enabled' : 'Sound alerts enabled') : 'Enable sound & desktop alerts'}</button>
           </div>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-white/10">
@@ -590,7 +592,7 @@ export const SellerDashboard: React.FC = () => {
 
       {pendingSellerAlerts.length > 0 && <section aria-live="assertive" aria-label="Seller alerts" className="mb-4 space-y-2 rounded-2xl border-2 border-amber-400 bg-amber-50 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-black text-amber-950">New activity needs your attention</h2><span className="rounded-full bg-amber-200 px-2 py-1 text-[10px] font-extrabold text-amber-950">{pendingSellerAlerts.length} alert{pendingSellerAlerts.length === 1 ? '' : 's'}</span></div>
-        <p className="text-xs text-amber-900">This alert will ring every 8 seconds until you acknowledge it. Keep this page open for live alerts.</p>
+        <p className="text-xs text-amber-900">{soundAlertsEnabled ? 'This alert will ring every 8 seconds until you acknowledge it. Keep this page open for live alerts.' : 'Tap Enable sound & desktop alerts once to allow ringing. Keep this page open for live alerts.'}</p>
         {pendingSellerAlerts.map(alert => <div key={alert.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white p-3"><p className="text-xs font-bold text-slate-900">{alert.message}</p><div className="flex gap-2"><button type="button" onClick={() => { setActiveTab(alert.kind === 'issue' ? 'complaints' : 'orders'); acknowledgeSellerAlert(alert.id); }} className="min-h-9 rounded-lg bg-amber-800 px-3 py-2 text-xs font-bold text-white">View</button><button type="button" onClick={() => acknowledgeSellerAlert(alert.id)} className="min-h-9 rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700">Acknowledge</button></div></div>)}
       </section>}
       {complaintSummary?.complaintSuspended && <div role="alert" className="rounded-2xl border border-rose-300 bg-rose-50 p-4 text-rose-900"><p className="text-sm font-extrabold">New orders are suspended due to unresolved customer issues</p><p className="mt-1 text-xs">You have {complaintSummary.unresolvedComplaintCount} unresolved complaints. Resolve or respond to cases in Customer issues. Existing orders remain available.</p><button type="button" onClick={() => setActiveTab('complaints')} className="mt-3 rounded-lg bg-rose-700 px-3 py-2 text-xs font-bold text-white">Open customer issues</button></div>}
