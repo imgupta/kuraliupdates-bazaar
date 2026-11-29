@@ -42,14 +42,14 @@ export const SellerPaymentWorkspace: React.FC<{ hidePaymentRecords?: boolean; hi
     if (actionBusy) return;
     setActionBusy(paymentId);
     try { await sellerPaymentsApi.decidePayment(paymentId, confirm, confirm ? '' : 'Seller could not verify this UTR. Contact buyer for clarification.'); await load(); }
-    catch (e: any) { setError(e?.message || 'Unable to update payment status.'); }
+    catch (e: any) { await load(); setError((e?.message || 'Unable to confirm payment status.') + ' Payment records were refreshed to check the current server status before you retry.'); }
     finally { setActionBusy(null); }
   };
   const refund = async (paymentId: string, action: 'INITIATE'|'COMPLETE'|'REJECT') => {
     if (actionBusy) return;
     setActionBusy(paymentId);
     try { await sellerPaymentsApi.updateRefund(paymentId, action, refundRefs[paymentId]); await load(); }
-    catch (e: any) { setError(e?.message || 'Unable to update refund.'); }
+    catch (e: any) { await load(); setError((e?.message || 'Unable to confirm refund status.') + ' Payment records were refreshed to check the current server status before you retry.'); }
     finally { setActionBusy(null); }
   };
   const label = (value: string) => String(value || '').replaceAll('_',' ').toLowerCase();
