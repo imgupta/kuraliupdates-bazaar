@@ -45,7 +45,7 @@ test('buyer tracking renders a swipeable active-order carousel with selectable p
   const page = read('../src/components/Buyer/OrderTrackingPage.tsx');
   const portal = read('../src/features/buyer/BuyerPortal.tsx');
   const account = read('../src/components/Buyer/BuyerAccountPage.tsx');
-  assert.match(page, /Your other active orders/);
+  assert.match(page, /Your active orders/);
   assert.match(page, /overflow-x-auto overscroll-x-contain/);
   assert.match(page, /snap-x snap-mandatory/);
   assert.match(page, /onScroll=\{handleOrderCarouselScroll\}/);
