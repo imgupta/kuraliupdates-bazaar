@@ -34,8 +34,8 @@ export const SellerPurchaseInvoiceWorkspace: React.FC = () => {
     <header><h2 className="text-lg font-black text-slate-900">Purchase bill to stock</h2><p className="mt-1 text-sm text-slate-600">Take a photo of your wholesaler bill. Check every item, enter your selling price and add stock.</p></header>
     <section className="rounded-2xl border border-blue-100 bg-blue-50 p-4 space-y-3">
       <div className="flex items-center gap-2 font-bold text-blue-950"><Camera className="h-5 w-5"/>Upload purchase bill</div>
-      <input type="file" accept="image/jpeg,image/png,application/pdf" capture="environment" onChange={e=>setFile(e.target.files?.[0]||null)} className="block w-full min-w-0 text-sm"/>
-      <p className="text-xs text-blue-900">JPG, PNG or PDF up to 5 MB. Only one bill is kept for review. Uploading another replaces the previous unposted bill and its draft lines. Bills already added to inventory are retained.</p>
+      <label htmlFor="seller-purchase-bill-file" className="block text-xs font-semibold text-blue-950">Choose a purchase bill photo or PDF</label><input id="seller-purchase-bill-file" type="file" accept="image/jpeg,image/png,application/pdf" capture="environment" aria-describedby="seller-purchase-bill-file-help" onChange={e=>setFile(e.target.files?.[0]||null)} className="block w-full min-w-0 text-sm"/>
+      <p id="seller-purchase-bill-file-help" className="text-xs text-blue-900">JPG, PNG or PDF up to 5 MB. Only one bill is kept for review. Uploading another replaces the previous unposted bill and its draft lines. Bills already added to inventory are retained.</p>
       <SellerActionButton type="button" disabled={!file} pending={busy} pendingLabel="Uploading and reading bill…" onClick={() => void upload()} className="min-h-11 w-full rounded-xl bg-blue-700 px-4 py-2 font-bold text-white"><Upload className="mr-2 inline h-4 w-4"/>Upload and read bill</SellerActionButton>
     </section>
     {error&&<div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"><AlertCircle className="mr-2 inline h-4 w-4"/>{error}</div>}
