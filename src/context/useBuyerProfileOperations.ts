@@ -87,16 +87,16 @@ export const useBuyerProfileOperations = ({ user, setUser, showToast }: BuyerPro
     if (!token) return;
     const remoteAddresses = await buyerApi.getBuyerAddresses(token);
     if (!remoteAddresses || readAuthToken() !== token) return;
-      const mappedAddresses = remoteAddresses.map(toSavedAddress).filter(address => Boolean(address.id));
-      setUser(prev => {
-        if (expectedEmail && (prev.email || '').toLowerCase() !== expectedEmail.toLowerCase()) return prev;
-        // A successful but empty response must not erase previously saved addresses. This is
-        // important for addresses created by older versions before server-side address sync.
-        const addresses = mappedAddresses.length > 0 ? mappedAddresses : (prev.savedAddresses || []);
-        const next = { ...prev, savedAddresses: addresses };
-        persistAuthSession(next);
-        return next;
-      });
+    const mappedAddresses = remoteAddresses.map(toSavedAddress).filter(address => Boolean(address.id));
+    setUser(prev => {
+      if (expectedEmail && (prev.email || '').toLowerCase() !== expectedEmail.toLowerCase()) return prev;
+      // A successful but empty response must not erase previously saved addresses. This is
+      // important for addresses created by older versions before server-side address sync.
+      const addresses = mappedAddresses.length > 0 ? mappedAddresses : (prev.savedAddresses || []);
+      const next = { ...prev, savedAddresses: addresses };
+      persistAuthSession(next);
+      return next;
+    });
   };
 
 
