@@ -288,3 +288,18 @@ Continue by:
 Latest source head: `566a2895af5ded168dff40d720ff053e53876129`. The exact-head CI workflows were queued at the checkpoint; poll them before claiming completion. Intermediate head `84b6e777b923abcfaba547c1aee00ae46bf4caa4` had frontend pass and backend Maven 487/487 (0 failures/errors/skips), including new seller adjustment negative-path tests and encrypted destination tests. E2E was cancelled due to a newer commit; CodeQL Java and Docker checks were not all complete. Later delivery-fee breakdown and UPI state guards need current-head verification.
 
 Do not merge until latest exact-head frontend/backend/security/browser/Docker checks pass, then stage V61 in isolated Oracle and execute synthetic buyer/seller refund lifecycle and concurrent negative-path tests.
+
+
+### PR #453 verified source checkpoint — 29 November 2026
+
+Verified code head `a62f04171959f3cadf22c5e4c478a8c6f6c20ca8`:
+- Frontend TypeScript/regression/build passed.
+- Backend Maven `BUILD SUCCESS`: 490 tests, 0 failures/errors/skips.
+- Read-only staging API smoke: 8 passed, 0 failed (liveness, DB readiness, anonymous guards only; catalogue/availability intentionally skipped).
+- Browser E2E: 5 passed, 7 skipped because staging-only OTP email suppression/capture was not confirmed. Do not call skipped transactional scenarios passed.
+- Dependency scan, CodeQL Java/Kotlin + JS/TS, OWASP ZAP baseline, Docker image/build-context exclusion, complexity/source-size/duplication and synthetic-session preflight passed.
+- Private Playwright report upload was skipped by workflow configuration.
+
+New safeguards in this checkpoint: payment-record whole refunds are blocked when an item-level refund amount exists; buyer refund requests use the same guard; physical return quantities subtract pre-fulfilment unavailable quantities and use the same order-discount factor. This prevents cross-workflow duplicate refunds.
+
+Still required: isolated Oracle V61 forward/rollback rehearsal; real buyer/seller synthetic end-to-end flow; independent two-seller IDOR and concurrency matrix; notification outbox delivery verification; bank/UPI reconciliation; accessibility/device and seller pilot. No deployment or migration has been performed. Keep PR #453 draft/unmerged.
