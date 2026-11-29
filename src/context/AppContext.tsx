@@ -61,7 +61,7 @@ const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ children })
   } = buyerCommerce;
 
 
-  const { backendUrl, setBackendUrl, backendStatus, syncWithBackend } = useBackendConnection({
+  const { backendUrl, setBackendUrl, backendStatus, syncWithBackend, refreshBuyerOrders } = useBackendConnection({
     user,
     setUser,
     role,
@@ -176,6 +176,7 @@ const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ children })
         orders,
         createOrder,
         updateOrderStatus,
+        refreshBuyerOrders,
         claimDeliveryJob,
         completeDelivery,
         deliveryAgents,
