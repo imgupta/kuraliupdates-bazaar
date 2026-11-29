@@ -4,6 +4,8 @@ import fs from 'node:fs';
 
 const read = p => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
 const portal = read('../src/features/seller/SellerPortal.tsx');
+const sellerActionButton = read('../src/components/Seller/SellerActionButton.tsx');
+const sellerNavigation = read('../src/components/Seller/SellerWorkspaceNavigation.tsx');
 const returnsUi = read('../src/components/Seller/SellerReturnsWorkspace.tsx');
 const returnsApi = read('../src/services/domains/sellerReturnsApi.ts');
 const buyerReturnsUi = read('../src/components/Buyer/BuyerReturnPanel.tsx');
@@ -110,3 +112,33 @@ test('seller confirms physical receipt, condition and accepted quantity before r
 test('return eligibility defaults to disabled and supports product overrides', () => { assert.match(service, /PRODUCT:/); assert.match(service, /productRule/); assert.match(admin, /PRODUCT:\[A-Z0-9_-\]/); assert.match(policyMigration, /UPDATE KU_RETURN_POLICIES SET IS_RETURNABLE=0/); });
 
 test('buyer order tracking displays backend-authoritative item return eligibility and deadline', () => { assert.match(buyerReturnsUi, /buyerReturnsApi\.eligibility/); assert.match(buyerReturnsUi, /Non-returnable/); assert.match(buyerReturnsUi, /returnDeadline/); assert.match(buyerReturnsUi, /returnWindowDays/); assert.match(controller, /return-eligibility/); });
+
+test('seller actions expose immediate accessible pending feedback', () => {
+  assert.match(sellerActionButton, /aria-busy=\{pending \|\| undefined\}/);
+  assert.match(sellerActionButton, /role="status"/);
+  assert.match(sellerActionButton, /aria-live="polite"/);
+  assert.match(sellerActionButton, /motion-reduce:animate-none/);
+  assert.match(sellerActionButton, /disabled=\{disabled \|\| pending\}/);
+});
+
+test('seller workspace navigation is mobile-select and desktop-workspace aware', () => {
+  assert.match(sellerNavigation, /aria-label="Seller sections"/);
+  assert.match(sellerNavigation, /aria-label="Seller workspace"/);
+  assert.match(sellerNavigation, /sm:hidden/);
+  assert.match(sellerNavigation, /sm:grid/);
+  assert.match(sellerNavigation, /aria-current=\{activeTab === id \? 'page' : undefined\}/);
+  for (const workspace of ['overview', 'orders', 'inventory', 'returns', 'complaints', 'purchase', 'chats', 'add', 'discounts', 'payments']) {
+    assert.match(sellerNavigation, new RegExp("'" + workspace + "'"));
+  }
+});
+
+test('seller refresh and order mutations provide scoped pending states and prevent overlapping polling', () => {
+  assert.match(portal, /pollingInFlight\.current/);
+  assert.match(portal, /orderActionBusy/);
+  assert.match(portal, /pending=\{refreshing\}/);
+  assert.match(portal, /pending=\{orderActionBusy === String\(o\.orderId\)\}/);
+});
+
+test('seller dashboard reports total orders from the complete order collection', () => {
+  assert.match(portal, /Total Orders[\s\S]{0,180}\{orders\.length\}/);
+});
