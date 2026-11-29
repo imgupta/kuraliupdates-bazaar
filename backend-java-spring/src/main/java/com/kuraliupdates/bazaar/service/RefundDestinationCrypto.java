@@ -11,6 +11,7 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.Map;
@@ -46,6 +47,16 @@ public class RefundDestinationCrypto {
             return Base64.getUrlEncoder().withoutPadding().encodeToString(ByteBuffer.allocate(iv.length + ciphertext.length).put(iv).put(ciphertext).array());
         } catch (Exception ex) {
             throw new IllegalStateException("Unable to encrypt refund destination", ex);
+        }
+    }
+
+    public String version(String ciphertext, Object updatedAt) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] value = (ciphertext + "|" + String.valueOf(updatedAt)).getBytes(StandardCharsets.UTF_8);
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(digest.digest(value));
+        } catch (Exception ex) {
+            throw new IllegalStateException("Unable to derive refund destination version", ex);
         }
     }
 
