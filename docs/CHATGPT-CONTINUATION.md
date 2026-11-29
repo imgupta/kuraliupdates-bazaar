@@ -1,14 +1,18 @@
 # Engineering handoff — KuraliUpdates
 
-## Latest handoff — 29 November 2026 (seller redesign planning)
+## Latest handoff — 29 November 2026 (seller portal merged; closure follow-up active)
 
-Latest inspected `main`: `31b036e7744ec63809cd9508786600d86d3c8b8d` (PRs #448 and #449 merged).
+- Latest merged seller release: PR #450, merge commit `4e2275b83ead897ef614eaa6a4fbedee26e742dd`.
+- All six Vercel web projects reported `READY` on the merge commit. This is deployment readiness, not a full seller journey/runtime sign-off.
+- Active follow-up branch: `feat/seller-security-accessibility-closure`. It adds payment and return cross-seller negative service tests, visible labels for return/complaint/invoice controls, labelled address-editor dialog semantics, a seller-scoped neutral token/focus/reduced-motion bridge, regression assertions and refreshed seller source/a11y docs.
+- Existing seller service tests cover product update/delete, order status and discount deletion ownership; follow-up extends payment and return mutation ownership coverage.
+- Exact-head backend/frontend/security CI must pass before merge. Seller experience regression test is already registered in `.github/workflows/e2e-login.yml`; backend JUnit tests run in Maven's test phase.
+- Still open: Oracle-backed two-seller IDOR integration matrix; full bargaining/chat/onboarding route-to-repository trace; route/deep-link/history/expired-session audit; complete status-token/contrast review; modal focus trap/restoration; human keyboard/screen-reader/device/200% zoom/slow-network checks; and consented seller pilot/owner rollout approval.
+- Work remains WEB ONLY. Preserve seller-direct payments and seller-executed refunds. Do not alter backend API/schema/payment/auth/hosting topology without explicit approval.
+- Read [Seller Portal Source Inventory](SELLER-PORTAL-SOURCE-INVENTORY.md), [Seller Experience Implementation Plan](SELLER-EXPERIENCE-IMPLEMENTATION-PLAN.md), [Seller Experience Design System](SELLER-EXPERIENCE-DESIGN-SYSTEM.md) and [Current State](CURRENT-STATE.md) before continuing.
 
-- Seller redesign implementation is in progress in the same consolidated PR #450. Read [Seller Experience Implementation Plan](SELLER-EXPERIENCE-IMPLEMENTATION-PLAN.md) and [Seller Experience Design System](SELLER-EXPERIENCE-DESIGN-SYSTEM.md).
-- User preference: deliver related seller redesign work as one comprehensive implementation PR, not a series of partial seller UI releases. The plan sequences one branch/one PR into W0–W7 internal workstreams and ordered commits; all integration/release gates apply to the full PR.
-- First implementation step is W0 exact-base audit: routes/deep links/guards, components/tabs/actions, APIs/DTOs/authz/ownership/state transitions, tests, theme/tokens, polling/races, feature-flag and rollback support. Do not assume the existing seller docs are current; some have older source baselines.
-- Preserve existing seller workflows, seller-direct payment/refund model, APIs and business rules. No backend schema/payment/auth/hosting/topology changes and no iOS/Android source work without explicit approval.
-- Seller redesign code and focused regression tests are now present in PR #450; no staging pilot or deployment has been performed.
+Keep this file concise and current. Durable architecture, risks and detailed discovery live in linked documents.
+
 
 ## Latest handoff — 22 November 2026
 

@@ -160,3 +160,16 @@ The semantic token contract remains **planned, not implemented**. No final token
 ## 29 November 2026 — scoped semantic token foundation
 
 The current seller shell now scopes semantic CSS variables in `src/index.css` using the palette already present in the seller UI. Shared action buttons and workspace navigation consume the focus-ring token. This is a foundation, not a complete migration: the remaining seller screens still contain explicit Tailwind colour/spacing classes and require a source-backed inventory plus contrast verification before broad replacement.
+
+
+## 12. Seller token and accessibility implementation checkpoint — 29 November 2026
+
+The follow-up after PR #450 adds a compatibility bridge in `src/index.css`: the released neutral Tailwind utility classes used within `.seller-experience` resolve through the seller semantic surface, text, border and focus variables. This preserves the current palette values while creating one scoped source of truth for neutral styling. Interactive controls inside the seller experience receive a consistent visible focus outline, and reduced-motion preferences suppress transitions/animations.
+
+This is an incremental migration, not a claim that every seller component now uses semantic token names directly. Status colours (success, warning, danger and informational states), component-specific dimensions, spacing, radius and elevation still need a complete token-by-token contrast and usage audit before replacing their utility classes.
+
+Follow-up accessibility corrections associate visible labels with return rejection reason, return inspection notes, refund reference, complaint response and purchase-bill upload controls. The purchase-bill upload help text is programmatically associated. The shop-address editor now exposes a labelled modal-dialog role.
+
+Automated assertions in `tests/sellerExperience.test.mjs` verify these source contracts. They do not prove browser accessibility, modal focus containment/restoration, screen-reader usability, WCAG contrast, responsive rendering or physical-device behavior. Those remain manual release checks.
+
+**Remaining verification:** keyboard-only and screen-reader testing; modal focus management; WCAG 2.2 AA contrast audit for all states; 320/360/390/768/1024+ px and 200% zoom; Android/iOS browser checks; slow-network/large-catalogue testing. Do not mark the design system complete until these are evidenced.

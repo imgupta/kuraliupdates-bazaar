@@ -1,9 +1,9 @@
 # Seller Portal Source Inventory
 
 **Scope:** source-backed W0 inventory for seller web changes in PR #450.
-**Inspected branch:** `docs/seller-portal-large-pr-plan`.
-**Baseline:** `main` at `31b036e7744ec63809cd9508786600d86d3c8b8d`.
-**Status:** partial source inventory; not an authorization/security sign-off.
+**Inspected branch:** `main` after PR #450 merge.
+**Baseline:** `main` at `4e2275b83ead897ef614eaa6a4fbedee26e742dd`.
+**Status:** partial source audit refreshed after PR #450; targeted ownership tests added in follow-up PR. Not a complete authorization/security sign-off.
 
 ## 1. Entry point and presentation ownership
 
@@ -64,3 +64,57 @@
 6. Capture actual screenshots and run responsive/accessibility/performance checks; source inspection cannot close those gates.
 
 No backend endpoint, DTO, service, repository, authorization rule, schema, migration, payment flow or hosting setting is changed by PR #450.
+
+
+## 6. Post-merge seller ownership audit — 29 November 2026
+
+**Inspected baseline:** `main` at `4e2275b83ead897ef614eaa6a4fbedee26e742dd`.
+
+The following source paths were re-read after the seller portal merge. The findings below describe the inspected code paths; they are not a formal security certification or proof against every route and persistence edge case.
+
+| Capability | Identity resolution | Record-owner enforcement observed |
+|---|---|---|
+| Seller profile/address/availability | `SellerService.getCurrentSeller` requires active SELLER session, resolves user from session, then seller profile | Profile is resolved from authenticated user; address/availability mutations operate on that resolved entity |
+| Products | `SellerController` delegates token to `SellerService` | List query uses seller ID; update/delete load product then compare its seller ID before write |
+| Orders | `SellerService` resolves current seller | List query uses seller ID; status mutation locks order and compares its seller ID before transition |
+| Discounts | `SellerService` resolves current seller | List query uses seller ID; delete checks rule seller ID before deletion |
+| Payment destination | `SellerPaymentController.currentSeller` resolves seller via active seller session | Destination read/write SQL is constrained by seller ID |
+| Payments/refunds | Controller resolves current seller and passes seller ID | Payment decision and refund lock query constrain both payment ID and seller ID; seller payment list filters by seller ID |
+| Complaints | Controller resolves current seller and passes seller ID | List joins order owner; response query constrains issue ID and order seller ID |
+| Returns | Controller resolves current seller and passes seller ID | Seller list filters by seller ID; mutation lock and returned record query constrain return ID and seller ID |
+| Seller documents | Controller validates active SELLER session and maps user ID to seller profile | Metadata query uses seller ID; repository exposes document ID + seller ID lookup; admin document access uses admin guard |
+| Purchase invoices | Business controller resolves active SELLER session and seller profile | Invoice header and mutations constrain invoice ID + seller ID; item update/skip/post paths join or check the seller-owned invoice header |
+
+### Negative-test evidence added in this follow-up
+
+- Existing `SellerServiceTest` already covers another seller's product update/delete, order status mutation, discount deletion and seller-scoped product/order/discount lists.
+- Added `SellerDirectPaymentServiceTest` cases asserting another seller cannot confirm a payment or record a refund; the service's locked lookup includes payment ID and seller ID and no write follows a missing owner-scoped record.
+- Added `SellerReturnServiceOwnershipTest` cases asserting another seller cannot approve a return, confirm receipt or complete a refund; the locked lookup includes return ID and seller ID and no write follows a missing owner-scoped record.
+- These are service-level Mockito tests. They do not replace Oracle-backed integration tests, HTTP/security-filter tests with two real seller sessions, or a full IDOR matrix.
+
+### Remaining security and navigation closure
+
+1. Complete route and alias inventory, including `PortalAppShell`, auth context role switching, expired/revoked session handling, browser history, direct links and refresh.
+2. Trace bargaining/chat and seller onboarding/document status routes end-to-end, including their repository predicates and negative cross-seller cases.
+3. Add Oracle-backed integration tests using two independent seller identities for product, order, discount, document, payment, complaint, return and invoice records.
+4. Inspect all service methods and SQL in the seller domain for indirect joins, child-row mutations and race conditions; this pass focused on the controller/service paths listed above.
+5. Confirm method-level authorization and filter behavior for all MVC and non-MVC endpoints; do not infer route security solely from controller naming or frontend visibility.
+
+## 7. Accessibility and responsive validation evidence
+
+Follow-up implementation now:
+- Associates visible labels with return rejection reason, return inspection notes and refund reference fields.
+- Labels the complaint response field and purchase-bill file input; the upload help text is connected with `aria-describedby`.
+- Exposes the shop-address editor as a labelled modal dialog.
+- Routes seller neutral surfaces, text, borders and focus outlines through the scoped semantic token palette; reduced-motion preferences suppress seller transitions/animations.
+
+Automated source-contract regression assertions were added to `tests/sellerExperience.test.mjs`. They verify markup contracts, not actual rendered accessibility.
+
+Still required before claiming accessibility/device sign-off:
+- Keyboard-only and screen-reader test with focus entry/return and modal focus containment.
+- Contrast audit for every status/action state, including blue/amber/rose/green combinations.
+- Actual 320, 360, 390, 768 and 1024+ CSS px viewports, 200% zoom and iOS/Android browser checks.
+- Low-end Android and throttled-network test with large seller catalogue and concurrent refresh/mutation.
+- Consented seller pilot and owner-approved rollout decision.
+
+No production seller workflow, seller pilot, screen-reader session, physical-device test or Oracle-backed cross-seller test is claimed by this source audit.

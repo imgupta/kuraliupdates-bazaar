@@ -101,4 +101,31 @@ class SellerDirectPaymentServiceTest {
         verify(jdbc).update(contains("UPDATE ORDERS SET PAYMENT_STATUS='PAYMENT_EXPIRED'"), any(Object[].class));
         verify(jdbc).update(contains("INSERT INTO SELLER_PAYMENT_AUDIT"), any(Object[].class));
     }
+
+
+    @Test
+    void sellerCannotReadOrMutateAnotherStoresPayment() {
+        when(jdbc.queryForMap(contains("WHERE PAYMENT_ID=? AND SELLER_ID=? FOR UPDATE"), any(Object[].class)))
+                .thenThrow(new EmptyResultDataAccessException(1));
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> service.sellerDecision("SELLER-OTHER", "PAY-OWNERSHIP", true, null, "seller@example.test"));
+
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatus());
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+    @Test
+    void sellerCannotRecordRefundAgainstAnotherStoresPayment() {
+        when(jdbc.queryForMap(contains("WHERE PAYMENT_ID=? AND SELLER_ID=? FOR UPDATE"), any(Object[].class)))
+                .thenThrow(new EmptyResultDataAccessException(1));
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> service.sellerRefund("SELLER-OTHER", "PAY-OWNERSHIP", "COMPLETE",
+                        "UPI", "UTR-123456", "seller@example.test"));
+
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatus());
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
 }

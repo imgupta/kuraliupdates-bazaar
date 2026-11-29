@@ -46,9 +46,9 @@ export const SellerAddressEditor: React.FC<Props> = ({ seller, saving, onClose, 
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-3">
-      <form onSubmit={submit} className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <form role="dialog" aria-modal="true" aria-labelledby="seller-address-dialog-title" onSubmit={submit} className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
         <header className="flex items-center justify-between border-b p-4">
-          <div><h2 className="text-lg font-black text-slate-900">Update shop address</h2><p className="mt-1 text-xs text-slate-500">Edit your business address and pin the exact shop entrance.</p></div>
+          <div><h2 id="seller-address-dialog-title" className="text-lg font-black text-slate-900">Update shop address</h2><p className="mt-1 text-xs text-slate-500">Edit your business address and pin the exact shop entrance.</p></div>
           <button type="button" onClick={onClose} className="rounded-lg border px-3 py-2 text-xs font-bold">Close</button>
         </header>
         <div className="space-y-4 overflow-y-auto p-4">
