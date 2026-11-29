@@ -1,14 +1,17 @@
 # Current implementation status and remaining work
 
-## 29 November 2026 — Seller portal merge and post-merge closure
+## 29 November 2026 — seller portal PRs #450 and #451 merged
 
-- PR [#450](https://github.com/imgupta/kuraliupdates-bazaar/pull/450) merged to `main` as `4e2275b83ead897ef614eaa6a4fbedee26e742dd`.
-- All six Vercel web projects (Bazaar, Seller, Buyer, Admin, Delivery and Daily Help) reported production deployment state `READY` on that exact merge commit. This verifies provider build/deployment readiness, not end-to-end seller workflow health.
-- A separate follow-up branch `feat/seller-security-accessibility-closure` adds negative cross-seller tests for payment and return mutations, accessible labels for several previously placeholder-only controls, address-editor dialog semantics, a scoped seller token compatibility bridge, and refreshed source-backed audit documentation.
-- Existing seller service tests already cover cross-seller product update/delete, order status and discount deletion. The new tests extend coverage to seller payment confirmation/refund and return decision/receipt/refund.
-- The current follow-up is not merged; exact-head backend/frontend/security CI must pass before merge.
-- Remaining: Oracle-backed two-seller IDOR/integration matrix; complete chat/onboarding route-to-repository trace; deep-link/history/session-expiry audit; complete token/status contrast audit; modal focus containment/restoration; manual keyboard/screen-reader and real-device responsive/200% zoom/slow-network checks; consented seller pilot and owner rollout approval.
-- Evidence and scope are maintained in [Seller Portal Source Inventory](SELLER-PORTAL-SOURCE-INVENTORY.md), [Seller Experience Implementation Plan](SELLER-EXPERIENCE-IMPLEMENTATION-PLAN.md) and [Seller Experience Design System](SELLER-EXPERIENCE-DESIGN-SYSTEM.md). Do not mark human/device/database-backed gates complete based only on source inspection or CI.
+- PR [#450](https://github.com/imgupta/kuraliupdates-bazaar/pull/450) delivered the seller workspace redesign and mutation-recovery improvements. Merge commit: `4e2275b83ead897ef614eaa6a4fbedee26e742dd`.
+- PR [#451](https://github.com/imgupta/kuraliupdates-bazaar/pull/451) delivered cross-seller negative service tests for payment and return mutations, visible form labels, labelled address-editor dialog semantics, seller-scoped neutral/focus/reduced-motion tokens and updated audit documentation. Merged by squash as `6a2045b201b248dd2ee093cdc1656cfcbd9a773e`.
+- Exact-head PR #451 automation passed: backend Maven suite (478 tests), frontend TypeScript/regression/build, browser Playwright E2E, dependency scan, CodeQL Java/JS, OWASP ZAP staging baseline, Docker image fixture exclusion and complexity/source audits.
+- PR #451 did not change production backend behavior, API/DTO/schema/migrations, authentication, seller payment/refund semantics, hosting or runtime topology. Seller-direct payment and seller-executed refund boundaries remain unchanged.
+- The merge is not evidence of a new production deployment or complete seller journey acceptance. Deployment state on the new merge SHA must be independently checked; no new deployment is claimed here.
+- **Accepted residual gaps:** owner-approved merge proceeded without Oracle-backed two-seller integration evidence and without human/device accessibility sign-off. These remain open follow-up work, not completed tests or security sign-off.
+- **Seller follow-up backlog:** Oracle-backed two-seller IDOR matrix across products, orders, discounts, documents, payments, complaints, returns and invoices; exhaustive route/controller/service/repository ownership trace including bargaining/chat and onboarding; route aliases/deep links/history/refresh/expired-session behavior; indirect child-row and race-condition review; modal focus containment/restoration; keyboard/screen-reader and WCAG 2.2 AA status-colour contrast review; 320/360/390/768/1024+ px and 200% zoom checks; low-end Android/slow-network profiling; consented seller pilot and owner rollout approval.
+- **Broader launch gates remain open:** Phase 0 formal closure; Oracle live-schema and backup/restore evidence; credential/wallet remediation and rotation; India-only production hosting and complete vendor/data-flow verification; qualified Indian legal/tax/labour/payment review; document scanning/retention and seller onboarding acceptance; notification outbox and external refund reconciliation verification.
+- Evidence and scope are maintained in [Seller Portal Source Inventory](SELLER-PORTAL-SOURCE-INVENTORY.md), [Seller Experience Implementation Plan](SELLER-EXPERIENCE-IMPLEMENTATION-PLAN.md), [Seller Experience Design System](SELLER-EXPERIENCE-DESIGN-SYSTEM.md), and [Engineering Handoff](CHATGPT-CONTINUATION.md). Do not infer human, Oracle, deployment or production readiness from CI alone.
+
 
 
 ## 22 November 2026 — PR #382 security release and staging verification
