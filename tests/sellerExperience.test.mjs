@@ -55,6 +55,13 @@ test('seller operational workspaces expose visible loading and action feedback',
   assert.match(payments, /actionBusy/);
 });
 
+test('seller workspace selection survives refresh without persisting an unfinished product form', () => {
+  assert.match(portal, /sessionStorage\.getItem\(SELLER_WORKSPACE_SESSION_KEY\)/);
+  assert.match(portal, /sessionStorage\.setItem\(SELLER_WORKSPACE_SESSION_KEY, activeTab\)/);
+  assert.match(portal, /activeTab === 'add'[\s\S]{0,100}sessionStorage\.removeItem/);
+  assert.match(portal, /catch \{[\s\S]{0,80}Storage may be disabled/);
+});
+
 test('seller catalogue and store mutations reconcile uncertain outcomes and preserve safe retries', () => {
   const addDiscount = portal.slice(portal.indexOf('const addDiscount = async'), portal.indexOf('const removeDiscount = async'));
   assert.ok(addDiscount.indexOf('Enter valid discount values.') < addDiscount.indexOf("setDiscountActionBusy('create')"));
