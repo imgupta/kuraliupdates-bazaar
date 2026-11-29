@@ -178,6 +178,9 @@ export const SellerDashboard: React.FC = () => {
           const orderNumber = String(order.orderId || order.id);
           setPendingSellerAlerts(current => current.some(alert => alert.id === `cancel-${orderNumber}`) ? current : [...current, { id: `cancel-${orderNumber}`, kind: 'cancel', message: `Order #${orderNumber} was cancelled.` }]);
           showToast(`Order #${orderNumber} was cancelled.`, 'error');
+          if (typeof window !== 'undefined' && 'Notification' in window && document.visibilityState === 'hidden' && Notification.permission === 'granted') {
+            try { new Notification('KuraliUpdates order cancelled', { body: `Order #${orderNumber} was cancelled.`, tag: `seller-cancel-${orderNumber}` }); } catch { /* Best-effort browser alert. */ }
+          }
         });
         knownOrderIds.current = nextIds;
         knownOrderStatuses.current = new Map((latest || []).map((order: any) => [String(order.orderId || order.id), String(order.status || '').toUpperCase()]));
@@ -193,6 +196,9 @@ export const SellerDashboard: React.FC = () => {
             const difference = nextComplaintCount - knownComplaintCount.current;
             setPendingSellerAlerts(current => current.some(alert => alert.id === `issues-${nextComplaintCount}`) ? current : [...current, { id: `issues-${nextComplaintCount}`, kind: 'issue', message: `${difference} new customer issue${difference > 1 ? 's' : ''} need your attention.` }]);
             showToast('A new customer issue needs your attention.', 'error');
+            if (typeof window !== 'undefined' && 'Notification' in window && document.visibilityState === 'hidden' && Notification.permission === 'granted') {
+              try { new Notification('KuraliUpdates customer issue', { body: `${difference} new customer issue${difference > 1 ? 's' : ''} need your attention.`, tag: `seller-issues-${nextComplaintCount}` }); } catch { /* Best-effort browser alert. */ }
+            }
           }
           knownComplaintCount.current = nextComplaintCount;
           setComplaintSummary(latestComplaintSummary.value);
