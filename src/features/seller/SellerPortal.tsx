@@ -294,6 +294,12 @@ export const SellerDashboard: React.FC = () => {
 
   return (
     <div className="w-full min-w-0 space-y-6 overflow-x-clip">
+      {onboardingError && isApproved && (
+        <div role="status" aria-live="polite" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+          <span>{onboardingError}</span>
+          <SellerActionButton type="button" onClick={() => void load()} pending={refreshing} pendingLabel="Refreshing…" className="rounded-lg border border-amber-300 bg-white px-3 py-2 font-bold">Retry</SellerActionButton>
+        </div>
+      )}
       {!isApproved && (
         <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-sm font-extrabold text-amber-950">Seller application · {String(onboardingStatus?.status || seller?.status || 'PENDING').replaceAll('_',' ')}</h2><p className="mt-1 text-xs text-amber-900">Your shop remains inactive until admin approval and verification of applicable documents.</p></div><button type="button" onClick={()=>void load()} className="rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs font-bold text-amber-900">Refresh status</button></div>
