@@ -397,3 +397,10 @@ PR #450 remains open. Its previously verified exact head passed frontend TypeScr
 The same seller redesign PR now reloads authoritative complaint state after a failed seller response (while retaining the response draft), reloads UPI destination/payment settings after an uncertain destination save, and reloads purchase-bill/invoice state after an uncertain inventory-post action. Focused regression assertions were added. These changes do not provide backend idempotency.
 
 PR #450 remains open and blocked on exact-head automated verification and human release gates. W0 route/API/authorization/ownership/state-transition inventory, complete semantic token implementation, full seller-action state coverage, manual accessibility/device/200% zoom/low-end Android checks, seller pilot and owner approval are not complete. No staging rollout or production deployment is claimed.
+
+
+## 29 November 2026 — PR #450 seller mutation and navigation hardening
+
+The existing seller redesign branch adds read-back/reconciliation after uncertain seller document, address, store-availability, product and discount mutations. Invalid discount values are rejected before the action enters its pending state, fixing a path that could leave the control busy. Seller workspace selection now survives a page refresh within the same browser tab; the unsaved Add/Edit Product form is not persisted. Regression assertions cover these behaviors.
+
+The exact-head automated suite must be rerun for these latest commits. The earlier exact-head checks remain valid only for their recorded SHA. Manual responsive/accessibility/200% zoom/low-end Android checks, complete source/API/authorization inventory, full semantic token audit and owner-approved seller pilot remain open. No deployment or production acceptance is claimed.
