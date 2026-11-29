@@ -35,6 +35,12 @@ public class DeliveryTrackingService {
 
         DeliveryAgentEntity agent = deliveryAgentRepository.findById(agentId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Delivery partner not found"));
+        boolean hasActiveDelivery = orderRepository.findByDeliveryAgent_AgentId(agentId).stream()
+                .anyMatch(this::isLiveTrackingActive);
+        if (!hasActiveDelivery) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "Live location sharing is available only during an active delivery");
+        }
 
         LocalDateTime now = LocalDateTime.now();
         if (agent.getCurrentLatitude() != null && agent.getCurrentLongitude() != null
