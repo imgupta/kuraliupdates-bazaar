@@ -67,7 +67,7 @@ Customer-facing Daily Help discovery and booking stays within Buyer; provider av
 
 1. **Authentication/session:** one authoritative session contract is required before separately deployed apps. Current localStorage-backed transport and AppContext cannot be copied independently into each app without risking divergent login/logout state.
 2. **Delivery job reads:** `getDeliveryAvailableJobs()` is authenticated and maps backend orders; the similarly named legacy raw method has different auth/response semantics. Do not alias or delete based on endpoint similarity.
-3. **Tracking:** both `LiveOrderMap` and `OrderTrackingModal` call live tracking. Delivery currently imports the map from the Buyer directory. First decide whether this is generic shared UI or a delivery/tracking-owned feature, then test polling and cleanup.
+3. **Tracking:** both `LiveOrderMap` and `OrderTrackingPage` call live tracking. Delivery currently imports the map from the Buyer directory. First decide whether this is generic shared UI or a delivery/tracking-owned feature, then test polling and cleanup.
 4. **Polling/timers:** Delivery, Daily Help provider, Admin, and tracking surfaces use asynchronous refresh or timers. Preserve cadence, cleanup, stale-response behavior and error states during moves.
 5. **Global overlays:** cart, checkout, tracking and chat are composed at root layout level. Moving a role dashboard without explicitly mapping these overlay contracts can silently break operations.
 6. **Role security:** client role routing is not authorization evidence. Existing server checks and API contracts must remain authoritative.

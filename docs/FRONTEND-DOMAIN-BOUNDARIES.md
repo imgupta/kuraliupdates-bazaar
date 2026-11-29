@@ -267,7 +267,7 @@ Do not assume a returned empty array means the server had no records; it can als
 | `Buyer/CheckoutModal.tsx` | `cart`, `cartCalculations`, `createOrder`, `user` from `useApp` | One timeout in checkout UI | `createOrder` can place a transactional order. Do not exercise against shared real data in E2E smoke. |
 | `Buyer/CompareSellersModal.tsx` | `products`, `sellers`, `addToCart`, `openChatForProduct`, `setIsCartOpen` | No timer/storage effects observed | Mixes catalogue, seller display, cart and chat entry points; avoid assigning ownership based on component folder alone. |
 | `Buyer/DailyHelpHome.tsx` | `user`, `showToast`; direct API: `getDailyHelpServices`, `getLatestDailyHelpBooking`, `getDailyHelpBooking`, `getDailyHelpAvailableSlots`, `createDailyHelpBooking` | Booking refresh every 5s for `IN_PROGRESS`, otherwise 15s; elapsed-time display ticks every second while active | Booking creation is transactional; timer and refresh intervals must be cleaned up and stale requests guarded before moving code. |
-| `Buyer/OrderTrackingModal.tsx` | `orders` from `useApp`; direct API: `getLiveTracking` | Tracking/OTP-related refresh every 5s | Overlaps with Delivery's `LiveOrderMap` polling. Determine whether both request identical data before extraction. |
+| `Buyer/OrderTrackingPage.tsx` | `orders` from `useApp`; direct API: `getLiveTracking` | Tracking/OTP-related refresh every 5s | Overlaps with Delivery's `LiveOrderMap` polling. Determine whether both request identical data before extraction. |
 | `Auth/AuthPage.tsx` (legacy-looking) | `loginWithOtp`, `registerUserWithOtp`, `showToast`; direct `sendOtp` and `verifyOtp` calls | Countdown via recursive timeout; delayed OTP input focus | Do not delete or merge until import/route reachability is verified. Preserve OTP flow semantics. |
 | `Auth/BuyerRegistrationPage.tsx` | `registerUserWithOtp`, `showToast`; direct `checkRegistration`, `sendOtp`, `verifyOtp` | Countdown timeout | Auth/OTP-critical; route and error handling need explicit tests. |
 | `Auth/GmailAuthModal.tsx` | `loginWithGoogle`, `user`, and registration modal setters | No timer/storage effects observed in current scan | Shared authentication modal toggles role-specific registration UI; preserve shell/context facade. |
@@ -276,7 +276,7 @@ Do not assume a returned empty array means the server had no records; it can als
 ### Important distinction: tracking and booking
 
 - `DailyHelpHome` is buyer-facing discovery and booking; `DailyHelpProfessionalDashboard` is provider-facing job execution. Do not combine them into one role module.
-- `OrderTrackingModal` and `LiveOrderMap` both consume live tracking. Delivery imports `LiveOrderMap` from the Buyer folder. Before relocating tracking UI, search all imports and compare payload fields used by both components.
+- `OrderTrackingPage` and `LiveOrderMap` both consume live tracking. Delivery imports `LiveOrderMap` from the Buyer folder. Before relocating tracking UI, search all imports and compare payload fields used by both components.
 - Checkout `createOrder` and Daily Help `createDailyHelpBooking` are transactional paths. Keep the existing read-only smoke workflow from calling either.
 
 ### Inventory status
@@ -560,7 +560,7 @@ Source: `src/services/api.ts`, blob `ddb67904e14b8d75840389581d4a6c0bcd8a5367`. 
 | Buyer shop, cart, checkout, address and orders | `BuyerHome.tsx`, `OnlineShopHome.tsx`, cart/checkout/account components, `AppContext.tsx` | Checkout/order creation and address updates mutate state; use only synthetic isolated data for transactional tests. |
 | Buyer Daily Help | `DailyHelpHome.tsx` | Catalogue and availability are reads; booking creation is a transaction. Phone-bearing lookup parameters are existing behavior, not a security endorsement. |
 | Daily Help Provider | `DailyHelpProfessionalDashboard.tsx` | Slot create/cancel, availability, job acceptance, booking status, OTP start and completion are writes; preserve polling/timer cleanup and service-duration semantics. |
-| Delivery and tracking | `DeliveryDashboard.tsx`, `AppContext.tsx`, `LiveOrderMap.tsx`, `OrderTrackingModal.tsx` | Job claim, OTP resend/verification, registration and location publishing have side effects; tracking requests poll and can expose real order data. Do not run them against shared records. |
+| Delivery and tracking | `DeliveryDashboard.tsx`, `AppContext.tsx`, `LiveOrderMap.tsx`, `OrderTrackingPage.tsx` | Job claim, OTP resend/verification, registration and location publishing have side effects; tracking requests poll and can expose real order data. Do not run them against shared records. |
 | Route and presentation-only helpers | `App.tsx`, route policy/config, UI-only buyer components and entity mappers | Keep route policy separate from backend security; mapper extractions must retain shape/default/null/zero-coordinate behavior. |
 
 ### Reconciliation gaps and next review
@@ -578,7 +578,7 @@ Source: `src/services/api.ts`, blob `ddb67904e14b8d75840389581d4a6c0bcd8a5367`. 
 This pass validated the three apparent no-direct-call candidates against the current source on `main` (base SHA `204ff778b513310663d4b3c058ee45ae5482a6b8`). This is still a source inventory, not permission to delete or consolidate methods.
 
 - `getDemandAnalytics()`: Admin Dashboard does not call this symbol. `AdminDashboard.tsx` calls `getAdminAnalytics()`, which requests the same `/admin/analytics/demand-trends` endpoint and returns `null` on failure. The methods are similar, but the duplicate is not yet safe to remove: verify imports outside the current tracked TS/TSX inventory, test usage, and compatibility before proposing deletion.
-- `trackOrder(orderId)`: no direct reference was found in the current tracked frontend source inventory. It performs a GET to `/buyers/orders/{orderId}/track`, includes the stored auth token when present, and returns `null` on errors. `LiveOrderMap.tsx` and `OrderTrackingModal.tsx` are tracking surfaces but did not directly reference this method in the targeted scan. Trace their actual polling helpers before deciding whether this is legacy or a compatibility surface.
+- `trackOrder(orderId)`: no direct reference was found in the current tracked frontend source inventory. It performs a GET to `/buyers/orders/{orderId}/track`, includes the stored auth token when present, and returns `null` on errors. `LiveOrderMap.tsx` and `OrderTrackingPage.tsx` are tracking surfaces but did not directly reference this method in the targeted scan. Trace their actual polling helpers before deciding whether this is legacy or a compatibility surface.
 - `getAvailableDeliveryJobs()`: no direct reference was found in the current tracked frontend source inventory. **Do not merge it with or substitute it for `getDeliveryAvailableJobs()`.** Both call `/delivery/jobs/available`, but the former sends no auth header and returns the raw JSON array; the latter requires `kurali_auth_token`, sends a bearer token, maps records through `mapBackendOrder`, and normalizes failures to `[]`. `AppContext.syncDeliveryJobs` and `DeliveryDashboard.tsx` use `getDeliveryAvailableJobs()`.
 
 #### Verified shared-context/effect facts
@@ -617,7 +617,7 @@ This table records the directly destructured `useApp()` contract from the curren
 | `DailyHelpHome.tsx` | user and toast; calls catalogue/availability/latest-booking reads and booking creation directly. Booking creation is transactional. |
 | `NegotiationChatModal.tsx` | active chat/chats, send/respond actions, products, cart actions, role/user. |
 | `OnlineShopHome.tsx` | products/orders, add-to-cart/chat actions, locality filter, comparison state and cart modal. |
-| `OrderTrackingModal.tsx` | orders; separately polls the live-tracking API. |
+| `OrderTrackingPage.tsx` | orders; separately polls the live-tracking API. |
 | `LiveOrderMap.tsx` | no direct `useApp()`; polls live tracking independently. |
 | `DeliveryDashboard.tsx` | current agent, agents/orders, claim/complete delivery, registration modal, toast and backend sync; directly calls agent/jobs/location/OTP API methods. |
 | `DeliveryRegistrationModal.tsx` | delivery-registration modal state, register action, user and toast. |
@@ -630,7 +630,7 @@ Other presentational components (for example product cards, product details, sea
 #### API candidate search result across tracked frontend/test source
 
 - No direct symbol reference was found for `getDemandAnalytics()`, `trackOrder()`, or `getAvailableDeliveryJobs()` outside their declarations in `src/services/api.ts` across the tracked TS/TSX/test source inventory.
-- `getAdminAnalytics()` is directly used by Admin Dashboard; `getLiveTracking()` is used by both `LiveOrderMap.tsx` and `OrderTrackingModal.tsx`; `getDeliveryAvailableJobs()` is used by AppContext sync and Delivery Dashboard.
+- `getAdminAnalytics()` is directly used by Admin Dashboard; `getLiveTracking()` is used by both `LiveOrderMap.tsx` and `OrderTrackingPage.tsx`; `getDeliveryAvailableJobs()` is used by AppContext sync and Delivery Dashboard.
 - This scan does not exclude runtime dynamic access, generated code, external consumers, or future tests. Keep all three candidates intact until those compatibility possibilities and explicit API tests are reviewed.
 
 #### Next dependency-graph review
@@ -650,7 +650,7 @@ Other presentational components (for example product cards, product details, sea
 - `/register/buyer` resolves to `BuyerRegistrationPage`, not `AuthPageV2`.
 - Authenticated `/account` resolves to `BuyerAccountPage` (the component is shared despite the name); authorized role-dashboard routes render `MainLayout` and set the selected role. `MainLayout` selects BuyerHome, SellerDashboard, DeliveryDashboard, DailyHelpProfessionalDashboard, or AdminDashboard based on the shared role.
 - `Header` is passed search/category state setters from `MainLayout` and also calls `useApp()`; it is therefore a bridge between navigation/search UI and shared app state, not a purely presentational component.
-- `CartDrawer`, `CheckoutModal`, `OrderTrackingModal`, and `NegotiationChatModal` are mounted at the shared layout level, so they can cross the buyer page/component boundary. Preserve their global lifetime/visibility semantics during any extraction.
+- `CartDrawer`, `CheckoutModal`, `OrderTrackingPage`, and `NegotiationChatModal` are mounted at the shared layout level, so they can cross the buyer page/component boundary. Preserve their global lifetime/visibility semantics during any extraction.
 - The legacy-looking file `src/components/Auth/AuthPage.tsx` exists in the repository tree but is not imported by `src/App.tsx`. This only establishes no direct App import, not repository-wide unreachability; inspect all imports, dynamic imports, tests, and OTP-specific behavior before removing it.
 
 ### Next verification steps

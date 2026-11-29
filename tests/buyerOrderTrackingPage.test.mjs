@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+test('buyer tracking opens as a dedicated page instead of an overlay modal', () => {
+  const portal = read('../src/features/buyer/BuyerPortal.tsx');
+  const page = read('../src/components/Buyer/OrderTrackingPage.tsx');
+  assert.match(portal, /trackingOrderId && \(\s*<OrderTrackingPage/);
+  assert.match(portal, /!trackingOrderId && <BuyerHome/);
+  assert.match(portal, /!trackingOrderId && <CartDrawer/);
+  assert.match(page, /min-h-screen bg-slate-50/);
+  assert.match(page, /max-w-6xl/);
+  assert.doesNotMatch(page, /fixed inset-0|aria-modal="true"|document\.body\.style\.overflow/);
+  assert.match(page, /Back to orders/);
+});
+
+test('buyer tracking owns one polling loop and passes the same snapshot into the live map', () => {
+  const page = read('../src/components/Buyer/OrderTrackingPage.tsx');
+  const map = read('../src/components/shared/LiveOrderMap.tsx');
+  assert.match(page, /setTimeout\(\(\) => \{ void refresh\(\); \}, 15000\)/);
+  assert.match(page, /trackingSnapshot=\{trackingSnapshot\}/);
+  assert.match(map, /if \(trackingSnapshot !== undefined\)/);
+  assert.match(map, /GPS signal may be delayed/);
+  assert.match(map, /Waiting for the delivery partner’s first GPS update/);
+});
+
+test('tracking page preserves order actions and marketplace details', () => {
+  const page = read('../src/components/Buyer/OrderTrackingPage.tsx');
+  for (const feature of [
+    'BuyerSellerPaymentPanel',
+    'BuyerOrderIssuePanel',
+    'BuyerReturnPanel',
+    'Delivery handover code',
+    'One combined order',
+    'Order details',
+    'Buy again',
+    'Call',
+  ]) assert.ok(page.includes(feature), `Missing tracking capability: ${feature}`);
+});

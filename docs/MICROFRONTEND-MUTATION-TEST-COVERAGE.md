@@ -11,7 +11,7 @@ Primary source files:
 - Route ownership: `src/app/routing/routeConfig.ts`, `src/app/routing/roleRouteAccess.ts`, `src/App.tsx`.
 - Shared state and action facade: `src/context/AppContext.tsx`.
 - REST client and HTTP side effects: `src/services/api.ts`.
-- Role screens: `src/components/Buyer/BuyerHome.tsx`, `CartDrawer.tsx`, `CheckoutModal.tsx`, `OrderTrackingModal.tsx`, `NegotiationChatModal.tsx`; `src/components/Seller/SellerDashboard.tsx`; `src/components/Delivery/DeliveryDashboard.tsx`; `src/components/DailyHelpProfessional/DailyHelpProfessionalDashboard.tsx`; `src/components/Admin/AdminDashboard.tsx`.
+- Role screens: `src/components/Buyer/BuyerHome.tsx`, `CartDrawer.tsx`, `CheckoutModal.tsx`, `OrderTrackingPage.tsx`, `NegotiationChatModal.tsx`; `src/components/Seller/SellerDashboard.tsx`; `src/components/Delivery/DeliveryDashboard.tsx`; `src/components/DailyHelpProfessional/DailyHelpProfessionalDashboard.tsx`; `src/components/Admin/AdminDashboard.tsx`.
 - Current focused frontend tests: `tests/routeConfig.test.ts`, `tests/roleRouteAccess.test.ts`, `tests/savedAddress.test.ts`, `tests/userProfile.test.ts`, `tests/sellerProduct.test.ts`.
 - Browser E2E entry: `e2e/login.spec.ts`; workflow: `.github/workflows/e2e-login.yml`.
 - Backend service tests include `OrderServiceTest.java`, `DeliveryServiceTest.java`, `DeliveryTrackingServiceTest.java`, `DailyHelpServiceTest.java`, `SellerServiceTest.java`, `ProductServiceTest.java`, `BuyerAddressServiceTest.java`, and `AuthRegistrationCheckTest.java` under `backend-java-spring/src/test/java/com/kuraliupdates/bazaar/service/`.

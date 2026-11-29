@@ -343,7 +343,7 @@ The source survey expanded to nested Buyer and auth components. Details are in `
 
 - Buyer Daily Help catalogue/booking remains in the Buyer domain; provider availability, job acceptance, OTP start, service timer, earnings, and slot management remain in the Daily Help Provider domain.
 - Buyer booking creation is transactional. The Buyer Daily Help UI polls booking state at 5 seconds during `IN_PROGRESS`, otherwise 15 seconds, and updates the active service timer display every second.
-- `OrderTrackingModal` and Delivery's `LiveOrderMap` both call live tracking. Avoid duplicate polling ownership or moving tracking logic without checking both call paths.
+- `OrderTrackingPage` and Delivery's `LiveOrderMap` both call live tracking. Avoid duplicate polling ownership or moving tracking logic without checking both call paths.
 - Legacy `AuthPage.tsx`, current `AuthPageV2.tsx`, and `BuyerRegistrationPage.tsx` all contain OTP-related paths. Check routing/import reachability before any auth consolidation; preserve OTP/session semantics.
 - Main CI #38300661109 passed after PR #68. No runtime changes in PR #67 or #68. The domain map remains partial.
 

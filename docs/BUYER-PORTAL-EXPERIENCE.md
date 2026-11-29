@@ -18,7 +18,7 @@
 | Product details | `src/components/Buyer/ProductDetailsModal.tsx` | Price/MRP/savings, pack, seller details when supplied, Compare sellers, Bargain, Add to cart, Buy now, unit price when parseable | Bounded viewport, independent scroll, mobile safe-area padding; related category items labelled as not guaranteed equivalents |
 | Seller comparison | `CompareSellersModal.tsx`, `comparableProducts.ts` | In-stock seller offers, locality/distance and ratings when present; Buy from..., Negotiate/Bargain | Exact normalized title and pack-size matching; one offer per seller; category similarity alone is not equivalence |
 | Basket / checkout | `CartDrawer.tsx`, `CheckoutModal.tsx` | Existing quantity/removal, seller-grouped totals, checkout, seller-specific COD/UPI state | Existing server validation and seller-direct payments preserved |
-| Tracking / support | `OrderTrackingModal.tsx`, `BuyerOrderIssuePanel.tsx` | Backend-backed order status and issue reporting | No fabricated delivery progress or hard-coded ETA |
+| Tracking / support | `OrderTrackingPage.tsx`, `BuyerOrderIssuePanel.tsx` | Backend-backed order status and issue reporting | No fabricated delivery progress or hard-coded ETA |
 
 ## Unit-price derivation
 

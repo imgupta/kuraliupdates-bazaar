@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  X, Bike, Clock, CheckCircle2, ShieldCheck, Phone, Package,
+  ArrowLeft, Bike, Clock, CheckCircle2, ShieldCheck, Phone, Package,
   Store, MapPin, ChevronDown, Headset, Sparkles,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -11,7 +11,7 @@ import { BuyerSellerPaymentPanel } from './BuyerSellerPaymentPanel';
 import { BuyerOrderIssuePanel } from './BuyerOrderIssuePanel';
 import { BuyerReturnPanel } from './BuyerReturnPanel';
 
-interface OrderTrackingModalProps {
+interface OrderTrackingPageProps {
   orderId: string;
   onClose: () => void;
 }
@@ -47,7 +47,7 @@ const safeSponsorUrl = (value?: string) => {
   }
 };
 
-export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ orderId, onClose }) => {
+export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, onClose }) => {
   const { orders, products, addToCart, syncWithBackend, showToast } = useApp();
   const order = orders.find(o => o.id === orderId || o.checkoutGroupId === orderId);
   const [trackingSnapshot, setTrackingSnapshot] = useState<any>(null);
@@ -63,37 +63,35 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ orderId,
   const isDelivered = orderStatus === 'delivered';
   const isCancelled = orderStatus === 'cancelled';
   const isDeliveryOtpStage = ['picked_up', 'out_for_delivery'].includes(orderStatus);
-  const hasRider = Boolean(order?.deliveryAgentName || order?.deliveryAgentPhone);
+  const riderName = trackingSnapshot?.agentName || order?.deliveryAgentName;
+  const riderPhone = trackingSnapshot?.agentPhone || order?.deliveryAgentPhone;
+  const riderVehicle = [trackingSnapshot?.agentVehicleType || order?.deliveryAgentVehicle, trackingSnapshot?.agentVehicleNumber].filter(Boolean).join(' · ') || order?.deliveryAgentVehicle;
+  const hasRider = Boolean(riderName || riderPhone || trackingSnapshot?.agentId);
   const showMap = !isStorePickup && ['assigned_to_delivery', 'picked_up', 'out_for_delivery'].includes(orderStatus);
   const currentStepIndex = STEPS.findIndex(step => step.key === orderStatus);
   const copy = statusCopy[orderStatus] || { title: 'Order status update', message: 'We will keep you updated as your order progresses.' };
 
   useEffect(() => {
-    if (!order) return;
+    if (!order || ['delivered', 'cancelled'].includes(orderStatus)) return;
     let active = true;
+    let timer: number | undefined;
     const refresh = async () => {
       try {
         const snapshot = await buyerApi.getLiveTracking(trackingOrderId);
         if (active && snapshot) setTrackingSnapshot(snapshot);
       } catch {
         // A temporary tracking refresh failure must not interrupt the order screen.
+      } finally {
+        // Schedule after the request finishes so slow responses never overlap.
+        if (active) timer = window.setTimeout(() => { void refresh(); }, 15000);
       }
     };
     void refresh();
-    const timer = window.setInterval(() => { void refresh(); }, 15000);
-    return () => { active = false; window.clearInterval(timer); };
-  }, [order, trackingOrderId]);
-
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', onKeyDown);
+      active = false;
+      if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [onClose]);
+  }, [order, trackingOrderId, orderStatus]);
 
   const confirmPickup = async () => {
     if (!/^\d{4}$/.test(pickupOtp) || pickupSubmitting) return;
@@ -126,13 +124,13 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ orderId,
   }, []);
 
   if (!order) return (
-    <div className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-950/70 p-4" role="dialog" aria-modal="true" aria-label="Order tracking">
-      <div role="alert" className="w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-2xl">
+    <main className="min-h-screen bg-slate-50 px-3 py-4 sm:px-6 sm:py-6" aria-label="Order tracking">
+      <div role="alert" className="mx-auto w-full max-w-3xl rounded-2xl bg-white p-6 text-center shadow-sm">
         <h3 className="text-base font-extrabold text-slate-900">Order details are still loading</h3>
         <p className="mt-2 text-sm text-slate-600">We couldn't find order #{orderId} in the current order list. Refresh your orders and try again.</p>
         <button type="button" onClick={onClose} className="mt-4 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">Close</button>
       </div>
-    </div>
+    </main>
   );
 
   const buyAgain = () => {
@@ -161,10 +159,9 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ orderId,
     : null;
 
   return (
-    <div className="fixed inset-0 z-[150] flex items-stretch justify-center bg-slate-950/65 backdrop-blur-sm animate-in fade-in sm:items-center sm:p-4"
-      role="dialog" aria-modal="true" aria-label="Order tracking">
-      <section className="flex h-[100dvh] w-full max-w-2xl flex-col overflow-hidden border border-slate-200 bg-slate-50 shadow-2xl sm:h-auto sm:max-h-[94dvh] sm:rounded-3xl">
-        <header className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 py-3 sm:px-5">
+    <main className="min-h-screen bg-slate-50 px-3 py-4 sm:px-6 sm:py-6" aria-label="Order tracking">
+      <section className="mx-auto flex min-h-[calc(100dvh-3rem)] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-slate-50 shadow-sm">
+        <header className="sticky top-0 z-20 flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
               <Store className="h-5 w-5" />
@@ -174,14 +171,14 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ orderId,
               <p className="truncate text-[11px] text-slate-500">Order #{order.id}</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close order tracking"
+          <button type="button" onClick={onClose} aria-label="Back to orders"
             className="rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900">
-            <X className="h-5 w-5" />
+            <ArrowLeft className="h-5 w-5" />
           </button>
         </header>
 
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 sm:space-y-4 sm:p-5">
-          <section className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm sm:p-5">
+        <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-4 overflow-y-auto overscroll-contain p-3 sm:gap-5 sm:p-6 lg:grid-cols-12">
+          <section className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm sm:p-5 lg:col-span-8">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-700">Current order status</p>
@@ -206,11 +203,15 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ orderId,
           </section>
 
           {String(order.paymentMethod || '').toUpperCase() === 'UPI' && (
-            <BuyerSellerPaymentPanel orderId={trackingOrderId} checkoutGroupId={order.checkoutGroupId} />
+            <div className="lg:col-span-4">
+              <BuyerSellerPaymentPanel orderId={trackingOrderId} checkoutGroupId={order.checkoutGroupId} />
+            </div>
           )}
-          <BuyerOrderIssuePanel orderIds={order.checkoutGroupOrderIds?.length ? order.checkoutGroupOrderIds : [trackingOrderId]} />
+          <div className="lg:col-span-4">
+            <BuyerOrderIssuePanel orderIds={order.checkoutGroupOrderIds?.length ? order.checkoutGroupOrderIds : [trackingOrderId]} />
+          </div>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-8">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-xs font-black uppercase tracking-wider text-slate-800">Order progress</h2>
               <span className="text-[10px] font-semibold text-slate-400">{currentStepIndex >= 0 ? `Step ${currentStepIndex + 1} of ${STEPS.length}` : 'Status update'}</span>
@@ -247,27 +248,27 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ orderId,
           </section>
 
           {showMap && (
-            <section className="space-y-2">
+            <section className="space-y-2 lg:col-span-8">
               <div className="flex items-center justify-between px-1">
                 <h2 className="text-xs font-black uppercase tracking-wider text-slate-800">Delivery map</h2>
                 <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700"><MapPin className="h-3 w-3" /> OpenStreetMap supported</span>
               </div>
               <LiveOrderMap orderId={order.id} fallbackBuyer={{ latitude: order.deliveryLatitude, longitude: order.deliveryLongitude }}
-                sellerAddress={order.sellerLocality} destinationAddress={order.deliveryAddress} orderStatus={order.status} />
+                sellerAddress={order.sellerLocality} destinationAddress={order.deliveryAddress} orderStatus={order.status} trackingSnapshot={trackingSnapshot} />
             </section>
           )}
 
           {!isStorePickup && hasRider && !isDelivered && (
-            <section className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+            <section className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm lg:col-span-4">
               <div className="flex min-w-0 items-center gap-3">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700"><Bike className="h-5 w-5" /></div>
                 <div className="min-w-0">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Your delivery partner</p>
-                  <p className="truncate text-sm font-extrabold text-slate-900">{order.deliveryAgentName || 'Delivery partner assigned'}</p>
-                  <p className="text-[11px] text-slate-500">{order.deliveryAgentVehicle || 'Vehicle details unavailable'}</p>
+                  <p className="truncate text-sm font-extrabold text-slate-900">{riderName || 'Delivery partner assigned'}</p>
+                  <p className="text-[11px] text-slate-500">{riderVehicle || 'Vehicle details unavailable'}</p>
                 </div>
               </div>
-              {order.deliveryAgentPhone && <a href={`tel:${order.deliveryAgentPhone}`} aria-label="Call delivery partner"
+              {riderPhone && <a href={`tel:${riderPhone}`} aria-label="Call delivery partner"
                 className="flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2.5 text-xs font-extrabold text-white hover:bg-emerald-800">
                 <Phone className="h-4 w-4" /> Call
               </a>}
@@ -275,7 +276,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ orderId,
           )}
 
           {isDeliveryOtpStage && otp && (
-            <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+            <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4 lg:col-span-4">
               <div className="flex items-center gap-2 text-xs font-extrabold text-amber-900"><ShieldCheck className="h-4 w-4" /> Delivery handover code</div>
               <p className="mt-1 text-[11px] leading-relaxed text-amber-800">Share this code with your delivery partner only when your order is being handed to you.</p>
               <div className="mt-3 inline-flex rounded-xl border border-amber-200 bg-white px-5 py-2.5 font-mono text-2xl font-black tracking-[0.3em] text-amber-800">{otp}</div>
@@ -283,7 +284,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ orderId,
           )}
 
           {isStorePickup && orderStatus === 'ready_for_pickup' && (
-            <section className="space-y-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+            <section className="space-y-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 lg:col-span-4">
               <p className="text-xs font-extrabold text-emerald-900">Collecting your order from the store?</p>
               <p className="text-[11px] text-emerald-800">Enter the collection code provided by the store to confirm pickup.</p>
               <div className="flex gap-2">
@@ -299,7 +300,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ orderId,
           )}
 
           {order.checkoutGroupOrders && order.checkoutGroupOrders.length > 1 && (
-            <section className="space-y-2 rounded-2xl border border-blue-100 bg-blue-50 p-3">
+            <section className="space-y-2 rounded-2xl border border-blue-100 bg-blue-50 p-3 lg:col-span-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-xs font-black uppercase tracking-wider text-blue-900">One combined order · {order.checkoutGroupOrders.length} stores</h2>
                 <span className="text-[10px] font-bold text-blue-700">Single delivery</span>
@@ -314,7 +315,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ orderId,
           )}
 
           {sponsor && (
-            <aside className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-label="Sponsored local business">
+            <aside className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-4" aria-label="Sponsored local business">
               <div className="flex items-center justify-between px-3 pt-3"><span className="text-[9px] font-black uppercase tracking-[0.16em] text-slate-400">Sponsored</span><Sparkles className="h-3.5 w-3.5 text-amber-500" /></div>
               <div className="flex items-center gap-3 p-3 pt-2">
                 {sponsor.image && <img src={sponsor.image} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-xl object-cover" />}
@@ -354,14 +355,14 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ orderId,
             </div>}
           </section>
 
-          {isDelivered && <BuyerReturnPanel orderId={trackingOrderId} items={orderItems} />}
+          {isDelivered && <div className="lg:col-span-8"><BuyerReturnPanel orderId={trackingOrderId} items={orderItems} /></div>}
 
-          <div className="rounded-xl bg-slate-100 px-3 py-3 text-center text-[11px] text-slate-600">
+          <div className="rounded-xl bg-slate-100 px-3 py-3 text-center text-[11px] text-slate-600 lg:col-span-12">
             <Headset className="mr-1 inline h-3.5 w-3.5" /> Need help with this order? Use Help &amp; Support from your account.
           </div>
         </div>
 
-        <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-200 bg-white px-3 py-3 sm:px-4">
+        <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:px-6">
           <span className="min-w-0 truncate text-[10px] font-medium text-slate-500">Order #{order.id}</span>
           <div className="flex shrink-0 items-center gap-2">
             {isDelivered && <button type="button" onClick={buyAgain} className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs font-extrabold text-amber-900 transition hover:bg-amber-100">Buy again</button>}
@@ -369,6 +370,6 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ orderId,
           </div>
         </footer>
       </section>
-    </div>
+    </main>
   );
 };
