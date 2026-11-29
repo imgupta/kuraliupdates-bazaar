@@ -243,7 +243,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
             <section className="space-y-2 lg:col-span-12" aria-label="Switch between active orders">
               <div className="flex items-center justify-between px-1">
                 <div>
-                  <h2 className="text-xs font-black uppercase tracking-wider text-slate-800">Your other active orders</h2>
+                  <h2 className="text-xs font-black uppercase tracking-wider text-slate-800">Your active orders</h2>
                   <p className="mt-0.5 text-[10px] text-slate-500">Swipe to switch tracking between orders</p>
                 </div>
                 <span className="text-[10px] font-bold text-slate-500">{activeOrders.length} active</span>
