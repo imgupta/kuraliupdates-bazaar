@@ -11,7 +11,7 @@ export const SellerComplaintsWorkspace: React.FC = () => {
   const [error,setError]=useState('');
   const load=useCallback(async()=>{setLoading(true);try{setError('');setRows(await sellerPaymentsApi.getComplaints());}catch(e:any){setError(e?.message||'Unable to load complaints');}finally{setLoading(false);}},[]);
   useEffect(()=>{void load();},[load]);
-  const respond=async(id:string)=>{setBusy(id);try{await sellerPaymentsApi.respondToComplaint(id,responses[id]||'');setResponses(v=>({...v,[id]:''}));await load();}catch(e:any){setError(e?.message||'Unable to send response');}finally{setBusy(null);}};
+  const respond=async(id:string)=>{setBusy(id);try{await sellerPaymentsApi.respondToComplaint(id,responses[id]||'');setResponses(v=>({...v,[id]:''}));await load();}catch(e:any){await load();setError((e?.message||'Unable to send response')+' The complaint was refreshed to check its current server status. Your response draft was kept; verify the latest status before retrying.');}finally{setBusy(null);}};
   return <section className="space-y-4">
     <div className="flex items-center justify-between gap-3"><div><h2 className="text-lg font-black text-slate-900">Customer complaints</h2><p className="text-xs text-slate-500">Review order issues and respond promptly. Unresolved cases may be escalated to support.</p></div><SellerActionButton type="button" onClick={() => void load()} pending={loading} pendingLabel="Refreshing…" className="rounded-xl border p-2" aria-label="Refresh complaints"><RefreshCw className="h-4 w-4"/></SellerActionButton></div>
     {error&&<p role="alert" className="rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{error}</p>}
