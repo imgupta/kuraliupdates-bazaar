@@ -19,7 +19,7 @@ Implementation is underway in the same consolidated PR #450. The following sourc
 - Added loading/refresh states to complaints, returns, payment records and purchase bills.
 - Added regression assertions for action accessibility, responsive navigation and order refresh/mutation behavior; updated the seller business-management test to follow the extracted navigation component.
 
-**Not complete:** full W0 source/API/authorization/role/test inventory, final screen-by-screen modernization, comprehensive async outcome reconciliation, invoice per-item action states, accessibility/browser verification, pilot and rollout. No backend/API/schema/payment/auth/hosting changes are part of the current implementation slice.
+**Remaining release gates:** full W0 source/API/authorization/role/test inventory; final screen-by-screen modernization; manual keyboard/screen-reader/contrast and real-device checks at 320/360/390/768/1024+ px; low-end Android/slow-network validation; consented seller pilot and rollout approval. These cannot be truthfully closed by source edits or CI alone. No backend/API/schema/payment/auth/hosting changes are part of this implementation.
 
 **Verification checkpoint:** an earlier CI attempt caught a navigation TypeScript typing error; that was corrected. A subsequent run confirmed TypeScript and multiple frontend regression steps passed but exposed a legacy seller test coupled to the old inline navigation; the test was updated for the extracted component. CI is being rerun on the latest branch head. Do not treat earlier partial passes as final PR verification.
 
@@ -316,3 +316,16 @@ Map seller data purpose, retention, private-document access, vendors and environ
 Update routes, labels, fields, DTOs, transitions, responsive/accessibility states, APIs, ownership, tests, release and rollback in the same implementation PR. Never run mutating tests against real/shared business records.
 
 **This plan is documentation, not implementation evidence or legal approval.** Every test/deployment claim in the implementation PR must cite the exact head SHA and actual result.
+
+
+## 29 November 2026 — uncertain mutation recovery hardening
+
+On the continuing PR #450 branch, the following code-level gaps were closed without changing API or business semantics:
+- Purchase-bill item confirm/skip and manual-line creation now reload the invoice after a failed request and explain that the seller must inspect the refreshed server status before retrying.
+- Return actions reload the return queue after an action failure before showing retry guidance.
+- Payment confirmation/refund actions reload payment records after an action failure before showing retry guidance.
+- Order status and payment confirmation mutations in SellerPortal reload their authoritative collections after a failed request; the UI explicitly asks the seller to verify current status before retrying.
+- Purchase-bill review fields now stack on narrow screens and use a three-column layout from the small breakpoint upward.
+- Seller experience regression tests assert these reconciliation paths.
+
+These are client-side recovery improvements, not backend idempotency guarantees. If a follow-up read also fails, the last known UI state may remain stale; the seller must manually refresh/check the authoritative record before retrying. Exact-head CI must be rerun after these commits. Manual accessibility, actual-device, performance, seller-pilot and rollout gates remain open and require human/owner validation.
