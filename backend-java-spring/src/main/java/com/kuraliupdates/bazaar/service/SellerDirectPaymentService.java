@@ -250,6 +250,8 @@ public class SellerDirectPaymentService {
     @Transactional
     public Map<String,Object> requestRefund(String orderId, String buyerUserId, String buyerEmail, String reason) {
         Map<String,Object> p = lockBuyerPayment(orderId, buyerUserId);
+        lockOrderForRefund(orderId);
+        requireNoItemAdjustmentRefund(orderId);
         if (!"PAYMENT_CONFIRMED".equals(p.get("PAYMENT_STATUS")))
             throw new ApiException(HttpStatus.CONFLICT, "Only a seller-confirmed payment can enter the refund workflow");
         String current = String.valueOf(p.get("REFUND_STATUS"));
@@ -272,6 +274,10 @@ public class SellerDirectPaymentService {
         String current = String.valueOf(p.get("REFUND_STATUS"));
         String next;
         String normalized = action == null ? "" : action.trim().toUpperCase(Locale.ROOT);
+        if ("INITIATE".equals(normalized)) {
+            lockOrderForRefund(String.valueOf(p.get("ORDER_ID")));
+            requireNoItemAdjustmentRefund(String.valueOf(p.get("ORDER_ID")));
+        }
         if ("INITIATE".equals(normalized) && "REQUESTED".equals(current)) next = "INITIATED_BY_SELLER";
         else if ("COMPLETE".equals(normalized) && "INITIATED_BY_SELLER".equals(current)) {
             if (reference == null || !reference.trim().matches("[A-Za-z0-9-]{6,100}"))
@@ -283,6 +289,20 @@ public class SellerDirectPaymentService {
                 next, "COMPLETE".equals(normalized) ? reference.trim() : null, actor, LocalDateTime.now(), LocalDateTime.now(), paymentId);
         audit(paymentId, sellerId, null, actor, "SELLER", "REFUND_" + normalized, current, next, reason);
         return sellerPayments(sellerId).stream().filter(row -> paymentId.equals(row.get("paymentId"))).findFirst().orElse(Map.of());
+    }
+
+    private void lockOrderForRefund(String orderId) {
+        try {
+            jdbc.queryForMap("SELECT ORDER_ID FROM ORDERS WHERE ORDER_ID=? FOR UPDATE", orderId);
+        } catch (org.springframework.dao.EmptyResultDataAccessException ex) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Order not found");
+        }
+    }
+
+    private void requireNoItemAdjustmentRefund(String orderId) {
+        Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE ORDER_ID=? AND REFUND_AMOUNT>0", Integer.class, orderId);
+        if (count != null && count > 0)
+            throw new ApiException(HttpStatus.CONFLICT, "An item-level unavailable-product refund already exists. Use the Orders refund case or contact support; a full payment-record refund could duplicate the transfer.");
     }
 
     @Transactional(readOnly = true)
