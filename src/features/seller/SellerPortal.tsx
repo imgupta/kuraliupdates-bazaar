@@ -262,7 +262,10 @@ export const SellerDashboard: React.FC = () => {
       const latest = await sellerPaymentsApi.getPayments();
       setSellerPayments(latest || []);
       showToast(confirm ? 'Payment marked as received.' : 'Payment reference rejected.', 'success');
-    } catch (error: any) { showToast(error?.message || 'Unable to update payment status.', 'error'); }
+    } catch (error: any) {
+      try { setSellerPayments((await sellerPaymentsApi.getPayments()) || []); } catch { /* Keep the last known state and require a manual refresh. */ }
+      showToast((error?.message || 'Unable to confirm payment status.') + ' Payment records were refreshed; verify the current status before retrying.', 'error');
+    }
     finally { setPaymentActionBusy(null); }
   };
 
@@ -275,7 +278,10 @@ export const SellerDashboard: React.FC = () => {
       const saved = await sellerApi.updateSellerOrderStatus(order.orderId, next);
       setOrders(prev => prev.map(o => o.orderId === order.orderId ? saved : o));
       showToast(next === 'ACCEPTED_BY_SELLER' ? 'Order accepted.' : 'Order marked ready for pickup.', 'success');
-    } catch (err: any) { showToast(err?.message || 'Unable to update order.', 'error'); }
+    } catch (err: any) {
+      try { setOrders((await sellerApi.getSellerOrders()) || []); } catch { /* Keep the last known state and require a manual refresh. */ }
+      showToast((err?.message || 'Unable to confirm order status.') + ' Orders were refreshed; verify the current status before retrying.', 'error');
+    }
     finally { orderMutationInFlight.current = false; setOrderActionBusy(null); }
   };
 
