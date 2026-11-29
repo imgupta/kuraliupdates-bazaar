@@ -28,3 +28,55 @@
   outline: 2px solid var(--seller-focus-ring);
   outline-offset: 2px;
 }
+
+
+/*
+ * Compatibility bridge: existing seller Tailwind utility classes resolve
+ * through the semantic palette above. Keeping the current values preserves
+ * the released appearance while allowing future component-by-component
+ * migration without a second source of truth.
+ */
+.seller-experience .bg-white {
+  background-color: var(--seller-surface);
+}
+
+.seller-experience .bg-slate-50 {
+  background-color: var(--seller-surface-muted);
+}
+
+.seller-experience .text-slate-950,
+.seller-experience .text-slate-900 {
+  color: var(--seller-text-primary);
+}
+
+.seller-experience .text-slate-800,
+.seller-experience .text-slate-700,
+.seller-experience .text-slate-600 {
+  color: var(--seller-text-secondary);
+}
+
+.seller-experience .text-slate-500,
+.seller-experience .text-slate-400 {
+  color: var(--seller-text-muted);
+}
+
+.seller-experience .border-slate-200,
+.seller-experience .border-slate-300 {
+  border-color: var(--seller-border-default);
+}
+
+.seller-experience :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--seller-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seller-experience *,
+  .seller-experience *::before,
+  .seller-experience *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
