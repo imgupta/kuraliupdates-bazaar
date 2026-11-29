@@ -4,7 +4,7 @@
 
 Latest inspected `main`: `31b036e7744ec63809cd9508786600d86d3c8b8d` (PRs #448 and #449 merged).
 
-- Seller redesign is documentation/planning only. Read [Seller Experience Implementation Plan](SELLER-EXPERIENCE-IMPLEMENTATION-PLAN.md) and [Seller Experience Design System](SELLER-EXPERIENCE-DESIGN-SYSTEM.md) before implementation.
+- Seller redesign implementation is in progress in the same consolidated PR #450. Read [Seller Experience Implementation Plan](SELLER-EXPERIENCE-IMPLEMENTATION-PLAN.md) and [Seller Experience Design System](SELLER-EXPERIENCE-DESIGN-SYSTEM.md).
 - User preference: deliver related seller redesign work as one comprehensive implementation PR, not a series of partial seller UI releases. The plan sequences one branch/one PR into W0–W7 internal workstreams and ordered commits; all integration/release gates apply to the full PR.
 - First implementation step is W0 exact-base audit: routes/deep links/guards, components/tabs/actions, APIs/DTOs/authz/ownership/state transitions, tests, theme/tokens, polling/races, feature-flag and rollback support. Do not assume the existing seller docs are current; some have older source baselines.
 - Preserve existing seller workflows, seller-direct payment/refund model, APIs and business rules. No backend schema/payment/auth/hosting/topology changes and no iOS/Android source work without explicit approval.
