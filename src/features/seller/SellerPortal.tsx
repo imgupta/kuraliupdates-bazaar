@@ -667,6 +667,10 @@ export const SellerDashboard: React.FC = () => {
           orderAdjustments={orderAdjustments}
           adjustmentActionBusy={adjustmentActionBusy}
           onMarkUnavailable={markOrderItemsUnavailable}
+          onRevealRefund={async batchId => {
+            try { return await sellerApi.revealSellerOrderRefundDestination(batchId); }
+            catch (error: any) { showToast(error?.message || 'Unable to reveal refund destination.', 'error'); return {}; }
+          }}
           onStartRefund={batchId => void mutateOrderRefund(batchId,'start')}
           onCompleteRefund={(batchId,reference) => void mutateOrderRefund(batchId,'complete',reference)}
           onFailRefund={(batchId,reason) => void mutateOrderRefund(batchId,'failed',reason)}
