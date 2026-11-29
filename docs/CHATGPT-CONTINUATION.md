@@ -316,3 +316,12 @@ Still required: isolated Oracle V61 forward/rollback rehearsal; real buyer/selle
 - The E2E job uploaded its Playwright report artifact. The separate private-report publication check was skipped by workflow configuration.
 - V61 has not been applied to Oracle. No Oracle transactional migration test, full authenticated buyer/seller adjustment/refund journey, two-seller Oracle IDOR/concurrency matrix, bank/UPI verification, production deployment or seller pilot is claimed.
 - PR #453 remains draft/unmerged pending Oracle and manual release gates.
+
+
+## 30 November 2026 — seller form labels PR
+
+- Active branch: `fix/seller-form-field-labels`, based on main `0f4ee75d5e78760c3f101cc5ba8ed25a3aca3822`.
+- One consolidated PR covers visible labels for product add/edit, bill discount configuration and manual purchase-bill line entry; existing labelled controls across orders, refunds, returns, complaints, payments, address and inventory remain intact.
+- Stock help explains physical quantity available to sell, zero means out of stock, and the currently selected packaging unit. It is associated with the stock input using `aria-describedby`.
+- Added seller experience regression assertions. No backend/API/DTO/schema/migration/auth/payment/hosting/runtime topology change; no database or deployment operation.
+- Next: inspect the final diff, run registered seller experience and complete frontend checks, then require exact-head GitHub CI. Manual accessibility/device checks remain open.

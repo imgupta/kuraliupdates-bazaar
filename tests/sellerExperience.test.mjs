@@ -253,3 +253,24 @@ test('item refunds cannot overlap whole-payment refunds or return unavailable qu
   assert.match(sellerReturnService, /netFactor/);
   assert.match(buyerReturnPanel, /remainingQuantity/);
 });
+
+test('seller product, discount and purchase-bill forms expose visible labels and stock guidance', () => {
+  assert.match(portal, /Product name \/ brand \*/);
+  assert.match(portal, /Product category/);
+  assert.match(portal, /Pack size \/ selling unit/);
+  assert.match(portal, /MRP \(₹\)/);
+  assert.match(portal, /Your selling price \(₹\)/);
+  assert.match(portal, /Extra discount \(%\)/);
+  assert.match(portal, /Available stock quantity/);
+  assert.match(portal, /id="seller-product-stock-help"/);
+  assert.match(portal, /Use 0 when none are available/);
+  assert.match(portal, /Product image URL \(optional\)/);
+  assert.match(portal, /Product description \(optional\)/);
+  assert.match(portal, /Minimum bill amount \(₹\)/);
+  assert.match(portal, /Discount type/);
+  assert.match(portal, /Discount value/);
+  assert.match(portal, /Description \(optional\)/);
+  assert.match(invoices, /Product name[\s\S]{0,180}aria-label="Manual product name"/);
+  assert.match(invoices, /Quantity[\s\S]{0,160}aria-label="Manual quantity"/);
+  assert.match(invoices, /Unit cost \(₹\)[\s\S]{0,160}aria-label="Purchase cost"/);
+});
