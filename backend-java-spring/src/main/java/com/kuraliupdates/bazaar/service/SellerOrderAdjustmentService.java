@@ -300,6 +300,8 @@ public class SellerOrderAdjustmentService {
     private SellerEntity approvedSeller(String token) {
         SellerEntity seller = sellerService.getCurrentSeller(token);
         requireApproved(seller);
+        if (seller.getUserId() == null || seller.getUserId().isBlank())
+            throw new ApiException(HttpStatus.CONFLICT, "Seller profile is not linked to a verified account. Contact support.");
         return seller;
     }
 
