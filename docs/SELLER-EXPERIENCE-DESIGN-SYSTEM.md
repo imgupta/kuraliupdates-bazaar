@@ -26,7 +26,7 @@ Still planned/unverified: complete token extraction and CSS value mapping, every
 
 ## 2. Source baseline and current implementation notes
 
-At baseline \`31b036e7744ec63809cd9508786600d86d3c8b8d\`, \`/seller\` mounts the Seller dashboard through \`src/features/seller/SellerPortal.tsx\`; \`SellerDashboard.tsx\` is a compatibility export. The portal currently owns tab state and several local loading/busy flags, fetches seller/product/order/discount/document/onboarding/payment data and polls orders/payments every 15 seconds. Dedicated workspaces exist for seller payments, returns, complaints and purchase invoices. Exact visible labels, route aliases, responsive behavior and all API calls must be re-audited at implementation PR base.
+At baseline \`31b036e7744ec63809cd9508786600d86d3c8b8d\`, \`/seller\` mounts the Seller dashboard through \`src/features/seller/SellerPortal.tsx\`; \`SellerDashboard.tsx\` is a compatibility export. The portal owns workspace state and coordinates seller/product/order/discount/document/onboarding/payment data, with 15-second order/payment polling. PR #450 extracts Home, Orders and Inventory into focused workspaces; dedicated workspaces also exist for seller payments, returns, complaints and purchase invoices. Exact visible labels, route aliases, responsive behavior and all API calls must be re-audited at implementation PR base.
 
 The design tokens below are semantic names and intent only. Do not invent final colour/spacing values before inspecting the current Tailwind/theme palette and agreeing brand direction.
 
