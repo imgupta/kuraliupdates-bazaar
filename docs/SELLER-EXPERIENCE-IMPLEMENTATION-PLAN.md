@@ -484,3 +484,8 @@ This section supersedes earlier statements in this document that pre-fulfilment 
 - The existing notice outbox delivery worker/provider is not verified; buyer tracking read is the reliable in-app surface.
 - Bank/UPI transfer execution and verification remain external seller responsibilities. Key rotation for `app.jwt.secret` must preserve the ability to decrypt outstanding destination ciphertext; a controlled key-version/rotation plan is required before production.
 - Manual accessibility, device/slow-network checks, two-seller Oracle authorization matrix, seller pilot and production rollout approval remain open.
+
+
+### Exact-head CI checkpoint — PR #453, 29 November 2026
+
+Latest inspected head: `566a2895af5ded168dff40d720ff053e53876129`; exact-head workflows were queued and must be rerun/inspected. Intermediate head `84b6e777b923abcfaba37a5b0` (full SHA `84b6e777b923abcfaba547c1aee00ae46bf4caa4`) passed frontend checks and backend Maven (487 tests, 0 failures/errors/skips). Browser E2E was cancelled by newer commits; not a pass. Later source changes to refund amount breakdown and UPI payment-state guards are not covered by that intermediate result.
