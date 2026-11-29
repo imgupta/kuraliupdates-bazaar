@@ -35,7 +35,10 @@ export const SellerPaymentWorkspace: React.FC<{ hidePaymentRecords?: boolean; hi
       const next = await sellerPaymentsApi.saveDestination(upiId, payeeName);
       setDestination(next);
       setError('');
-    } catch (e: any) { setError(e?.message || 'Unable to save UPI destination.'); }
+    } catch (e: any) {
+      await load();
+      setError((e?.message || 'Unable to save UPI destination.') + ' Payment settings were reloaded to check whether the change reached the server. Verify the current verification status before submitting again.');
+    }
     finally { setBusy(false); }
   };
   const decide = async (paymentId: string, confirm: boolean) => {
