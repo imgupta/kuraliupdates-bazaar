@@ -15,6 +15,7 @@ import { SellerAddressEditor } from '../../components/Seller/SellerAddressEditor
 import { SellerActionButton } from '../../components/Seller/SellerActionButton';
 import { SellerWorkspaceNavigation } from '../../components/Seller/SellerWorkspaceNavigation';
 import { SellerOverviewWorkspace } from '../../components/Seller/SellerOverviewWorkspace';
+import { SellerOrdersWorkspace } from '../../components/Seller/SellerOrdersWorkspace';
 import { filterSellerOrders, filterSellerProducts, sellerOrderBuckets, sellerStockBuckets } from '../../entities/sellerDashboardSelectors';
 
 
@@ -444,18 +445,20 @@ export const SellerDashboard: React.FC = () => {
       {activeTab === 'purchase' && <SellerPurchaseInvoiceWorkspace />}
 
       {activeTab === 'orders' && (
-        <div className="space-y-6">
-          <section className="space-y-3">
-            <h3 className="text-sm font-extrabold text-slate-800">Incoming Orders ({incomingOrders.length})</h3>
-            {incomingOrders.length === 0 ? <div className="p-8 text-center bg-white rounded-3xl border border-slate-200"><ShoppingBag className="w-10 h-10 text-slate-300 mx-auto mb-3" /><p className="font-bold text-sm">No pending orders. New orders will appear here.</p></div> :
-              filteredOrders.filter(o => !['DELIVERED','COMPLETED','CANCELLED'].includes(String(o.status || '').toUpperCase())).map(o => { const status=String(o.status||'').toUpperCase(); const next=status==='PLACED'?'Accept Order':status==='ACCEPTED_BY_SELLER'?'Mark Ready for Pickup':null; const payment=sellerPayments.find(p=>String(p.orderId)===String(o.orderId)); return <div key={o.orderId} className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col gap-3"><div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3"><div><div className="flex gap-2 items-center flex-wrap"><span className="font-mono font-bold text-xs text-blue-700">#{o.orderId}</span><span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 uppercase">{status}</span></div><p className="text-xs font-bold mt-2">{o.buyerName} • {o.deliveryAddress}</p><p className="text-[11px] text-slate-500">{o.paymentMethod} • {o.placedAt ? new Date(o.placedAt).toLocaleString() : ''}</p></div><div className="flex items-center justify-between md:justify-end gap-3"><span className="font-black">₹{Number(o.totalAmount||0).toFixed(2)}</span>{next && <SellerActionButton type="button" onClick={() => void advanceOrder(o)} pending={orderActionBusy === String(o.orderId)} disabled={!!orderActionBusy} pendingLabel="Updating order…" className="px-3 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold">{next}</SellerActionButton>}</div></div>{payment && <section className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 space-y-2"><div className="flex items-center justify-between gap-2"><span className="text-xs font-extrabold text-slate-800">Seller-direct UPI payment</span><span className="rounded-full bg-white px-2 py-1 text-[10px] font-bold text-slate-700">{String(payment.paymentStatus||'').replaceAll('_',' ').toLowerCase()}</span></div><p className="text-xs text-slate-700">Amount: <strong>₹{Number(payment.expectedAmount||0).toFixed(2)}</strong> · UTR: <strong>{payment.utrReference || 'Not submitted'}</strong></p>{payment.paymentStatus==='AWAITING_SELLER_CONFIRMATION' && <div className="flex flex-wrap gap-2"><SellerActionButton type="button" disabled={!!paymentActionBusy && paymentActionBusy!==payment.paymentId} pending={paymentActionBusy===payment.paymentId} pendingLabel="Updating payment…" onClick={() => void decideOrderPayment(payment,true)} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">Confirm received</SellerActionButton><SellerActionButton type="button" disabled={!!paymentActionBusy && paymentActionBusy!==payment.paymentId} onClick={() => void decideOrderPayment(payment,false)} className="rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-bold text-rose-700">Reject reference</SellerActionButton></div>}</section>}</div>})}
-          </section>
-          <section className="space-y-3 pt-4 border-t border-slate-200">
-            <h3 className="text-sm font-extrabold text-slate-800">Completed Orders ({completedOrders.length})</h3>
-            {completedOrders.length === 0 ? <p className="p-6 text-center bg-white rounded-2xl border border-slate-200 text-sm text-slate-500">Completed orders will appear here.</p> :
-              filteredOrders.filter(o => ['DELIVERED','COMPLETED'].includes(String(o.status || '').toUpperCase())).map(o => <div key={o.orderId} className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col md:flex-row justify-between gap-4"><div><div className="flex gap-2 items-center"><span className="font-mono font-bold text-xs text-emerald-700">#{o.orderId}</span><span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 uppercase">{String(o.status || '').toUpperCase()}</span></div><p className="text-xs font-bold mt-2">{o.buyerName} • {o.deliveryAddress}</p><p className="text-[11px] text-slate-500">{o.paymentMethod} • {o.placedAt ? new Date(o.placedAt).toLocaleString() : ''}</p></div><span className="font-black">₹{Number(o.totalAmount||0).toFixed(2)}</span></div>)}
-          </section>
-        </div>
+        <SellerOrdersWorkspace
+          incomingOrders={incomingOrders}
+          completedOrders={completedOrders}
+          filteredOrders={filteredOrders}
+          sellerPayments={sellerPayments}
+          orderSearch={orderSearch}
+          orderStatusFilter={orderStatusFilter}
+          orderActionBusy={orderActionBusy}
+          paymentActionBusy={paymentActionBusy}
+          onSearchChange={setOrderSearch}
+          onStatusChange={setOrderStatusFilter}
+          onAdvanceOrder={advanceOrder}
+          onDecidePayment={decideOrderPayment}
+        />
       )}
 
       {addressEditorOpen && <SellerAddressEditor seller={seller} saving={addressSaving} onClose={() => setAddressEditorOpen(false)} onSave={saveShopAddress} />}
