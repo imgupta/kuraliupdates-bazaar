@@ -159,7 +159,7 @@ export const BuyerAccountPage: React.FC = () => {
     { id: 'help' as const, label: 'Help', icon: HelpCircle },
   ];
 
-  if (trackingOrderId) return <OrderTrackingPage orderId={trackingOrderId} onClose={() => setTrackingOrderId(null)} />;
+  if (trackingOrderId) return <OrderTrackingPage orderId={trackingOrderId} onClose={() => setTrackingOrderId(null)} onSwitchOrder={setTrackingOrderId} />;
 
   return (
     <div className="min-h-screen bg-slate-50">
