@@ -16,6 +16,7 @@ import { SellerActionButton } from '../../components/Seller/SellerActionButton';
 import { SellerWorkspaceNavigation } from '../../components/Seller/SellerWorkspaceNavigation';
 import { SellerOverviewWorkspace } from '../../components/Seller/SellerOverviewWorkspace';
 import { SellerOrdersWorkspace } from '../../components/Seller/SellerOrdersWorkspace';
+import { SellerInventoryWorkspace } from '../../components/Seller/SellerInventoryWorkspace';
 import { filterSellerOrders, filterSellerProducts, sellerOrderBuckets, sellerStockBuckets } from '../../entities/sellerDashboardSelectors';
 
 
@@ -411,18 +412,19 @@ export const SellerDashboard: React.FC = () => {
       <NegotiationChatModal />
 
       {activeTab === 'inventory' && (
-        <div className="min-w-0 space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-lg font-black">Product inventory</h2><p className="mt-1 text-xs text-slate-500">Search, filter and manage your products.</p></div><button type="button" disabled={!isApproved} onClick={() => { setEditingId(null); setForm(emptyForm); setActiveTab('add'); }} className="min-h-11 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">+ Add product</button></div>
-          <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]"><input type="search" value={inventorySearch} onChange={e=>setInventorySearch(e.target.value)} placeholder="Search product name, category or ID…" aria-label="Search products" className="min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 text-sm"/><select aria-label="Filter inventory by stock" value={inventoryStockFilter} onChange={e=>setInventoryStockFilter(e.target.value as 'ALL' | 'IN_STOCK' | 'LOW' | 'OUT')} className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm sm:w-48"><option value="ALL">All stock levels</option><option value="IN_STOCK">In stock</option><option value="LOW">Low stock (1–5)</option><option value="OUT">Out of stock</option></select></div>
-          <div className="flex flex-wrap justify-between gap-2 text-xs text-slate-500"><span>Showing {filteredProducts.length} of {sellerProducts.length} products</span>{(inventorySearch||inventoryStockFilter!=='ALL')&&<button type="button" onClick={()=>{setInventorySearch('');setInventoryStockFilter('ALL');}} className="font-bold text-blue-700">Clear filters</button>}</div>
-          {filteredProducts.length === 0 ? <div className="p-12 text-center bg-white rounded-3xl border border-slate-200"><Package className="w-12 h-12 text-slate-300 mx-auto mb-3" /><p className="font-bold text-slate-700 text-sm">{sellerProducts.length === 0 ? "No products in your catalog yet." : "No products match your search or stock filter."}</p><button disabled={!isApproved} onClick={() => setActiveTab('add')} className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold disabled:opacity-50">+ Add First Product</button></div> :
-            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{filteredProducts.map(p => (
-              <div key={p.id} className="min-w-0 bg-white rounded-2xl border border-slate-200 p-3 shadow-xs">
-                <div className="flex gap-3"><img src={p.image} alt={p.title} className="h-16 w-16 rounded-xl object-cover border border-slate-100 shrink-0" /><div className="min-w-0 flex-1"><span className="text-[10px] bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded-md">{p.category}</span><h4 className="font-bold text-xs text-slate-900 mt-1">{p.title}</h4><p className="text-[11px] text-slate-500">Unit: {p.unit}</p><div className="flex items-baseline gap-2 mt-2"><span className="font-black text-sm">₹{p.sellerPrice}</span><span className="text-xs text-slate-400 line-through">₹{p.mrp}</span></div></div></div>
-                <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between text-xs"><span className={`font-semibold ${p.stock === 0 ? 'text-rose-600' : 'text-slate-600'}`}>Stock: {p.stock}</span><div className="flex gap-1"><button onClick={() => startEdit(p)} disabled={!isApproved} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg disabled:opacity-40"><Pencil className="w-4 h-4" /></button><SellerActionButton type="button" onClick={() => void removeProduct(p.id)} disabled={!isApproved || (!!productRemovalBusy && productRemovalBusy !== p.id)} pending={productRemovalBusy===p.id} pendingLabel="Removing…" className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg"><Trash2 className="w-4 h-4" /></SellerActionButton></div></div>
-              </div>
-            ))}</div>}
-        </div>
+        <SellerInventoryWorkspace
+          products={filteredProducts}
+          totalProducts={sellerProducts.length}
+          search={inventorySearch}
+          stockFilter={inventoryStockFilter}
+          isApproved={isApproved}
+          removalBusy={productRemovalBusy}
+          onSearchChange={setInventorySearch}
+          onStockFilterChange={setInventoryStockFilter}
+          onAddProduct={() => { setEditingId(null); setForm(emptyForm); setActiveTab('add'); }}
+          onEditProduct={startEdit}
+          onRemoveProduct={id => void removeProduct(id)}
+        />
       )}
 
       {activeTab === 'add' && (
