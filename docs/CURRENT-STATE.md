@@ -459,3 +459,15 @@ The current implementation uses separate Orders-domain adjustment batch/item/eve
 - Intermediate head `84b6e777b923abcfaba547c1aee00ae46bf4caa4`: frontend checks passed; backend Maven build/test passed with 487 tests, 0 failures/errors/skips, including 7 seller-adjustment negative-path tests and 2 AES-GCM destination tests. Browser E2E was cancelled because a newer commit superseded it; Java CodeQL and some Docker checks were still in progress at last poll.
 - Subsequent source updates separated delivery/final-balance refund from item value, updated buyer/seller breakdown display, and added further UPI payment-state guards. They require a fresh exact-head run.
 - PR remains draft/unmerged. No Oracle V61 migration, staging transaction journey, production deployment or seller pilot is claimed.
+
+
+### PR #453 exact-head verification — 29 November 2026
+
+- Verified source head: `a62f04171959f3cadf22c5e4c478a8c6f6c20ca8`.
+- Frontend checks: TypeScript, registered regression tests and production build passed.
+- Backend Maven: `BUILD SUCCESS`; 490 tests, 0 failures, 0 errors, 0 skipped. Includes 10 seller-order-adjustment negative-path tests and 2 AES-GCM encryption/tamper tests.
+- Read-only staging API smoke: 8 passed, 0 failed. Scope was API liveness, database-backed readiness and anonymous-access guards; catalogue/availability probes were intentionally skipped.
+- Browser E2E: 5 passed, 7 skipped. OTP-driven login and transactional flows were skipped because staging-only OTP email suppression/capture was not confirmed. Skipped tests are not passes.
+- Dependency vulnerability scan, CodeQL Java/Kotlin, CodeQL JavaScript/TypeScript, OWASP ZAP staging baseline, Docker image/build-context exclusion checks, TypeScript/Java complexity reports, source-size/duplication reports, and role-session/synthetic-fixture preflight passed.
+- Private Playwright report publication was skipped by workflow configuration; this is not a test failure.
+- This CI does not validate Oracle V61 migration execution, real seller/buyer transactional journey, two-seller Oracle authorization/concurrency, bank/UPI transfer or production deployment. V61 remains unapplied; PR remains draft/unmerged.
