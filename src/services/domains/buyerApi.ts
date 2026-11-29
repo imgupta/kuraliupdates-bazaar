@@ -18,6 +18,29 @@ export const buyerApi = {
   cancelDailyHelpBooking: dailyHelpApi.cancelDailyHelpBooking,
   getLiveTracking: trackingApi.getLiveTracking,
 
+  async getOrderItemAdjustments(orderId: string): Promise<any[]> {
+    const token = localStorage.getItem('kurali_auth_token');
+    if (!token) throw new Error('Please sign in again.');
+    const res = await fetch(`${API_BASE_URL}/buyers/orders/${encodeURIComponent(orderId)}/item-adjustments`, {
+      headers: { Accept: 'application/json', Authorization: `Bearer ${token}` }, cache: 'no-store',
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.message || `Unable to load item adjustments (HTTP ${res.status})`);
+    return Array.isArray(data) ? data : [];
+  },
+
+  async submitOrderRefundDestination(batchId: string, payload: Record<string,string>): Promise<any> {
+    const token = localStorage.getItem('kurali_auth_token');
+    if (!token) throw new Error('Please sign in again.');
+    const res = await fetch(`${API_BASE_URL}/buyers/order-adjustments/${encodeURIComponent(batchId)}/refund-destination`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.message || `Unable to submit refund details (HTTP ${res.status})`);
+    return data;
+  },
+
   async updateCurrentUser(token: string, updates: Record<string, any>): Promise<{ success: boolean; user?: any; addresses?: any[]; message?: string }> {
     try {
       const res = await fetch(`${API_BASE_URL}/auth/me`, {
