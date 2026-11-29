@@ -78,6 +78,8 @@ jobs:
         run: node --import tsx --test tests/sellerRegistrationValidation.test.ts
       - name: Seller business management regression tests
         run: node --test tests/sellerBusinessManagement.test.mjs
+      - name: Seller portal operations regression tests
+        run: node --test tests/sellerPortalOperations.test.mjs
       - name: Buyer checkout grouping and cancellation regression tests
         run: node --import tsx --test tests/orderGrouping.test.ts
       - name: Frontend module-boundary regression tests
