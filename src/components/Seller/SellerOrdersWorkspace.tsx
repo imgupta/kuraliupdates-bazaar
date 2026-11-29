@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ShoppingBag } from 'lucide-react';
 import { SellerActionButton as ActionButton } from './SellerActionButton';
 
@@ -10,6 +10,7 @@ type SellerOrder = {
   paymentMethod?: string;
   placedAt?: string;
   totalAmount?: number | string;
+  items?: Array<{ itemId?: string; productId?: string; title?: string; quantity?: number; unitPrice?: number | string; totalPrice?: number | string }>;
 };
 
 type SellerPayment = {
@@ -33,6 +34,13 @@ type Props = {
   onStatusChange: (value: string) => void;
   onAdvanceOrder: (order: SellerOrder) => void;
   onDecidePayment: (payment: SellerPayment, confirm: boolean) => void;
+  orderAdjustments: any[];
+  adjustmentActionBusy: string | null;
+  onMarkUnavailable: (order: SellerOrder, items: Array<{ itemId: string; unavailableQuantity: number }>, reason: string) => Promise<boolean>;
+  onRevealRefund: (batchId: string) => Promise<any>;
+  onStartRefund: (batchId: string, destinationVersion: string) => void;
+  onCompleteRefund: (batchId: string, reference: string) => void;
+  onFailRefund: (batchId: string, reason: string) => void;
 };
 
 const money = (value: unknown) => '₹' + Number(value || 0).toFixed(2);
@@ -42,10 +50,34 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
   incomingOrders, completedOrders, filteredOrders, sellerPayments,
   orderSearch, orderStatusFilter, orderActionBusy, paymentActionBusy,
   onSearchChange, onStatusChange, onAdvanceOrder, onDecidePayment,
+  orderAdjustments, adjustmentActionBusy, onMarkUnavailable, onRevealRefund, onStartRefund, onCompleteRefund, onFailRefund,
 }) => {
+  const [unavailableQuantities, setUnavailableQuantities] = useState<Record<string, Record<string,string>>>({});
+  const [unavailableReasons, setUnavailableReasons] = useState<Record<string,string>>({});
+  const [refundReferences, setRefundReferences] = useState<Record<string,string>>({});
+  const [refundFailureReasons, setRefundFailureReasons] = useState<Record<string,string>>({});
+  const [confirmedNoTransfer, setConfirmedNoTransfer] = useState<Record<string,boolean>>({});
+  const [revealedDestinations, setRevealedDestinations] = useState<Record<string,any>>({});
+  const [revealingBatchId, setRevealingBatchId] = useState<string | null>(null);
+  useEffect(() => {
+    setRevealedDestinations(current => Object.fromEntries(Object.entries(current).filter(([batchId, details]) => {
+      const latest = orderAdjustments.find(adjustment => adjustment.batchId === batchId);
+      return latest && ['REFUND_READY','REFUND_PENDING'].includes(latest.status)
+        && String((details as any).destinationVersion) === String(latest.destinationVersion);
+    })));
+  }, [orderAdjustments]);
+  const revealDestination = async (batchId: string) => {
+    if (revealingBatchId) return;
+    setRevealingBatchId(batchId);
+    try { const details = await onRevealRefund(batchId); setRevealedDestinations(current => ({...current,[batchId]:details})); }
+    finally { setRevealingBatchId(null); }
+  };
   const active = filteredOrders.filter(order =>
     !['DELIVERED', 'COMPLETED', 'CANCELLED'].includes(String(order.status || '').toUpperCase()),
-  );
+  ).slice().sort((a, b) => {
+    const priority = (status?: string) => ({ ACCEPTED_BY_SELLER: 0, PLACED: 1, READY_FOR_PICKUP: 2 }[String(status || '').toUpperCase()] ?? 3);
+    return priority(a.status) - priority(b.status) || new Date(b.placedAt || 0).getTime() - new Date(a.placedAt || 0).getTime();
+  });
   const completed = filteredOrders.filter(order =>
     ['DELIVERED', 'COMPLETED'].includes(String(order.status || '').toUpperCase()),
   );
@@ -77,7 +109,7 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
           <select value={orderStatusFilter} onChange={event => onStatusChange(event.target.value)} className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
             <option value="ALL">All statuses</option>
             <option value="PLACED">Needs acceptance</option>
-            <option value="ACCEPTED_BY_SELLER">Ready for pickup</option>
+            <option value="ACCEPTED_BY_SELLER">Accepted · preparing</option>
             <option value="READY_FOR_PICKUP">Ready for pickup</option>
             <option value="DELIVERED">Delivered</option>
             <option value="COMPLETED">Completed</option>
@@ -114,6 +146,25 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
                   {next && <ActionButton type="button" onClick={() => onAdvanceOrder(order)} pending={orderActionBusy === String(order.orderId)} disabled={!!orderActionBusy} pendingLabel="Updating order…" className="min-h-10 rounded-xl bg-blue-700 px-3 py-2 text-xs font-bold text-white">{next}</ActionButton>}
                 </div>
               </div>
+              <details className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <summary className="min-h-10 cursor-pointer py-2 text-xs font-extrabold text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">View order · products and quantities</summary>
+                <div className="mt-2 space-y-2">
+                  {(order.items || []).length === 0 ? <p className="text-xs text-slate-500">Product details are not available in this order response. Refresh or contact support before changing fulfilment.</p> : (order.items || []).map((item, index) => (
+                    <div key={item.itemId || item.productId || index} className="grid gap-2 border-t border-slate-200 pt-2 text-xs sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                      <div className="min-w-0"><p className="font-semibold text-slate-800">{item.title || item.productId || 'Product'}</p><p className="text-slate-600">Ordered {item.quantity ?? '—'} · {money(item.totalPrice ?? Number(item.unitPrice || 0) * Number(item.quantity || 0))}</p></div>
+                      {status === 'ACCEPTED_BY_SELLER' && item.itemId && <label className="flex items-center gap-2 text-slate-700">Unavailable qty <input aria-label={`Unavailable quantity for ${item.title || item.productId || 'product'}`} type="number" min="0" max={Number(item.quantity || 0)} step="1" value={unavailableQuantities[String(order.orderId)]?.[item.itemId] ?? '0'} onChange={event => setUnavailableQuantities(current => ({...current,[String(order.orderId)]:{...(current[String(order.orderId)]||{}),[item.itemId!]:event.target.value}}))} className="min-h-9 w-20 rounded-lg border border-slate-300 bg-white px-2 text-sm" /></label>}
+                    </div>
+                  ))}
+                  <div className="flex justify-between border-t border-slate-200 pt-2 text-xs font-extrabold"><span>Current order total</span><span>{money(order.totalAmount)}</span></div>
+                  {status === 'ACCEPTED_BY_SELLER' && (order.items || []).length > 0 && <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
+                    <p className="text-xs font-extrabold text-amber-950">Report unavailable products</p>
+                    <p className="text-[11px] text-amber-900">Enter the unavailable quantity for one or more products. Buyer approval is not required. The server recalculates the payable/refund amount.</p>
+                    <p className="text-[11px] text-amber-800">This changes the order only, not catalogue stock. If your physical stock is also incorrect, update it separately in Products to avoid new orders for unavailable stock.</p>
+                    <label className="block text-xs font-semibold text-slate-700">Reason<input value={unavailableReasons[String(order.orderId)] || ''} onChange={event => setUnavailableReasons(current => ({...current,[String(order.orderId)]:event.target.value}))} maxLength={500} className="mt-1 min-h-10 w-full rounded-lg border bg-white px-3" placeholder="e.g. Stock not available"/></label>
+                    <button type="button" disabled={adjustmentActionBusy === String(order.orderId) || !(order.items || []).some(item => Number(unavailableQuantities[String(order.orderId)]?.[item.itemId || ''] || 0) > 0) || !(unavailableReasons[String(order.orderId)] || '').trim()} onClick={async () => { const saved = await onMarkUnavailable(order,(order.items || []).filter(item => item.itemId && Number(unavailableQuantities[String(order.orderId)]?.[item.itemId] || 0) > 0).map(item => ({itemId:item.itemId!,unavailableQuantity:Number(unavailableQuantities[String(order.orderId)]?.[item.itemId!] || 0)})),unavailableReasons[String(order.orderId)] || ''); if (saved) { setUnavailableQuantities(current => ({...current,[String(order.orderId)]:{}})); setUnavailableReasons(current => ({...current,[String(order.orderId)]:''})); } }} className="min-h-10 w-full rounded-lg bg-amber-800 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{adjustmentActionBusy === String(order.orderId) ? 'Saving unavailable items…' : 'Confirm unavailable items'}</button>
+                  </div>}
+                </div>
+              </details>
               {payment && (
                 <section className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3" aria-label="Seller-direct UPI payment">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -133,6 +184,24 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
           );
         })}
       </section>
+
+      {orderAdjustments.length > 0 && <section className="space-y-3 border-t border-slate-200 pt-4">
+        <div><h2 className="text-sm font-extrabold text-slate-800">Item availability & refunds ({orderAdjustments.length})</h2><p className="mt-1 text-xs text-slate-500">This queue stays visible even if an order was cancelled because every item was unavailable.</p></div>
+        {orderAdjustments.map(adjustment => {
+                const destination = revealedDestinations[adjustment.batchId] || {};
+                return <article key={adjustment.batchId} className="space-y-2 rounded-xl border border-violet-200 bg-violet-50/60 p-3" aria-label="Unavailable item refund status">
+                  <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-extrabold text-slate-900">Order #{adjustment.orderId} · unavailable items · {adjustment.batchId}</span><span className="rounded-full bg-white px-2 py-1 text-[10px] font-bold">{String(adjustment.status).replaceAll('_',' ')}</span></div>
+                  <p className="text-xs text-slate-700">Adjusted payable: <strong>{money(adjustment.adjustedTotalAmount)}</strong> · Refund amount: <strong>{money(adjustment.refundAmount)}</strong></p>
+                  <p className="text-[11px] text-slate-600">Unavailable item value: {money(adjustment.itemValueRemoved)} · Delivery fee/final balance removed: {money(adjustment.deliveryFeeRefund)}</p>
+                  {(adjustment.items || []).map((line:any) => <p key={line.itemId} className="text-[11px] text-slate-600">{line.title || line.productId || `Item ${line.itemId}`} · unavailable qty {line.unavailableQuantity}</p>)}
+                  {adjustment.status === 'REFUND_DETAILS_REQUIRED' && <p className="text-xs text-amber-800">Waiting for the buyer to provide UPI, GPay or bank details. Buyer approval is not required; this is only a refund-destination request.</p>}
+                  {adjustment.status === 'REFUND_READY' && <div className="space-y-2"><p className="text-xs font-bold text-slate-800">Refund destination · {adjustment.destinationType}</p><p className="break-all text-xs text-slate-700">{adjustment.destinationMasked || 'Buyer destination received'}</p>{Object.keys(destination).length === 0 ? <button type="button" disabled={!!revealingBatchId} onClick={() => void revealDestination(adjustment.batchId)} className="min-h-10 w-full rounded-lg border border-violet-300 bg-white px-3 py-2 text-xs font-bold text-violet-800 disabled:opacity-50">{revealingBatchId === adjustment.batchId ? 'Opening securely…' : 'View refund destination'}</button> : <div className="rounded-lg border border-violet-200 bg-white p-3 text-xs text-slate-800"><p className="font-bold">{destination.type || adjustment.destinationType}</p><p className="mt-1 break-all">{destination.upiId || destination.mobileNumber || (destination.accountNumber ? `A/C ${destination.accountNumber} · ${destination.ifsc} · ${destination.accountHolderName}` : 'Destination details unavailable')}</p></div>}<p className="text-[11px] text-amber-800">Send the refund outside KuraliUpdates. Verify the recipient and amount in your bank/UPI app before proceeding.</p><button type="button" disabled={!!adjustmentActionBusy || Object.keys(destination).length === 0} onClick={() => onStartRefund(adjustment.batchId, destination.destinationVersion)} className="min-h-10 w-full rounded-lg bg-violet-800 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{adjustmentActionBusy === adjustment.batchId ? 'Updating…' : 'I am starting the external refund'}</button></div>}
+                  {adjustment.status === 'REFUND_PENDING' && <div className="space-y-2"><p className="text-xs text-amber-800">Execute the transfer externally. Record the actual transaction reference only after the bank/UPI app confirms success.</p><p className="text-xs text-slate-700">{destination.upiId || destination.mobileNumber || (destination.accountNumber ? `A/C ${destination.accountNumber} · ${destination.ifsc} · ${destination.accountHolderName}` : adjustment.destinationMasked || 'Refund destination')}</p>{Object.keys(destination).length === 0 && <button type="button" disabled={!!revealingBatchId} onClick={() => void revealDestination(adjustment.batchId)} className="min-h-9 rounded-lg border px-3 text-xs font-bold">View refund destination</button>}<label className="block text-xs font-semibold">Transaction reference<input value={refundReferences[adjustment.batchId] || ''} onChange={event => setRefundReferences(current => ({...current,[adjustment.batchId]:event.target.value}))} maxLength={150} className="mt-1 min-h-10 w-full rounded-lg border bg-white px-3"/></label><button type="button" disabled={!!adjustmentActionBusy || (refundReferences[adjustment.batchId] || '').trim().length < 6} onClick={() => onCompleteRefund(adjustment.batchId,refundReferences[adjustment.batchId] || '')} className="min-h-10 w-full rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Record refund completed</button><label className="flex items-start gap-2 text-[11px] text-slate-700"><input type="checkbox" checked={confirmedNoTransfer[adjustment.batchId] || false} onChange={event => setConfirmedNoTransfer(current => ({...current,[adjustment.batchId]:event.target.checked}))}/>I have checked with the bank/UPI app and confirm no transfer completed.</label><label className="block text-xs">Failure reason<input value={refundFailureReasons[adjustment.batchId] || ''} onChange={event => setRefundFailureReasons(current => ({...current,[adjustment.batchId]:event.target.value}))} maxLength={500} className="mt-1 min-h-10 w-full rounded-lg border bg-white px-3"/></label><button type="button" disabled={!!adjustmentActionBusy || !confirmedNoTransfer[adjustment.batchId] || !(refundFailureReasons[adjustment.batchId] || '').trim()} onClick={() => onFailRefund(adjustment.batchId,refundFailureReasons[adjustment.batchId] || '')} className="min-h-10 w-full rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-bold text-rose-700 disabled:opacity-50">Mark transfer failed (only if no money was sent)</button></div>}
+                  {adjustment.status === 'REFUND_REPORTED' && <p className="text-xs text-emerald-800">Seller reported refund completion · Reference {adjustment.refundReference}. This is not independently verified by KuraliUpdates.</p>}
+                  {adjustment.status === 'NO_REFUND_REQUIRED' && <p className="text-xs text-emerald-800">No refund is due. The payable amount has been adjusted.</p>}
+                </article>;
+              })}
+      </section>}
 
       <section className="space-y-3 border-t border-slate-200 pt-4">
         <h2 className="text-sm font-extrabold text-slate-800">Completed orders ({completed.length})</h2>

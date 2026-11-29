@@ -8,6 +8,7 @@ import com.kuraliupdates.bazaar.dto.product.ProductResponse;
 import com.kuraliupdates.bazaar.service.OrderService;
 import com.kuraliupdates.bazaar.service.ProductService;
 import com.kuraliupdates.bazaar.service.AuthService;
+import com.kuraliupdates.bazaar.service.SellerOrderAdjustmentService;
 import com.kuraliupdates.bazaar.entity.UserEntity;
 import com.kuraliupdates.bazaar.exception.ApiException;
 import org.springframework.http.HttpStatus;
@@ -33,6 +34,7 @@ public class BuyerController {
     private final ProductService productService;
     private final OrderService orderService;
     private final AuthService authService;
+    private final SellerOrderAdjustmentService orderAdjustmentService;
     private final com.kuraliupdates.bazaar.service.DeliveryConfigurationService deliveryConfigurationService;
     private final com.kuraliupdates.bazaar.service.E2eRunTagging e2eRunTagging;
 
@@ -124,6 +126,21 @@ public class BuyerController {
     public ResponseEntity<List<OrderResponse>> myOrders(Authentication authentication) {
         UserEntity user = requireBuyer(authentication);
         return ResponseEntity.ok(orderService.history(user));
+    }
+
+    @GetMapping("/orders/{orderId}/item-adjustments")
+    @Operation(summary = "Get unavailable-item and refund status for an order owned by the buyer")
+    public ResponseEntity<List<java.util.Map<String,Object>>> itemAdjustments(
+            @PathVariable String orderId, Authentication authentication) {
+        return ResponseEntity.ok(orderAdjustmentService.buyerCases(orderId, requireBuyer(authentication)));
+    }
+
+    @PostMapping("/order-adjustments/{batchId}/refund-destination")
+    @Operation(summary = "Submit encrypted UPI, GPay or bank details for a seller-executed refund")
+    public ResponseEntity<java.util.Map<String,Object>> submitRefundDestination(
+            @PathVariable String batchId, @RequestBody java.util.Map<String,Object> payload,
+            Authentication authentication) {
+        return ResponseEntity.ok(orderAdjustmentService.submitDestination(batchId, requireBuyer(authentication), payload));
     }
 
     @GetMapping("/orders/{orderId}/track")

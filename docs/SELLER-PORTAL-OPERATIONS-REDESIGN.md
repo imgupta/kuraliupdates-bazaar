@@ -115,3 +115,72 @@ The older source baseline recorded above differs from the PR #450 baseline. Reva
 The seller portal now attempts an authoritative read-back after uncertain failures for seller document correction uploads, shop address updates, store availability changes, product create/update/delete, and discount create/delete. The UI preserves correction/product form input where applicable and instructs the seller to verify the refreshed server state before retrying. Discount validation runs before entering the pending state so invalid input cannot strand the action in a busy state. The selected workspace is retained for the browser tab session; the Add/Edit Product workspace is intentionally not persisted because its unsaved form is not durable.
 
 These are frontend reconciliation safeguards only. They do not provide server-side idempotency, prove that an operation failed or succeeded when read-back also fails, or replace backend ownership/state-transition checks. Manual accessibility, device, performance and seller-pilot gates remain open.
+
+
+## 29 November 2026 — four-section seller navigation follow-up
+
+The follow-up branch `feat/seller-simple-navigation-notifications-refunds` groups existing seller workspaces into Home, Orders, Products and Store & support. Store settings now have a dedicated workspace for availability and address updates; payment records and seller-funded refund actions are visible in Payments & refunds; physical return/refund cases remain under Orders. Complaints and bargaining chats are grouped under Store & support while retaining their existing separate APIs.
+
+Inventory highlights low-stock and out-of-stock counts as direct filters and labels each product's stock health. Quantity changes continue through the existing product edit flow; no new stock mutation endpoint, movement ledger, bulk inventory API or audit history is implied.
+
+Opt-in browser notifications are delivered only while the seller portal is open: the existing 15-second order poll detects new order IDs and can show a browser notification after explicit permission. This is not background push or a durable notification inbox.
+
+**Not implemented:** pre-fulfilment item-level out-of-stock partial refunds. The current payment refund contract is payment-record scoped and the return-case workflow is post-delivery. A dedicated Orders-domain item/quantity refund contract with recalculation, idempotency, buyer notice/consent, ownership, concurrency and audit evidence is required before a partial refund action can safely be exposed. No platform funds are moved.
+
+This is a frontend-only enhancement using existing API contracts. Exact-head CI, manual accessibility/device checks and seller pilot remain pending; no deployment or database migration is claimed.
+
+
+## Exact-head verification checkpoint — 29 November 2026
+
+**PR #453 head:** `8f0a0bbb1a7eafea21fe5f593c2f9fa8577ec278`.
+
+Automated workflows on this exact head completed successfully:
+- Frontend checks: TypeScript, registered regression suites (including seller experience), and production build passed.
+- Backend Maven verification: 478 tests, 0 failures, 0 errors, 0 skipped; `BUILD SUCCESS`.
+- Read-only staging API smoke: 8 passed, 0 failed. Scope was liveness, database-backed readiness and anonymous-access guards; catalogue/availability probes were intentionally skipped.
+- Browser E2E: 5 passed, 7 skipped. OTP-driven login scenarios remained skipped because staging email suppression/capture was not confirmed. The skipped tests are not passes.
+- Dependency vulnerability scan passed.
+- CodeQL JavaScript/TypeScript passed; CodeQL Java/Kotlin passed.
+- OWASP ZAP staging baseline passed.
+- Backend Docker image security gate passed, including image/build-context exclusion checks; source-size/duplication and TypeScript/Java complexity reports completed successfully.
+
+This exact-head CI is not a manual seller acceptance, Oracle-backed two-seller authorization test, stock concurrency/ledger proof, screen-reader/physical-device/200% zoom test, seller pilot, or production deployment. No migration or deployment was performed. Pre-fulfilment item-level out-of-stock partial refunds remain unimplemented for the API-contract reasons above.
+
+
+## 29 November 2026 — PR #453 pre-fulfilment unavailable-item/refund implementation (source in progress)
+
+The earlier section stating this capability was not implemented is superseded by this source update. PR #453 now includes a dedicated Orders-domain adjustment model; it does not reuse the post-delivery physical return workflow or the payment-record refund API.
+
+- Seller orders are sorted with `ACCEPTED_BY_SELLER` at the top. The View order disclosure shows the order item snapshot and permits unavailable quantity entry per item.
+- Seller can submit one or more item/quantity exceptions without buyer approval. The server requires an approved owning seller and an accepted, not-yet-dispatched order.
+- For unpaid orders, the order payable is recalculated and no refund is created. For paid orders, a buyer refund destination is required before the seller can execute an external refund.
+- Supported destinations: UPI ID, GPay-linked mobile number and bank account (holder, account number and IFSC). Bank/UPI details are AES-GCM encrypted at rest. List responses are masked; the seller must explicitly reveal details, and the reveal is audited.
+- Seller executes the refund outside KuraliUpdates, starts the refund attempt in the portal, then records the actual reference. If the transfer failed, the seller must confirm no transfer occurred before the case returns to ready.
+- Partial unavailable items preserve the delivery fee. When all order items are unavailable, the delivery fee is also removed/refunded and the order is cancelled.
+- Buyer tracking exposes unavailable quantities, adjusted payable, refund amount and status, and allows the buyer to submit missing refund details. Buyer approval is not required.
+- V61 creates adjustment batch, item and event tables. Buyer notices are queued in the existing notice outbox; this does not imply provider delivery.
+- Existing admin refunds or legacy payment-record refunds block this new workflow to prevent overlap. Idempotency, order/item locks, cumulative quantity checks and unique refund references are enforced in source.
+
+**Not yet verified:** exact-head CI, Oracle V61 migration, transactional Oracle locking/rollback, full end-to-end buyer/seller refund journey, two-seller authorization matrix, external bank/UPI reconciliation, accessibility/device tests, seller pilot and deployment. Seller-reported completion is not independently verified by KuraliUpdates. No funds are moved by the platform.
+
+
+### 29 November 2026 — refund overlap and return-quantity safeguards
+
+The unavailable-item workflow is now guarded against the pre-existing full-payment refund workflow in both directions. Buyer whole-payment refund requests and seller whole-payment refund initiation lock the order and reject when an item-level adjustment already has a positive refund amount. Conversely, creating a pre-fulfilment adjustment rejects an active/processed legacy seller refund or admin refund.
+
+Post-delivery physical return requests and buyer return eligibility subtract quantities already marked unavailable and previously returned. Return value applies the original order-level bill/coupon discount factor, avoiding a refund calculated from the undiscounted line total.
+
+Exact-head automated verification on `a62f04171959f3cadf22c5e4c478a8c6f6c20ca8`: frontend pass; backend 490/490; staging smoke 8/8; browser E2E 5 passed/7 skipped (OTP suppression/capture not confirmed); dependency, CodeQL Java/Kotlin + JS/TS, ZAP, Docker exclusion, complexity, source-size/duplication and synthetic-session preflight passed. Oracle V61 and full transactional staging journey remain unverified.
+
+
+### Final PR #453 exact-head verification — 29 November 2026
+
+- Latest source head: `e5bbe29b207b72bf065ef40bca46243ac2a6bb6a`.
+- Frontend TypeScript, registered regression tests and production build: passed.
+- Backend Maven: `BUILD SUCCESS`; 490 tests, 0 failures, 0 errors, 0 skipped.
+- Read-only staging API smoke: 8 passed, 0 failed. Only liveness, database-backed readiness and anonymous-access guards were exercised; catalogue/availability probes were intentionally skipped.
+- Browser E2E: 5 passed, 7 skipped. OTP-driven login/transactional scenarios remain skipped because staging email suppression/capture is not confirmed. Skipped scenarios are not passes.
+- Dependency scan, CodeQL Java/Kotlin and JavaScript/TypeScript, OWASP ZAP staging baseline, Docker image/build-context exclusion checks, source-size/duplication, TypeScript/Java complexity and role-session/synthetic-fixture preflight: passed.
+- The E2E job uploaded its Playwright report artifact. The separate private-report publication check was skipped by workflow configuration.
+- V61 has not been applied to Oracle. No Oracle transactional migration test, full authenticated buyer/seller adjustment/refund journey, two-seller Oracle IDOR/concurrency matrix, bank/UPI verification, production deployment or seller pilot is claimed.
+- PR #453 remains draft/unmerged pending Oracle and manual release gates.

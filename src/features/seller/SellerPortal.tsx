@@ -21,7 +21,7 @@ import { filterSellerOrders, filterSellerProducts, sellerOrderBuckets, sellerSto
 
 
 const SELLER_WORKSPACE_SESSION_KEY = 'kuraliupdates:seller-workspace:v1';
-const SELLER_WORKSPACE_TABS = ['overview', 'inventory', 'orders', 'add', 'discounts', 'chats', 'payments', 'returns', 'complaints', 'purchase'] as const;
+const SELLER_WORKSPACE_TABS = ['overview', 'inventory', 'orders', 'add', 'discounts', 'chats', 'payments', 'returns', 'complaints', 'purchase', 'settings'] as const;
 type SellerWorkspaceTab = typeof SELLER_WORKSPACE_TABS[number];
 
 const getInitialSellerWorkspaceTab = (): SellerWorkspaceTab => {
@@ -41,6 +41,8 @@ export const SellerDashboard: React.FC = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
   const [sellerPayments, setSellerPayments] = useState<any[]>([]);
+  const [orderAdjustments, setOrderAdjustments] = useState<any[]>([]);
+  const [adjustmentActionBusy, setAdjustmentActionBusy] = useState<string | null>(null);
   const [paymentActionBusy, setPaymentActionBusy] = useState<string | null>(null);
   const [discounts, setDiscounts] = useState<any[]>([]);
   const [sellerDocuments, setSellerDocuments] = useState<any[]>([]);
@@ -63,6 +65,7 @@ export const SellerDashboard: React.FC = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [orderActionBusy, setOrderActionBusy] = useState<string | null>(null);
   const [productRemovalBusy, setProductRemovalBusy] = useState<string | null>(null);
+  const [desktopAlertsEnabled, setDesktopAlertsEnabled] = useState(() => typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted');
   const [discountActionBusy, setDiscountActionBusy] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -72,6 +75,7 @@ export const SellerDashboard: React.FC = () => {
   const knownOrderIds = useRef<Set<string> | null>(null);
   const pollingInFlight = useRef(false);
   const orderMutationInFlight = useRef(false);
+  const adjustmentIdempotencyKeys = useRef<Record<string,string>>({});
 
   const emptyForm = { title: '', category: PRODUCT_CATEGORIES[0], mrp: '', sellerPrice: '', additionalDiscount: '0', stock: '25', unit: '1 kg', image: '', description: '' };
   const [form, setForm] = useState(emptyForm);
@@ -88,8 +92,9 @@ export const SellerDashboard: React.FC = () => {
         sellerApi.getMySellerDocuments(),
         sellerApi.getSellerOnboardingStatus(),
         sellerPaymentsApi.getPayments(),
+        sellerApi.getSellerOrderAdjustments(),
       ]);
-      const [sellerResult, productsResult, ordersResult, discountsResult, documentsResult, onboardingResult, paymentsResult] = results;
+      const [sellerResult, productsResult, ordersResult, discountsResult, documentsResult, onboardingResult, paymentsResult, adjustmentsResult] = results;
       const remoteSeller = sellerResult.status === 'fulfilled' ? sellerResult.value : null;
       if (sellerResult.status === 'rejected') throw sellerResult.reason;
       const remoteProducts = productsResult.status === 'fulfilled' ? productsResult.value : [];
@@ -98,11 +103,13 @@ export const SellerDashboard: React.FC = () => {
       const remoteDocuments = documentsResult.status === 'fulfilled' ? documentsResult.value : [];
       const remoteOnboarding = onboardingResult.status === 'fulfilled' ? onboardingResult.value : null;
       const remotePayments = paymentsResult.status === 'fulfilled' ? paymentsResult.value : [];
+      const remoteAdjustments = adjustmentsResult.status === 'fulfilled' ? adjustmentsResult.value : [];
       const partialFailures = results.slice(1).filter(result => result.status === 'rejected').length;
       setSeller(remoteSeller);
       setProducts((remoteProducts || []).map((p: any) => mapSellerProduct(p, remoteSeller)));
       setOrders(remoteOrders || []);
       setSellerPayments(remotePayments || []);
+      setOrderAdjustments(remoteAdjustments || []);
       knownOrderIds.current = new Set((remoteOrders || []).map((order: any) => String(order.orderId || order.id)));
       setDiscounts((remoteDiscounts || []).map((d: any) => ({ ...d })));
       setSellerDocuments(remoteDocuments || []);
@@ -137,18 +144,32 @@ export const SellerDashboard: React.FC = () => {
         const nextIds = new Set((latest || []).map((order: any) => String(order.orderId || order.id)));
         if (knownOrderIds.current) {
           const newOrders = (latest || []).filter((order: any) => !knownOrderIds.current!.has(String(order.orderId || order.id)));
-          newOrders.forEach((order: any) => showToast(`New order received: #${order.orderId || order.id}`, 'success'));
+          newOrders.forEach((order: any) => {
+            const orderNumber = String(order.orderId || order.id);
+            showToast(`New order received: #${orderNumber}`, 'success');
+            if (typeof window !== 'undefined' && 'Notification' in window && document.visibilityState === 'hidden' && Notification.permission === 'granted') {
+              try {
+                const notice = new Notification('New KuraliUpdates order', { body: `Order #${orderNumber} is waiting for your review.`, tag: `seller-order-${orderNumber}` });
+                notice.onclick = () => { window.focus(); setActiveTab('orders'); notice.close(); };
+              } catch {
+                // The in-portal toast has already been shown; browser notification is best-effort.
+              }
+            }
+          });
         }
         knownOrderIds.current = nextIds;
         setOrders(latest || []);
-        const latestPayments = await sellerPaymentsApi.getPayments();
-        setSellerPayments(latestPayments || []);
+        const [latestPayments, latestAdjustments] = await Promise.allSettled([
+          sellerPaymentsApi.getPayments(), sellerApi.getSellerOrderAdjustments(),
+        ]);
+        if (latestPayments.status === 'fulfilled') setSellerPayments(latestPayments.value || []);
+        if (latestAdjustments.status === 'fulfilled') setOrderAdjustments(latestAdjustments.value || []);
       } catch (error) { console.warn('Seller order notification refresh failed:', error); }
       finally { pollingInFlight.current = false; }
     };
     const timer = window.setInterval(() => { void poll(); }, 15000);
     return () => window.clearInterval(timer);
-  }, [seller?.sellerId, showToast]);
+  }, [seller?.sellerId, showToast, setActiveTab]);
 
   const uploadCorrectionDocument = async () => {
     if (!documentUploadType || !documentUploadFile || documentUploadBusy) return;
@@ -208,6 +229,21 @@ export const SellerDashboard: React.FC = () => {
         : ' Store status could not be refreshed. Manually verify it before retrying.'), 'error');
     }
     finally { setAvailabilitySaving(false); }
+  };
+
+  const enableDesktopAlerts = async () => {
+    if (!('Notification' in window)) {
+      showToast('This browser does not support desktop notifications. Keep the seller portal open and use Refresh to check orders.', 'error');
+      return;
+    }
+    try {
+      const permission = await Notification.requestPermission();
+      const enabled = permission === 'granted';
+      setDesktopAlertsEnabled(enabled);
+      showToast(enabled ? 'Desktop order alerts are enabled while this seller portal is open.' : 'Desktop alerts were not enabled. You can still see new-order alerts inside the portal.', enabled ? 'success' : 'error');
+    } catch {
+      showToast('Unable to enable desktop alerts in this browser.', 'error');
+    }
   };
 
   const sellerStatus = String(seller?.status || 'PENDING').toLowerCase();
@@ -362,6 +398,61 @@ export const SellerDashboard: React.FC = () => {
     finally { orderMutationInFlight.current = false; setOrderActionBusy(null); }
   };
 
+  const markOrderItemsUnavailable = async (order: any, items: Array<{itemId:string;unavailableQuantity:number}>, reason: string): Promise<boolean> => {
+    const orderId = String(order.orderId);
+    if (adjustmentActionBusy || orderMutationInFlight.current) return false;
+    if (!adjustmentIdempotencyKeys.current[orderId]) {
+      adjustmentIdempotencyKeys.current[orderId] = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID()
+        : `seller-adjust-${orderId}-${Date.now()}`;
+    }
+    orderMutationInFlight.current = true;
+    setAdjustmentActionBusy(orderId);
+    try {
+      await sellerApi.createSellerOrderAdjustment(orderId, items, reason, adjustmentIdempotencyKeys.current[orderId]);
+      delete adjustmentIdempotencyKeys.current[orderId];
+      try {
+        const [latestOrders, latestAdjustments] = await Promise.all([
+          sellerApi.getSellerOrders(), sellerApi.getSellerOrderAdjustments(),
+        ]);
+        setOrders(latestOrders || []);
+        setOrderAdjustments(latestAdjustments || []);
+        showToast('Unavailable item quantities saved.', 'success');
+      } catch {
+        showToast('Unavailable item quantities were submitted. Refresh the order and refund queue to confirm the updated server state.', 'info');
+      }
+      return true;
+    } catch (error: any) {
+      try {
+        const [latestOrders, latestAdjustments] = await Promise.all([
+          sellerApi.getSellerOrders(), sellerApi.getSellerOrderAdjustments(),
+        ]);
+        setOrders(latestOrders || []);
+        setOrderAdjustments(latestAdjustments || []);
+      } catch { /* Keep the idempotency key so an uncertain retry cannot create a second adjustment. */ }
+      showToast((error?.message || 'Unable to confirm unavailable items.') + ' The order and adjustment list were refreshed. Retry with the same selection only after checking the current status.', 'error');
+      return false;
+    } finally {
+      orderMutationInFlight.current = false;
+      setAdjustmentActionBusy(null);
+    }
+  };
+
+  const mutateOrderRefund = async (batchId: string, action: 'start'|'complete'|'failed', value = '') => {
+    if (adjustmentActionBusy) return;
+    setAdjustmentActionBusy(batchId);
+    try {
+      if (action === 'start') await sellerApi.startSellerOrderRefund(batchId, value);
+      else if (action === 'complete') await sellerApi.completeSellerOrderRefund(batchId, value);
+      else await sellerApi.failSellerOrderRefund(batchId, value, true);
+      setOrderAdjustments((await sellerApi.getSellerOrderAdjustments()) || []);
+      showToast(action === 'complete' ? 'Seller-reported refund reference recorded.' : action === 'failed' ? 'Refund attempt returned to ready after confirming no transfer completed.' : 'Refund attempt started. Execute the transfer outside KuraliUpdates.', 'success');
+    } catch (error: any) {
+      try { setOrderAdjustments((await sellerApi.getSellerOrderAdjustments()) || []); } catch { /* Keep last-known state. */ }
+      showToast((error?.message || 'Unable to confirm refund status.') + ' Refund records were refreshed; verify the current state before retrying.', 'error');
+    } finally { setAdjustmentActionBusy(null); }
+  };
+
   const sellerProducts = useMemo(() => products, [products]);
   const filteredProducts = useMemo(
     () => filterSellerProducts(sellerProducts, inventorySearch, inventoryStockFilter),
@@ -412,10 +503,7 @@ export const SellerDashboard: React.FC = () => {
                   <span className={`rounded-full px-3 py-1 text-[11px] font-extrabold ${seller?.storeOpen === false ? 'bg-rose-500/20 text-rose-100' : 'bg-emerald-400/20 text-emerald-100'}`}>
                     Store {seller?.storeOpen === false ? 'Closed' : 'Open'}
                   </span>
-                  <SellerActionButton type="button" onClick={() => void toggleStoreAvailability()} pending={availabilitySaving} pendingLabel="Updating store…" className="rounded-xl border border-white/30 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20">
-                    {seller?.storeOpen === false ? 'Open store' : 'Close store'}
-                  </SellerActionButton>
-                  <span className="text-[10px] text-blue-100">Closing stops new orders; existing orders can still be completed.</span>
+                  <span className="text-[10px] text-blue-100">Manage availability and shop details in Store & support.</span>
                 </div>
               )}
               {!isApproved && <p className="text-xs text-amber-200 mt-2">Inventory publishing is enabled only after Admin approval.</p>}
@@ -424,7 +512,8 @@ export const SellerDashboard: React.FC = () => {
           <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             <SellerActionButton type="button" onClick={() => void load()} pending={refreshing} pendingLabel="Refreshing…" className="min-w-0 flex-1 basis-[calc(50%-0.25rem)] px-3 py-2.5 bg-blue-800/60 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 sm:basis-auto sm:flex-none"><RefreshCw className="w-4 h-4" />Refresh</SellerActionButton>
             <button onClick={() => { setEditingId(null); setForm(emptyForm); setActiveTab('add'); }} disabled={!isApproved} className="min-w-0 flex-1 basis-[calc(50%-0.25rem)] px-3 py-2.5 bg-white text-blue-800 font-bold rounded-xl text-xs disabled:opacity-50 flex items-center justify-center gap-1.5 sm:basis-auto sm:flex-none"><PlusCircle className="w-4 h-4" />Add Inventory</button>
-            <button onClick={() => setAddressEditorOpen(true)} className="min-w-0 flex-1 basis-full px-3 py-2.5 bg-blue-800/60 rounded-xl text-xs font-bold sm:basis-auto sm:flex-none">Update Shop Address</button>
+            <button type="button" onClick={() => setActiveTab('settings')} className="min-w-0 flex-1 basis-full px-3 py-2.5 bg-blue-800/60 rounded-xl text-xs font-bold sm:basis-auto sm:flex-none">Manage store</button>
+            {'Notification' in window && <button type="button" onClick={() => void enableDesktopAlerts()} aria-pressed={desktopAlertsEnabled} className="min-w-0 flex-1 basis-full rounded-xl border border-white/30 bg-white/10 px-3 py-2.5 text-xs font-bold sm:basis-auto sm:flex-none">{desktopAlertsEnabled ? 'Desktop alerts enabled' : 'Enable desktop alerts'}</button>}
           </div>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-white/10">
@@ -504,6 +593,8 @@ export const SellerDashboard: React.FC = () => {
           stockFilter={inventoryStockFilter}
           isApproved={isApproved}
           removalBusy={productRemovalBusy}
+          lowStockCount={lowStockProducts.length}
+          outOfStockCount={outOfStockProducts.length}
           onSearchChange={setInventorySearch}
           onStockFilterChange={setInventoryStockFilter}
           onAddProduct={() => { setEditingId(null); setForm(emptyForm); setActiveTab('add'); }}
@@ -526,10 +617,47 @@ export const SellerDashboard: React.FC = () => {
         </div>
       )}
 
-      {activeTab === 'payments' && <SellerPaymentWorkspace hidePaymentRecords />}
+      {activeTab === 'payments' && <SellerPaymentWorkspace />}
       {activeTab === 'returns' && <SellerReturnsWorkspace />}
       {activeTab === 'complaints' && <SellerComplaintsWorkspace />}
       {activeTab === 'purchase' && <SellerPurchaseInvoiceWorkspace />}
+
+      {activeTab === 'settings' && (
+        <section className="max-w-3xl space-y-4" aria-labelledby="seller-store-settings-title">
+          <header>
+            <h2 id="seller-store-settings-title" className="text-lg font-black text-slate-950">Store settings</h2>
+            <p className="mt-1 text-xs text-slate-500">Manage when customers can place new orders and keep your shop location accurate.</p>
+          </header>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900">Store availability</h3>
+                <p className="mt-1 text-xs text-slate-500">Closing your store stops new orders. Existing orders can still be completed.</p>
+                <p className="mt-2 text-xs font-bold">Current status: {seller?.storeOpen === false ? 'Closed' : 'Open'}</p>
+              </div>
+              <SellerActionButton type="button" onClick={() => void toggleStoreAvailability()} pending={availabilitySaving} pendingLabel="Updating store…" disabled={!isApproved} className="min-h-11 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white">
+                {seller?.storeOpen === false ? 'Open store' : 'Close store'}
+              </SellerActionButton>
+            </div>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900">Shop address</h3>
+                <p className="mt-1 text-xs text-slate-600">{seller?.address || 'Address not available'}</p>
+                <p className="mt-1 text-xs text-slate-500">{seller?.locality || user.locality || 'Locality not available'}</p>
+                <p className="mt-2 text-[11px] text-amber-700">Changing the address resets location verification and may pause delivery until Admin re-verifies it.</p>
+              </div>
+              <button type="button" onClick={() => setAddressEditorOpen(true)} className="min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">Update shop address</button>
+            </div>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4">
+            <h3 className="text-sm font-extrabold text-slate-900">Payments and customer support</h3>
+            <p className="mt-1 text-xs text-slate-500">Manage seller-direct UPI details and refund records under Payments & refunds. Customer complaints and buyer bargaining conversations are grouped under Store & support.</p>
+            <button type="button" onClick={() => setActiveTab('payments')} className="mt-3 min-h-10 rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white">Open payments & refunds</button>
+          </div>
+        </section>
+      )}
 
       {activeTab === 'orders' && (
         <SellerOrdersWorkspace
@@ -545,6 +673,16 @@ export const SellerDashboard: React.FC = () => {
           onStatusChange={setOrderStatusFilter}
           onAdvanceOrder={advanceOrder}
           onDecidePayment={decideOrderPayment}
+          orderAdjustments={orderAdjustments}
+          adjustmentActionBusy={adjustmentActionBusy}
+          onMarkUnavailable={markOrderItemsUnavailable}
+          onRevealRefund={async batchId => {
+            try { return await sellerApi.revealSellerOrderRefundDestination(batchId); }
+            catch (error: any) { showToast(error?.message || 'Unable to reveal refund destination.', 'error'); return {}; }
+          }}
+          onStartRefund={(batchId,version) => void mutateOrderRefund(batchId,'start',version)}
+          onCompleteRefund={(batchId,reference) => void mutateOrderRefund(batchId,'complete',reference)}
+          onFailRefund={(batchId,reason) => void mutateOrderRefund(batchId,'failed',reason)}
         />
       )}
 

@@ -24,7 +24,7 @@ public class SellerReturnService {
     public Map<String,Object> request(String orderId, String itemId, int quantity, String reason, UserEntity buyer) {
         if (quantity < 1 || reason == null || reason.isBlank() || reason.trim().length() > 500)
             throw new ApiException(HttpStatus.BAD_REQUEST, "A valid quantity and return reason are required");
-        Map<String,Object> order = one("SELECT ORDER_ID,SELLER_ID,BUYER_USER_ID,STATUS,PAYMENT_METHOD,PAYMENT_STATUS,DELIVERED_AT FROM ORDERS WHERE ORDER_ID=? FOR UPDATE", orderId);
+        Map<String,Object> order = one("SELECT ORDER_ID,SELLER_ID,BUYER_USER_ID,STATUS,PAYMENT_METHOD,PAYMENT_STATUS,DELIVERED_AT,SUBTOTAL,BILL_DISCOUNT_AMOUNT,COUPON_DISCOUNT_AMOUNT FROM ORDERS WHERE ORDER_ID=? FOR UPDATE", orderId);
         if (!buyer.getUserId().equals(str(order,"BUYER_USER_ID")))
             throw new ApiException(HttpStatus.NOT_FOUND, "Order not found");
         if (!Set.of("DELIVERED","COMPLETED").contains(str(order,"STATUS").toUpperCase(Locale.ROOT)))
@@ -38,12 +38,21 @@ public class SellerReturnService {
         if(((Number)policy.get("IS_RETURNABLE")).intValue()!=1) throw new ApiException(HttpStatus.CONFLICT,"This product category is not eligible for return");
         int windowDays=((Number)policy.get("RETURN_WINDOW_DAYS")).intValue();
         if(windowDays<=0 || LocalDateTime.now().isAfter(deliveredAt.plusDays(windowDays))) throw new ApiException(HttpStatus.CONFLICT,"The return window for this product category has expired");
-        int already = Optional.ofNullable(jdbc.queryForObject("SELECT NVL(SUM(QUANTITY),0) FROM SELLER_RETURN_CASES WHERE ITEM_ID=? AND STATUS NOT IN ('REJECTED','CANCELLED')", Integer.class, itemId)).orElse(0);
-        if (quantity > ((Number)item.get("QUANTITY")).intValue() - already)
-            throw new ApiException(HttpStatus.CONFLICT, "Return quantity exceeds the unreturned quantity");
-        BigDecimal lineTotal = (BigDecimal)item.get("TOTAL_PRICE");
+        int alreadyReturned = Optional.ofNullable(jdbc.queryForObject("SELECT NVL(SUM(QUANTITY),0) FROM SELLER_RETURN_CASES WHERE ITEM_ID=? AND STATUS NOT IN ('REJECTED','CANCELLED')", Integer.class, itemId)).orElse(0);
+        int unavailable = Optional.ofNullable(jdbc.queryForObject("SELECT NVL(SUM(UNAVAILABLE_QUANTITY),0) FROM SELLER_ORDER_ADJUSTMENT_ITEMS WHERE ITEM_ID=?", Integer.class, itemId)).orElse(0);
         int orderedQuantity=((Number)item.get("QUANTITY")).intValue();
-        BigDecimal amount = quantity==orderedQuantity ? lineTotal : lineTotal.multiply(BigDecimal.valueOf(quantity)).divide(BigDecimal.valueOf(orderedQuantity), 2, java.math.RoundingMode.HALF_UP);
+        int remainingQuantity = Math.max(0, orderedQuantity - alreadyReturned - unavailable);
+        if (quantity > remainingQuantity)
+            throw new ApiException(HttpStatus.CONFLICT, "Return quantity exceeds the quantity remaining after unavailable items and previous returns");
+        BigDecimal lineTotal = money(item.get("TOTAL_PRICE"));
+        BigDecimal subtotal = money(order.get("SUBTOTAL"));
+        BigDecimal discounts = money(order.get("BILL_DISCOUNT_AMOUNT")).add(money(order.get("COUPON_DISCOUNT_AMOUNT")));
+        BigDecimal netFactor = subtotal.signum() > 0
+                ? subtotal.subtract(discounts).max(BigDecimal.ZERO).divide(subtotal, 12, java.math.RoundingMode.DOWN)
+                : BigDecimal.ZERO;
+        BigDecimal amount = lineTotal.multiply(BigDecimal.valueOf(quantity))
+                .divide(BigDecimal.valueOf(orderedQuantity), 8, java.math.RoundingMode.DOWN)
+                .multiply(netFactor).setScale(2, java.math.RoundingMode.DOWN);
         String id = id("RET");
         LocalDateTime now = LocalDateTime.now();
         String sellerId = str(order,"SELLER_ID"), method = str(order,"PAYMENT_METHOD").toUpperCase(Locale.ROOT);
@@ -72,11 +81,16 @@ public class SellerReturnService {
             boolean configured=((Number)policy.get("IS_RETURNABLE")).intValue()==1;
             LocalDateTime deadline=deliveredAt==null?null:deliveredAt.plusDays(days);
             boolean withinWindow=deadline!=null && !LocalDateTime.now().isAfter(deadline);
-            boolean eligible=configured && days>0 && withinWindow;
+            int totalQuantity=((Number)item.get("quantity")).intValue();
+            int alreadyReturned=Optional.ofNullable(jdbc.queryForObject("SELECT NVL(SUM(QUANTITY),0) FROM SELLER_RETURN_CASES WHERE ITEM_ID=? AND STATUS NOT IN ('REJECTED','CANCELLED')",Integer.class,str(item,"itemId"))).orElse(0);
+            int unavailable=Optional.ofNullable(jdbc.queryForObject("SELECT NVL(SUM(UNAVAILABLE_QUANTITY),0) FROM SELLER_ORDER_ADJUSTMENT_ITEMS WHERE ITEM_ID=?",Integer.class,str(item,"itemId"))).orElse(0);
+            int remainingQuantity=Math.max(0,totalQuantity-alreadyReturned-unavailable);
+            boolean eligible=configured && days>0 && withinWindow && remainingQuantity>0;
             Map<String,Object> row=new LinkedHashMap<>(item);
             row.put("returnable",eligible); row.put("policyReturnable",configured); row.put("returnWindowDays",days);
+            row.put("remainingQuantity",remainingQuantity);
             row.put("deliveredAt",deliveredAt); row.put("returnDeadline",deadline);
-            row.put("reason",!configured?"This product is non-returnable":!withinWindow?"The return window has expired":"Eligible for return");
+            row.put("reason",!configured?"This product is non-returnable":!withinWindow?"The return window has expired":remainingQuantity==0?"No quantity remains after unavailable items and previous returns":"Eligible for return");
             result.add(row);
         }
         return result;
@@ -190,6 +204,12 @@ public class SellerReturnService {
     private DeliveryAgentEntity agent(UserEntity user){return agents.findByUserId(user.getUserId()).orElseThrow(()->new ApiException(HttpStatus.NOT_FOUND,"Delivery profile not found"));}
     private void assignedTo(Map<String,Object> c,DeliveryAgentEntity a){if(!a.getAgentId().equals(str(c,"DELIVERY_AGENT_ID")))throw new ApiException(HttpStatus.FORBIDDEN,"Return pickup is not assigned to your profile");}
     private void requireStatus(Map<String,Object> c,String status){if(!status.equalsIgnoreCase(str(c,"STATUS")))throw new ApiException(HttpStatus.CONFLICT,"Return case must be "+status);}
+    private BigDecimal money(Object value) {
+        if (value == null) return BigDecimal.ZERO;
+        if (value instanceof BigDecimal amount) return amount;
+        if (value instanceof Number number) return new BigDecimal(number.toString());
+        try { return new BigDecimal(String.valueOf(value)); } catch (NumberFormatException ex) { return BigDecimal.ZERO; }
+    }
     private String str(Map<String,Object> m,String key){Object v=m.get(key);return v==null?"":String.valueOf(v);}
     private void requireReference(String value,String label){if(value==null||!value.trim().matches("[A-Za-z0-9._:/-]{4,100}"))throw new ApiException(HttpStatus.BAD_REQUEST,label+" is required");}
     private String id(String prefix){return prefix+"-"+UUID.randomUUID().toString().replace("-","").substring(0,20).toUpperCase(Locale.ROOT);}

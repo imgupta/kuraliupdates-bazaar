@@ -12,6 +12,8 @@ type Props = {
   stockFilter: StockFilter;
   isApproved: boolean;
   removalBusy: string | null;
+  lowStockCount: number;
+  outOfStockCount: number;
   onSearchChange: (value: string) => void;
   onStockFilterChange: (value: StockFilter) => void;
   onAddProduct: () => void;
@@ -20,7 +22,7 @@ type Props = {
 };
 
 export const SellerInventoryWorkspace: React.FC<Props> = ({
-  products, totalProducts, search, stockFilter, isApproved, removalBusy,
+  products, totalProducts, search, stockFilter, isApproved, removalBusy, lowStockCount, outOfStockCount,
   onSearchChange, onStockFilterChange, onAddProduct, onEditProduct, onRemoveProduct,
 }) => (
   <section className="min-w-0 space-y-4" aria-labelledby="seller-inventory-title">
@@ -31,6 +33,17 @@ export const SellerInventoryWorkspace: React.FC<Props> = ({
       </div>
       <button type="button" disabled={!isApproved} onClick={onAddProduct} className="min-h-11 rounded-xl bg-blue-700 px-4 py-2 text-xs font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 disabled:opacity-50">Add product</button>
     </header>
+
+    <div className="grid grid-cols-2 gap-2">
+      <button type="button" onClick={() => onStockFilterChange('LOW')} aria-pressed={stockFilter === 'LOW'} className={['rounded-xl border p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600', stockFilter === 'LOW' ? 'border-amber-400 bg-amber-50' : 'border-slate-200 bg-white'].join(' ')}>
+        <span className="block text-lg font-black tabular-nums text-amber-700">{lowStockCount}</span>
+        <span className="text-[11px] font-bold text-slate-700">Low stock (1–5)</span>
+      </button>
+      <button type="button" onClick={() => onStockFilterChange('OUT')} aria-pressed={stockFilter === 'OUT'} className={['rounded-xl border p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600', stockFilter === 'OUT' ? 'border-rose-400 bg-rose-50' : 'border-slate-200 bg-white'].join(' ')}>
+        <span className="block text-lg font-black tabular-nums text-rose-700">{outOfStockCount}</span>
+        <span className="text-[11px] font-bold text-slate-700">Out of stock</span>
+      </button>
+    </div>
 
     <div className="grid min-w-0 grid-cols-1 gap-2 rounded-2xl border border-slate-200 bg-white p-3 sm:grid-cols-[minmax(0,1fr)_220px]">
       <label className="min-w-0">
@@ -73,8 +86,10 @@ export const SellerInventoryWorkspace: React.FC<Props> = ({
                 <div className="mt-2 flex items-baseline gap-2"><span className="text-sm font-black">{'₹' + product.sellerPrice}</span><span className="text-xs text-slate-400 line-through">{'₹' + product.mrp}</span></div>
               </div>
             </div>
-            <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
-              <span className={product.stock === 0 ? 'font-semibold text-rose-600' : 'font-semibold text-slate-600'}>Stock: {product.stock}</span>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs">
+              <span className={product.stock === 0 ? 'font-semibold text-rose-600' : product.stock <= 5 ? 'font-semibold text-amber-700' : 'font-semibold text-slate-600'}>
+                {product.stock === 0 ? 'Out of stock' : product.stock <= 5 ? 'Low stock' : 'In stock'} · Qty {product.stock}
+              </span>
               <div className="flex gap-1">
                 <button type="button" aria-label={'Edit ' + product.title} onClick={() => onEditProduct(product)} disabled={!isApproved} className="rounded-lg p-2 text-blue-600 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 disabled:opacity-40"><Pencil aria-hidden="true" className="h-4 w-4" /></button>
                 <SellerActionButton type="button" aria-label={'Remove ' + product.title} onClick={() => onRemoveProduct(product.id)} disabled={!isApproved || (!!removalBusy && removalBusy !== product.id)} pending={removalBusy === product.id} pendingLabel="Removing…" className="rounded-lg p-2 text-rose-600 hover:bg-rose-50"><Trash2 aria-hidden="true" className="h-4 w-4" /></SellerActionButton>

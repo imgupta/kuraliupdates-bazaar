@@ -10,6 +10,7 @@ import { LiveOrderMap } from './LiveOrderMap';
 import { BuyerSellerPaymentPanel } from './BuyerSellerPaymentPanel';
 import { BuyerOrderIssuePanel } from './BuyerOrderIssuePanel';
 import { BuyerReturnPanel } from './BuyerReturnPanel';
+import { BuyerOrderAdjustmentPanel } from './BuyerOrderAdjustmentPanel';
 
 interface OrderTrackingPageProps {
   orderId: string;
@@ -395,6 +396,8 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
               <div className="rounded-xl bg-slate-50 p-3"><p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400"><MapPin className="h-3 w-3" /> Delivery address</p><p className="mt-1 text-xs font-semibold leading-relaxed text-slate-700">{order.deliveryAddress || 'Address not available'}</p></div>
             </div>}
           </section>
+
+          <BuyerOrderAdjustmentPanel orderId={trackingOrderId} />
 
           {isDelivered && <div className="lg:col-span-8"><BuyerReturnPanel orderId={trackingOrderId} items={orderItems} /></div>}
 

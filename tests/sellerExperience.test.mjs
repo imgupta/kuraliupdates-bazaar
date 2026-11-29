@@ -14,6 +14,13 @@ const returns = read('../src/components/Seller/SellerReturnsWorkspace.tsx');
 const payments = read('../src/components/Seller/SellerPaymentWorkspace.tsx');
 const invoices = read('../src/components/Seller/SellerPurchaseInvoiceWorkspace.tsx');
 const sellerStyles = read('../src/index.css');
+const buyerAdjustments = read('../src/components/Buyer/BuyerOrderAdjustmentPanel.tsx');
+const adjustmentService = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerOrderAdjustmentService.java');
+const destinationCrypto = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/RefundDestinationCrypto.java');
+const adjustmentMigration = read('../backend-java-spring/src/main/resources/db/migration/V61__seller_order_item_unavailability_and_refunds.sql');
+const sellerDirectPayments = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerDirectPaymentService.java');
+const sellerReturnService = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerReturnService.java');
+const buyerReturnPanel = read('../src/components/Buyer/BuyerReturnPanel.tsx');
 
 test('seller action button exposes pending, live and reduced-motion states', () => {
   assert.match(actionButton, /aria-busy=\{pending \|\| undefined\}/);
@@ -24,13 +31,14 @@ test('seller action button exposes pending, live and reduced-motion states', () 
   assert.match(actionButton, /seller-token-focus/);
 });
 
-test('seller navigation provides a compact mobile selector and accessible desktop workspaces', () => {
+test('seller navigation provides four primary sections and contextual mobile/desktop workspaces', () => {
   assert.match(navigation, /aria-label="Seller sections"/);
-  assert.match(navigation, /aria-label="Seller workspace"/);
+  assert.match(navigation, /aria-label="Main seller sections"/);
+  assert.match(navigation, /activeSection\.label \+ ' workspace'/);
   assert.match(navigation, /sm:hidden/);
-  assert.match(navigation, /sm:grid/);
-  assert.match(navigation, /aria-current=\{activeTab === id \? 'page' : undefined\}/);
-  for (const workspace of ['overview', 'orders', 'inventory', 'returns', 'complaints', 'purchase', 'chats', 'add', 'discounts', 'payments']) {
+  assert.match(navigation, /sm:flex/);
+  assert.match(navigation, /aria-current=\{activeSection\.id === id \? 'page' : undefined\}/);
+  for (const workspace of ['overview', 'orders', 'inventory', 'returns', 'complaints', 'purchase', 'chats', 'add', 'discounts', 'payments', 'settings']) {
     assert.match(navigation, new RegExp("id: '" + workspace + "'"));
   }
 });
@@ -101,6 +109,11 @@ test('seller Orders workspace provides searchable and filterable responsive orde
   assert.match(orders, /Search order ID, buyer or address/);
   assert.match(orders, /Filter by status/);
   assert.match(orders, /Active orders/);
+  assert.match(orders, /Accepted · preparing/);
+  assert.match(orders, /ACCEPTED_BY_SELLER: 0/);
+  assert.match(orders, /View order · products and quantities/);
+  assert.match(orders, /Item availability & refunds/);
+  assert.match(orders, /order\.items \|\| \[\]/);
   assert.match(orders, /Completed orders/);
   assert.match(orders, /Cancelled orders/);
   assert.match(orders, /Seller-direct UPI payment/);
@@ -158,4 +171,85 @@ test('seller address editor exposes dialog semantics and semantic focus is appli
   }
   assert.match(sellerStyles, /\.seller-experience \.text-slate-700 \{\s*color: var\(--seller-text-label\)/);
   assert.match(sellerStyles, /\.seller-experience \.border-slate-300 \{\s*border-color: var\(--seller-border-control\)/);
+});
+
+
+test('seller navigation is simplified into four operational sections with grouped workspaces', () => {
+  assert.match(navigation, /Main seller sections/);
+  assert.match(navigation, /Store & support/);
+  assert.match(navigation, /Returns & refunds/);
+  assert.match(navigation, /Purchase bills/);
+  assert.match(navigation, /aria-current=\{activeSection\.id === id \? 'page' : undefined\}/);
+  assert.match(portal, /activeTab === 'settings'/);
+});
+
+test('seller order alerts remain opt-in and inventory highlights low/out-of-stock items', () => {
+  assert.match(portal, /Notification\.requestPermission\(\)/);
+  assert.match(portal, /Notification\.permission === 'granted'/);
+  assert.match(portal, /document\.visibilityState === 'hidden'/);
+  assert.match(portal, /browser notification is best-effort/);
+  assert.match(portal, /seller-order-\$\{orderNumber\}/);
+  assert.match(portal, /setActiveTab\('orders'\)/);
+  assert.match(inventory, /lowStockCount/);
+  assert.match(inventory, /outOfStockCount/);
+  assert.match(inventory, /aria-pressed=\{stockFilter === 'LOW'\}/);
+  assert.match(inventory, /aria-pressed=\{stockFilter === 'OUT'\}/);
+  assert.match(inventory, /Out of stock/);
+  assert.match(inventory, /Low stock/);
+});
+
+test('seller payment records expose supported seller-funded refund controls', () => {
+  assert.match(portal, /activeTab === 'payments' && <SellerPaymentWorkspace \/>/);
+  assert.doesNotMatch(portal, /activeTab === 'payments' && <SellerPaymentWorkspace hidePaymentRecords/);
+  assert.match(payments, /seller-funded refund/);
+  assert.match(payments, /Actual bank\/UPI refund reference after sending refund/);
+});
+
+
+test('seller unavailable-item workflow is accepted-order-only, item-scoped and idempotent', () => {
+  assert.match(orders, /ACCEPTED_BY_SELLER: 0/);
+  assert.match(orders, /Unavailable qty/);
+  assert.match(orders, /Confirm unavailable items/);
+  assert.match(adjustmentService, /ACCEPTED_BY_SELLER/);
+  assert.match(adjustmentService, /FOR UPDATE/);
+  assert.match(adjustmentService, /idempotency key is required/i);
+  assert.match(adjustmentService, /unavailable quantity exceeds the remaining quantity/i);
+  assert.match(adjustmentService, /buyer approval is not required/);
+  assert.match(adjustmentService, /AWAITING_SELLER_CONFIRMATION/);
+  assert.match(adjustmentService, /ITEM_VALUE_REMOVED \+ DELIVERY_FEE_REFUND/);
+  assert.match(adjustmentService, /REFUND_DETAILS_REQUIRED/);
+  assert.match(adjustmentService, /REFUND_REPORTED/);
+  assert.match(adjustmentService, /P\.TITLE AS/);
+  assert.match(adjustmentMigration, /SELLER_ORDER_ADJUSTMENT_BATCHES/);
+  assert.match(adjustmentMigration, /SELLER_ORDER_ADJUSTMENT_ITEMS/);
+  assert.match(adjustmentMigration, /SELLER_ORDER_ADJUSTMENT_EVENTS/);
+  assert.match(adjustmentMigration, /DELIVERY_FEE_REFUND/);
+  assert.match(adjustmentMigration, /UX_SELLER_ORDER_ADJ_BATCH_ITEM/);
+});
+
+test('refund destinations are encrypted, masked in lists and explicitly revealed with audit', () => {
+  assert.match(destinationCrypto, /AES\/GCM\/NoPadding/);
+  assert.match(destinationCrypto, /KuraliUpdates\/SellerOrderRefundDestination\/AES-GCM\/v1/);
+  assert.match(adjustmentService, /DESTINATION_CIPHERTEXT/);
+  assert.match(adjustmentService, /REFUND_DESTINATION_VIEWED/);
+  assert.match(adjustmentService, /expectedDestinationVersion/);
+  assert.match(adjustmentService, /destinationCrypto.version/);
+  assert.match(adjustmentService, /Buyer refund details changed/);
+  assert.match(adjustmentService, /revealRefundDestination/);
+  assert.match(adjustmentService, /REFUND_ATTEMPT_FAILED_CONFIRMED_NO_TRANSFER/);
+  assert.match(buyerAdjustments, /Submit refund details/);
+  assert.match(buyerAdjustments, /REFUND_READY/);
+  assert.match(buyerAdjustments, /Bank account/);
+  assert.match(buyerAdjustments, /GPay-linked mobile number/);
+  assert.match(buyerAdjustments, /not independently verified/);
+});
+
+
+test('item refunds cannot overlap whole-payment refunds or return unavailable quantities', () => {
+  assert.match(sellerDirectPayments, /requireNoItemAdjustmentRefund/);
+  assert.match(sellerDirectPayments, /lockOrderForRefund/);
+  assert.match(sellerReturnService, /SUM\(UNAVAILABLE_QUANTITY\)/);
+  assert.match(sellerReturnService, /remainingQuantity/);
+  assert.match(sellerReturnService, /netFactor/);
+  assert.match(buyerReturnPanel, /remainingQuantity/);
 });
