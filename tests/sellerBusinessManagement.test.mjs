@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
 const portal=read('../src/features/seller/SellerPortal.tsx');
+const navigation=read('../src/components/Seller/SellerWorkspaceNavigation.tsx');
 const workspace=read('../src/components/Seller/SellerPurchaseInvoiceWorkspace.tsx');
 const api=read('../src/services/domains/sellerPurchaseInvoiceApi.ts');
 const controller=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/SellerBusinessController.java');
@@ -14,7 +15,7 @@ const billingService=read('../backend-java-spring/src/main/java/com/kuraliupdate
 const ledgerService=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerCommercialLedgerService.java');
 const admin=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/AdminSellerCommercialController.java');
 test('seller can open a purchase bill workflow from the portal',()=>{
- assert.match(portal,/SellerPurchaseInvoiceWorkspace/); assert.match(portal,/\['purchase', FileText, 'Scan purchase bill'\]/);
+ assert.match(portal,/SellerPurchaseInvoiceWorkspace/); assert.match(navigation,/id: 'purchase', label: 'Purchase bills'/);
 });
 test('invoice workspace requires seller review and selling price before posting stock',()=>{
  assert.match(workspace,/Upload purchase bill/); assert.match(workspace,/Confirm item/); assert.match(workspace,/Add confirmed products to inventory/); assert.match(workspace,/Customer discount/);
