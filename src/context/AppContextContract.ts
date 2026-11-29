@@ -136,6 +136,7 @@ interface AppContextType {
     items?: CartItem[];
   }) => Promise<Order | null>;
   updateOrderStatus: (orderId: string, status: OrderStatus, note?: string) => void;
+  refreshBuyerOrders: () => Promise<void>;
 
   // Delivery
   claimDeliveryJob: (orderId: string, agentId: string) => Promise<boolean>;

@@ -4,6 +4,8 @@ import type { Seller, Product, DeliveryAgent, Order } from '../types';
 import { bazaarApi } from '../services/api';
 import { adminApi } from '../services/domains/adminApi';
 import { deliveryApi } from '../services/domains/deliveryApi';
+import { buyerOrdersApi } from '../services/domains/buyerOrdersApi';
+import { mergeBuyerOrderSnapshots } from '../entities/buyerOrderVisibility';
 
 export type BackendStatus = {
   isOnline: boolean;
@@ -14,7 +16,7 @@ export type BackendStatus = {
   error?: string;
 };
 
-type SessionUser = { isSignedIn: boolean; role: string };
+type SessionUser = { isSignedIn: boolean; role: string; email?: string; phone?: string };
 
 type BackendSyncOptions = {
   user: SessionUser;
@@ -43,6 +45,14 @@ export const useBackendSync = ({
     });
   }, [setOrders]);
 
+  const refreshBuyerOrders = useCallback(async () => {
+    if (!user.isSignedIn || user.role !== 'buyer') return;
+    const remoteBuyerOrders = await buyerOrdersApi.getMyOrders();
+    if (remoteBuyerOrders !== null) {
+      setOrders(prev => mergeBuyerOrderSnapshots(remoteBuyerOrders, prev, user));
+    }
+  }, [setOrders, user.email, user.isSignedIn, user.phone, user.role]);
+
   const syncWithBackend = useCallback(async () => {
     setBackendStatus(prev => ({ ...prev, isLoading: true, error: undefined }));
     try {
@@ -63,7 +73,7 @@ export const useBackendSync = ({
         // The authenticated buyer endpoint is authoritative, including an empty result.
         // Do not merge locally cached orders from another session into this buyer's list.
         if (remoteBuyerOrders !== null) {
-          setOrders(remoteBuyerOrders);
+          setOrders(prev => mergeBuyerOrderSnapshots(remoteBuyerOrders, prev, user));
         }
       }
 
@@ -147,7 +157,7 @@ export const useBackendSync = ({
         error: err instanceof Error ? err.message : String(err),
       }));
     }
-  }, [setBackendStatus, setOrders, setProducts, setSellers, setDeliveryAgents, syncDeliveryJobs, user.isSignedIn, user.role]);
+  }, [setBackendStatus, setOrders, setProducts, setSellers, setDeliveryAgents, syncDeliveryJobs, user.email, user.isSignedIn, user.phone, user.role]);
 
-  return { syncWithBackend };
+  return { syncWithBackend, refreshBuyerOrders };
 };

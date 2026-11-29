@@ -54,7 +54,7 @@ export const useBackendConnection = ({
     isLoading: true,
   });
 
-  const { syncWithBackend } = useBackendSync({
+  const { syncWithBackend, refreshBuyerOrders } = useBackendSync({
     user,
     setBackendStatus,
     setOrders,
@@ -75,5 +75,5 @@ export const useBackendConnection = ({
     setRegisteredRoles,
   });
 
-  return { backendUrl, setBackendUrl, backendStatus, syncWithBackend };
+  return { backendUrl, setBackendUrl, backendStatus, syncWithBackend, refreshBuyerOrders };
 };
