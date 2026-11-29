@@ -39,7 +39,7 @@ Upgrade the seller workspace from a collection of basic tabs into an operational
 | Inventory | Stock health, bulk adjustment, history, out-of-stock suppression | Add visible low/out-of-stock attention; do not fake history or bulk actions without backend support |
 | Catalogue | Listing lifecycle, quality/compliance feedback, bulk edits | Keep current CRUD; future moderation/bulk support requires backend contract |
 | Payments | Payment confirmation, statements, deductions and refund reconciliation | Keep seller-direct UPI, show payment records and refund references; no platform custody |
-| Notifications | New order, cancellation, return, listing and payout events | Current 15-second order polling remains; durable seller event inbox/outbox delivery is a separate backend capability |
+| Notifications | New order, cancellation and customer-issue alerts | New orders, newly observed cancellations and rising unresolved-issue counts create an in-page alert with an audible reminder every eight seconds until acknowledged; browser notification for new orders is permission-gated. Existing 15-second polling remains. This is page-session only: background push, durable inbox, return/listing/payout event delivery and closed-browser delivery are not implemented. |
 | Analytics | Sales, SKU performance, cancellations, return and SLA metrics | Show only counts supported by seller orders/products; no fabricated margin or ratings |
 | Support | Ticket IDs, status, escalation and seller help | Requires support API; do not fake a local-only ticket workflow |
 

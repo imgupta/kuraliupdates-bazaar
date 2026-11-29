@@ -67,6 +67,8 @@ export const SellerDashboard: React.FC = () => {
   const [orderActionBusy, setOrderActionBusy] = useState<string | null>(null);
   const [productRemovalBusy, setProductRemovalBusy] = useState<string | null>(null);
   const [desktopAlertsEnabled, setDesktopAlertsEnabled] = useState(() => typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted');
+  const [soundAlertsEnabled, setSoundAlertsEnabled] = useState(false);
+  const [pendingSellerAlerts, setPendingSellerAlerts] = useState<Array<{ id: string; kind: 'order' | 'issue' | 'cancel'; message: string }>>([]);
   const [discountActionBusy, setDiscountActionBusy] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -74,6 +76,9 @@ export const SellerDashboard: React.FC = () => {
   const [addressEditorOpen, setAddressEditorOpen] = useState(false);
   const [addressSaving, setAddressSaving] = useState(false);
   const knownOrderIds = useRef<Set<string> | null>(null);
+  const knownOrderStatuses = useRef<Map<string, string> | null>(null);
+  const knownComplaintCount = useRef<number | null>(null);
+  const alertAudioContext = useRef<AudioContext | null>(null);
   const pollingInFlight = useRef(false);
   const orderMutationInFlight = useRef(false);
   const adjustmentIdempotencyKeys = useRef<Record<string,string>>({});
@@ -115,6 +120,8 @@ export const SellerDashboard: React.FC = () => {
       setOrderAdjustments(remoteAdjustments || []);
       setComplaintSummary(remoteComplaintSummary);
       knownOrderIds.current = new Set((remoteOrders || []).map((order: any) => String(order.orderId || order.id)));
+      knownOrderStatuses.current = new Map((remoteOrders || []).map((order: any) => [String(order.orderId || order.id), String(order.status || '').toUpperCase()]));
+      knownComplaintCount.current = Number(remoteComplaintSummary?.unresolvedComplaintCount || 0);
       setDiscounts((remoteDiscounts || []).map((d: any) => ({ ...d })));
       setSellerDocuments(remoteDocuments || []);
       setOnboardingStatus(remoteOnboarding || null);
@@ -146,11 +153,17 @@ export const SellerDashboard: React.FC = () => {
       try {
         const latest = await sellerApi.getSellerOrders();
         const nextIds = new Set((latest || []).map((order: any) => String(order.orderId || order.id)));
+        const statusChanges = (latest || []).filter((order: any) => {
+          const id = String(order.orderId || order.id);
+          return knownOrderStatuses.current?.has(id) && knownOrderStatuses.current.get(id) !== String(order.status || '').toUpperCase() && String(order.status || '').toUpperCase() === 'CANCELLED';
+        });
         if (knownOrderIds.current) {
           const newOrders = (latest || []).filter((order: any) => !knownOrderIds.current!.has(String(order.orderId || order.id)));
+          /* status transitions are evaluated independently of new-order discovery. */
           newOrders.forEach((order: any) => {
             const orderNumber = String(order.orderId || order.id);
             showToast(`New order received: #${orderNumber}`, 'success');
+            setPendingSellerAlerts(current => current.some(alert => alert.id === `order-${orderNumber}`) ? current : [...current, { id: `order-${orderNumber}`, kind: 'order', message: `New order #${orderNumber} is waiting for your acceptance.` }]);
             if (typeof window !== 'undefined' && 'Notification' in window && document.visibilityState === 'hidden' && Notification.permission === 'granted') {
               try {
                 const notice = new Notification('New KuraliUpdates order', { body: `Order #${orderNumber} is waiting for your review.`, tag: `seller-order-${orderNumber}` });
@@ -161,14 +174,35 @@ export const SellerDashboard: React.FC = () => {
             }
           });
         }
+        statusChanges.forEach((order: any) => {
+          const orderNumber = String(order.orderId || order.id);
+          setPendingSellerAlerts(current => current.some(alert => alert.id === `cancel-${orderNumber}`) ? current : [...current, { id: `cancel-${orderNumber}`, kind: 'cancel', message: `Order #${orderNumber} was cancelled.` }]);
+          showToast(`Order #${orderNumber} was cancelled.`, 'error');
+          if (typeof window !== 'undefined' && 'Notification' in window && document.visibilityState === 'hidden' && Notification.permission === 'granted') {
+            try { new Notification('KuraliUpdates order cancelled', { body: `Order #${orderNumber} was cancelled.`, tag: `seller-cancel-${orderNumber}` }); } catch { /* Best-effort browser alert. */ }
+          }
+        });
         knownOrderIds.current = nextIds;
+        knownOrderStatuses.current = new Map((latest || []).map((order: any) => [String(order.orderId || order.id), String(order.status || '').toUpperCase()]));
         setOrders(latest || []);
         const [latestPayments, latestAdjustments, latestComplaintSummary] = await Promise.allSettled([
           sellerPaymentsApi.getPayments(), sellerApi.getSellerOrderAdjustments(), sellerPaymentsApi.getComplaintSummary(),
         ]);
         if (latestPayments.status === 'fulfilled') setSellerPayments(latestPayments.value || []);
         if (latestAdjustments.status === 'fulfilled') setOrderAdjustments(latestAdjustments.value || []);
-        if (latestComplaintSummary.status === 'fulfilled') setComplaintSummary(latestComplaintSummary.value);
+        if (latestComplaintSummary.status === 'fulfilled') {
+          const nextComplaintCount = Number(latestComplaintSummary.value?.unresolvedComplaintCount || 0);
+          if (knownComplaintCount.current !== null && nextComplaintCount > knownComplaintCount.current) {
+            const difference = nextComplaintCount - knownComplaintCount.current;
+            setPendingSellerAlerts(current => current.some(alert => alert.id === `issues-${nextComplaintCount}`) ? current : [...current, { id: `issues-${nextComplaintCount}`, kind: 'issue', message: `${difference} new customer issue${difference > 1 ? 's' : ''} need your attention.` }]);
+            showToast('A new customer issue needs your attention.', 'error');
+            if (typeof window !== 'undefined' && 'Notification' in window && document.visibilityState === 'hidden' && Notification.permission === 'granted') {
+              try { new Notification('KuraliUpdates customer issue', { body: `${difference} new customer issue${difference > 1 ? 's' : ''} need your attention.`, tag: `seller-issues-${nextComplaintCount}` }); } catch { /* Best-effort browser alert. */ }
+            }
+          }
+          knownComplaintCount.current = nextComplaintCount;
+          setComplaintSummary(latestComplaintSummary.value);
+        }
       } catch (error) { console.warn('Seller order notification refresh failed:', error); }
       finally { pollingInFlight.current = false; }
     };
@@ -236,9 +270,42 @@ export const SellerDashboard: React.FC = () => {
     finally { setAvailabilitySaving(false); }
   };
 
+  const playSellerAlertTone = () => {
+    try {
+      const AudioContextConstructor = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioContextConstructor) return;
+      const context = alertAudioContext.current || new AudioContextConstructor();
+      alertAudioContext.current = context;
+      if (context.state === 'suspended') void context.resume();
+      const now = context.currentTime;
+      [0, 0.24, 0.48].forEach((offset, index) => {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.value = index === 1 ? 1046 : 880;
+        gain.gain.setValueAtTime(0.0001, now + offset);
+        gain.gain.exponentialRampToValueAtTime(0.16, now + offset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.16);
+        oscillator.connect(gain); gain.connect(context.destination);
+        oscillator.start(now + offset); oscillator.stop(now + offset + 0.18);
+      });
+    } catch { /* Audio is best-effort; visual and browser notifications remain available. */ }
+  };
+
+  useEffect(() => {
+    if (pendingSellerAlerts.length === 0 || !soundAlertsEnabled) return;
+    playSellerAlertTone();
+    const timer = window.setInterval(playSellerAlertTone, 8000);
+    return () => window.clearInterval(timer);
+  }, [pendingSellerAlerts.length, soundAlertsEnabled]);
+
+  const acknowledgeSellerAlert = (id: string) => setPendingSellerAlerts(current => current.filter(alert => alert.id !== id));
+
   const enableDesktopAlerts = async () => {
+    playSellerAlertTone();
+    setSoundAlertsEnabled(true);
     if (!('Notification' in window)) {
-      showToast('This browser does not support desktop notifications. Keep the seller portal open and use Refresh to check orders.', 'error');
+      showToast('Sound alerts are enabled. This browser does not support desktop notifications; keep the seller portal open.', 'success');
       return;
     }
     try {
@@ -518,7 +585,7 @@ export const SellerDashboard: React.FC = () => {
             <SellerActionButton type="button" onClick={() => void load()} pending={refreshing} pendingLabel="Refreshing…" className="min-w-0 flex-1 basis-[calc(50%-0.25rem)] px-3 py-2.5 bg-blue-800/60 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 sm:basis-auto sm:flex-none"><RefreshCw className="w-4 h-4" />Refresh</SellerActionButton>
             <button onClick={() => { setEditingId(null); setForm(emptyForm); setActiveTab('add'); }} disabled={!isApproved} className="min-w-0 flex-1 basis-[calc(50%-0.25rem)] px-3 py-2.5 bg-white text-blue-800 font-bold rounded-xl text-xs disabled:opacity-50 flex items-center justify-center gap-1.5 sm:basis-auto sm:flex-none"><PlusCircle className="w-4 h-4" />Add Inventory</button>
             <button type="button" onClick={() => setActiveTab('settings')} className="min-w-0 flex-1 basis-full px-3 py-2.5 bg-blue-800/60 rounded-xl text-xs font-bold sm:basis-auto sm:flex-none">Manage store</button>
-            {'Notification' in window && <button type="button" onClick={() => void enableDesktopAlerts()} aria-pressed={desktopAlertsEnabled} className="min-w-0 flex-1 basis-full rounded-xl border border-white/30 bg-white/10 px-3 py-2.5 text-xs font-bold sm:basis-auto sm:flex-none">{desktopAlertsEnabled ? 'Desktop alerts enabled' : 'Enable desktop alerts'}</button>}
+            <button type="button" onClick={() => void enableDesktopAlerts()} aria-pressed={soundAlertsEnabled && desktopAlertsEnabled} className="min-w-0 flex-1 basis-full rounded-xl border border-white/30 bg-white/10 px-3 py-2.5 text-xs font-bold sm:basis-auto sm:flex-none">{soundAlertsEnabled ? (desktopAlertsEnabled ? 'Sound & desktop alerts enabled' : 'Sound alerts enabled') : 'Enable sound & desktop alerts'}</button>
           </div>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-white/10">
@@ -529,6 +596,11 @@ export const SellerDashboard: React.FC = () => {
         </div>
       </div>
 
+      {pendingSellerAlerts.length > 0 && <section aria-live="assertive" aria-label="Seller alerts" className="mb-4 space-y-2 rounded-2xl border-2 border-amber-400 bg-amber-50 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-black text-amber-950">New activity needs your attention</h2><span className="rounded-full bg-amber-200 px-2 py-1 text-[10px] font-extrabold text-amber-950">{pendingSellerAlerts.length} alert{pendingSellerAlerts.length === 1 ? '' : 's'}</span></div>
+        <p className="text-xs text-amber-900">{soundAlertsEnabled ? 'This alert will ring every 8 seconds until you acknowledge it. Keep this page open for live alerts.' : 'Tap Enable sound & desktop alerts once to allow ringing. Keep this page open for live alerts.'}</p>
+        {pendingSellerAlerts.map(alert => <div key={alert.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-white p-3"><p className="text-xs font-bold text-slate-900">{alert.message}</p><div className="flex gap-2"><button type="button" onClick={() => { setActiveTab(alert.kind === 'issue' ? 'complaints' : 'orders'); acknowledgeSellerAlert(alert.id); }} className="min-h-9 rounded-lg bg-amber-800 px-3 py-2 text-xs font-bold text-white">View</button><button type="button" onClick={() => acknowledgeSellerAlert(alert.id)} className="min-h-9 rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700">Acknowledge</button></div></div>)}
+      </section>}
       {complaintSummary?.complaintSuspended && <div role="alert" className="rounded-2xl border border-rose-300 bg-rose-50 p-4 text-rose-900"><p className="text-sm font-extrabold">New orders are suspended due to unresolved customer issues</p><p className="mt-1 text-xs">You have {complaintSummary.unresolvedComplaintCount} unresolved complaints. Resolve or respond to cases in Customer issues. Existing orders remain available.</p><button type="button" onClick={() => setActiveTab('complaints')} className="mt-3 rounded-lg bg-rose-700 px-3 py-2 text-xs font-bold text-white">Open customer issues</button></div>}
       {!complaintSummary?.complaintSuspended && complaintSummary && complaintSummary.unresolvedComplaintCount > 0 && complaintSummary.unresolvedComplaintCount >= complaintSummary.suspensionThreshold - 1 && <div role="status" className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"><strong>Customer issue warning:</strong> {complaintSummary.unresolvedComplaintCount} of {complaintSummary.suspensionThreshold} unresolved complaints. Your store is close to new-order suspension. <button type="button" onClick={() => setActiveTab('complaints')} className="font-extrabold underline">Review issues</button></div>}
       <SellerWorkspaceNavigation
