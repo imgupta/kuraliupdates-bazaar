@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, MessageSquareText } from 'lucide-react';
 import { sellerPaymentsApi } from '../../services/domains/sellerPaymentsApi';
+import { SellerActionButton } from './SellerActionButton';
 
 export const SellerComplaintsWorkspace: React.FC = () => {
   const [rows,setRows]=useState<any[]>([]);
@@ -18,7 +19,7 @@ export const SellerComplaintsWorkspace: React.FC = () => {
       <p className="text-xs text-slate-700 whitespace-pre-wrap">{r.description}</p>
       <div className="grid gap-1 text-[11px] text-slate-500 sm:grid-cols-2"><span>First response due: {r.firstResponseDueAt ? new Date(r.firstResponseDueAt).toLocaleString() : '—'}</span><span>Escalation due: {r.escalationDueAt ? new Date(r.escalationDueAt).toLocaleString() : '—'}</span></div>
       <div className="rounded-xl bg-slate-50 p-3"><p className="text-[11px] font-bold text-slate-600">Your latest response</p><p className="mt-1 text-xs text-slate-700">{r.sellerResponse||'No response yet'}</p></div>
-      {!['RESOLVED','CLOSED'].includes(String(r.status).toUpperCase())&&<div className="space-y-2"><textarea value={responses[r.issueId]||''} onChange={e=>setResponses(v=>({...v,[r.issueId]:e.target.value}))} maxLength={1000} rows={2} placeholder="Write a response to the customer" className="w-full rounded-xl border p-3 text-xs"/><button disabled={busy===r.issueId||!(responses[r.issueId]||'').trim()} onClick={()=>void respond(r.issueId)} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white disabled:opacity-40"><MessageSquareText className="h-3 w-3"/>{busy===r.issueId?'Sending…':'Send response'}</button></div>}
+      {!['RESOLVED','CLOSED'].includes(String(r.status).toUpperCase())&&<div className="space-y-2"><textarea value={responses[r.issueId]||''} onChange={e=>setResponses(v=>({...v,[r.issueId]:e.target.value}))} maxLength={1000} rows={2} placeholder="Write a response to the customer" className="w-full rounded-xl border p-3 text-xs"/><SellerActionButton type="button" disabled={!(responses[r.issueId]||'').trim()} pending={busy===r.issueId} pendingLabel="Sending response…" onClick={() => void respond(r.issueId)} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white"><MessageSquareText className="h-3 w-3"/>Send response</SellerActionButton></div>}
     </article>)}
   </section>;
 };
