@@ -69,6 +69,22 @@ class DeliveryTrackingServiceTest {
     }
 
     @Test
+    void locationUpdateIsRejectedWhenRiderHasNoActiveDelivery() {
+        when(sessionRepository.findBySessionToken(AuthService.hashSessionToken("idle-token")))
+                .thenReturn(Optional.of(session("rider-id")));
+        when(deliveryAgentRepository.findById("AGENT-IDLE")).thenReturn(Optional.of(
+                DeliveryAgentEntity.builder().agentId("AGENT-IDLE").userId("rider-id")
+                        .email("rider@example.com").status("ACTIVE").build()));
+        when(orderRepository.findByDeliveryAgent_AgentId("AGENT-IDLE")).thenReturn(java.util.List.of());
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> trackingService.updateLocation("AGENT-IDLE", 30.0, 76.5, "idle-token"));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatus());
+        verify(deliveryAgentRepository, never()).save(any());
+    }
+
+    @Test
     void orderTrackingRejectsUnrelatedSession() {
         when(orderRepository.findById("ORD-1")).thenReturn(Optional.of(
                 OrderEntity.builder().orderId("ORD-1").buyerEmail("buyer@example.com").build()));
@@ -278,6 +294,8 @@ class DeliveryTrackingServiceTest {
                 .agentId("AGENT-LINKED").userId("rider-id").email("old@example.com")
                 .status("ACTIVE").build();
         when(deliveryAgentRepository.findById("AGENT-LINKED")).thenReturn(Optional.of(agent));
+        when(orderRepository.findByDeliveryAgent_AgentId("AGENT-LINKED")).thenReturn(java.util.List.of(
+                OrderEntity.builder().orderId("ORD-LINKED-UPDATE").status("PICKED_UP").build()));
         when(deliveryAgentRepository.save(any(DeliveryAgentEntity.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
