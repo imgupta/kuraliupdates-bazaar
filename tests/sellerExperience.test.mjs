@@ -212,11 +212,14 @@ test('seller unavailable-item workflow is accepted-order-only, item-scoped and i
   assert.match(adjustmentService, /idempotency key is required/i);
   assert.match(adjustmentService, /unavailable quantity exceeds the remaining quantity/i);
   assert.match(adjustmentService, /buyer approval is not required/);
+  assert.match(adjustmentService, /AWAITING_SELLER_CONFIRMATION/);
+  assert.match(adjustmentService, /ITEM_VALUE_REMOVED \+ DELIVERY_FEE_REFUND/);
   assert.match(adjustmentService, /REFUND_DETAILS_REQUIRED/);
   assert.match(adjustmentService, /REFUND_REPORTED/);
   assert.match(adjustmentMigration, /SELLER_ORDER_ADJUSTMENT_BATCHES/);
   assert.match(adjustmentMigration, /SELLER_ORDER_ADJUSTMENT_ITEMS/);
   assert.match(adjustmentMigration, /SELLER_ORDER_ADJUSTMENT_EVENTS/);
+  assert.match(adjustmentMigration, /DELIVERY_FEE_REFUND/);
 });
 
 test('refund destinations are encrypted, masked in lists and explicitly revealed with audit', () => {
