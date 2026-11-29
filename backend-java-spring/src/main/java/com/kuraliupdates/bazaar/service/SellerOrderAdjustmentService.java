@@ -22,7 +22,7 @@ public class SellerOrderAdjustmentService {
     private final RefundDestinationCrypto destinationCrypto;
 
     @Transactional
-    public Map<String,Object> create(String token, String orderId, List<Map<String,Object>> requestedItems,
+    public Map<String,Object> create(String token, String orderId, List<?> requestedItems,
                                      String reason, String idempotencyKey) {
         SellerEntity seller = sellerService.getCurrentSeller(token);
         requireApproved(seller);
@@ -78,8 +78,11 @@ public class SellerOrderAdjustmentService {
             throw new ApiException(HttpStatus.CONFLICT, "An item adjustment or refund is already awaiting completion for this order");
 
         Map<String,Integer> selections = new TreeMap<>();
-        for (Map<String,Object> row : requestedItems) {
-            String itemId = clean(String.valueOf(row.getOrDefault("itemId","")), 64);
+        for (Object entry : requestedItems) {
+            if (!(entry instanceof Map<?,?> row))
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Each unavailable item selection must be an object");
+            Object itemIdValue = row.get("itemId");
+            String itemId = clean(itemIdValue == null ? "" : String.valueOf(itemIdValue), 64);
             int quantity = integer(row.get("unavailableQuantity"));
             if (itemId.isBlank() || quantity < 1 || selections.putIfAbsent(itemId, quantity) != null)
                 throw new ApiException(HttpStatus.BAD_REQUEST, "Each selected product must have a unique item and positive unavailable quantity");
@@ -133,6 +136,8 @@ public class SellerOrderAdjustmentService {
         BigDecimal remainingOrderValue = originalTotal.subtract(previouslyRemoved).max(BigDecimal.ZERO);
         removedValue = removedValue.min(remainingOrderValue).setScale(2, RoundingMode.DOWN);
         BigDecimal adjustedTotal = remainingOrderValue.subtract(removedValue).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+        if (adjustedTotal.signum() == 0 && !allUnavailable)
+            throw new ApiException(HttpStatus.CONFLICT, "This adjustment would leave a zero-value order with products still pending. Contact support to review the order.");
         boolean paid = orderPaid;
         BigDecimal refundAmount = paid ? removedValue : BigDecimal.ZERO;
         boolean refundRequired = paid && refundAmount.signum() > 0;
