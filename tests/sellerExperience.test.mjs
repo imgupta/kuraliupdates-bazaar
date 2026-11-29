@@ -8,6 +8,7 @@ const actionButton = read('../src/components/Seller/SellerActionButton.tsx');
 const navigation = read('../src/components/Seller/SellerWorkspaceNavigation.tsx');
 const overview = read('../src/components/Seller/SellerOverviewWorkspace.tsx');
 const orders = read('../src/components/Seller/SellerOrdersWorkspace.tsx');
+const inventory = read('../src/components/Seller/SellerInventoryWorkspace.tsx');
 const complaints = read('../src/components/Seller/SellerComplaintsWorkspace.tsx');
 const returns = read('../src/components/Seller/SellerReturnsWorkspace.tsx');
 const payments = read('../src/components/Seller/SellerPaymentWorkspace.tsx');
@@ -75,4 +76,15 @@ test('seller Orders workspace provides searchable and filterable responsive orde
   assert.match(orders, /onAdvanceOrder/);
   assert.match(orders, /onDecidePayment/);
   assert.match(orders, /SellerActionButton/);
+});
+
+test('seller inventory is extracted with accessible search, stock filters and item actions', () => {
+  assert.match(portal, /SellerInventoryWorkspace/);
+  assert.match(inventory, /Products & inventory/);
+  assert.match(inventory, /Search products/);
+  assert.match(inventory, /Stock level/);
+  assert.match(inventory, /Low stock \(1–5\)/);
+  assert.match(inventory, /aria-label=\{'Edit '/);
+  assert.match(inventory, /aria-label=\{'Remove '/);
+  assert.match(inventory, /pending=\{removalBusy === product\.id\}/);
 });
