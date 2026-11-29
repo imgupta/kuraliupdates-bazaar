@@ -72,6 +72,7 @@ test('seller Orders workspace provides searchable and filterable responsive orde
   assert.match(orders, /Filter by status/);
   assert.match(orders, /Active orders/);
   assert.match(orders, /Completed orders/);
+  assert.match(orders, /Cancelled orders/);
   assert.match(orders, /Seller-direct UPI payment/);
   assert.match(orders, /onAdvanceOrder/);
   assert.match(orders, /onDecidePayment/);
