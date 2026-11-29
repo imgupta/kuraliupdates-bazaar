@@ -94,5 +94,7 @@ test('seller high-impact actions reconcile server state after uncertain outcomes
   assert.match(invoices, /The bill was refreshed to check its current server status before you retry/);
   assert.match(returns, /The return list was refreshed to check its current server status before you retry/);
   assert.match(payments, /Payment records were refreshed to check the current server status before you retry/);
+  assert.match(portal, /Payment records were refreshed; verify the current status before retrying/);
+  assert.match(portal, /Orders were refreshed; verify the current status before retrying/);
   assert.match(invoices, /grid-cols-1 gap-2 sm:grid-cols-3/);
 });
