@@ -210,3 +210,13 @@ Never commit/log secrets, OTPs, tokens, Oracle wallet material or private seller
 - Current changes: live catalogue-backed buyer search suggestions; safe unit-price derivation; category discovery labelled as non-equivalent recommendations; regression test references updated for current V48 migration and current card/detail action split.
 - No backend/schema/payment/order-state changes. Do not add speculative variant selectors until a real backend variant-group contract exists.
 - Local frontend checks passed in the active sandbox; rerun all local gates after final changes, then require exact-head GitHub CI. Inspect Vercel preview and Render status only for changed services; do not deploy production or claim staging acceptance without evidence.
+
+
+## 29 November 2026 — PR #450 seller mutation recovery follow-up
+
+- Continued in the same branch/PR #450; no second PR created.
+- Added server-state reconciliation after failed/uncertain purchase-bill item confirm/skip/manual-line, return, payment and SellerPortal order/payment mutations. UI tells the seller to verify the refreshed authoritative state before retrying; this is not backend idempotency.
+- Narrow invoice review layout now stacks fields on mobile and uses three columns at the small breakpoint.
+- Added seller experience regression assertions. Exact-head CI for the new commits is pending until GitHub Actions completes.
+- Still open: full W0 route/API/authorization/role inventory; manual keyboard/screen-reader/contrast review; actual 320/360/390/768/1024+ responsive and 200% zoom checks; Android/slow-network performance baseline; owner-approved seller pilot and rollout. CI is not a substitute for these checks.
+- No backend/API/schema/payment/auth/session/hosting/residency/runtime topology change; seller-direct payment and seller-executed refund semantics preserved.
