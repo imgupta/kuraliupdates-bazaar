@@ -91,8 +91,8 @@ public class SellerOrderAdjustmentService {
                 throw new ApiException(HttpStatus.CONFLICT, "Unavailable quantity exceeds the remaining quantity for item " + selection.getKey());
             BigDecimal line = decimal(item.get("TOTAL_PRICE"));
             BigDecimal removed = line.multiply(BigDecimal.valueOf(selection.getValue()))
-                    .divide(BigDecimal.valueOf(ordered), 8, RoundingMode.HALF_UP)
-                    .multiply(netFactor).setScale(2, RoundingMode.HALF_UP);
+                    .divide(BigDecimal.valueOf(ordered), 8, RoundingMode.DOWN)
+                    .multiply(netFactor).setScale(2, RoundingMode.DOWN);
             itemValueRemoved = itemValueRemoved.add(removed);
             cumulativeUnavailable.put(selection.getKey(), already + selection.getValue());
             itemSnapshots.put(selection.getKey(), Map.of("quantity", selection.getValue(), "value", removed));
@@ -119,7 +119,9 @@ public class SellerOrderAdjustmentService {
         BigDecimal previouslyRemoved = Optional.ofNullable(jdbc.queryForObject(
                 "SELECT NVL(SUM(ITEM_VALUE_REMOVED),0) FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE ORDER_ID=?",
                 BigDecimal.class, orderId)).orElse(BigDecimal.ZERO);
-        BigDecimal adjustedTotal = originalTotal.subtract(previouslyRemoved).subtract(removedValue).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal remainingOrderValue = originalTotal.subtract(previouslyRemoved).max(BigDecimal.ZERO);
+        removedValue = removedValue.min(remainingOrderValue).setScale(2, RoundingMode.DOWN);
+        BigDecimal adjustedTotal = remainingOrderValue.subtract(removedValue).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
         boolean paid = "PAID".equalsIgnoreCase(str(order,"PAYMENT_STATUS"));
         BigDecimal refundAmount = paid ? removedValue : BigDecimal.ZERO;
         boolean refundRequired = paid && refundAmount.signum() > 0;
@@ -241,7 +243,8 @@ public class SellerOrderAdjustmentService {
                 ref, LocalDateTime.now(), LocalDateTime.now(), batchId);
         if (changed != 1) throw new ApiException(HttpStatus.CONFLICT, "Refund state changed. Refresh before retrying.");
         event(batchId, seller.getUserId(), "SELLER", "EXTERNAL_REFUND_REPORTED", status, "REFUND_REPORTED", "Seller-reported completion; not independently verified by KuraliUpdates");
-        queueBuyerNotice(str(batch,"ORDER_ID"), null, null, "SELLER_REFUND_REPORTED",
+        Map<String,Object> buyerContact = one("SELECT BUYER_EMAIL,BUYER_PHONE FROM ORDERS WHERE ORDER_ID=?", str(batch,"ORDER_ID"));
+        queueBuyerNotice(str(batch,"ORDER_ID"), str(buyerContact,"BUYER_EMAIL"), str(buyerContact,"BUYER_PHONE"), "SELLER_REFUND_REPORTED",
                 "The seller has reported a refund for order " + str(batch,"ORDER_ID") + ". Reference: " + ref);
         return sellerCase(batchId, seller.getSellerId(), true);
     }
@@ -319,7 +322,14 @@ public class SellerOrderAdjustmentService {
     }
     private String str(Map<String,Object> row, String key) { Object value=row.get(key); return value==null?"":String.valueOf(value); }
     private BigDecimal decimal(Object value) { return value instanceof BigDecimal b ? b : value==null?BigDecimal.ZERO:new BigDecimal(String.valueOf(value)); }
-    private int integer(Object value) { try { return value instanceof Number n?n.intValue():Integer.parseInt(String.valueOf(value)); } catch(Exception ex){return 0;} }
+    private int integer(Object value) {
+        try {
+            if (value == null) throw new NumberFormatException("null");
+            return new BigDecimal(String.valueOf(value)).intValueExact();
+        } catch (Exception ex) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Quantity values must be whole numbers");
+        }
+    }
     private String clean(String value, int max) { String v=value==null?"":value.trim(); return v.substring(0,Math.min(v.length(),max)); }
     private String maskUpi(String value) { int at=value.indexOf('@'); return value.substring(0,Math.min(2,at)) + "****" + value.substring(at); }
 }
