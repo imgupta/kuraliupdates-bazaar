@@ -400,6 +400,19 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
 
           {isDelivered && <div className="lg:col-span-8"><BuyerReturnPanel orderId={trackingOrderId} items={orderItems} /></div>}
 
+
+
+          <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-12" aria-label="Help and support">
+            <div className="flex items-center gap-2">
+              <Headset className="h-4 w-4 text-amber-700" />
+              <div>
+                <h2 className="text-sm font-black text-slate-900">Help &amp; Support</h2>
+                <p className="mt-0.5 text-[11px] text-slate-500">Having a problem with this order? Tell us what happened and our support team will review it.</p>
+              </div>
+            </div>
+            <BuyerOrderIssuePanel orderIds={order.checkoutGroupOrderIds?.length ? order.checkoutGroupOrderIds : [trackingOrderId]} />
+          </section>
+
           {activeOrders.length > 1 && (
             <section className="space-y-2 lg:col-span-12" aria-label="Switch between active orders">
               <div className="flex items-center justify-between px-1">
@@ -447,17 +460,6 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
               </div>
             </section>
           )
-
-          <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-12" aria-label="Help and support">
-            <div className="flex items-center gap-2">
-              <Headset className="h-4 w-4 text-amber-700" />
-              <div>
-                <h2 className="text-sm font-black text-slate-900">Help &amp; Support</h2>
-                <p className="mt-0.5 text-[11px] text-slate-500">Having a problem with this order? Tell us what happened and our support team will review it.</p>
-              </div>
-            </div>
-            <BuyerOrderIssuePanel orderIds={order.checkoutGroupOrderIds?.length ? order.checkoutGroupOrderIds : [trackingOrderId]} />
-          </section>
         </div>
 
         <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:px-6">
