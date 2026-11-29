@@ -688,7 +688,7 @@ public class OrderService {
      * Manual seller approval/status is checked independently above and is never auto-overridden.
      */
     private void enforceComplaintSellerEligibility(String sellerId) {
-        List<Map<String,Object>> rows = jdbc.queryForList("SELECT COMPLAINT_SUSPENDED FROM SELLERS WHERE SELLER_ID=?", sellerId);
+        List<Map<String,Object>> rows = jdbc.queryForList("SELECT COMPLAINT_SUSPENDED FROM SELLERS WHERE SELLER_ID=? FOR UPDATE", sellerId);
         if (rows.isEmpty() || ((Number) rows.get(0).getOrDefault("COMPLAINT_SUSPENDED", 0)).intValue() == 1) {
             throw new ApiException(HttpStatus.CONFLICT, "This store is temporarily unable to accept new orders while it resolves customer complaints.");
         }
