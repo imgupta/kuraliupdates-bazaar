@@ -51,6 +51,7 @@ import { AdminMfaGate } from './AdminMfaGate';
 import { AdminSellerPaymentReview } from '../../components/Admin/AdminSellerPaymentReview';
 import { AdminSellerManagement } from '../../components/Admin/AdminSellerManagement';
 import { AdminReturnPolicies } from './AdminReturnPolicies';
+import { AdminComplaintsTab } from './AdminComplaintsTab';
 
 const AdminDashboardContent: React.FC = () => {
   const {
@@ -68,7 +69,7 @@ const AdminDashboardContent: React.FC = () => {
     showToast,
   } = useApp();
 
-  const [activeAdminTab, setActiveAdminTab] = useState<'trends' | 'approvals' | 'stores' | 'fleet' | 'buyers' | 'orders' | 'daily-help' | 'daily-helpers' | 'diagnostics' | 'directory' | 'accounts' | 'delivery-config' | 'seller-area-config' | 'seller-documents' | 'seller-leads' | 'registration-otp-config' | 'india-compliance' | 'seller-payment-review' | 'seller-management' | 'return-policies'>('trends');
+  const [activeAdminTab, setActiveAdminTab] = useState<'trends' | 'approvals' | 'stores' | 'fleet' | 'buyers' | 'orders' | 'daily-help' | 'daily-helpers' | 'diagnostics' | 'directory' | 'accounts' | 'delivery-config' | 'seller-area-config' | 'seller-documents' | 'seller-leads' | 'registration-otp-config' | 'india-compliance' | 'seller-payment-review' | 'seller-management' | 'return-policies' | 'complaints'>('trends');
   const [buyers, setBuyers] = useState<any[]>([]);
   const [adminAccounts, setAdminAccounts] = useState<any[]>([]);
   const [buyersLoading, setBuyersLoading] = useState(false);
@@ -257,6 +258,7 @@ const AdminDashboardContent: React.FC = () => {
             <button onClick={() => setActiveAdminTab('stores')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab === 'stores' ? 'bg-purple-50 text-purple-800' : 'text-slate-600 hover:bg-slate-50'}`}>All active stores <span className="ml-1 text-slate-400">({approvedSellers.length})</span></button>
             <button onClick={() => setActiveAdminTab('buyers')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab === 'buyers' ? 'bg-purple-50 text-purple-800' : 'text-slate-600 hover:bg-slate-50'}`}>Buyers <span className="ml-1 text-slate-400">({buyers.length})</span></button>
             <button onClick={() => setActiveAdminTab('orders')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab === 'orders' ? 'bg-purple-50 text-purple-800' : 'text-slate-600 hover:bg-slate-50'}`}>Orders <span className="ml-1 text-slate-400">({adminOrders.length})</span></button>
+            <button onClick={() => setActiveAdminTab('complaints')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab === 'complaints' ? 'bg-purple-50 text-purple-800' : 'text-slate-600 hover:bg-slate-50'}`}>Complaints & disputes</button>
           </div>
         </details>
 
@@ -472,6 +474,7 @@ const AdminDashboardContent: React.FC = () => {
       )}
 
       {activeAdminTab === 'fleet' && <AdminFleetTab adminDeliveryAgents={adminDeliveryAgents} />}
+      {activeAdminTab === 'complaints' && <AdminComplaintsTab />}
     </div>
   );
 };
