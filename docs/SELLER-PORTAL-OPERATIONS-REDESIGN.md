@@ -1,5 +1,7 @@
 # Seller Portal Operations Redesign
 
+> **Current implementation plan:** use [Seller Experience Implementation Plan](SELLER-EXPERIENCE-IMPLEMENTATION-PLAN.md) for the consolidated one-PR execution sequence and acceptance gates, and [Seller Experience Design System](SELLER-EXPERIENCE-DESIGN-SYSTEM.md) for shared interaction/token/accessibility contracts. This document retains its historical capability audit and implementation notes; revalidate its older source baseline against the implementation PR base before treating individual details as current.
+
 ## Purpose
 
 Upgrade the seller workspace from a collection of basic tabs into an operational home for KuraliUpdates local merchants. This is a capability-led redesign based on public seller documentation from Amazon Seller Central, Flipkart Seller Hub / Marketplace Seller APIs, and Flipkart Commerce Cloud seller-management documentation, adapted to KuraliUpdates' seller-direct payment and local fulfilment model.
