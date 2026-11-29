@@ -229,18 +229,25 @@ public class SellerOrderAdjustmentService {
         SellerEntity seller = approvedSeller(token);
         List<Map<String,Object>> result = jdbc.queryForList("SELECT BATCH_ID AS \"batchId\",ORDER_ID AS \"orderId\",BUYER_USER_ID AS \"buyerUserId\",STATUS AS \"status\",PAYMENT_METHOD AS \"paymentMethod\",REFUND_AMOUNT AS \"refundAmount\",ADJUSTED_TOTAL_AMOUNT AS \"adjustedTotalAmount\",DESTINATION_TYPE AS \"destinationType\",DESTINATION_MASKED AS \"destinationMasked\",REFUND_REFERENCE AS \"refundReference\",REASON AS \"reason\",CREATED_AT AS \"createdAt\",UPDATED_AT AS \"updatedAt\" FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE SELLER_ID=? ORDER BY CREATED_AT DESC", seller.getSellerId());
         for (Map<String,Object> row : result) {
+            String ciphertext = str(row,"destinationCiphertext");
+            row.remove("destinationCiphertext");
+            if (!ciphertext.isBlank()) row.put("destinationVersion", destinationCrypto.version(ciphertext, row.get("updatedAt")));
             row.put("items", jdbc.queryForList("SELECT ITEM_ID AS \"itemId\",UNAVAILABLE_QUANTITY AS \"unavailableQuantity\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\" FROM SELLER_ORDER_ADJUSTMENT_ITEMS WHERE BATCH_ID=? ORDER BY ITEM_ID", row.get("batchId")));
         }
         return result;
     }
 
     @Transactional
-    public Map<String,Object> startRefund(String token, String batchId) {
+    public Map<String,Object> startRefund(String token, String batchId, String expectedDestinationVersion) {
         SellerEntity seller = approvedSeller(token);
         Map<String,Object> batch = one("SELECT * FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE BATCH_ID=? AND SELLER_ID=? FOR UPDATE", batchId, seller.getSellerId());
         String status = str(batch,"STATUS");
         if ("REFUND_PENDING".equals(status)) return sellerCase(batchId, seller.getSellerId(), true);
         if (!"REFUND_READY".equals(status)) throw new ApiException(HttpStatus.CONFLICT, "Refund is not ready to be executed");
+        String ciphertext = str(batch,"DESTINATION_CIPHERTEXT");
+        String currentVersion = destinationCrypto.version(ciphertext, batch.get("UPDATED_AT"));
+        if (expectedDestinationVersion == null || expectedDestinationVersion.isBlank() || !currentVersion.equals(expectedDestinationVersion))
+            throw new ApiException(HttpStatus.CONFLICT, "Buyer refund details changed. Reopen the destination and verify it before starting the transfer.");
         jdbc.update("UPDATE SELLER_ORDER_ADJUSTMENT_BATCHES SET STATUS='REFUND_PENDING',UPDATED_AT=? WHERE BATCH_ID=?", LocalDateTime.now(), batchId);
         event(batchId, seller.getUserId(), "SELLER", "EXTERNAL_REFUND_STARTED", status, "REFUND_PENDING", "Seller must execute the transfer outside KuraliUpdates");
         return sellerCase(batchId, seller.getSellerId(), true);
@@ -296,6 +303,7 @@ public class SellerOrderAdjustmentService {
         result.put("type", str(batch,"DESTINATION_TYPE"));
         result.put("masked", str(batch,"DESTINATION_MASKED"));
         result.put("updatedAt", batch.get("UPDATED_AT"));
+        result.put("destinationVersion", destinationCrypto.version(ciphertext, batch.get("UPDATED_AT")));
         result.putAll(destinationCrypto.decrypt(ciphertext));
         return result;
     }
@@ -315,7 +323,9 @@ public class SellerOrderAdjustmentService {
 
     private Map<String,Object> sellerCase(String batchId, String sellerId, boolean revealDestination) {
         Map<String,Object> row = one("SELECT BATCH_ID AS \"batchId\",ORDER_ID AS \"orderId\",BUYER_USER_ID AS \"buyerUserId\",STATUS AS \"status\",PAYMENT_METHOD AS \"paymentMethod\",REFUND_AMOUNT AS \"refundAmount\",ADJUSTED_TOTAL_AMOUNT AS \"adjustedTotalAmount\",DESTINATION_TYPE AS \"destinationType\",DESTINATION_CIPHERTEXT AS \"destinationCiphertext\",DESTINATION_MASKED AS \"destinationMasked\",REFUND_REFERENCE AS \"refundReference\",REASON AS \"reason\",CREATED_AT AS \"createdAt\",UPDATED_AT AS \"updatedAt\" FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE BATCH_ID=? AND SELLER_ID=?", batchId, sellerId);
-        row.remove("destinationCiphertext");
+        Object ciphertext = row.remove("destinationCiphertext");
+        if (ciphertext != null && !String.valueOf(ciphertext).isBlank())
+            row.put("destinationVersion", destinationCrypto.version(String.valueOf(ciphertext), row.get("updatedAt")));
         row.put("items", jdbc.queryForList("SELECT ITEM_ID AS \"itemId\",UNAVAILABLE_QUANTITY AS \"unavailableQuantity\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\" FROM SELLER_ORDER_ADJUSTMENT_ITEMS WHERE BATCH_ID=? ORDER BY ITEM_ID", batchId));
         return row;
     }
