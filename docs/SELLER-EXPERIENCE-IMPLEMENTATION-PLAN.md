@@ -497,3 +497,16 @@ Latest inspected head: `566a2895af5ded168dff40d720ff053e53876129`; exact-head wo
 - Physical return requests subtract unavailable item quantities and previous active return quantities. Buyer return eligibility exposes the remaining returnable quantity. Return amount uses the same prorated order-level bill/coupon discount factor as the pre-fulfilment item adjustment.
 - Verified head `a62f04171959f3cadf22c5e4c478a8c6f6c20ca8`: frontend checks/build passed; backend Maven 490 tests, 0 failures/errors/skips; read-only staging smoke 8/8; browser E2E 5 passed and 7 skipped (OTP email suppression/capture not confirmed); dependency, CodeQL Java/Kotlin + JS/TS, OWASP ZAP, Docker image exclusion, complexity, source-size/duplication and synthetic-session preflight passed.
 - CI does not apply or validate V61 on Oracle and does not establish the full transactional seller/buyer journey. Keep the PR draft until Oracle migration rehearsal, two-seller concurrency/authorization and transactional staging checks are complete.
+
+
+### Final PR #453 exact-head verification — 29 November 2026
+
+- Latest source head: `e5bbe29b207b72bf065ef40bca46243ac2a6bb6a`.
+- Frontend TypeScript, registered regression tests and production build: passed.
+- Backend Maven: `BUILD SUCCESS`; 490 tests, 0 failures, 0 errors, 0 skipped.
+- Read-only staging API smoke: 8 passed, 0 failed. Only liveness, database-backed readiness and anonymous-access guards were exercised; catalogue/availability probes were intentionally skipped.
+- Browser E2E: 5 passed, 7 skipped. OTP-driven login/transactional scenarios remain skipped because staging email suppression/capture is not confirmed. Skipped scenarios are not passes.
+- Dependency scan, CodeQL Java/Kotlin and JavaScript/TypeScript, OWASP ZAP staging baseline, Docker image/build-context exclusion checks, source-size/duplication, TypeScript/Java complexity and role-session/synthetic-fixture preflight: passed.
+- The E2E job uploaded its Playwright report artifact. The separate private-report publication check was skipped by workflow configuration.
+- V61 has not been applied to Oracle. No Oracle transactional migration test, full authenticated buyer/seller adjustment/refund journey, two-seller Oracle IDOR/concurrency matrix, bank/UPI verification, production deployment or seller pilot is claimed.
+- PR #453 remains draft/unmerged pending Oracle and manual release gates.
