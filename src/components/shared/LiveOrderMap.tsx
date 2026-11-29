@@ -9,6 +9,7 @@ interface LiveOrderMapProps {
   sellerAddress?: string;
   destinationAddress?: string;
   orderStatus?: string;
+  trackingSnapshot?: any;
 }
 
 declare global {
@@ -47,7 +48,7 @@ export const LiveOrderMap: React.FC<LiveOrderMapProps> = ({
   const riderMarker = useRef<any>(null);
   const sellerMarker = useRef<any>(null);
   const routeLine = useRef<any>(null);
-  const [tracking, setTracking] = useState<any>(null);
+  const [tracking, setTracking] = useState<any>(trackingSnapshot || null);
   const [googleMapsFailed, setGoogleMapsFailed] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const [routeDistance, setRouteDistance] = useState<string | null>(null);
@@ -124,6 +125,10 @@ export const LiveOrderMap: React.FC<LiveOrderMapProps> = ({
   }, [orderId, fallbackBuyerPoint?.lat, fallbackBuyerPoint?.lng, mapsKey]);
 
   useEffect(() => {
+    if (trackingSnapshot !== undefined) {
+      setTracking(trackingSnapshot);
+      return;
+    }
     let cancelled = false;
     const refresh = async () => {
       const data = await trackingApi.getLiveTracking(orderId);
@@ -133,7 +138,7 @@ export const LiveOrderMap: React.FC<LiveOrderMapProps> = ({
     void refresh();
     const timer = window.setInterval(() => { void refresh(); }, 10000);
     return () => { cancelled = true; window.clearInterval(timer); };
-  }, [orderId]);
+  }, [orderId, trackingSnapshot]);
 
   useEffect(() => {
     if (!map.current || !window.google?.maps || !mapReady) return;
@@ -186,6 +191,13 @@ export const LiveOrderMap: React.FC<LiveOrderMapProps> = ({
             : riderPoint && nextStopPoint
               ? `Delivery partner is approximately ${distanceKm(riderPoint, nextStopPoint).toFixed(1)} km from the next stop (straight-line estimate).`
               : 'The delivery partner’s location will appear here when it becomes available.'}
+        </p>
+        <p className="mt-1 text-[10px] font-semibold text-slate-500" aria-live="polite">
+          {tracking?.agentLocationUpdatedAt && Number.isFinite(new Date(tracking.agentLocationUpdatedAt).getTime())
+            ? Date.now() - new Date(tracking.agentLocationUpdatedAt).getTime() <= 30000
+              ? 'GPS location updated recently'
+              : 'GPS signal may be delayed · waiting for a fresh location'
+            : 'Waiting for the delivery partner’s first GPS update'}
         </p>
       </div>
     </div>
