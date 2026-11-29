@@ -21,7 +21,7 @@ test('seller action button exposes pending, live and reduced-motion states', () 
   assert.match(actionButton, /aria-live="polite"/);
   assert.match(actionButton, /motion-reduce:animate-none/);
   assert.match(actionButton, /disabled=\{disabled \|\| pending\}/);
-  assert.match(actionButton, /focus-visible:ring-2/);
+  assert.match(actionButton, /seller-token-focus/);
 });
 
 test('seller navigation provides a compact mobile selector and accessible desktop workspaces', () => {
