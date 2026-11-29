@@ -33,6 +33,7 @@ public class SellerOrderAdjustmentService {
         String note = clean(reason, 500);
         if (note.isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST, "A reason is required for unavailable items");
 
+        jdbc.queryForList("SELECT SELLER_ID FROM SELLERS WHERE SELLER_ID=? FOR UPDATE", seller.getSellerId());
         List<Map<String,Object>> replay = jdbc.queryForList(
                 "SELECT BATCH_ID,ORDER_ID FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE SELLER_ID=? AND IDEMPOTENCY_KEY=?",
                 seller.getSellerId(), key);
@@ -55,6 +56,10 @@ public class SellerOrderAdjustmentService {
                 throw new ApiException(HttpStatus.CONFLICT, "This idempotency key was already used for another order");
             return sellerCase(String.valueOf(replayAfterLock.get(0).get("BATCH_ID")), seller.getSellerId(), true);
         }
+        Integer adminRefunds = jdbc.queryForObject("SELECT COUNT(*) FROM ADMIN_ORDER_REFUNDS WHERE ORDER_ID=? AND STATUS IN ('REQUESTED','PROCESSED')", Integer.class, orderId);
+        Integer legacySellerRefunds = jdbc.queryForObject("SELECT COUNT(*) FROM ORDER_SELLER_PAYMENTS WHERE ORDER_ID=? AND REFUND_STATUS IN ('REQUESTED','INITIATED_BY_SELLER','COMPLETED_BY_SELLER')", Integer.class, orderId);
+        if ((adminRefunds != null && adminRefunds > 0) || (legacySellerRefunds != null && legacySellerRefunds > 0))
+            throw new ApiException(HttpStatus.CONFLICT, "A separate refund is already recorded for this order. Contact support before adjusting more items.");
         Integer open = jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE ORDER_ID=? AND STATUS IN ('REFUND_DETAILS_REQUIRED','REFUND_READY','REFUND_PENDING')", Integer.class, orderId);
         if (open != null && open > 0)
             throw new ApiException(HttpStatus.CONFLICT, "An item adjustment or refund is already awaiting completion for this order");
