@@ -202,3 +202,11 @@ The earlier source-inventory note that pre-fulfilment partial refunds were unimp
 Normal seller/buyer list responses include only masked destination details. The seller reveal endpoint is a separate explicit POST and records an audit event. Do not expose ciphertext or plaintext destination in logs, notices or ordinary list responses.
 
 Source presence does not prove migration execution, Oracle behavior, CI success or production runtime acceptance.
+
+
+### 29 November 2026 — refund overlap and return safeguards
+
+- `backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerDirectPaymentService.java`: whole-payment buyer refund requests and seller refund initiation lock the order and reject overlap with positive item-level adjustment refunds.
+- `backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerReturnService.java`: return quantity checks and buyer eligibility subtract unavailable quantities; return amount applies original order-level discount factor.
+- `src/components/Buyer/BuyerReturnPanel.tsx`: quantity selector uses remaining returnable quantity.
+- Exact-head verification at `a62f04171959f3cadf22c5e4c478a8c6f6c20ca8`: backend 490 tests and frontend passed; read-only smoke 8/8; E2E 5 passed/7 skipped due unconfirmed staging OTP suppression; dependency, CodeQL, ZAP, Docker exclusion, complexity and source-size/duplication passed. Oracle migration and transactional staging are still not verified.
