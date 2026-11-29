@@ -281,3 +281,10 @@ Continue by:
 5. Validate buyer and seller UI on staging; verify notice outbox delivery separately (the outbox alone is not delivery evidence).
 6. Keep PR draft/unmerged until exact-head CI and required review gates pass. Do not deploy or merge based solely on source presence.
 7. Preserve seller-direct payments and seller-executed refunds. No platform fund custody, escrow, aggregator or automatic bank/UPI transfer.
+
+
+### 29 November 2026 exact-head checkpoint — PR #453
+
+Latest source head: `566a2895af5ded168dff40d720ff053e53876129`. The exact-head CI workflows were queued at the checkpoint; poll them before claiming completion. Intermediate head `84b6e777b923abcfaba547c1aee00ae46bf4caa4` had frontend pass and backend Maven 487/487 (0 failures/errors/skips), including new seller adjustment negative-path tests and encrypted destination tests. E2E was cancelled due to a newer commit; CodeQL Java and Docker checks were not all complete. Later delivery-fee breakdown and UPI state guards need current-head verification.
+
+Do not merge until latest exact-head frontend/backend/security/browser/Docker checks pass, then stage V61 in isolated Oracle and execute synthetic buyer/seller refund lifecycle and concurrent negative-path tests.
