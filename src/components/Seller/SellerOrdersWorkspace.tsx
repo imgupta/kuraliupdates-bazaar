@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ShoppingBag } from 'lucide-react';
 import { SellerActionButton as ActionButton } from './SellerActionButton';
 
@@ -34,6 +34,12 @@ type Props = {
   onStatusChange: (value: string) => void;
   onAdvanceOrder: (order: SellerOrder) => void;
   onDecidePayment: (payment: SellerPayment, confirm: boolean) => void;
+  orderAdjustments: any[];
+  adjustmentActionBusy: string | null;
+  onMarkUnavailable: (order: SellerOrder, items: Array<{ itemId: string; unavailableQuantity: number }>, reason: string) => void;
+  onStartRefund: (batchId: string) => void;
+  onCompleteRefund: (batchId: string, reference: string) => void;
+  onFailRefund: (batchId: string, reason: string) => void;
 };
 
 const money = (value: unknown) => '₹' + Number(value || 0).toFixed(2);
@@ -43,7 +49,13 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
   incomingOrders, completedOrders, filteredOrders, sellerPayments,
   orderSearch, orderStatusFilter, orderActionBusy, paymentActionBusy,
   onSearchChange, onStatusChange, onAdvanceOrder, onDecidePayment,
+  orderAdjustments, adjustmentActionBusy, onMarkUnavailable, onStartRefund, onCompleteRefund, onFailRefund,
 }) => {
+  const [unavailableQuantities, setUnavailableQuantities] = useState<Record<string, Record<string,string>>>({});
+  const [unavailableReasons, setUnavailableReasons] = useState<Record<string,string>>({});
+  const [refundReferences, setRefundReferences] = useState<Record<string,string>>({});
+  const [refundFailureReasons, setRefundFailureReasons] = useState<Record<string,string>>({});
+  const [confirmedNoTransfer, setConfirmedNoTransfer] = useState<Record<string,boolean>>({});
   const active = filteredOrders.filter(order =>
     !['DELIVERED', 'COMPLETED', 'CANCELLED'].includes(String(order.status || '').toUpperCase()),
   ).slice().sort((a, b) => {
@@ -122,14 +134,33 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
                 <summary className="min-h-10 cursor-pointer py-2 text-xs font-extrabold text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">View order · products and quantities</summary>
                 <div className="mt-2 space-y-2">
                   {(order.items || []).length === 0 ? <p className="text-xs text-slate-500">Product details are not available in this order response. Refresh or contact support before changing fulfilment.</p> : (order.items || []).map((item, index) => (
-                    <div key={item.itemId || item.productId || index} className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2 text-xs">
-                      <span className="min-w-0 font-semibold text-slate-800">{item.title || item.productId || 'Product'}</span>
-                      <span className="shrink-0 text-slate-600">Qty {item.quantity ?? '—'} · {money(item.totalPrice ?? Number(item.unitPrice || 0) * Number(item.quantity || 0))}</span>
+                    <div key={item.itemId || item.productId || index} className="grid gap-2 border-t border-slate-200 pt-2 text-xs sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                      <div className="min-w-0"><p className="font-semibold text-slate-800">{item.title || item.productId || 'Product'}</p><p className="text-slate-600">Ordered {item.quantity ?? '—'} · {money(item.totalPrice ?? Number(item.unitPrice || 0) * Number(item.quantity || 0))}</p></div>
+                      {status === 'ACCEPTED_BY_SELLER' && item.itemId && <label className="flex items-center gap-2 text-slate-700">Unavailable qty <input aria-label={`Unavailable quantity for ${item.title || item.productId || 'product'}`} type="number" min="0" max={Number(item.quantity || 0)} step="1" value={unavailableQuantities[String(order.orderId)]?.[item.itemId] ?? '0'} onChange={event => setUnavailableQuantities(current => ({...current,[String(order.orderId)]:{...(current[String(order.orderId)]||{}),[item.itemId!]:event.target.value}}))} className="min-h-9 w-20 rounded-lg border border-slate-300 bg-white px-2 text-sm" /></label>}
                     </div>
                   ))}
-                  <div className="flex justify-between border-t border-slate-200 pt-2 text-xs font-extrabold"><span>Order total</span><span>{money(order.totalAmount)}</span></div>
+                  <div className="flex justify-between border-t border-slate-200 pt-2 text-xs font-extrabold"><span>Current order total</span><span>{money(order.totalAmount)}</span></div>
+                  {status === 'ACCEPTED_BY_SELLER' && (order.items || []).length > 0 && <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
+                    <p className="text-xs font-extrabold text-amber-950">Report unavailable products</p>
+                    <p className="text-[11px] text-amber-900">Enter the unavailable quantity for one or more products. Buyer approval is not required. The server recalculates the payable/refund amount.</p>
+                    <label className="block text-xs font-semibold text-slate-700">Reason<input value={unavailableReasons[String(order.orderId)] || ''} onChange={event => setUnavailableReasons(current => ({...current,[String(order.orderId)]:event.target.value}))} maxLength={500} className="mt-1 min-h-10 w-full rounded-lg border bg-white px-3" placeholder="e.g. Stock not available"/></label>
+                    <button type="button" disabled={adjustmentActionBusy === String(order.orderId) || !(order.items || []).some(item => Number(unavailableQuantities[String(order.orderId)]?.[item.itemId || ''] || 0) > 0) || !(unavailableReasons[String(order.orderId)] || '').trim()} onClick={() => onMarkUnavailable(order,(order.items || []).filter(item => item.itemId && Number(unavailableQuantities[String(order.orderId)]?.[item.itemId] || 0) > 0).map(item => ({itemId:item.itemId!,unavailableQuantity:Number(unavailableQuantities[String(order.orderId)]?.[item.itemId!] || 0)})),unavailableReasons[String(order.orderId)] || '')} className="min-h-10 w-full rounded-lg bg-amber-800 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{adjustmentActionBusy === String(order.orderId) ? 'Saving unavailable items…' : 'Confirm unavailable items'}</button>
+                  </div>}
                 </div>
               </details>
+              {orderAdjustments.filter(adjustment => String(adjustment.orderId) === String(order.orderId)).map(adjustment => {
+                const destination = adjustment.refundDestination || {};
+                return <section key={adjustment.batchId} className="space-y-2 rounded-xl border border-violet-200 bg-violet-50/60 p-3" aria-label="Unavailable item refund status">
+                  <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-extrabold text-slate-900">Unavailable items · {adjustment.batchId}</span><span className="rounded-full bg-white px-2 py-1 text-[10px] font-bold">{String(adjustment.status).replaceAll('_',' ')}</span></div>
+                  <p className="text-xs text-slate-700">Adjusted payable: <strong>{money(adjustment.adjustedTotalAmount)}</strong> · Refund amount: <strong>{money(adjustment.refundAmount)}</strong></p>
+                  {(adjustment.items || []).map((line:any) => <p key={line.itemId} className="text-[11px] text-slate-600">Item {line.itemId} · unavailable qty {line.unavailableQuantity}</p>)}
+                  {adjustment.status === 'REFUND_DETAILS_REQUIRED' && <p className="text-xs text-amber-800">Waiting for the buyer to provide UPI, GPay or bank details. You can continue preparing the remaining items.</p>}
+                  {adjustment.status === 'REFUND_READY' && <div className="space-y-2"><p className="text-xs font-bold text-slate-800">Refund destination · {adjustment.destinationType}</p><p className="break-all text-xs text-slate-700">{destination.upiId || destination.mobileNumber || (destination.accountNumber ? `A/C ${destination.accountNumber} · ${destination.ifsc} · ${destination.accountHolderName}` : adjustment.destinationMasked)}</p><p className="text-[11px] text-amber-800">Send the refund outside KuraliUpdates. Verify the recipient and amount in your bank/UPI app before proceeding.</p><button type="button" disabled={!!adjustmentActionBusy} onClick={() => onStartRefund(adjustment.batchId)} className="min-h-10 w-full rounded-lg bg-violet-800 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{adjustmentActionBusy === adjustment.batchId ? 'Updating…' : 'I am starting the external refund'}</button></div>}
+                  {adjustment.status === 'REFUND_PENDING' && <div className="space-y-2"><p className="text-xs text-amber-800">Execute the transfer externally. Record the actual transaction reference only after the bank/UPI app confirms success.</p><label className="block text-xs font-semibold">Transaction reference<input value={refundReferences[adjustment.batchId] || ''} onChange={event => setRefundReferences(current => ({...current,[adjustment.batchId]:event.target.value}))} maxLength={150} className="mt-1 min-h-10 w-full rounded-lg border bg-white px-3"/></label><button type="button" disabled={!!adjustmentActionBusy || (refundReferences[adjustment.batchId] || '').trim().length < 6} onClick={() => onCompleteRefund(adjustment.batchId,refundReferences[adjustment.batchId] || '')} className="min-h-10 w-full rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">Record refund completed</button><label className="flex items-start gap-2 text-[11px] text-slate-700"><input type="checkbox" checked={confirmedNoTransfer[adjustment.batchId] || false} onChange={event => setConfirmedNoTransfer(current => ({...current,[adjustment.batchId]:event.target.checked}))}/>I have checked with the bank/UPI app and confirm no transfer completed.</label><label className="block text-xs">Failure reason<input value={refundFailureReasons[adjustment.batchId] || ''} onChange={event => setRefundFailureReasons(current => ({...current,[adjustment.batchId]:event.target.value}))} maxLength={500} className="mt-1 min-h-10 w-full rounded-lg border bg-white px-3"/></label><button type="button" disabled={!!adjustmentActionBusy || !confirmedNoTransfer[adjustment.batchId] || !(refundFailureReasons[adjustment.batchId] || '').trim()} onClick={() => onFailRefund(adjustment.batchId,refundFailureReasons[adjustment.batchId] || '')} className="min-h-10 w-full rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-bold text-rose-700 disabled:opacity-50">Mark transfer failed (only if no money was sent)</button></div>}
+                  {adjustment.status === 'REFUND_REPORTED' && <p className="text-xs text-emerald-800">Seller reported refund completion · Reference {adjustment.refundReference}. This is not independently verified by KuraliUpdates.</p>}
+                  {adjustment.status === 'NO_REFUND_REQUIRED' && <p className="text-xs text-emerald-800">No refund was due because payment had not been collected. The payable amount has been adjusted.</p>}
+                </section>;
+              })}
               {payment && (
                 <section className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3" aria-label="Seller-direct UPI payment">
                   <div className="flex flex-wrap items-center justify-between gap-2">
