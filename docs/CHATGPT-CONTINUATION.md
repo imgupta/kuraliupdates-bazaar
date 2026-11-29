@@ -1,5 +1,15 @@
 # Engineering handoff — KuraliUpdates
 
+## Latest handoff — 29 November 2026 (seller redesign planning)
+
+Latest inspected `main`: `31b036e7744ec63809cd9508786600d86d3c8b8d` (PRs #448 and #449 merged).
+
+- Seller redesign is documentation/planning only. Read [Seller Experience Implementation Plan](SELLER-EXPERIENCE-IMPLEMENTATION-PLAN.md) and [Seller Experience Design System](SELLER-EXPERIENCE-DESIGN-SYSTEM.md) before implementation.
+- User preference: deliver related seller redesign work as one comprehensive implementation PR, not a series of partial seller UI releases. The plan sequences one branch/one PR into W0–W7 internal workstreams and ordered commits; all integration/release gates apply to the full PR.
+- First implementation step is W0 exact-base audit: routes/deep links/guards, components/tabs/actions, APIs/DTOs/authz/ownership/state transitions, tests, theme/tokens, polling/races, feature-flag and rollback support. Do not assume the existing seller docs are current; some have older source baselines.
+- Preserve existing seller workflows, seller-direct payment/refund model, APIs and business rules. No backend schema/payment/auth/hosting/topology changes and no iOS/Android source work without explicit approval.
+- No seller redesign code, tests, staging pilot or deployment has been performed by this documentation update.
+
 ## Latest handoff — 22 November 2026
 
 The current execution checkpoint is PR #382 merge SHA `65918519b5a17c51299e80545a77351216a5fdce`. Read [Security release checkpoint](SECURITY-RELEASE-2026-11-22.md) first; it supersedes the historical execution checkpoints later in this file where they conflict.
