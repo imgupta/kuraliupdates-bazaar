@@ -20,11 +20,11 @@ export const BuyerOrderAdjustmentPanel: React.FC<{ orderId: string }> = ({ order
     try {
       setCases(await buyerApi.getOrderItemAdjustments(orderId));
     } catch (error: any) {
-      showToast(error?.message || 'Unable to load item adjustment status.', 'error');
+      console.warn('Unable to load buyer item adjustment status:', error?.message || 'request failed');
     } finally {
       setLoading(false);
     }
-  }, [orderId, showToast]);
+  }, [orderId]);
 
   useEffect(() => { void load(); }, [load]);
 
