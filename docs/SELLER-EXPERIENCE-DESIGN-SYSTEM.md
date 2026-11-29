@@ -1,6 +1,6 @@
 # Seller Experience Design System
 
-**Status:** Partially implemented in PR #450; remaining design-system work is planned.  
+**Status:** Shared action/navigation foundations are implemented in PR #450; full semantic styling and manual accessibility validation remain open.  
 **Companion:** [Single-PR Seller Implementation Plan](SELLER-EXPERIENCE-IMPLEMENTATION-PLAN.md).  
 **Scope:** Seller web now; shared contract for future iOS/Android, with native implementation deferred.
 
@@ -11,8 +11,10 @@ Implemented in the current PR branch:
 - `SellerWorkspaceNavigation`: mobile selector and desktop workspace navigation.
 - `SellerOverviewWorkspace`, `SellerOrdersWorkspace` and `SellerInventoryWorkspace`: extracted focused responsive workspaces for task queues, searchable order lifecycle queues and stock-filtered catalogue management.
 - Selected seller order, return, complaint, payment and purchase-bill actions now use the shared pending-feedback primitive or scoped busy state.
+- Safe workspace selection is retained in tab-scoped session storage; the unsaved Add/Edit Product form is excluded from persistence.
+- Seller document, address, availability, catalogue and discount mutations now attempt authoritative read-back after uncertain failures and explicitly warn against blind retries.
 
-Still planned/unverified: complete token extraction and CSS value mapping, every seller action's success/failure/unknown-outcome handling, navigation persistence, screen-reader/manual accessibility review and native platform adaptations. The component contracts below remain the target standard; do not assume every listed component exists.
+Still planned/unverified: complete token extraction and CSS value mapping, exhaustive success/failure/unknown-outcome coverage for every seller action, screen-reader/manual accessibility review, real-device/200% zoom validation and native platform adaptations. The component contracts below remain the target standard; do not assume every listed component exists.
 
 ## 1. Principles
 
@@ -145,7 +147,7 @@ Do not force identical component geometry across platforms. Share meaning and in
 
 ## 10. Governance
 
-This specification is planned, not implemented. The implementation PR must map every token/component to actual source files, update source-backed route/API documentation, test all states and complete the [India PR Governance](INDIA-PR-GOVERNANCE.md) template. No legal, residency, payment or security approval is implied by a design-system document.
+This specification is partially implemented. The implementation PR must map every implemented token/component to actual source files, update source-backed route/API documentation, test all states and complete the [India PR Governance](INDIA-PR-GOVERNANCE.md) template. No legal, residency, payment or security approval is implied by a design-system document.
 
 ## 29 November 2026 — implementation status correction
 
