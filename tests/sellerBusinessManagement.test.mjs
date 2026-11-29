@@ -18,7 +18,7 @@ test('seller can open a purchase bill workflow from the portal',()=>{
  assert.match(portal,/SellerPurchaseInvoiceWorkspace/); assert.match(navigation,/id: 'purchase', label: 'Purchase bills'/);
 });
 test('invoice workspace requires seller review and selling price before posting stock',()=>{
- assert.match(workspace,/Upload purchase bill/); assert.match(workspace,/Confirm item/); assert.match(workspace,/Add confirmed products to inventory/); assert.match(workspace,/Customer discount/);
+ assert.match(workspace,/Add purchase bill/); assert.match(workspace,/Confirm item/); assert.match(workspace,/Add confirmed products to inventory/); assert.match(workspace,/Customer discount/);
  assert.match(api,/postToInventory/); assert.match(api,/review\(/); assert.match(api,/skip\(/); assert.match(api,/subscriptionInvoices/);
  assert.match(workspace,/postError&&/); assert.match(workspace,/role="alert" aria-live="assertive"/); assert.match(workspace,/Adding products…/);
 });
