@@ -61,15 +61,25 @@ export const SellerDashboard: React.FC = () => {
     if (!seller) setLoading(true);
     else setRefreshing(true);
     try {
-      const [remoteSeller, remoteProducts, remoteOrders, remoteDiscounts, remoteDocuments, remoteOnboarding, remotePayments] = await Promise.all([
+      const results = await Promise.allSettled([
         sellerApi.getCurrentSeller(),
         sellerApi.getSellerProducts(),
         sellerApi.getSellerOrders(),
         sellerApi.getSellerDiscounts(),
         sellerApi.getMySellerDocuments(),
         sellerApi.getSellerOnboardingStatus(),
-        sellerPaymentsApi.getPayments().catch(() => []),
+        sellerPaymentsApi.getPayments(),
       ]);
+      const [sellerResult, productsResult, ordersResult, discountsResult, documentsResult, onboardingResult, paymentsResult] = results;
+      const remoteSeller = sellerResult.status === 'fulfilled' ? sellerResult.value : null;
+      if (sellerResult.status === 'rejected') throw sellerResult.reason;
+      const remoteProducts = productsResult.status === 'fulfilled' ? productsResult.value : [];
+      const remoteOrders = ordersResult.status === 'fulfilled' ? ordersResult.value : [];
+      const remoteDiscounts = discountsResult.status === 'fulfilled' ? discountsResult.value : [];
+      const remoteDocuments = documentsResult.status === 'fulfilled' ? documentsResult.value : [];
+      const remoteOnboarding = onboardingResult.status === 'fulfilled' ? onboardingResult.value : null;
+      const remotePayments = paymentsResult.status === 'fulfilled' ? paymentsResult.value : [];
+      const partialFailures = results.slice(1).filter(result => result.status === 'rejected').length;
       setSeller(remoteSeller);
       setProducts((remoteProducts || []).map((p: any) => mapSellerProduct(p, remoteSeller)));
       setOrders(remoteOrders || []);
@@ -78,7 +88,7 @@ export const SellerDashboard: React.FC = () => {
       setDiscounts((remoteDiscounts || []).map((d: any) => ({ ...d })));
       setSellerDocuments(remoteDocuments || []);
       setOnboardingStatus(remoteOnboarding || null);
-      setOnboardingError('');
+      setOnboardingError(partialFailures ? 'Some seller information could not be refreshed. Retry to load the missing sections.' : '');
       if (!remoteSeller) showToast('Seller store profile could not be loaded. Please sign in again.', 'error');
     } finally {
       setLoading(false);
