@@ -574,6 +574,8 @@ class OrderServiceTest {
             when(productRepository.findById("P-" + i)).thenReturn(Optional.of(product));
         }
         when(deliveryConfigurationService.maxSellersPerBatch()).thenReturn(3);
+        when(jdbc.queryForList(contains("SELECT COMPLAINT_SUSPENDED FROM SELLERS"), any(Object[].class)))
+                .thenReturn(List.of(Map.of("COMPLAINT_SUSPENDED", 0)));
         List<OrderItemRequest> items = List.of(
                 new OrderItemRequest("P-0", 1, null),
                 new OrderItemRequest("P-1", 1, null),
