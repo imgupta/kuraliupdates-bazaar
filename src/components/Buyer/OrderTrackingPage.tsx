@@ -203,9 +203,13 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
           </section>
 
           {String(order.paymentMethod || '').toUpperCase() === 'UPI' && (
-            <BuyerSellerPaymentPanel orderId={trackingOrderId} checkoutGroupId={order.checkoutGroupId} />
+            <div className="lg:col-span-4">
+              <BuyerSellerPaymentPanel orderId={trackingOrderId} checkoutGroupId={order.checkoutGroupId} />
+            </div>
           )}
-          <BuyerOrderIssuePanel orderIds={order.checkoutGroupOrderIds?.length ? order.checkoutGroupOrderIds : [trackingOrderId]} />
+          <div className="lg:col-span-4">
+            <BuyerOrderIssuePanel orderIds={order.checkoutGroupOrderIds?.length ? order.checkoutGroupOrderIds : [trackingOrderId]} />
+          </div>
 
           <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-8">
             <div className="mb-3 flex items-center justify-between">
@@ -351,7 +355,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
             </div>}
           </section>
 
-          {isDelivered && <BuyerReturnPanel orderId={trackingOrderId} items={orderItems} />}
+          {isDelivered && <div className="lg:col-span-8"><BuyerReturnPanel orderId={trackingOrderId} items={orderItems} /></div>}
 
           <div className="rounded-xl bg-slate-100 px-3 py-3 text-center text-[11px] text-slate-600 lg:col-span-12">
             <Headset className="mr-1 inline h-3.5 w-3.5" /> Need help with this order? Use Help &amp; Support from your account.
