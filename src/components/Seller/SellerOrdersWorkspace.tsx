@@ -10,6 +10,7 @@ type SellerOrder = {
   paymentMethod?: string;
   placedAt?: string;
   totalAmount?: number | string;
+  items?: Array<{ itemId?: string; productId?: string; title?: string; quantity?: number; unitPrice?: number | string; totalPrice?: number | string }>;
 };
 
 type SellerPayment = {
@@ -45,7 +46,10 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
 }) => {
   const active = filteredOrders.filter(order =>
     !['DELIVERED', 'COMPLETED', 'CANCELLED'].includes(String(order.status || '').toUpperCase()),
-  );
+  ).slice().sort((a, b) => {
+    const priority = (status?: string) => ({ ACCEPTED_BY_SELLER: 0, PLACED: 1, READY_FOR_PICKUP: 2 }[String(status || '').toUpperCase()] ?? 3);
+    return priority(a.status) - priority(b.status) || new Date(b.placedAt || 0).getTime() - new Date(a.placedAt || 0).getTime();
+  });
   const completed = filteredOrders.filter(order =>
     ['DELIVERED', 'COMPLETED'].includes(String(order.status || '').toUpperCase()),
   );
@@ -77,7 +81,7 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
           <select value={orderStatusFilter} onChange={event => onStatusChange(event.target.value)} className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
             <option value="ALL">All statuses</option>
             <option value="PLACED">Needs acceptance</option>
-            <option value="ACCEPTED_BY_SELLER">Ready for pickup</option>
+            <option value="ACCEPTED_BY_SELLER">Accepted · preparing</option>
             <option value="READY_FOR_PICKUP">Ready for pickup</option>
             <option value="DELIVERED">Delivered</option>
             <option value="COMPLETED">Completed</option>
@@ -114,6 +118,18 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
                   {next && <ActionButton type="button" onClick={() => onAdvanceOrder(order)} pending={orderActionBusy === String(order.orderId)} disabled={!!orderActionBusy} pendingLabel="Updating order…" className="min-h-10 rounded-xl bg-blue-700 px-3 py-2 text-xs font-bold text-white">{next}</ActionButton>}
                 </div>
               </div>
+              <details className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <summary className="min-h-10 cursor-pointer py-2 text-xs font-extrabold text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">View order · products and quantities</summary>
+                <div className="mt-2 space-y-2">
+                  {(order.items || []).length === 0 ? <p className="text-xs text-slate-500">Product details are not available in this order response. Refresh or contact support before changing fulfilment.</p> : (order.items || []).map((item, index) => (
+                    <div key={item.itemId || item.productId || index} className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2 text-xs">
+                      <span className="min-w-0 font-semibold text-slate-800">{item.title || item.productId || 'Product'}</span>
+                      <span className="shrink-0 text-slate-600">Qty {item.quantity ?? '—'} · {money(item.totalPrice ?? Number(item.unitPrice || 0) * Number(item.quantity || 0))}</span>
+                    </div>
+                  ))}
+                  <div className="flex justify-between border-t border-slate-200 pt-2 text-xs font-extrabold"><span>Order total</span><span>{money(order.totalAmount)}</span></div>
+                </div>
+              </details>
               {payment && (
                 <section className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3" aria-label="Seller-direct UPI payment">
                   <div className="flex flex-wrap items-center justify-between gap-2">
