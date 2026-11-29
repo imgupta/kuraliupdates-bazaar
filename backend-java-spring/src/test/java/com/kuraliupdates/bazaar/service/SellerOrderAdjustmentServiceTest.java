@@ -46,6 +46,37 @@ class SellerOrderAdjustmentServiceTest {
     }
 
     @Test
+    void replaysSameSellerIdempotencyKeyWithoutCreatingAnotherBatch() {
+        when(sellerService.getCurrentSeller("token")).thenReturn(seller("APPROVED"));
+        when(jdbc.queryForList(startsWith("SELECT SELLER_ID FROM SELLERS"), any(Object[].class))).thenReturn(List.of());
+        when(jdbc.queryForList(contains("IDEMPOTENCY_KEY"), any(Object[].class)))
+                .thenReturn(List.<Map<String,Object>>of(Map.of("BATCH_ID", "batch-1", "ORDER_ID", "order-1")));
+        Map<String,Object> existing = new HashMap<>();
+        existing.put("batchId", "batch-1");
+        existing.put("orderId", "order-1");
+        existing.put("status", "NO_REFUND_REQUIRED");
+        existing.put("updatedAt", java.sql.Timestamp.valueOf("2026-11-29 12:00:00"));
+        when(jdbc.queryForMap(contains("WHERE BATCH_ID=? AND SELLER_ID=?"), any(Object[].class))).thenReturn(existing);
+        when(jdbc.queryForList(contains("FROM SELLER_ORDER_ADJUSTMENT_ITEMS"), any(Object[].class))).thenReturn(List.of());
+
+        Map<String,Object> result = service.create("token", "order-1",
+                List.of(Map.of("itemId", "item-1", "unavailableQuantity", 1)), "out of stock", "idem-1");
+
+        assertEquals("batch-1", result.get("batchId"));
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+    @Test
+    void rejectsRefundDestinationSubmissionForAnotherBuyersBatch() {
+        when(jdbc.queryForMap(contains("BUYER_USER_ID=? FOR UPDATE"), any(Object[].class)))
+                .thenThrow(new EmptyResultDataAccessException(1));
+        assertThrows(ApiException.class, () -> service.submitDestination("batch-1",
+                com.kuraliupdates.bazaar.entity.UserEntity.builder().userId("buyer-other").build(),
+                Map.of("type", "UPI", "upiId", "synthetic@bank")));
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+    @Test
     void rejectsUnavailableItemsBeforeSellerAcceptsOrder() {
         when(sellerService.getCurrentSeller("token")).thenReturn(seller("APPROVED"));
         when(jdbc.queryForList(startsWith("SELECT SELLER_ID FROM SELLERS"), any(Object[].class)))
