@@ -4,6 +4,7 @@ import type { UserProfile } from '../entities/userProfile';
 import { bazaarApi } from '../services/api';
 import { deliveryApi } from '../services/domains/deliveryApi';
 import { groupCheckoutOrders } from '../entities/orderGrouping';
+import { buildCheckoutOrderDraft, type CheckoutOrderData } from '../entities/checkoutOrderDraft';
 
 type OrderDeliveryOperationsOptions = {
   deliveryAgents: DeliveryAgent[];
@@ -30,65 +31,17 @@ export const useOrderDeliveryOperations = ({
   deliveryAgents, setDeliveryAgents, orders, setOrders, user,
   cart, cartCalculations, clearCart, setTrackingOrderId, syncWithBackend, showToast,
 }: OrderDeliveryOperationsOptions) => {
-  const createOrder = async (orderData: {
-    buyerName?: string;
-    buyerPhone?: string;
-    deliveryAddress: string;
-    deliveryLocality?: string;
-    deliveryPhone?: string;
-    customerNotes?: string;
-    paymentMethod: 'COD' | 'UPI' | 'StorePay' | 'Card' | 'NetBanking';
-    fulfilmentMode?: 'DELIVERY' | 'STORE_PICKUP';
-    deliveryLatitude?: number;
-    deliveryLongitude?: number;
-    deliveryPlaceId?: string;
-    items?: CartItem[];
-  }): Promise<Order | null> => {
+  const createOrder = async (orderData: CheckoutOrderData): Promise<Order | null> => {
     const checkoutItems = orderData.items ?? cart;
     if (checkoutItems.length === 0) return null;
     const isIsolatedCheckout = orderData.items !== undefined;
-    const sellerIds = Array.from(new Set(checkoutItems.map(item => item.product.sellerId)));
-    const checkoutSubtotal = checkoutItems.reduce((sum, item) => {
-      const unitPrice = item.negotiatedPrice ?? Number((item.product.sellerPrice * (1 - (item.product.additionalDiscountPercent || 0) / 100)).toFixed(2));
-      return sum + unitPrice * item.quantity;
-    }, 0);
-
-    const newOrder: Order = {
-      id: '',
-      buyerName: orderData.buyerName || user.name || 'Local Shopper',
-      buyerEmail: user.email || '',
-      buyerPhone: orderData.deliveryPhone || orderData.buyerPhone || user.phone || '',
-      deliveryAddress: orderData.deliveryAddress,
-      deliveryLocality: orderData.deliveryLocality || user.locality || 'Main Bazaar',
-      sellerId: sellerIds[0],
-      sellerName: checkoutItems[0].product.sellerName,
-      sellerLocality: checkoutItems[0].product.sellerLocality,
-      sellerIds,
-      sellerNames: Array.from(new Set(checkoutItems.map(item => item.product.sellerName))),
-      items: checkoutItems.map(item => ({ ...item })),
-      subtotal: isIsolatedCheckout ? checkoutSubtotal : cartCalculations.itemSubtotal,
-      itemSubtotal: isIsolatedCheckout ? checkoutSubtotal : cartCalculations.itemSubtotal,
-      billDiscountAmount: isIsolatedCheckout ? 0 : cartCalculations.totalBillDiscount,
-      billDiscount: isIsolatedCheckout ? 0 : cartCalculations.totalBillDiscount,
-      couponDiscountAmount: isIsolatedCheckout ? 0 : cartCalculations.couponDiscount,
-      couponDiscount: isIsolatedCheckout ? 0 : cartCalculations.couponDiscount,
-      deliveryFee: isIsolatedCheckout ? 0 : cartCalculations.deliveryFee,
-      isFreeDelivery: isIsolatedCheckout ? false : cartCalculations.isFreeDelivery,
-      totalAmount: isIsolatedCheckout ? checkoutSubtotal : cartCalculations.finalTotal,
-      paymentMethod: orderData.paymentMethod,
-      fulfilmentMode: orderData.fulfilmentMode || 'DELIVERY',
-      paymentStatus: 'pending',
-      status: 'placed',
-      deliveryOtp: '',
-      placedAt: new Date().toISOString(),
-      estimatedDeliveryTime: undefined,
-      distanceKm: 1.4,
-      deliveryLatitude: orderData.deliveryLatitude,
-      deliveryLongitude: orderData.deliveryLongitude,
-      deliveryPlaceId: orderData.deliveryPlaceId,
-      statusUpdates: [{ status: 'placed', timestamp: new Date().toISOString(), note: 'Order placed by buyer.' }],
-      customerNotes: orderData.customerNotes,
-    };
+    const newOrder = buildCheckoutOrderDraft({
+      orderData,
+      checkoutItems,
+      user,
+      cartCalculations,
+      isolatedCheckout: isIsolatedCheckout,
+    });
 
     let response: any;
     try {
