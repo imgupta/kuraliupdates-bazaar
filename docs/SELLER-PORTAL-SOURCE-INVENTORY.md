@@ -210,3 +210,13 @@ Source presence does not prove migration execution, Oracle behavior, CI success 
 - `backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerReturnService.java`: return quantity checks and buyer eligibility subtract unavailable quantities; return amount applies original order-level discount factor.
 - `src/components/Buyer/BuyerReturnPanel.tsx`: quantity selector uses remaining returnable quantity.
 - Exact-head verification at `a62f04171959f3cadf22c5e4c478a8c6f6c20ca8`: backend 490 tests and frontend passed; read-only smoke 8/8; E2E 5 passed/7 skipped due unconfirmed staging OTP suppression; dependency, CodeQL, ZAP, Docker exclusion, complexity and source-size/duplication passed. Oracle migration and transactional staging are still not verified.
+
+
+## Visible seller form labels — 30 November 2026
+
+- Product add/edit form: every field has a visible label; stock field has persistent explanatory help linked with `aria-describedby` and contextual unit text.
+- Bill discount configuration: minimum bill amount, discount type/value and optional description are visibly labelled.
+- Purchase-bill manual line entry: product name, quantity and unit cost are visibly labelled.
+- Existing visible labels in order search/status filters, unavailable-item quantities/reasons, refund references/failure reasons, return handling, complaint responses, UPI destination, address editor and inventory filters remain in place.
+- Automated seller experience regression assertions cover these labels and stock guidance. Human screen-reader, keyboard, viewport and device checks remain separate release gates.
+- Scope is frontend-only: no API/DTO/schema/migration/auth/payment/hosting/runtime change and no stock transaction semantics change.
