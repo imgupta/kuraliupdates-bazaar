@@ -41,6 +41,8 @@ export const SellerDashboard: React.FC = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
   const [sellerPayments, setSellerPayments] = useState<any[]>([]);
+  const [orderAdjustments, setOrderAdjustments] = useState<any[]>([]);
+  const [adjustmentActionBusy, setAdjustmentActionBusy] = useState<string | null>(null);
   const [paymentActionBusy, setPaymentActionBusy] = useState<string | null>(null);
   const [discounts, setDiscounts] = useState<any[]>([]);
   const [sellerDocuments, setSellerDocuments] = useState<any[]>([]);
@@ -73,6 +75,7 @@ export const SellerDashboard: React.FC = () => {
   const knownOrderIds = useRef<Set<string> | null>(null);
   const pollingInFlight = useRef(false);
   const orderMutationInFlight = useRef(false);
+  const adjustmentIdempotencyKeys = useRef<Record<string,string>>({});
 
   const emptyForm = { title: '', category: PRODUCT_CATEGORIES[0], mrp: '', sellerPrice: '', additionalDiscount: '0', stock: '25', unit: '1 kg', image: '', description: '' };
   const [form, setForm] = useState(emptyForm);
@@ -89,8 +92,9 @@ export const SellerDashboard: React.FC = () => {
         sellerApi.getMySellerDocuments(),
         sellerApi.getSellerOnboardingStatus(),
         sellerPaymentsApi.getPayments(),
+        sellerApi.getSellerOrderAdjustments(),
       ]);
-      const [sellerResult, productsResult, ordersResult, discountsResult, documentsResult, onboardingResult, paymentsResult] = results;
+      const [sellerResult, productsResult, ordersResult, discountsResult, documentsResult, onboardingResult, paymentsResult, adjustmentsResult] = results;
       const remoteSeller = sellerResult.status === 'fulfilled' ? sellerResult.value : null;
       if (sellerResult.status === 'rejected') throw sellerResult.reason;
       const remoteProducts = productsResult.status === 'fulfilled' ? productsResult.value : [];
@@ -99,11 +103,13 @@ export const SellerDashboard: React.FC = () => {
       const remoteDocuments = documentsResult.status === 'fulfilled' ? documentsResult.value : [];
       const remoteOnboarding = onboardingResult.status === 'fulfilled' ? onboardingResult.value : null;
       const remotePayments = paymentsResult.status === 'fulfilled' ? paymentsResult.value : [];
+      const remoteAdjustments = adjustmentsResult.status === 'fulfilled' ? adjustmentsResult.value : [];
       const partialFailures = results.slice(1).filter(result => result.status === 'rejected').length;
       setSeller(remoteSeller);
       setProducts((remoteProducts || []).map((p: any) => mapSellerProduct(p, remoteSeller)));
       setOrders(remoteOrders || []);
       setSellerPayments(remotePayments || []);
+      setOrderAdjustments(remoteAdjustments || []);
       knownOrderIds.current = new Set((remoteOrders || []).map((order: any) => String(order.orderId || order.id)));
       setDiscounts((remoteDiscounts || []).map((d: any) => ({ ...d })));
       setSellerDocuments(remoteDocuments || []);
@@ -389,6 +395,55 @@ export const SellerDashboard: React.FC = () => {
     finally { orderMutationInFlight.current = false; setOrderActionBusy(null); }
   };
 
+  const markOrderItemsUnavailable = async (order: any, items: Array<{itemId:string;unavailableQuantity:number}>, reason: string) => {
+    const orderId = String(order.orderId);
+    if (adjustmentActionBusy || orderMutationInFlight.current) return;
+    if (!adjustmentIdempotencyKeys.current[orderId]) {
+      adjustmentIdempotencyKeys.current[orderId] = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID()
+        : `seller-adjust-${orderId}-${Date.now()}`;
+    }
+    orderMutationInFlight.current = true;
+    setAdjustmentActionBusy(orderId);
+    try {
+      await sellerApi.createSellerOrderAdjustment(orderId, items, reason, adjustmentIdempotencyKeys.current[orderId]);
+      delete adjustmentIdempotencyKeys.current[orderId];
+      const [latestOrders, latestAdjustments] = await Promise.all([
+        sellerApi.getSellerOrders(), sellerApi.getSellerOrderAdjustments(),
+      ]);
+      setOrders(latestOrders || []);
+      setOrderAdjustments(latestAdjustments || []);
+      showToast('Unavailable item quantities saved. Check the refund status before preparing the remaining items.', 'success');
+    } catch (error: any) {
+      try {
+        const [latestOrders, latestAdjustments] = await Promise.all([
+          sellerApi.getSellerOrders(), sellerApi.getSellerOrderAdjustments(),
+        ]);
+        setOrders(latestOrders || []);
+        setOrderAdjustments(latestAdjustments || []);
+      } catch { /* Keep the idempotency key so an uncertain retry cannot create a second adjustment. */ }
+      showToast((error?.message || 'Unable to confirm unavailable items.') + ' The order and adjustment list were refreshed. Retry with the same selection only after checking the current status.', 'error');
+    } finally {
+      orderMutationInFlight.current = false;
+      setAdjustmentActionBusy(null);
+    }
+  };
+
+  const mutateOrderRefund = async (batchId: string, action: 'start'|'complete'|'failed', value = '') => {
+    if (adjustmentActionBusy) return;
+    setAdjustmentActionBusy(batchId);
+    try {
+      if (action === 'start') await sellerApi.startSellerOrderRefund(batchId);
+      else if (action === 'complete') await sellerApi.completeSellerOrderRefund(batchId, value);
+      else await sellerApi.failSellerOrderRefund(batchId, value, true);
+      setOrderAdjustments((await sellerApi.getSellerOrderAdjustments()) || []);
+      showToast(action === 'complete' ? 'Seller-reported refund reference recorded.' : action === 'failed' ? 'Refund attempt returned to ready after confirming no transfer completed.' : 'Refund attempt started. Execute the transfer outside KuraliUpdates.', 'success');
+    } catch (error: any) {
+      try { setOrderAdjustments((await sellerApi.getSellerOrderAdjustments()) || []); } catch { /* Keep last-known state. */ }
+      showToast((error?.message || 'Unable to confirm refund status.') + ' Refund records were refreshed; verify the current state before retrying.', 'error');
+    } finally { setAdjustmentActionBusy(null); }
+  };
+
   const sellerProducts = useMemo(() => products, [products]);
   const filteredProducts = useMemo(
     () => filterSellerProducts(sellerProducts, inventorySearch, inventoryStockFilter),
@@ -609,6 +664,12 @@ export const SellerDashboard: React.FC = () => {
           onStatusChange={setOrderStatusFilter}
           onAdvanceOrder={advanceOrder}
           onDecidePayment={decideOrderPayment}
+          orderAdjustments={orderAdjustments}
+          adjustmentActionBusy={adjustmentActionBusy}
+          onMarkUnavailable={markOrderItemsUnavailable}
+          onStartRefund={batchId => void mutateOrderRefund(batchId,'start')}
+          onCompleteRefund={(batchId,reference) => void mutateOrderRefund(batchId,'complete',reference)}
+          onFailRefund={(batchId,reason) => void mutateOrderRefund(batchId,'failed',reason)}
         />
       )}
 
