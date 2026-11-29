@@ -8,6 +8,8 @@ test('buyer help support screen is connected to account help navigation and comp
   const screen = read('../src/components/Buyer/BuyerHelpSupport.tsx');
   const api = read('../src/services/domains/buyerPaymentsApi.ts');
   assert.match(account, /section === 'help' && <BuyerHelpSupport/);
+  assert.match(account, /title="Help & Support" value="Report an order problem, submit a complaint and track store responses\." action="Open Help & Support"/);
+  assert.doesNotMatch(account, /action="Coming soon" onClick=\{\(\) => onSection\('help'\)\}/);
   assert.match(screen, /buyerPaymentsApi\.getIssues\(\)/);
   assert.match(screen, /buyerPaymentsApi\.reportIssue\(/);
   assert.match(screen, /sellerResponse/);
