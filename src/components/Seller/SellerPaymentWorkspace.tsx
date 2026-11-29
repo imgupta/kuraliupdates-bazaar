@@ -10,6 +10,7 @@ export const SellerPaymentWorkspace: React.FC<{ hidePaymentRecords?: boolean; hi
   const [payments, setPayments] = useState<any[]>([]);
   const [refundRefs, setRefundRefs] = useState<Record<string,string>>({});
   const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [actionBusy, setActionBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
 
@@ -21,6 +22,7 @@ export const SellerPaymentWorkspace: React.FC<{ hidePaymentRecords?: boolean; hi
       setUpiId(dest?.upiId || '');
       setPayeeName(dest?.payeeName || '');
       setPayments(Array.isArray(records) ? records : []);
+      setLoaded(true);
       setError('');
     } catch (e: any) { setError(e?.message || 'Unable to load payment settings.'); }
     finally { setBusy(false); }
@@ -63,9 +65,9 @@ export const SellerPaymentWorkspace: React.FC<{ hidePaymentRecords?: boolean; hi
       {destination?.configured !== false && <p className="flex items-center gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-900"><ShieldCheck className="h-4 w-4"/>Verification: <strong>{label(destination.verificationStatus)}</strong> · {destination.active ? 'Active for new checkouts' : 'Not active for new checkouts'}. Editing details resets verification.</p>}
     </section>}
     {!hidePaymentRecords && <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
-      <div className="flex items-center justify-between"><div><h3 className="text-sm font-extrabold">{hideDestination ? "Returns & refunds" : "Seller payments"}</h3><p className="text-[11px] text-slate-500">Only payment and refund records belonging to your store are shown. Refunds are seller-funded; KuraliUpdates does not transfer funds.</p></div><button type="button" onClick={()=>void load()} className="rounded-lg border p-2" aria-label="Refresh payments"><RefreshCw className="h-4 w-4"/></button></div>
+      <div className="flex items-center justify-between"><div><h3 className="text-sm font-extrabold">{hideDestination ? "Returns & refunds" : "Seller payments"}</h3><p className="text-[11px] text-slate-500">Only payment and refund records belonging to your store are shown. Refunds are seller-funded; KuraliUpdates does not transfer funds.</p></div><SellerActionButton type="button" onClick={() => void load()} pending={busy && loaded} pendingLabel="Refreshing…" className="rounded-lg border p-2" aria-label="Refresh payments"><RefreshCw className="h-4 w-4"/></SellerActionButton></div>
       {error && <p role="alert" className="rounded-lg bg-rose-50 p-2 text-xs text-rose-700">{error}</p>}
-      {payments.filter(p => ['REQUESTED','INITIATED_BY_SELLER'].includes(String(p.refundStatus || '').toUpperCase())).length===0 && hideDestination ? <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">No open refund requests. New buyer requests will appear here.</p> : payments.length===0 ? <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">No seller-direct UPI payment records yet.</p> : payments.map(p=><article key={p.paymentId} className="rounded-xl border border-slate-200 p-3 space-y-2">
+      {!loaded ? <p role="status" aria-live="polite" className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">Loading payment records…</p> : payments.filter(p => ['REQUESTED','INITIATED_BY_SELLER'].includes(String(p.refundStatus || '').toUpperCase())).length===0 && hideDestination ? <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">No open refund requests. New buyer requests will appear here.</p> : payments.length===0 ? <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">No seller-direct UPI payment records yet.</p> : payments.map(p=><article key={p.paymentId} className="rounded-xl border border-slate-200 p-3 space-y-2">
         <div className="flex items-start justify-between gap-2"><div><p className="text-xs font-extrabold">Order #{p.orderId}</p><p className="text-[11px] text-slate-500">Buyer: {p.buyerEmail}</p></div><span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold">{label(p.paymentStatus)}</span></div>
         <p className="text-sm font-black">₹{Number(p.expectedAmount||0).toFixed(2)} · UTR {p.utrReference || 'not submitted'}</p>
         {p.paymentStatus==='AWAITING_SELLER_CONFIRMATION' && <div className="flex flex-wrap gap-2"><SellerActionButton type="button" disabled={!!actionBusy} pending={actionBusy===p.paymentId} pendingLabel="Updating payment…" onClick={() => void decide(p.paymentId,true)} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">Confirm received</SellerActionButton><SellerActionButton type="button" disabled={busy} onClick={() => void decide(p.paymentId,false)} className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700">Reject reference</SellerActionButton></div>}
