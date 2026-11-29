@@ -14,6 +14,7 @@ import { sellerPaymentsApi } from '../../services/domains/sellerPaymentsApi';
 import { SellerAddressEditor } from '../../components/Seller/SellerAddressEditor';
 import { SellerActionButton } from '../../components/Seller/SellerActionButton';
 import { SellerWorkspaceNavigation } from '../../components/Seller/SellerWorkspaceNavigation';
+import { SellerOverviewWorkspace } from '../../components/Seller/SellerOverviewWorkspace';
 import { filterSellerOrders, filterSellerProducts, sellerOrderBuckets, sellerStockBuckets } from '../../entities/sellerDashboardSelectors';
 
 
@@ -358,34 +359,16 @@ export const SellerDashboard: React.FC = () => {
 
 
       {activeTab === 'overview' && (
-        <section className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {[
-              ['Needs acceptance', awaitingAcceptance.length, 'orders'],
-              ['Ready for pickup', awaitingPickup.length, 'orders'],
-              ['Low stock', lowStockProducts.length, 'inventory'],
-              ['Out of stock', outOfStockProducts.length, 'inventory'],
-            ].map(([label, value, tab]: any) => (
-              <button key={label} type="button" onClick={() => { setActiveTab(tab); if (label === 'Needs acceptance') setOrderStatusFilter('PLACED'); if (label === 'Ready for pickup') setOrderStatusFilter('ACCEPTED_BY_SELLER'); }}
-                className="rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                <span className="block text-[11px] font-bold text-slate-500">{label}</span>
-                <strong className="mt-2 block text-2xl font-black text-slate-900">{value}</strong>
-              </button>
-            ))}
-          </div>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4">
-              <div className="flex min-w-0 flex-wrap items-start justify-between gap-2"><div className="min-w-0"><h2 className="text-sm font-extrabold">Order action queue</h2><p className="mt-1 text-xs text-slate-500">New orders and orders awaiting pickup.</p></div><button onClick={() => setActiveTab('orders')} className="text-xs font-bold text-blue-700">All orders →</button></div>
-              {orders.filter(o => ['PLACED','ACCEPTED_BY_SELLER'].includes(String(o.status || '').toUpperCase())).slice(0,5).map(o => <div key={o.orderId} className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3"><div className="min-w-0"><p className="truncate text-xs font-extrabold">Order #{o.orderId}</p><p className="mt-1 text-[11px] text-slate-500">{o.buyerName || 'Buyer'} · {String(o.status).replaceAll('_',' ')}</p></div><button onClick={() => setActiveTab('orders')} className="rounded-lg bg-slate-900 px-3 py-2 text-[11px] font-bold text-white">Review</button></div>)}
-              {awaitingAcceptance.length + awaitingPickup.length === 0 && <p className="mt-4 rounded-xl bg-slate-50 p-4 text-xs text-slate-500">No orders need action right now.</p>}
-            </section>
-            <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4"><h2 className="text-sm font-extrabold">Inventory attention</h2><p className="mt-1 text-xs text-slate-500">Products that may need replenishment.</p>
-              {[...lowStockProducts, ...outOfStockProducts].slice(0,5).map(p => <div key={p.id} className="mt-3 flex min-w-0 items-center justify-between gap-2 overflow-hidden border-t border-slate-100 pt-3"><div className="min-w-0 flex-1"><p className="truncate text-xs font-bold" title={p.title}>{p.title}</p><p className="text-[11px] text-slate-500">Stock: {p.stock} {p.unit}</p></div><button onClick={() => startEdit(p)} className="rounded-lg border px-3 py-2 text-[11px] font-bold">Update</button></div>)}
-              {lowStockProducts.length + outOfStockProducts.length === 0 && <p className="mt-4 rounded-xl bg-emerald-50 p-4 text-xs text-emerald-800">No low-stock products detected.</p>}
-            </section>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-3"><button onClick={() => setActiveTab('inventory')} className="rounded-xl border bg-white p-4 text-left text-xs font-bold">Manage products<span className="mt-1 block font-normal text-slate-500">Prices, descriptions and stock</span></button><button onClick={() => setActiveTab('returns')} className="rounded-xl border bg-white p-4 text-left text-xs font-bold">Returns & refunds<span className="mt-1 block font-normal text-slate-500">Physical item pickup, seller receipt and original-mode refunds</span></button><button onClick={() => setActiveTab('complaints')} className="rounded-xl border bg-white p-4 text-left text-xs font-bold">Customer complaints<span className="mt-1 block font-normal text-slate-500">Review reported order issues and respond</span></button><button onClick={() => setActiveTab('payments')} className="rounded-xl border bg-white p-4 text-left text-xs font-bold">UPI & payment settings<span className="mt-1 block font-normal text-slate-500">Direct payment destination</span></button></div>
-        </section>
+        <SellerOverviewWorkspace
+          orders={orders}
+          awaitingAcceptance={awaitingAcceptance}
+          awaitingPickup={awaitingPickup}
+          lowStockProducts={lowStockProducts}
+          outOfStockProducts={outOfStockProducts}
+          onNavigate={setActiveTab}
+          onEditProduct={startEdit}
+          onFilterOrders={status => { setOrderStatusFilter(status); setActiveTab('orders'); }}
+        />
       )}
 
       {activeTab === 'chats' && (
