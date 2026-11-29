@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -307,7 +308,52 @@ public class SellerDirectPaymentService {
                 next, now, Set.of("RESOLVED","CLOSED").contains(next) ? now : null,
                 Set.of("RESOLVED","CLOSED").contains(next) ? actor : null, issueId);
         audit(null, null, null, actor, "ADMIN", "ORDER_ISSUE_STATUS_UPDATED", previous, next, issueId);
+        refreshComplaintSuspension(String.valueOf(rows.get(0).get("ORDER_ID")));
         return Map.of("issueId", issueId, "status", next);
+    }
+
+    @Transactional
+    public void refreshComplaintSuspension(String orderId) {
+        List<Map<String,Object>> sellers = jdbc.queryForList("SELECT SELLER_ID FROM ORDERS WHERE ORDER_ID=?", orderId);
+        if (sellers.isEmpty()) return;
+        String sellerId = String.valueOf(sellers.get(0).get("SELLER_ID"));
+        jdbc.queryForList("SELECT SELLER_ID FROM SELLERS WHERE SELLER_ID=? FOR UPDATE", sellerId);
+        Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM ORDER_ISSUES i JOIN ORDERS o ON o.ORDER_ID=i.ORDER_ID WHERE o.SELLER_ID=? AND i.STATUS NOT IN ('RESOLVED','CLOSED')", Integer.class, sellerId);
+        if (count != null && count >= 5) {
+            jdbc.update("UPDATE SELLERS SET COMPLAINT_SUSPENDED=1,COMPLAINT_SUSPENDED_AT=COALESCE(COMPLAINT_SUSPENDED_AT,?),COMPLAINT_SUSPENSION_REASON=? WHERE SELLER_ID=? AND COMPLAINT_SUSPENDED=0",
+                    LocalDateTime.now(), "Five or more unresolved customer complaints", sellerId);
+        } else {
+            jdbc.update("UPDATE SELLERS SET COMPLAINT_SUSPENDED=0,COMPLAINT_SUSPENDED_AT=NULL,COMPLAINT_SUSPENSION_REASON=NULL WHERE SELLER_ID=? AND COMPLAINT_SUSPENDED=1",
+                    sellerId);
+        }
+    }
+
+    /** Durable polling: messages and escalation state are committed to Oracle, so restarts do not lose deadlines. */
+    @Scheduled(fixedDelayString = "${kurali.complaints.sla-poll-ms:60000}")
+    @Transactional
+    public void processComplaintSlaDeadlines() {
+        LocalDateTime now = LocalDateTime.now();
+        List<Map<String,Object>> overdue = jdbc.queryForList("SELECT ISSUE_ID,BUYER_EMAIL,ORDER_ID FROM ORDER_ISSUES WHERE STATUS NOT IN ('RESOLVED','CLOSED') AND ESCALATION_DUE_AT<=? AND ESCALATED_AT IS NULL",
+                now);
+        for (Map<String,Object> issue : overdue) {
+            String id = String.valueOf(issue.get("ISSUE_ID"));
+            jdbc.update("UPDATE ORDER_ISSUES SET ESCALATED_AT=?,PRIORITY='HIGH',UPDATED_AT=? WHERE ISSUE_ID=? AND ESCALATED_AT IS NULL",
+                    now, now, id);
+            jdbc.update("INSERT INTO ORDER_ISSUE_MESSAGES (MESSAGE_ID,ISSUE_ID,ACTOR_EMAIL,ACTOR_ROLE,MESSAGE_TEXT,INTERNAL_FLAG) VALUES (?,?,?,'SYSTEM',?,1)",
+                    "IM-" + UUID.randomUUID().toString().replace("-", "").substring(0,20).toUpperCase(Locale.ROOT), id,
+                    "system@kuraliupdates.com", "Complaint automatically escalated to Admin after the three-hour response window.");
+            jdbc.update("INSERT INTO ORDER_ISSUE_AUDIT (EVENT_ID,ISSUE_ID,ACTOR_EMAIL,ACTOR_ROLE,ACTION,DETAILS) VALUES (?,?,?,'SYSTEM','SLA_ESCALATED',?)",
+                    "IEV-" + UUID.randomUUID().toString().replace("-", "").substring(0,20).toUpperCase(Locale.ROOT), id,
+                    "system@kuraliupdates.com", "Three-hour seller response deadline elapsed");
+        }
+        List<Map<String,Object>> reminders = jdbc.queryForList("SELECT ISSUE_ID FROM ORDER_ISSUES WHERE STATUS NOT IN ('RESOLVED','CLOSED') AND FIRST_RESPONSE_DUE_AT<=? AND SELLER_RESPONDED_AT IS NULL AND NOT EXISTS (SELECT 1 FROM ORDER_ISSUE_MESSAGES m WHERE m.ISSUE_ID=ORDER_ISSUES.ISSUE_ID AND m.ACTOR_ROLE='SYSTEM' AND m.MESSAGE_TEXT='Seller response reminder: one hour has elapsed.')",
+                now);
+        for (Map<String,Object> issue : reminders) {
+            String id = String.valueOf(issue.get("ISSUE_ID"));
+            jdbc.update("INSERT INTO ORDER_ISSUE_MESSAGES (MESSAGE_ID,ISSUE_ID,ACTOR_EMAIL,ACTOR_ROLE,MESSAGE_TEXT,INTERNAL_FLAG) VALUES (?,?,?,'SYSTEM',?,1)",
+                    "IM-" + UUID.randomUUID().toString().replace("-", "").substring(0,20).toUpperCase(Locale.ROOT), id,
+                    "system@kuraliupdates.com", "Seller response reminder: one hour has elapsed.");
+        }
     }
 
     @Transactional(readOnly = true)
@@ -353,6 +399,7 @@ public class SellerDirectPaymentService {
                 id, orderId, buyerUserId, buyerEmail, type, detail, now.plusHours(1), now.plusHours(3));
         jdbc.update("INSERT INTO ORDER_ISSUE_AUDIT (EVENT_ID,ISSUE_ID,ACTOR_EMAIL,ACTOR_ROLE,ACTION,NEXT_STATE,DETAILS) VALUES (?,?,?,'BUYER','COMPLAINT_CREATED','OPEN',?)",
                 "IEV-" + UUID.randomUUID().toString().replace("-", "").substring(0,20).toUpperCase(Locale.ROOT), id, buyerEmail, type);
+        refreshComplaintSuspension(orderId);
         audit(null, null, null, buyerUserId, "BUYER", "ORDER_ISSUE_CREATED", null, "OPEN", id + ": " + type);
         return Map.of("issueId", id, "orderId", orderId, "issueType", type, "status", "OPEN");
     }
