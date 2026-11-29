@@ -171,3 +171,16 @@ The unavailable-item workflow is now guarded against the pre-existing full-payme
 Post-delivery physical return requests and buyer return eligibility subtract quantities already marked unavailable and previously returned. Return value applies the original order-level bill/coupon discount factor, avoiding a refund calculated from the undiscounted line total.
 
 Exact-head automated verification on `a62f04171959f3cadf22c5e4c478a8c6f6c20ca8`: frontend pass; backend 490/490; staging smoke 8/8; browser E2E 5 passed/7 skipped (OTP suppression/capture not confirmed); dependency, CodeQL Java/Kotlin + JS/TS, ZAP, Docker exclusion, complexity, source-size/duplication and synthetic-session preflight passed. Oracle V61 and full transactional staging journey remain unverified.
+
+
+### Final PR #453 exact-head verification — 29 November 2026
+
+- Latest source head: `e5bbe29b207b72bf065ef40bca46243ac2a6bb6a`.
+- Frontend TypeScript, registered regression tests and production build: passed.
+- Backend Maven: `BUILD SUCCESS`; 490 tests, 0 failures, 0 errors, 0 skipped.
+- Read-only staging API smoke: 8 passed, 0 failed. Only liveness, database-backed readiness and anonymous-access guards were exercised; catalogue/availability probes were intentionally skipped.
+- Browser E2E: 5 passed, 7 skipped. OTP-driven login/transactional scenarios remain skipped because staging email suppression/capture is not confirmed. Skipped scenarios are not passes.
+- Dependency scan, CodeQL Java/Kotlin and JavaScript/TypeScript, OWASP ZAP staging baseline, Docker image/build-context exclusion checks, source-size/duplication, TypeScript/Java complexity and role-session/synthetic-fixture preflight: passed.
+- The E2E job uploaded its Playwright report artifact. The separate private-report publication check was skipped by workflow configuration.
+- V61 has not been applied to Oracle. No Oracle transactional migration test, full authenticated buyer/seller adjustment/refund journey, two-seller Oracle IDOR/concurrency matrix, bank/UPI verification, production deployment or seller pilot is claimed.
+- PR #453 remains draft/unmerged pending Oracle and manual release gates.
