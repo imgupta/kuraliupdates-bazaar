@@ -40,7 +40,7 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
 
   return (
     <>
-      <BuyerHome
+      {!trackingOrderId && <BuyerHome
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         selectedCategory={selectedCategory}
@@ -48,9 +48,9 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
         onOpenTracking={(orderId) => setTrackingOrderId(orderId)}
         onBuyNow={openBuyNow}
         isCheckoutOpen={isCheckoutOpen}
-      />
-      <CartDrawer onProceedToCheckout={openBasketCheckout} />
-      {isCheckoutOpen && (
+      />}
+      {!trackingOrderId && <CartDrawer onProceedToCheckout={openBasketCheckout} />}
+      {!trackingOrderId && isCheckoutOpen && (
         <CheckoutModal items={buyNowItems ?? undefined} onClose={() => { setIsCheckoutOpen(false); setBuyNowItems(null); }} />
       )}
       {trackingOrderId && (
@@ -59,7 +59,7 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
           onClose={() => setTrackingOrderId(null)}
         />
       )}
-      <NegotiationChatModal />
+      {!trackingOrderId && <NegotiationChatModal />}
     </>
   );
 };
