@@ -688,18 +688,10 @@ public class OrderService {
      * Manual seller approval/status is checked independently above and is never auto-overridden.
      */
     private void enforceComplaintSellerEligibility(String sellerId) {
-        jdbc.queryForList("SELECT SELLER_ID FROM SELLERS WHERE SELLER_ID=? FOR UPDATE", sellerId);
-        Integer unresolved = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM ORDER_ISSUES i JOIN ORDERS o ON o.ORDER_ID=i.ORDER_ID WHERE o.SELLER_ID=? AND i.STATUS NOT IN ('RESOLVED','CLOSED')",
-                Integer.class, sellerId);
-        int count = unresolved == null ? 0 : unresolved;
-        if (count >= 5) {
-            jdbc.update("UPDATE SELLERS SET COMPLAINT_SUSPENDED=1,COMPLAINT_SUSPENDED_AT=COALESCE(COMPLAINT_SUSPENDED_AT,?),COMPLAINT_SUSPENSION_REASON=? WHERE SELLER_ID=?",
-                    LocalDateTime.now(), "Five or more unresolved customer complaints", sellerId);
+        List<Map<String,Object>> rows = jdbc.queryForList("SELECT COMPLAINT_SUSPENDED FROM SELLERS WHERE SELLER_ID=?", sellerId);
+        if (rows.isEmpty() || ((Number) rows.get(0).getOrDefault("COMPLAINT_SUSPENDED", 0)).intValue() == 1) {
             throw new ApiException(HttpStatus.CONFLICT, "This store is temporarily unable to accept new orders while it resolves customer complaints.");
         }
-        jdbc.update("UPDATE SELLERS SET COMPLAINT_SUSPENDED=0,COMPLAINT_SUSPENDED_AT=NULL,COMPLAINT_SUSPENSION_REASON=NULL WHERE SELLER_ID=? AND COMPLAINT_SUSPENDED=1",
-                sellerId);
     }
 
 }
