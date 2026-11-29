@@ -6,10 +6,11 @@ import { API_BASE_URL, bazaarApi } from '../../services/api';
 import { DeliveryLocation, LocationPicker } from './LocationPicker';
 import { sellerApi } from '../../services/domains/sellerApi';
 import { sellerOnboardingApi } from '../../services/domains/sellerOnboardingApi';
+import { validateSellerRegistrationStep, type SellerBusinessType, type SellerRegistrationStep } from '../../entities/sellerRegistrationValidation';
 
 type Language = 'en' | 'pa' | 'hi';
-type Step = 1 | 2 | 3 | 4;
-type BusinessType = 'INDIVIDUAL' | 'PROPRIETORSHIP' | 'PARTNERSHIP' | 'COMPANY';
+type Step = SellerRegistrationStep;
+type BusinessType = SellerBusinessType;
 
 const COPY = {
   en: {
@@ -164,32 +165,25 @@ export const SellerRegistrationWizard: React.FC = () => {
     return () => { active = false; };
   }, []);
 
-  const validateStep = (): boolean => {
-    if (step === 1) {
-      if (!name.trim()) throw new Error('Enter the owner or authorised representative name');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) throw new Error('Enter a valid email address');
-      if (!/^\d{10}$/.test(phone.replace(/\D/g, ''))) throw new Error('Enter a valid 10-digit mobile number');
-    }
-    if (step === 2) {
-      if (!storeName.trim()) throw new Error('Enter your shop name');
-      if (!category) throw new Error('Select a business category');
-      if (businessType !== 'INDIVIDUAL' && !registeredBusinessName.trim()) throw new Error('Enter the registered legal business name');
-    }
-    if (step === 3) {
-      if (!streetLocality.trim()) throw new Error('Enter your shop street or locality');
-      if (!/^\d{6}$/.test(pinCode.trim())) throw new Error('Enter a valid 6-digit PIN code');
-      if (!location) throw new Error('Pin your actual shop location on the map');
-    }
-    if (step === 4) {
-      if (gstNumber.trim() && !gstCertificate) throw new Error('Upload the GST certificate when providing a GSTIN');
-      if (gstNumber.trim() && !/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]Z[A-Z0-9]$/.test(gstNumber.trim().toUpperCase())) throw new Error('Enter a valid GSTIN format');
-      if (fssaiNumber.trim() && !/^\d{14}$/.test(fssaiNumber.trim())) throw new Error('FSSAI number must contain 14 digits');
-      if (fssaiNumber.trim() && !fssaiCertificate) throw new Error('Upload the FSSAI certificate when providing an FSSAI number');
-      if (!shopFrontPhoto) throw new Error('Upload a shop-front photograph');
-      if (!agreementAccepted) throw new Error('Accept the seller agreement to continue');
-    }
-    return true;
-  };
+  const validateStep = (): boolean => validateSellerRegistrationStep({
+    step,
+    name,
+    email,
+    phone,
+    storeName,
+    category,
+    businessType,
+    registeredBusinessName,
+    streetLocality,
+    pinCode,
+    locationSelected: Boolean(location),
+    gstNumber,
+    gstCertificatePresent: Boolean(gstCertificate),
+    fssaiNumber,
+    fssaiCertificatePresent: Boolean(fssaiCertificate),
+    shopFrontPhotoPresent: Boolean(shopFrontPhoto),
+    agreementAccepted,
+  });
 
   const uploadDocuments = async (applicationId = sharedApplicationId, accessToken = sharedApplicationToken) => {
     if (!applicationId || !accessToken) throw new Error('Shared seller application session is missing. Sign in again to resume.');
