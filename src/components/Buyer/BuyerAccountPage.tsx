@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CalendarDays, CheckCircle2, ChevronRight, HelpCircle, MapPin, Package, Pencil, Plus, Save, ShoppingBag, User, X } from 'lucide-react';
 import { useApp, SavedAddress } from '../../context/AppContext';
 import { LocationPicker, DeliveryLocation } from '../Auth/LocationPicker';
-import { OrderTrackingModal } from './OrderTrackingModal';
+import { OrderTrackingPage } from './OrderTrackingPage';
 import { buyerOrdersApi } from '../../services/domains/buyerOrdersApi';
 import { buyerApi } from '../../services/domains/buyerApi';
 import type { DailyHelpBooking } from '../../types';
@@ -159,6 +159,8 @@ export const BuyerAccountPage: React.FC = () => {
     { id: 'help' as const, label: 'Help', icon: HelpCircle },
   ];
 
+  if (trackingOrderId) return <OrderTrackingPage orderId={trackingOrderId} onClose={() => setTrackingOrderId(null)} />;
+
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="max-w-6xl mx-auto px-3 sm:px-6 py-5">
@@ -188,7 +190,6 @@ export const BuyerAccountPage: React.FC = () => {
           </main>
         </div>
       </div>
-      {trackingOrderId && <OrderTrackingModal orderId={trackingOrderId} onClose={() => setTrackingOrderId(null)} />}
     </div>
   );
 };
