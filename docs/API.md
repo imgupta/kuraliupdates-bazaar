@@ -458,3 +458,65 @@ The source tree also includes AdminAnalyticsResponse, AdminBuyerResponse, AdminD
 
 ### DTO contract maintenance
 For every controller-bound DTO, include source path and all record fields. Map/JDBC results require the SQL-selected keys and null behavior. Record-component or validation changes require same-PR API documentation and tests.
+
+## Additional controller routes verified from source
+
+**AdminSellerOnboardingController** (base /admin/seller-leads; ROLE_ADMIN through /admin matcher):
+- GET /admin/seller-leads (optional status, search; page default 0, size 25, dueOnly false)
+- GET /admin/seller-leads/assignees
+- GET /admin/seller-leads/summary
+- GET /admin/seller-leads/{leadId}/activity
+- POST /admin/seller-leads/{leadId}/resend-contact-otps
+- PATCH /admin/seller-leads/{leadId} (Map body keys assignedTo, status, followUpAt, outcome)
+- GET /admin/seller-leads/{leadId}/notes
+- POST /admin/seller-leads/{leadId}/notes (Map keys note, outcome, followUpAt)
+
+**AdminSellerPaymentController** (base /admin/payment-destinations):
+- GET /admin/payment-destinations (optional status)
+- GET /admin/payment-destinations/order-issues (optional status)
+- PATCH /admin/payment-destinations/order-issues/{issueId} (body status)
+- GET /admin/payment-destinations/complaint-suspension-policy
+- GET /admin/payment-destinations/complaint-suspension-policy/history
+- PUT /admin/payment-destinations/complaint-suspension-policy (body threshold)
+- GET /admin/payment-destinations/cod-settings
+- PUT /admin/payment-destinations/{sellerId}/cod (body enabled)
+- PUT /admin/payment-destinations/{sellerId}/activation (body active)
+- POST /admin/payment-destinations/{sellerId}/review (body approve, activate, reason)
+
+**SellerPaymentController** (base /sellers/me; seller resolved from explicit bearer token):
+- GET/PUT /sellers/me/payment-destination (PUT body upiId, payeeName)
+- GET /sellers/me/complaints
+- GET /sellers/me/complaints/summary
+- POST /sellers/me/complaints/{issueId}/response (body response)
+- GET /sellers/me/payments
+- POST /sellers/me/payments/{paymentId}/decision (body confirm, reason)
+- POST /sellers/me/payments/{paymentId}/refund (body action, reference, reason)
+
+**SellerReturnController**
+- POST /buyers/orders/{orderId}/returns (buyer role; body itemId, quantity, reason)
+- GET /buyers/orders/{orderId}/return-eligibility (buyer role)
+- GET /buyers/me/returns (buyer role)
+- GET /sellers/me/returns (seller bearer)
+- POST /sellers/me/returns/{returnId}/decision (body approve, reason)
+- POST /sellers/me/returns/{returnId}/receipt (body acceptedQuantity, condition, note)
+- POST /sellers/me/returns/{returnId}/refund (body action, method, reference)
+- GET /delivery/returns/available and GET /delivery/returns/mine (delivery role)
+- POST /delivery/returns/{returnId}/claim
+- POST /delivery/returns/{returnId}/pickup (body reference)
+- POST /delivery/returns/{returnId}/handover (body reference)
+
+**E2E-only controllers** (not customer APIs; staging configuration, allow-list, strong tokens and run-scoping are mandatory):
+- E2eAuthController: POST /e2e/auth/token (headers X-E2E-Flow-Token, X-E2E-Run-Id; body identifier, role)
+- E2eFixtureController: POST /e2e/fixtures/prepare/{runId}, /portal-handoff-expiry-cleanup/{runId}, /rate-limit-probe/{runId}; X-E2E-Flow-Token header
+- E2eOtpController: GET /e2e/otp/ready and /latest (identifier query; X-E2E-OTP-Token header)
+- E2eRunCleanupController: POST /e2e/cleanup/{runId} (X-E2E-Flow-Token header)
+These operations can provision or delete synthetic data. Never call them against an unverified database or non-staging environment. The outer /e2e/** security matcher is not the complete protection; controller checks fail closed.
+
+**Diagnostics:** AdminDiagnosticsController is mapped at /admin/diagnostics; its method mappings are not included in the current extracted route list. Inspect controller source before integration.
+
+### Additional admin DTOs
+- AdminAnalyticsResponse: totalStores, approvedStores, totalProducts, totalOrders, totalGmv, totalBuyers, activeDeliveryAgents, categories (category, productCount, orderCount, revenue), localities (locality, sellerCount, productCount, orderCount).
+- AdminBuyerResponse: userId, name, email, phone, locality, address, formattedAddress, isVerified, createdAt, lastLogin.
+- AdminDeliveryAgentResponse: agentId, userId, fullName, phone, email, avatarUrl, vehicleType, vehicleNumber, licenseNumber, status, availableForJobs, rating, totalTrips, todayEarnings, totalEarnings, currentLocality, wardNumber, currentLatitude, currentLongitude, locationUpdatedAt, registeredAt.
+- AdminSearchTrendResponse: query, searchCount.
+- AdminSellerResponse: sellerId, userId, storeName, ownerName, email, phone, avatarUrl, category, address, locality, distanceKm, latitude, longitude, locationVerified, rating, reviewCount, status, storeOpen, gstNumber, fssaiNumber, minOrderForFreeDelivery, baseDeliveryFee, description, registeredAt, approvedAt, businessType, registeredBusinessName, shopNumber, wardNumber, streetLocality, pinCode, landmark, gstVerificationStatus, fssaiVerificationStatus, fssaiLicenseType, fssaiExpiryDate, openingTime, closingTime, weeklyClosedDay, preparationMinutes, agreementVersion, agreementAcceptedAt. Proxy IP and E2E run metadata are intentionally excluded by DTO comment.
