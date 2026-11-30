@@ -44,6 +44,7 @@ class OrderServiceTest {
     @Mock private GoogleRoutesService googleRoutesService;
     @Mock private SellerDirectPaymentService sellerDirectPaymentService;
     @Mock private SellerCommercialLedgerService sellerCommercialLedgerService;
+    @Mock private OrderFinancialSnapshotService orderFinancialSnapshotService;
     @InjectMocks private OrderService orderService;
 
     @BeforeEach
