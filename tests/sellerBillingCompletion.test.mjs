@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
-const migration=read('../backend-java-spring/src/main/resources/db/migration/V62__seller_billing_completion.sql');
+const migration=read('../backend-java-spring/src/main/resources/db/migration/V66__seller_billing_completion.sql');
 const api=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/SellerBillingCompletionController.java');
 
 test('top-up proof storage is seller-owned, private BLOB with content signature and size validation',()=>{
