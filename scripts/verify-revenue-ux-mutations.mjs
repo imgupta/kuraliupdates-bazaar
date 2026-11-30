@@ -24,7 +24,7 @@ function mutate(relativePath, before, after, useLast = false) {
 }
 
 function expectNamedTestToFail(testPath, expectedName, label) {
-  const result = spawnSync(process.execPath, ['--import', 'tsx', '--test', join(scratch, testPath)], {
+  const result = spawnSync(process.execPath, ['--import', 'tsx', '--test', '--test-reporter=tap', join(scratch, testPath)], {
     cwd: root,
     encoding: 'utf8',
   });
