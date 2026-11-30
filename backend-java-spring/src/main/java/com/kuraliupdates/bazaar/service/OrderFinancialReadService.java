@@ -55,15 +55,39 @@ public class OrderFinancialReadService {
         return build(rows.get(0), true, sellerId);
     }
 
+    private List<Map<String, Object>> normalizeRows(List<Map<String, Object>> rows) {
+        List<Map<String, Object>> normalized = new ArrayList<>();
+        for (Map<String, Object> row : rows) {
+            Map<String, Object> values = new LinkedHashMap<>();
+            row.forEach((key, value) -> values.put(camelCase(key), value));
+            normalized.add(values);
+        }
+        return normalized;
+    }
+
+    private String camelCase(String value) {
+        StringBuilder result = new StringBuilder();
+        boolean upperNext = false;
+        for (char character : value.toLowerCase(java.util.Locale.ROOT).toCharArray()) {
+            if (character == '_') {
+                upperNext = true;
+            } else {
+                result.append(upperNext ? Character.toUpperCase(character) : character);
+                upperNext = false;
+            }
+        }
+        return result.toString();
+    }
+
     private Map<String, Object> build(Map<String, Object> snapshot, boolean sellerView, String sellerId) {
         String orderId = String.valueOf(snapshot.get("ORDER_ID"));
-        List<Map<String, Object>> components = jdbc.queryForList("""
+        List<Map<String, Object>> components = normalizeRows(jdbc.queryForList("""
             SELECT COMPONENT_KEY,COMPONENT_TYPE,SOURCE_TYPE,SOURCE_ID,PRODUCT_ID,HSN_CODE,
                    TAX_CATEGORY_CODE,TAX_PRICE_MODE,DESCRIPTION,QUANTITY,UNIT_AMOUNT,
                    BASIS_AMOUNT,RATE,TAX_AMOUNT,AMOUNT,TAX_STATUS,TAX_RULE_ID,DISPLAY_ORDER
             FROM ORDER_FINANCIAL_COMPONENTS
             WHERE ORDER_ID=? ORDER BY DISPLAY_ORDER,COMPONENT_KEY
-            """, orderId);
+            """, orderId));
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("orderId", orderId);
@@ -92,21 +116,21 @@ public class OrderFinancialReadService {
             result.put("sellerPlatformFeeValue", snapshot.get("SELLER_PLATFORM_FEE_VALUE"));
             result.put("sellerPlatformFeeActive", snapshot.get("SELLER_PLATFORM_FEE_ACTIVE"));
             List<Map<String, Object>> charges = new ArrayList<>();
-            charges.addAll(jdbc.queryForList("""
+            charges.addAll(normalizeRows(jdbc.queryForList("""
                 SELECT LEDGER_ID AS CHARGE_ID,ENTRY_TYPE AS CHARGE_TYPE,BASIS_AMOUNT,RATE,
                        AMOUNT,DESCRIPTION,CREATED_AT
                 FROM SELLER_COMMISSION_LEDGER
                 WHERE ORDER_ID=? AND SELLER_ID=? AND ENTRY_TYPE IN ('COMMISSION','REVERSAL')
                 ORDER BY CREATED_AT,LEDGER_ID
-                """, orderId, sellerId));
-            charges.addAll(jdbc.queryForList("""
+                """, orderId, sellerId)));
+            charges.addAll(normalizeRows(jdbc.queryForList("""
                 SELECT CHARGE_ID,CHARGE_TYPE,BASIS_AMOUNT,
                        CASE WHEN FEE_MODEL='PERCENTAGE' THEN RATE ELSE NULL END AS RATE,
                        AMOUNT,DESCRIPTION,CREATED_AT
                 FROM SELLER_ORDER_CHARGES
                 WHERE ORDER_ID=? AND SELLER_ID=?
                 ORDER BY CREATED_AT,CHARGE_ID
-                """, orderId, sellerId));
+                """, orderId, sellerId)));
             result.put("sellerCharges", charges);
         }
         return result;
