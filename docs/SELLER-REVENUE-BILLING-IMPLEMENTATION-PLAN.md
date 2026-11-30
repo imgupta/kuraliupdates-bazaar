@@ -915,3 +915,43 @@ is authorized by this PR1 approval.
 ## G1 implementation checkpoint — 30 November 2026
 
 The G1 contract is maintained in [Order Financial Contract](ORDER-FINANCIAL-CONTRACT.md). It formalizes component/charge vocabulary, party roles, rounding/allocation, approval lifecycle, disabled feature flags and all twelve §4.2 CA/business decisions. Current source already has V66/V67 financial foundations; G2 must extend those objects rather than create duplicate snapshot, GST-rule, buyer-fee, KU-profile or delivery-classification tables. V67 buyer platform-fee schema supports only FIXED/PERCENTAGE and lacks scope/basis/tier/tax-category fields; tier support requires an explicit forward migration. No rate, legal classification or production default is approved by G1.
+
+
+
+---
+
+## Final implementation status — PR1 through PR4 merged (1 December 2026)
+
+This status supersedes earlier sections in this plan that describe PR1–PR4 as in progress. The dated progress notes above are retained as historical implementation checkpoints.
+
+| Workstream | Merged PR | Implemented result | Release caveat |
+|---|---:|---|---|
+| Immutable order financial foundation | #463 | V67 snapshot/component model, order-time capture, frozen commercial terms, deterministic calculation/reconciliation and immutability guards | V67 application to staging/production and isolated Oracle validation must be verified separately |
+| Buyer/seller financial transparency | #467 | Read-only owner-scoped financial-summary APIs and shared snapshot-backed breakdown; legacy orders are not reconstructed | Historical display requires a saved snapshot; unconfigured taxes/fees remain labelled as such |
+| Admin reconciliation and statements | #470 | Seller search, paginated order reconciliation, source detail, read-only preview, idempotent seller-period statement issuance, PDF and email status | PDF is a commercial statement, not GST invoice; email outbox remains PENDING without verified worker/provider |
+| Reports/refunds/credit notes | #471 | Read-only financial report, proportional commission reversals, unavailable-item refund basis, idempotent credit notes and linked prepaid restoration | V68 not applied; seller platform-fee post-accrual reversal is not automated |
+
+### Post-merge responsive UI follow-up
+
+- Seller order cards and shared financial breakdown are width-constrained and use wrapping label/value rows to avoid horizontal overflow on narrow screens. Source files: `src/components/Seller/SellerOrdersWorkspace.tsx`, `src/components/shared/OrderFinancialBreakdown.tsx`.
+- Admin seller-fee form replaces manually typed seller ID with search and selection using the existing admin seller-directory endpoint. The selected seller's store name, owner, email and ID are populated from the selected result. Source: `src/components/Admin/AdminSellerBilling.tsx`.
+- Admin prepaid, fee and monthly invoice sections are constrained to the available viewport; controls and actions stack on mobile.
+- UI commits were direct-to-main commits `ce56b30`, `77947f3`, `b735a80`, `1b94925`, `0e4a143`; no separate PR was opened for this follow-up. Vercel frontend contexts failed with `build-rate-limit`, so do not mark the changes deployed or build-verified.
+
+### Final accounting and operational constraints
+
+- Grocery payment remains buyer-to-seller direct. Product GST is seller-side supply tax. KU commission and seller platform fees are separate seller-side charges.
+- Buyer platform fee and delivery revenue recognition remain unresolved pending supplier/tax classification and CA approval. Tax components marked unconfigured/not assessed must not be reported as zero/exempt.
+- No tax rules/rates, statutory GST invoice behavior or buyer platform fee activation is included. Seller statement PDF is not a GST/tax invoice.
+- Invoice outbox PENDING is not email delivery. No provider worker/configuration was verified.
+- Historical admin refund basis NULL is unknown, not zero. Seller-reported external refunds are not independently verified.
+- V67/V68 merge does not prove Oracle migrations were applied. Verify schema history, isolated migration validation, backup/recovery and explicit deployment authorization.
+
+### Remaining acceptance checklist
+
+1. Validate V67 and V68 against isolated Oracle and verify deployed schema history before applying to staging.
+2. Resolve Vercel build-rate-limit, run frontend lint/build and exact-head browser regression tests.
+3. Test seller search, select, automatic detail population and fee save using an admin staging account.
+4. Test mobile widths 320/375/390/430 CSS px and real iOS Safari/Android browser or WebView.
+5. Verify Render deployment and Vercel deployment by exact commit SHA; do not infer deployment from main branch commits.
+6. Obtain CA/legal decisions before enabling any tax/fee classification or statutory invoice behavior; implement and verify a real email provider worker before reporting statement emails as sent.
