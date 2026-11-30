@@ -150,11 +150,11 @@ public class SellerCommercialLedgerService {
             """,BigDecimal.class,orderId);
         if(basis==null || basis.signum()<=0 || orderCommissionBasis==null || orderCommissionBasis.signum()<=0
                 || commission==null || commission.signum()<=0) return;
-        // RETURN_AMOUNT is the accepted item refund before order-wide discounts.
-        // Prorate against gross order subtotal, then cap cumulative reversals at
-        // the original commission. Locking the original commission row serializes
-        // multiple return cases for the same order.
-        BigDecimal ratio=refundAmount.divide(orderSubtotal,8,java.math.RoundingMode.HALF_UP).min(BigDecimal.ONE);
+        // RETURN_AMOUNT is the accepted item refund after the same order-wide
+        // discount allocation used for the captured net commission basis.
+        // Prorate against that basis, not gross subtotal, and cap cumulative
+        // reversals at original commission. The row lock serializes returns.
+        BigDecimal ratio=refundAmount.divide(orderCommissionBasis,8,java.math.RoundingMode.HALF_UP).min(BigDecimal.ONE);
         BigDecimal requestedReversal=commission.multiply(ratio).setScale(2,java.math.RoundingMode.HALF_UP);
         BigDecimal alreadyReversed=jdbc.queryForObject("""
             SELECT NVL(SUM(-AMOUNT),0) FROM SELLER_COMMISSION_LEDGER
