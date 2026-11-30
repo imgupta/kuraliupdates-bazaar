@@ -109,7 +109,8 @@ public class SellerFinancialReportService {
                    NVL(SUM(CASE WHEN STATUS='REQUESTED' THEN AMOUNT ELSE 0 END),0) PENDING_ADMIN_REFUNDS,
                    NVL(SUM(CASE WHEN STATUS='PROCESSED' THEN COMMISSION_REFUND_BASIS ELSE 0 END),0) ADMIN_COMMISSION_REFUND_BASIS,
                    SUM(CASE WHEN STATUS='PROCESSED' THEN 1 ELSE 0 END) PROCESSED_ADMIN_REFUND_COUNT,
-                   SUM(CASE WHEN STATUS='REQUESTED' THEN 1 ELSE 0 END) PENDING_ADMIN_REFUND_COUNT
+                   SUM(CASE WHEN STATUS='REQUESTED' THEN 1 ELSE 0 END) PENDING_ADMIN_REFUND_COUNT,
+                   SUM(CASE WHEN STATUS='PROCESSED' AND COMMISSION_REFUND_BASIS IS NULL THEN 1 ELSE 0 END) PROCESSED_ADMIN_REFUNDS_WITH_UNKNOWN_BASIS
             FROM ADMIN_ORDER_REFUNDS
             WHERE (STATUS='PROCESSED' AND PROCESSED_AT>=? AND PROCESSED_AT<?)
                OR (STATUS='REQUESTED' AND REQUESTED_AT>=? AND REQUESTED_AT<?)
@@ -156,6 +157,7 @@ public class SellerFinancialReportService {
         result.put("adminCommissionRefundBasis", money(adminRefunds.get("ADMIN_COMMISSION_REFUND_BASIS")));
         result.put("processedAdminRefundCount", adminRefunds.get("PROCESSED_ADMIN_REFUND_COUNT"));
         result.put("pendingAdminRefundCount", adminRefunds.get("PENDING_ADMIN_REFUND_COUNT"));
+        result.put("processedAdminRefundsWithUnknownBasis", adminRefunds.get("PROCESSED_ADMIN_REFUNDS_WITH_UNKNOWN_BASIS"));
         result.put("adminRefundProviderReferencesAreIndependentlyVerified", false);
         result.put("sellerReportedRefundsAreIndependentlyVerified", false);
         result.put("sellerConfirmedReturnRefundsAreIndependentlyVerified", false);
