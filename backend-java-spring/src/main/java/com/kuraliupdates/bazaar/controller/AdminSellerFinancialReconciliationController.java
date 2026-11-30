@@ -26,14 +26,21 @@ public class AdminSellerFinancialReconciliationController {
         requireAdmin(actor);
         String term = q == null ? "" : q.trim().toUpperCase(Locale.ROOT);
         if (term.length() > 100) throw bad("Search text is too long");
+        if (term.isEmpty()) {
+            return jdbc.queryForList("""
+                SELECT SELLER_ID,STORE_NAME,OWNER_NAME,EMAIL,GST_NUMBER,STATUS
+                FROM SELLERS ORDER BY STORE_NAME,SELLER_ID FETCH FIRST 50 ROWS ONLY
+                """);
+        }
+        String pattern = "%" + term + "%";
         return jdbc.queryForList("""
             SELECT SELLER_ID,STORE_NAME,OWNER_NAME,EMAIL,GST_NUMBER,STATUS
             FROM SELLERS
-            WHERE (? = '' OR UPPER(SELLER_ID) LIKE ? OR UPPER(STORE_NAME) LIKE ?
-                   OR UPPER(OWNER_NAME) LIKE ? OR UPPER(EMAIL) LIKE ?)
+            WHERE UPPER(SELLER_ID) LIKE ? OR UPPER(STORE_NAME) LIKE ?
+               OR UPPER(OWNER_NAME) LIKE ? OR UPPER(EMAIL) LIKE ?
             ORDER BY STORE_NAME,SELLER_ID
             FETCH FIRST 50 ROWS ONLY
-            """, term, "%" + term + "%", "%" + term + "%", "%" + term + "%", "%" + term + "%");
+            """, pattern, pattern, pattern, pattern);
     }
 
     @GetMapping("/admin/seller-financial-reconciliation/sellers/{sellerId}/orders")
