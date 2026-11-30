@@ -1,6 +1,13 @@
 package com.kuraliupdates.bazaar.service;
 
 import lombok.RequiredArgsConstructor;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -120,6 +127,68 @@ public class SellerBillingInvoiceService {
             available=available.subtract(allocation);
         }
         return available.setScale(2,RoundingMode.HALF_UP);
+    }
+
+
+    @Transactional(readOnly=true)
+    public byte[] renderInvoicePdf(String invoiceId,String sellerId) {
+        Map<String,Object> invoice;
+        try {
+            invoice=jdbc.queryForMap("""
+                SELECT I.INVOICE_ID,I.SELLER_ID,S.STORE_NAME,I.PERIOD_START,I.PERIOD_END,I.SUBTOTAL,
+                       I.TAX_AMOUNT,I.TOTAL_AMOUNT,I.PAID_AMOUNT,(I.TOTAL_AMOUNT-I.PAID_AMOUNT) OUTSTANDING_AMOUNT,
+                       I.STATUS,I.DUE_DATE,I.ISSUED_AT
+                FROM SELLER_BILLING_INVOICES I JOIN SELLERS S ON S.SELLER_ID=I.SELLER_ID
+                WHERE I.INVOICE_ID=? AND I.SELLER_ID=?
+                """,invoiceId,sellerId);
+        } catch(org.springframework.dao.EmptyResultDataAccessException ex) {
+            throw new IllegalArgumentException("Invoice not found");
+        }
+        List<Map<String,Object>> lines=invoiceLines(invoiceId,sellerId);
+        try(PDDocument document=new PDDocument(); ByteArrayOutputStream output=new ByteArrayOutputStream()) {
+            PDPage page=new PDPage();
+            document.addPage(page);
+            try(PDPageContentStream stream=new PDPageContentStream(document,page)) {
+                PDType1Font bold=new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
+                PDType1Font regular=new PDType1Font(Standard14Fonts.FontName.HELVETICA);
+                float y=750;
+                y=pdfLine(stream,bold,16,50,y,"KURALIUPDATES - SELLER BILLING STATEMENT");
+                y=pdfLine(stream,regular,10,50,y-8,"Pre-tax accounting statement. Not a GST/tax invoice.");
+                y=pdfLine(stream,bold,12,50,y-22,"Invoice: "+invoice.get("INVOICE_ID"));
+                y=pdfLine(stream,regular,10,50,y-8,"Seller: "+safePdf(String.valueOf(invoice.get("STORE_NAME"))));
+                y=pdfLine(stream,regular,10,50,y-6,"Period: "+invoice.get("PERIOD_START")+" to "+invoice.get("PERIOD_END"));
+                y=pdfLine(stream,regular,10,50,y-6,"Due date: "+invoice.get("DUE_DATE")+"   Status: "+invoice.get("STATUS"));
+                y=pdfLine(stream,bold,10,50,y-20,"Charge details");
+                for(Map<String,Object> line:lines) {
+                    String text=String.valueOf(line.get("SOURCE_TYPE"))+" | Order "+String.valueOf(line.get("ORDER_ID"))
+                        +" | INR "+line.get("LINE_AMOUNT")+" | "+safePdf(String.valueOf(line.get("DESCRIPTION")));
+                    y=pdfLine(stream,regular,8,50,y-5,text.length()>115?text.substring(0,115):text);
+                    if(y<90) break;
+                }
+                y=pdfLine(stream,bold,11,50,y-18,"Subtotal: INR "+invoice.get("SUBTOTAL"));
+                y=pdfLine(stream,regular,10,50,y-7,"Tax: INR "+invoice.get("TAX_AMOUNT"));
+                y=pdfLine(stream,bold,12,50,y-7,"Total: INR "+invoice.get("TOTAL_AMOUNT"));
+                y=pdfLine(stream,regular,10,50,y-7,"Paid: INR "+invoice.get("PAID_AMOUNT")+"   Outstanding: INR "+invoice.get("OUTSTANDING_AMOUNT"));
+                pdfLine(stream,regular,8,50,40,"Customer payments are made directly to sellers; this statement records seller platform charges and verified prepaid allocations.");
+            }
+            document.save(output);
+            return output.toByteArray();
+        } catch(IOException ex) {
+            throw new IllegalStateException("Unable to generate invoice PDF",ex);
+        }
+    }
+
+    private float pdfLine(PDPageContentStream stream,PDType1Font font,float size,float x,float y,String text) throws IOException {
+        stream.beginText();
+        stream.setFont(font,size);
+        stream.newLineAtOffset(x,y);
+        stream.showText(safePdf(text));
+        stream.endText();
+        return y-size-3;
+    }
+
+    private String safePdf(String value) {
+        return value==null?"":value.replaceAll("[^\\x20-\\x7E]","?");
     }
 
     @Transactional(readOnly=true)
