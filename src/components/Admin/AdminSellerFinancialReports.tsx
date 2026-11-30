@@ -50,6 +50,9 @@ export const AdminSellerFinancialReports: React.FC = () => {
       ['Verified prepaid receipts', report.verifiedPrepaidReceipts], ['Prepaid allocated', report.prepaidAllocated],
       ['Prepaid restored', report.prepaidRestored], ['Seller-confirmed return refunds (not independently verified)', report.sellerConfirmedReturnRefunds],
       ['Seller-reported adjustment refunds (not independently verified)', report.sellerReportedAdjustmentRefunds],
+      ['Processed admin refunds', report.processedAdminRefunds],
+      ['Admin refund product commission basis', report.adminRefundProductCommissionBasis],
+      ['Admin refunds with unknown historical basis', report.adminRefundsWithUnknownCommissionBasis],
       ['Admin-recorded external refunds processed (not KU cash outflow)', report.processedAdminRefunds],
       ['Admin-recorded external refunds pending', report.pendingAdminRefunds], ['Admin commission refund basis', report.adminCommissionRefundBasis], ['Processed historical admin refunds with unknown basis', report.processedAdminRefundsWithUnknownBasis],
       ['Tax assessment', report.taxAssessment], ['Delivery recognition', report.deliveryRevenueRecognition],
@@ -92,6 +95,9 @@ export const AdminSellerFinancialReports: React.FC = () => {
         <tr className="border-b"><th className="p-2">Prepaid allocated / restored</th><td className="p-2 text-right">{money(report.prepaidAllocated)} / {money(report.prepaidRestored)}</td></tr>
         <tr className="border-b"><th className="p-2">Seller-confirmed return refunds</th><td className="p-2 text-right">{money(report.sellerConfirmedReturnRefunds)}</td></tr>
         <tr><th className="p-2">Seller-reported adjustment refunds (not independently verified)</th><td className="p-2 text-right">{money(report.sellerReportedAdjustmentRefunds)}</td></tr>
+        <tr className="border-t"><th className="p-2">Processed admin refunds</th><td className="p-2 text-right">{money(report.processedAdminRefunds)}</td></tr>
+        <tr><th className="p-2">Admin refund product commission basis</th><td className="p-2 text-right">{money(report.adminRefundProductCommissionBasis)}</td></tr>
+        <tr><th className="p-2">Admin refunds with unknown historical basis</th><td className="p-2 text-right">{report.adminRefundsWithUnknownCommissionBasis || 0}</td></tr>
         <tr className="border-b"><th className="p-2">Admin refunds processed (provider reference not independently verified)</th><td className="p-2 text-right">{money(report.processedAdminRefunds)}</td></tr>
         <tr className="border-b"><th className="p-2">Admin refunds pending</th><td className="p-2 text-right">{money(report.pendingAdminRefunds)}</td></tr>
         <tr className="border-b"><th className="p-2">Admin commission refund basis</th><td className="p-2 text-right">{money(report.adminCommissionRefundBasis)}</td></tr>
