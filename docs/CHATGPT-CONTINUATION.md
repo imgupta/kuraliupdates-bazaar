@@ -354,3 +354,6 @@ The approved workstream uses four PRs; PR1 covers G0–G3. G0 owner decisions ar
 - PR4 branch is `feature/pr4-financial-reports-refunds-reversals`, implementing G8/G9: admin read-only financial report; proportional commission reversal on return and unavailable-item refunds; idempotent credit notes that restore previously allocated prepaid credit; credit-note-aware invoice balances and subsequent prepaid allocation.
 - No migration or Oracle operation. No tax activation. Buyer direct payment model unchanged. Seller-reported external refunds are not described as independently verified. Buyer platform fee and delivery revenue recognition remain unresolved.
 - Run full exact-head backend, frontend, browser E2E/read-only staging smoke, CodeQL, dependency, ZAP, Docker, complexity and source audit gates. Merge only after all required checks pass. Render should auto-deploy main after merge; verify live deployment by exact merge SHA.
+
+
+- PR4 additional boundary: unavailable-item refund before commission accrual reduces the first commission basis; after accrual it appends a linked reversal. Percentage platform-fee basis is reduced only before charge accrual. No automatic post-accrual seller platform-fee reversal is implemented because V64 has no append-only reversal representation or approved policy; use admin invoice credit notes for already-billed corrections.
