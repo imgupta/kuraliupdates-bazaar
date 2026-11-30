@@ -2,7 +2,7 @@
 
 ## Mandatory operating standard
 
-Before every coding, refactoring, review, test or release task, read [docs/ENGINEERING-OPERATING-STANDARD.md](docs/ENGINEERING-OPERATING-STANDARD.md), [docs/CHATGPT-CONTINUATION.md](docs/CHATGPT-CONTINUATION.md), [docs/CURRENT-STATE.md](docs/CURRENT-STATE.md), [docs/INDIA-PR-GOVERNANCE.md](docs/INDIA-PR-GOVERNANCE.md) and the relevant domain documents.
+Before every coding, refactoring, review, test or release task, read [docs/ENGINEERING-OPERATING-STANDARD.md](docs/ENGINEERING-OPERATING-STANDARD.md), [docs/CURRENT-STATE.md](docs/CURRENT-STATE.md), [docs/INDIA-PR-GOVERNANCE.md](docs/INDIA-PR-GOVERNANCE.md) and the relevant domain documents.
 
 Apply the equivalent rigor of a highly experienced multidisciplinary team: frontend/backend engineering, architecture, product/UI design, business analysis, security/privacy, operations and Indian regulatory issue spotting. This is an operating standard, not a literal claim about employment history.
 
@@ -11,7 +11,7 @@ Every PR, including documentation-only, dependency, configuration, infrastructur
 ## Architecture and implementation rules
 
 - Preserve React unless the owner explicitly approves a change.
-- Preserve the approved target: five frontend portals and one Spring Boot JVM with five enforced backend domain modules.
+- Preserve the current topology: shared React web application with role-specific portal experiences/builds and one Spring Boot modular-monolith backend.
 - Keep backend layers thin and feature/domain-oriented.
 - Use DTOs at API boundaries.
 - Put transaction boundaries in application/service logic.
