@@ -127,7 +127,7 @@ public class SellerBillingCompletionController {
     public Map<String,Object> creditNote(@PathVariable String invoiceId,@RequestBody CreditNoteRequest r,Authentication actor) {
         requireAdmin(actor);
         if(r==null||r.amount()==null||r.amount().signum()<=0||r.amount().compareTo(new BigDecimal("1000000"))>0
-                ||blank(r.reason())||blank(r.idempotencyKey())||r.idempotencyKey().trim().length()<16
+                ||blank(r.reason())||r.reason().trim().length()>500||blank(r.idempotencyKey())||r.idempotencyKey().trim().length()<16
                 ||r.idempotencyKey().trim().length()>100)
             throw bad("Positive amount, reason and a 16–100 character idempotency key are required");
         Map<String,Object> owner;
@@ -140,6 +140,7 @@ public class SellerBillingCompletionController {
             "SELECT SELLER_ID,TOTAL_AMOUNT,PAID_AMOUNT FROM SELLER_BILLING_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=? FOR UPDATE",
             invoiceId,sellerId);
         BigDecimal value=r.amount().setScale(2,java.math.RoundingMode.HALF_UP);
+        if(value.signum()<=0) throw bad("Credit note amount must be at least ₹0.01");
         String canonical=invoiceId+"|"+actor.getName()+"|"+r.idempotencyKey().trim();
         String id;
         try {
