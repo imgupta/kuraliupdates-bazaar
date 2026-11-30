@@ -91,6 +91,8 @@ export const OrderFinancialBreakdown: React.FC<Props> = ({ orderId, view }) => {
           <h4 className="font-extrabold text-slate-900">Payable to KuraliUpdates</h4>
           <p className="mt-1 text-[10px] leading-relaxed text-slate-500">Customer product payments remain seller-direct. These are separate seller-side charges, not deductions from customer payments.</p>
           <div className="mt-2 space-y-2">
+            <div className="flex justify-between gap-3"><span className="text-slate-600">Commission basis</span><strong>{summary.commissionBasisStatus === 'TAX_EXCLUSIVE' ? money(summary.commissionBasisAmount) : 'Pending approved tax basis'}</strong></div>
+            <div className="flex justify-between gap-3"><span className="text-slate-600">Commission rate captured</span><strong>{summary.commissionRate == null ? 'Not available' : String(summary.commissionRate) + '%'}</strong></div>
             {sellerCharges.length === 0 ? <p className="text-slate-500">No commission or seller platform-fee ledger entry has been posted for this order yet.</p> : sellerCharges.map((charge, index) => (
               <div key={charge.chargeId || index} className="flex justify-between gap-3"><span className="text-slate-600">{charge.description || charge.chargeType.replaceAll('_', ' ')}</span><strong>{money(charge.amount)}</strong></div>
             ))}
