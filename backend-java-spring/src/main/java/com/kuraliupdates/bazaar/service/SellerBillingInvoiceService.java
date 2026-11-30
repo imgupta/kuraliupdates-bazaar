@@ -77,11 +77,11 @@ public class SellerBillingInvoiceService {
         result.put("lines", lines);
         result.put("lineCount", lines.size());
         result.put("subtotal", total);
-        result.put("taxAmount", BigDecimal.ZERO.setScale(2));
+        result.put("taxAmount", null);
         result.put("totalAmount", total);
         result.put("documentType", "COMMERCIAL_STATEMENT");
         result.put("statutoryTaxInvoice", false);
-        result.put("taxStatus", "NOT_CONFIGURED_OR_APPROVED");
+        result.put("taxStatus", "NOT_ASSESSED_NOT_ZERO_RATED");
         result.put("emailDelivery", "NOT_ENABLED");
         result.put("existingInvoice", existing.isEmpty() ? null : existing.get(0));
         result.put("canIssue", existing.isEmpty() && !lines.isEmpty() && total.signum() > 0);
@@ -154,7 +154,7 @@ public class SellerBillingInvoiceService {
         result.put("periodStart", periodStart);
         result.put("periodEnd", periodEnd);
         result.put("subtotal", total);
-        result.put("taxAmount", BigDecimal.ZERO.setScale(2));
+        result.put("taxAmount", null);
         result.put("totalAmount", total);
         result.put("status", "ISSUED");
         result.put("created", true);
@@ -275,8 +275,8 @@ public class SellerBillingInvoiceService {
                     if(y<90) break;
                 }
                 y=pdfLine(stream,bold,11,50,y-18,"Subtotal: INR "+invoice.get("SUBTOTAL"));
-                y=pdfLine(stream,regular,10,50,y-7,"Tax: INR "+invoice.get("TAX_AMOUNT"));
-                y=pdfLine(stream,bold,12,50,y-7,"Total: INR "+invoice.get("TOTAL_AMOUNT"));
+                y=pdfLine(stream,regular,9,50,y-7,"Tax assessment: NOT ASSESSED - configuration and CA approval are pending; not zero-rated or exempt.");
+                y=pdfLine(stream,bold,12,50,y-7,"Pre-tax statement total: INR "+invoice.get("TOTAL_AMOUNT"));
                 y=pdfLine(stream,regular,10,50,y-7,"Paid: INR "+invoice.get("PAID_AMOUNT")+"   Outstanding: INR "+invoice.get("OUTSTANDING_AMOUNT"));
                 pdfLine(stream,regular,8,50,40,"Customer payments are made directly to sellers; this statement records seller platform charges and verified prepaid allocations.");
             }
