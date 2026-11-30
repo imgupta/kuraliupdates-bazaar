@@ -128,12 +128,10 @@ public class SellerCommercialLedgerService {
         BigDecimal value=(BigDecimal)rules.get(0).get("value");
         if("PERCENTAGE".equals(model)) {
             BigDecimal unavailableItemRefunds=jdbc.queryForObject("""
-                SELECT NVL((SELECT SUM(ITEM_VALUE_REMOVED) FROM SELLER_ORDER_ADJUSTMENT_BATCHES
-                                WHERE ORDER_ID=? AND SELLER_ID=? AND STATUS='REFUND_REPORTED'),0)
-                     + NVL((SELECT SUM(COMMISSION_REFUND_BASIS) FROM ADMIN_ORDER_REFUNDS
-                            WHERE ORDER_ID=? AND STATUS='PROCESSED'),0)
-                FROM DUAL
-                """,BigDecimal.class,order.getOrderId(),sellerId,order.getOrderId());
+                SELECT NVL(SUM(ITEM_VALUE_REMOVED),0)
+                FROM SELLER_ORDER_ADJUSTMENT_BATCHES
+                WHERE ORDER_ID=? AND SELLER_ID=? AND STATUS='REFUND_REPORTED'
+                """,BigDecimal.class,order.getOrderId(),sellerId);
             if(unavailableItemRefunds!=null && unavailableItemRefunds.signum()>0)
                 basis=basis.subtract(unavailableItemRefunds).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
         }
