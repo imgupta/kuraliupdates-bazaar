@@ -524,3 +524,29 @@ A consolidated PR adds separate mobile camera capture and existing image/PDF sel
 
 
 - PR4 includes additive migration V68 for `ADMIN_ORDER_REFUNDS.COMMISSION_REFUND_BASIS`; it persists product-only refund basis separately from total refund amount. Admin-processed refunds reverse an existing commission accrual or reduce a later first accrual. V68 has not been applied to staging.
+
+
+
+## 1 December 2026 — financial workstream merged; mobile seller/admin UI corrections
+
+### Financial PR1–PR4 completion (source/merge evidence)
+
+- PR #463 (PR1) merged as `fbfbc89ab114f79d0453ec8f7117b210efac07c5`: immutable order-time financial snapshots/components, calculation/reconciliation foundation and V67 migration source. Checkout snapshots preserve historical values and commercial terms; tax and buyer-fee rules remain disabled/unconfigured.
+- PR #467 (PR2) merged as `a5a39f4d0fe4a170e1564661286e3ea193c39668`: buyer- and seller-scoped read-only financial summary APIs and shared order financial breakdown UI. Historical orders without snapshots are identified as legacy/unavailable rather than reconstructed.
+- PR #470 (PR3) merged as `db1d8ecdcc31cd10d8caa001024cdbd98010f4ed`: admin seller directory/order reconciliation, source inspection, read-only seller-period preview, idempotent commercial statement issuance, PDF and outbox status. Statement is not a GST/tax invoice; email outbox remains pending without a verified provider worker.
+- PR #471 (PR4) merged as `d47745698911a9890100b3b81a730fc6455415b9`: admin financial reporting, proportional commission reversals, unavailable-item refund basis handling, idempotent invoice credit notes and linked prepaid restoration. V68 is additive source but has not been applied to staging/production.
+
+### Mobile UI and seller selection follow-up
+
+- Direct-to-main commits `ce56b30f9aabb7061b33053344622511a1d8ff6b`, `77947f36a0533a243cfe181d75d743c14dba06a3`, and `b735a8018728c6935d64c5af2978b7c4c7e9f972` constrain Seller Orders cards and the shared order financial breakdown: cards/panels use min-width/overflow guards, financial rows use a wrapping label/value grid, and expanded details take the available width.
+- Commit `1b949255ebc5dc4e8ed8b5e8491c9dfe671c601c` updates `src/components/Admin/AdminSellerBilling.tsx`: admin searches sellers by store name, owner, email or seller ID through the existing admin seller-directory endpoint, selects a returned seller, and sees store name/owner/email/ID populated from that selected result. Seller ID is no longer free-typed in this form.
+- Commit `0e4a14300efdf3ad2fbfbcf307272bd5acd5e9cb` adds min-width/overflow constraints to the admin prepaid, seller-fee and invoice sections; date/month fields and action buttons adapt to narrow viewports.
+- These UI commits were written directly to `main`, not merged through a PR. The reported Vercel contexts for the relevant commits failed with `build-rate-limit` across all six frontend projects. This is a provider quota/deployment blocker, not a confirmed application build failure. No successful frontend build or deployed mobile rendering is claimed.
+
+### Remaining release gates and accounting boundaries
+
+- V67 and V68 staging/production schema application and isolated Oracle validation must be independently verified; do not infer migration application from merge.
+- Re-run frontend lint/build and browser tests after Vercel quota is resolved; test 320/375/390/430 px widths and real iOS Safari/Android browser rendering. Seller search and fee-save must be tested against the live admin API.
+- Buyer product payment remains seller-direct. Product GST is seller-side supply tax. KU commission and seller platform charges are separate. Buyer platform fee/delivery revenue recognition remains unresolved pending supplier/tax classification and CA approval.
+- No GST rates, tax classifications, statutory tax invoice behavior or buyer platform fee are activated by these PRs. Seller statements remain commercial statements. Email delivery is not implemented/verified; PENDING is not SENT.
+- No staging migration, production deployment, or successful Vercel deployment is evidenced by the mobile UI commits.
