@@ -48,11 +48,15 @@ class AdminOrderRefundCommissionBasisTest {
         SecurityContextHolder.getContext().setAuthentication(
             new UsernamePasswordAuthenticationToken(admin,null,List.of()));
     }
+    private void stubOrderLock() {
+        when(jdbc.queryForObject(anyString(),eq(String.class),any(Object[].class))).thenReturn("order-1");
+    }
     @AfterEach void clearContext() { SecurityContextHolder.clearContext(); }
 
     @Test
     void refundRequestPersistsProductOnlyCommissionBasisSeparatelyFromTotalRefund() {
         adminContext();
+        stubOrderLock();
         when(orders.findById("order-1")).thenReturn(Optional.of(order()));
         when(jdbc.queryForObject(anyString(),eq(BigDecimal.class),any(Object[].class))).thenReturn(BigDecimal.ZERO);
         when(jdbc.update(anyString(),any(Object[].class))).thenReturn(1);
@@ -71,6 +75,7 @@ class AdminOrderRefundCommissionBasisTest {
     @Test
     void refundRequestDoesNotInferCommissionBasisWhenSnapshotHasNoConfiguredBasis() {
         adminContext();
+        stubOrderLock();
         when(orders.findById("order-1")).thenReturn(Optional.of(order()));
         Map<String,Object> snapshot=new java.util.HashMap<>();
         snapshot.put("COMMISSION_BASIS_AMOUNT",null);
@@ -87,6 +92,7 @@ class AdminOrderRefundCommissionBasisTest {
     @Test
     void refundRequestRequiresExplicitProductBasisEvenForDeliveryOnlyRefunds() {
         adminContext();
+        stubOrderLock();
         when(orders.findById("order-1")).thenReturn(Optional.of(order()));
 
         assertThrows(org.springframework.web.server.ResponseStatusException.class,
@@ -98,6 +104,7 @@ class AdminOrderRefundCommissionBasisTest {
     @Test
     void adminRefundRequestRejectsExistingSellerReturnCase() {
         adminContext();
+        stubOrderLock();
         when(orders.findById("order-1")).thenReturn(Optional.of(order()));
         when(jdbc.queryForObject(contains("SELLER_RETURN_CASES"),eq(Integer.class),any(Object[].class))).thenReturn(1);
 
@@ -111,6 +118,7 @@ class AdminOrderRefundCommissionBasisTest {
     @Test
     void refundRequestCannotReserveMoreThanRemainingOrderCommissionBasis() {
         adminContext();
+        stubOrderLock();
         when(orders.findById("order-1")).thenReturn(Optional.of(order()));
         when(jdbc.queryForList(contains("COMMISSION_BASIS_AMOUNT"),any(Object[].class)))
             .thenReturn(List.of(Map.of("COMMISSION_BASIS_AMOUNT",new BigDecimal("20.00"))));
