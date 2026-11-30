@@ -26,65 +26,26 @@ public class SellerBillingInvoiceService {
 
     @Transactional
     public Map<String,Object> generateMonthly(LocalDate periodStart) {
-        if(periodStart==null || periodStart.getDayOfMonth()!=1)
-            throw new IllegalArgumentException("Invoice period must start on the first day of a month");
-        LocalDate periodEnd=periodStart.plusMonths(1).minusDays(1);
-        if(!periodEnd.isBefore(LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))))
-            throw new IllegalArgumentException("Only closed billing months can be invoiced; wait until the month has ended");
-        List<String> sellers=jdbc.queryForList("""
-            SELECT SELLER_ID FROM SELLERS ORDER BY SELLER_ID
-            """,String.class);
-        int created=0,skipped=0;
-        List<String> invoiceIds=new ArrayList<>();
-        for(String sellerId:sellers) {
-            Integer exists=jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_BILLING_INVOICES WHERE SELLER_ID=? AND PERIOD_START=?",Integer.class,sellerId,Date.valueOf(periodStart));
-            if(exists!=null && exists>0) { skipped++; continue; }
-            List<Map<String,Object>> lines=jdbc.queryForList("""
-                SELECT 'COMMISSION' SOURCE_TYPE,L.LEDGER_ID SOURCE_ID,L.ORDER_ID,
-                       L.DESCRIPTION,L.BASIS_AMOUNT,L.RATE,L.AMOUNT LINE_AMOUNT,L.CREATED_AT
-                FROM SELLER_COMMISSION_LEDGER L
-                WHERE L.SELLER_ID=? AND L.ENTRY_TYPE='COMMISSION'
-                  AND L.CREATED_AT<?
-                  AND NOT EXISTS (SELECT 1 FROM SELLER_BILLING_INVOICE_LINES X WHERE X.SOURCE_TYPE='COMMISSION' AND X.SOURCE_ID=L.LEDGER_ID)
-                UNION ALL
-                SELECT 'COMMISSION_REVERSAL',L.LEDGER_ID,L.ORDER_ID,L.DESCRIPTION,L.BASIS_AMOUNT,L.RATE,L.AMOUNT,L.CREATED_AT
-                FROM SELLER_COMMISSION_LEDGER L
-                WHERE L.SELLER_ID=? AND L.ENTRY_TYPE='REVERSAL'
-                  AND L.CREATED_AT<?
-                  AND NOT EXISTS (SELECT 1 FROM SELLER_BILLING_INVOICE_LINES X WHERE X.SOURCE_TYPE='COMMISSION_REVERSAL' AND X.SOURCE_ID=L.LEDGER_ID)
-                UNION ALL
-                SELECT 'PLATFORM_FEE',C.CHARGE_ID,C.ORDER_ID,C.DESCRIPTION,C.BASIS_AMOUNT,C.RATE,C.AMOUNT,C.CREATED_AT
-                FROM SELLER_ORDER_CHARGES C
-                WHERE C.SELLER_ID=? AND C.CREATED_AT<?
-                  AND NOT EXISTS (SELECT 1 FROM SELLER_BILLING_INVOICE_LINES X WHERE X.SOURCE_TYPE='PLATFORM_FEE' AND X.SOURCE_ID=C.CHARGE_ID)
-                ORDER BY CREATED_AT
-                """,sellerId,Date.valueOf(periodEnd.plusDays(1)),
-                    sellerId,Date.valueOf(periodEnd.plusDays(1)),
-                    sellerId,Date.valueOf(periodEnd.plusDays(1)));
-            if(lines.isEmpty()) { skipped++; continue; }
-            BigDecimal total=lines.stream().map(x->(BigDecimal)x.get("LINE_AMOUNT")).filter(Objects::nonNull)
-                    .reduce(BigDecimal.ZERO,BigDecimal::add).setScale(2,RoundingMode.HALF_UP);
-            if(total.signum()<=0) { skipped++; continue; }
-            String invoiceId="sbi-"+UUID.randomUUID();
-            jdbc.update("""
-                INSERT INTO SELLER_BILLING_INVOICES
-                (INVOICE_ID,SELLER_ID,PERIOD_START,PERIOD_END,SUBTOTAL,TAX_AMOUNT,TOTAL_AMOUNT,PAID_AMOUNT,STATUS,DUE_DATE,ISSUED_AT)
-                VALUES (?,?,?,?,?,0,?,0,'ISSUED',?,?)
-                """,invoiceId,sellerId,Date.valueOf(periodStart),Date.valueOf(periodEnd),total,total,
-                    Date.valueOf(periodEnd.plusDays(7)),LocalDateTime.now());
-            for(Map<String,Object> line:lines) {
-                jdbc.update("""
-                    INSERT INTO SELLER_BILLING_INVOICE_LINES
-                    (LINE_ID,INVOICE_ID,SOURCE_TYPE,SOURCE_ID,ORDER_ID,DESCRIPTION,BASIS_AMOUNT,RATE,LINE_AMOUNT,CREATED_AT)
-                    VALUES (?,?,?,?,?,?,?,?,?,?)
-                    ""","sbl-"+UUID.randomUUID(),invoiceId,line.get("SOURCE_TYPE"),line.get("SOURCE_ID"),
-                        line.get("ORDER_ID"),line.get("DESCRIPTION"),line.get("BASIS_AMOUNT"),line.get("RATE"),
-                        line.get("LINE_AMOUNT"),line.get("CREATED_AT"));
+        validateClosedPeriod(periodStart);
+        List<String> sellers = jdbc.queryForList(
+            "SELECT SELLER_ID FROM SELLERS ORDER BY SELLER_ID", String.class);
+        int created = 0, skipped = 0;
+        List<String> invoiceIds = new ArrayList<>();
+        for (String sellerId : sellers) {
+            try {
+                Map<String,Object> result = generateSellerMonthly(sellerId, periodStart);
+                if (Boolean.TRUE.equals(result.get("created"))) {
+                    created++;
+                    invoiceIds.add(String.valueOf(result.get("invoiceId")));
+                } else {
+                    skipped++;
+                }
+            } catch (IllegalArgumentException noBillableSources) {
+                skipped++;
             }
-            allocateSellerPrepaid(sellerId);
-            invoiceIds.add(invoiceId); created++;
         }
-        return Map.of("periodStart",periodStart,"periodEnd",periodEnd,"created",created,"skipped",skipped,"invoiceIds",invoiceIds);
+        return Map.of("periodStart", periodStart, "periodEnd", periodStart.plusMonths(1).minusDays(1),
+            "created", created, "skipped", skipped, "invoiceIds", invoiceIds);
     }
 
     /**
