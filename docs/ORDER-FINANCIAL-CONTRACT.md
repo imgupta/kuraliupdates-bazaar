@@ -1,8 +1,8 @@
 # Order Financial Contract — G1
 
-**Status:** G1 contract and draft DTO baseline only.  
-**Base:** `main` at `a5a39f4d0fe4a170e1564661286e3ea193c39668` (PR #467 merged).  
-**Runtime effect:** None. No endpoint, calculation, persistence, checkout, invoice, tax or fee behavior is activated.
+**Status (1 December 2026):** The G1 vocabulary, party-role and approval contract remains canonical. Its original G1 milestone was contract/DTO-only; subsequent runtime implementation is now merged in PRs #463, #467, #470 and #471. This document's historical §10 G1 scope must not be read as the current system status.  
+**Runtime implementation:** Immutable snapshots/calculation (PR #463), buyer/seller financial projections (PR #467), admin reconciliation/statements (PR #470), and reports/refunds/credit notes/prepaid restoration (PR #471).  
+**Release boundary:** V67/V68 application to Oracle is not established by merge. Tax/fee activation and statutory GST behavior remain disabled pending explicit CA/legal approval.
 
 ## 1. Non-negotiable accounting boundary
 
