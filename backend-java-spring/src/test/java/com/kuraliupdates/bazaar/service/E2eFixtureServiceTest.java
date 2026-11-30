@@ -71,7 +71,8 @@ class E2eFixtureServiceTest {
         verify(sellers).save(argThat(s -> runId.equals(s.getE2eRunId()) && s.getSellerId().startsWith("E2E-S2-")
                 && "NOT_SUBMITTED".equals(s.getGstVerificationStatus())
                 && "NOT_SUBMITTED".equals(s.getFssaiVerificationStatus())));
-        verify(products, times(3)).save(argThat(p -> runId.equals(p.getE2eRunId())));
+        verify(products, times(3)).save(argThat(p -> runId.equals(p.getE2eRunId())
+                && "UNCONFIGURED".equals(p.getTaxPriceMode())));
         verify(services).save(argThat(s -> runId.equals(s.getE2eRunId()) && s.getActive() == 1));
         verify(slots).save(argThat(s -> runId.equals(s.getE2eRunId())
                 && "AVAILABLE".equals(s.getStatus())));
