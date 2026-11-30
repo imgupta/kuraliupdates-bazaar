@@ -10,6 +10,7 @@ import { SellerPaymentWorkspace } from '../../components/Seller/SellerPaymentWor
 import { SellerReturnsWorkspace } from '../../components/Seller/SellerReturnsWorkspace';
 import { SellerComplaintsWorkspace } from '../../components/Seller/SellerComplaintsWorkspace';
 import { SellerPurchaseInvoiceWorkspace } from '../../components/Seller/SellerPurchaseInvoiceWorkspace';
+import { SellerBillingWorkspace } from '../../components/Seller/SellerBillingWorkspace';
 import { sellerPaymentsApi } from '../../services/domains/sellerPaymentsApi';
 import { SellerAddressEditor } from '../../components/Seller/SellerAddressEditor';
 import { SellerActionButton } from '../../components/Seller/SellerActionButton';
@@ -730,6 +731,7 @@ export const SellerDashboard: React.FC = () => {
       {activeTab === 'returns' && <SellerReturnsWorkspace />}
       {activeTab === 'complaints' && <SellerComplaintsWorkspace />}
       {activeTab === 'purchase' && <SellerPurchaseInvoiceWorkspace />}
+      {activeTab === 'billing' && <SellerBillingWorkspace />}
 
       {activeTab === 'settings' && (
         <section className="max-w-3xl space-y-4" aria-labelledby="seller-store-settings-title">
