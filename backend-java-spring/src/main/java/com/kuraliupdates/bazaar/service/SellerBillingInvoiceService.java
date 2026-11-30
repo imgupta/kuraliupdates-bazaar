@@ -150,6 +150,10 @@ public class SellerBillingInvoiceService {
             VALUES (?,?, 'SELLER_INVOICE_ISSUED', ?, ?, 'PENDING', 0, ?, ?)
             """, "notice-" + UUID.randomUUID(), sellerId, invoiceId, payload, now, now);
         allocateSellerPrepaid(sellerId);
+        Map<String,Object> postAllocation = jdbc.queryForMap("""
+            SELECT STATUS,PAID_AMOUNT,(TOTAL_AMOUNT-PAID_AMOUNT) OUTSTANDING_AMOUNT
+            FROM SELLER_BILLING_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=?
+            """, invoiceId, sellerId);
         Map<String,Object> result = new LinkedHashMap<>();
         result.put("invoiceId", invoiceId);
         result.put("sellerId", sellerId);
@@ -159,7 +163,9 @@ public class SellerBillingInvoiceService {
         result.put("taxAmount", null);
         result.put("taxStatus", "NOT_ASSESSED_NOT_ZERO_RATED");
         result.put("totalAmount", total);
-        result.put("status", "ISSUED");
+        result.put("status", postAllocation.get("STATUS"));
+        result.put("paidAmount", postAllocation.get("PAID_AMOUNT"));
+        result.put("outstandingAmount", postAllocation.get("OUTSTANDING_AMOUNT"));
         result.put("created", true);
         result.put("idempotentReplay", false);
         result.put("documentType", "COMMERCIAL_STATEMENT");
