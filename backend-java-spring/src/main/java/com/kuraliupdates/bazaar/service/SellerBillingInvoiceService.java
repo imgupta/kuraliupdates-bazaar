@@ -22,6 +22,8 @@ public class SellerBillingInvoiceService {
         if(periodStart==null || periodStart.getDayOfMonth()!=1)
             throw new IllegalArgumentException("Invoice period must start on the first day of a month");
         LocalDate periodEnd=periodStart.plusMonths(1).minusDays(1);
+        if(!periodEnd.isBefore(LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))))
+            throw new IllegalArgumentException("Only closed billing months can be invoiced; wait until the month has ended");
         List<String> sellers=jdbc.queryForList("""
             SELECT SELLER_ID FROM SELLERS ORDER BY SELLER_ID
             """,String.class);
