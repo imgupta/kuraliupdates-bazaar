@@ -50,3 +50,10 @@ Credit-note prepaid restoration is append-only: a credit note references its inv
 ## V68 admin refund commission basis
 
 V68 adds nullable `ADMIN_ORDER_REFUNDS.COMMISSION_REFUND_BASIS NUMBER(12,2)`, constrained to non-negative values and not greater than the total refund amount when present, plus an `(ORDER_ID, STATUS)` index. New refund requests require and explicitly persist the product refund basis used for seller commission reconciliation; it excludes delivery and GST. The server validates it against the refund amount and remaining captured commission basis, and blocks overlapping seller/admin refund workflows. Historical rows remain NULL because their product/delivery/tax split cannot be inferred safely. NULL must not be interpreted as a zero product refund. The migration is additive and included in PR4, but has not been applied to staging or production.
+
+
+
+## Financial UI follow-up — no schema change
+
+The December 1 responsive seller/admin UI commits do not add or modify database tables, columns, indexes, constraints or Flyway migrations. Seller selection reuses the existing admin seller directory query over `SELLERS`; it does not persist a new seller-name field or introduce a duplicate seller lookup table. Effective-dated platform-fee persistence remains governed by the existing V64 schema and backend service. The financial snapshot/report/refund schema remains as documented for V67/V68; merge status is not evidence that either migration has been applied to a shared Oracle database.
+
