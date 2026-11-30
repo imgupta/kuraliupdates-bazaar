@@ -97,7 +97,7 @@ export const OrderFinancialBreakdown: React.FC<Props> = ({ orderId, view }) => {
       {view === 'seller' && (
         <div className="mt-3 border-t border-slate-200 pt-3">
           <h4 className="font-extrabold text-slate-900">Payable to KuraliUpdates</h4>
-          <p className="mt-1 text-[10px] leading-relaxed text-slate-500">Customer product payments remain seller-direct. These are separate seller-side charges, not deductions from customer payments.</p>
+          <p className="mt-1 text-[10px] leading-relaxed text-slate-500">Customer product payments remain seller-direct. These are separate seller-side charges, not deductions from customer payments. Payment and settlement status is shown in Billing & prepaid.</p>
           <div className="mt-2 space-y-2">
             <div className="flex justify-between gap-3"><span className="text-slate-600">Product sales after discounts (before product GST)</span><strong>{money(summary.sellerProductSaleValue)}</strong></div>
             <div className="flex justify-between gap-3"><span className="text-slate-600">Commission basis</span><strong>{summary.commissionBasisStatus === 'TAX_EXCLUSIVE' ? money(summary.commissionBasisAmount) : 'Pending approved tax basis'}</strong></div>
@@ -107,7 +107,7 @@ export const OrderFinancialBreakdown: React.FC<Props> = ({ orderId, view }) => {
             ))}
             <div className="flex justify-between gap-3"><span className="text-slate-600">GST on KU commission</span><strong>Not configured</strong></div>
             <div className="flex justify-between gap-3"><span className="text-slate-600">KU commission revenue excluding GST</span><strong>Pending approved tax basis</strong></div>
-            <div className="flex justify-between gap-3 border-t border-slate-200 pt-2"><span className="font-bold text-slate-700">Total payable to KuraliUpdates</span><strong>{money(summary.sellerChargesTotal)}</strong></div>
+            <div className="flex justify-between gap-3 border-t border-slate-200 pt-2"><span className="font-bold text-slate-700">Total charges posted to KuraliUpdates</span><strong>{money(summary.sellerChargesTotal)}</strong></div>
             <div className="flex justify-between gap-3"><span className="text-slate-600">Tax treatment</span><strong>{statusLabel(summary.commissionBasisStatus || summary.taxStatus)}</strong></div>
           </div>
         </div>
