@@ -799,10 +799,12 @@ Approval received for the PR1 audit and proposed schema design. Implementation i
 
 - Added Flyway V67 `V67__order_financial_snapshot_foundation.sql`.
 - Added product HSN, tax-category and tax-price-mode metadata. The default is
-  `UNCONFIGURED`; no tax category or GST rate is activated.
-- Added disabled-by-default GST rule, KU tax-profile, buyer platform-fee and delivery
-  financial-classification structures. No rates or legal classifications are seeded.
+  `UNCONFIGURED`; product HSN/category/price mode are copied into each order-line component.
+- Added disabled-by-default GST rule, effective-dated KU tax-profile, buyer platform-fee and
+  effective-dated delivery financial-classification structures. No rates or legal
+  classifications are seeded.
 - Added one immutable financial snapshot per order and append-only component rows with
+  product tax metadata, seller/KU tax-profile state, delivery supplier classification,
   unique order/component keys, reconciliation fields and a SHA-256 snapshot hash.
 - Added a deterministic BigDecimal calculator that validates persisted order totals and
   product-line totals before snapshot persistence.
