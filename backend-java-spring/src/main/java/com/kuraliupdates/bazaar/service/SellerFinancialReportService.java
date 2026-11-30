@@ -97,6 +97,15 @@ public class SellerFinancialReportService {
             FROM SELLER_RETURN_CASES WHERE REFUND_COMPLETED_AT>=? AND REFUND_COMPLETED_AT<?
             """, start, endExclusive);
 
+        Map<String,Object> adminRefunds = jdbc.queryForMap("""
+            SELECT NVL(SUM(AMOUNT),0) PROCESSED_ADMIN_REFUNDS,
+                   NVL(SUM(COMMISSION_REFUND_BASIS),0) ADMIN_REFUND_PRODUCT_COMMISSION_BASIS,
+                   SUM(CASE WHEN COMMISSION_REFUND_BASIS IS NULL THEN 1 ELSE 0 END) ADMIN_REFUNDS_WITH_UNKNOWN_BASIS,
+                   COUNT(*) PROCESSED_ADMIN_REFUND_COUNT
+            FROM ADMIN_ORDER_REFUNDS
+            WHERE STATUS='PROCESSED' AND PROCESSED_AT>=? AND PROCESSED_AT<?
+            """, start, endExclusive);
+
         Map<String,Object> adjustmentRefunds = jdbc.queryForMap("""
             SELECT NVL(SUM(CASE WHEN STATUS='REFUND_REPORTED' THEN REFUND_AMOUNT ELSE 0 END),0) SELLER_REPORTED_ADJUSTMENT_REFUNDS,
                    SUM(CASE WHEN STATUS='REFUND_REPORTED' THEN 1 ELSE 0 END) REPORTED_ADJUSTMENT_REFUND_COUNT
@@ -153,6 +162,10 @@ public class SellerFinancialReportService {
         result.put("sellerConfirmedReturnRefunds", money(refunds.get("SELLER_CONFIRMED_RETURN_REFUNDS")));
         result.put("sellerReportedAdjustmentRefunds", money(adjustmentRefunds.get("SELLER_REPORTED_ADJUSTMENT_REFUNDS")));
         result.put("processedAdminRefunds", money(adminRefunds.get("PROCESSED_ADMIN_REFUNDS")));
+        result.put("adminRefundProductCommissionBasis", money(adminRefunds.get("ADMIN_REFUND_PRODUCT_COMMISSION_BASIS")));
+        result.put("adminRefundsWithUnknownCommissionBasis", adminRefunds.get("ADMIN_REFUNDS_WITH_UNKNOWN_BASIS"));
+        result.put("processedAdminRefundCount", adminRefunds.get("PROCESSED_ADMIN_REFUND_COUNT"));
+        result.put("processedAdminRefunds", money(adminRefunds.get("PROCESSED_ADMIN_REFUNDS")));
         result.put("pendingAdminRefunds", money(adminRefunds.get("PENDING_ADMIN_REFUNDS")));
         result.put("adminCommissionRefundBasis", money(adminRefunds.get("ADMIN_COMMISSION_REFUND_BASIS")));
         result.put("processedAdminRefundCount", adminRefunds.get("PROCESSED_ADMIN_REFUND_COUNT"));
@@ -171,6 +184,7 @@ public class SellerFinancialReportService {
             "Verified prepaid receipts are seller-to-KU payments; buyer-to-seller direct payments are excluded.",
             "Tax amounts are shown only for components explicitly marked CONFIGURED; unassessed amounts are not treated as zero-rated or exempt.",
             "Seller-confirmed return refunds and seller-reported adjustment refunds are external seller reports, not independently verified by KuraliUpdates.",
+            "Historical admin refunds with a NULL product commission basis are unknown, not zero; reconcile their source evidence before further product refunds on the same order.",
             "Admin refund provider references are recorded by an administrator but are not independently verified by KuraliUpdates; these are external refund records, not evidence of KU cash outflow.",
             "Historical admin refunds have an unknown product commission basis until explicitly recorded; NULL is not interpreted as zero.",
             "Seller platform-fee charges are shown as recorded; no automatic post-accrual fee reversal is inferred without an approved fee-refund policy."
