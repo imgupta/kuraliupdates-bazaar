@@ -518,3 +518,6 @@ A consolidated PR adds separate mobile camera capture and existing image/PDF sel
 - Invoice outstanding and subsequent prepaid allocation now account for issued credit notes. Original invoice and allocation rows remain immutable.
 - Buyer platform fee and delivery revenue recognition remain unresolved; tax is only reported when component status is explicitly CONFIGURED. No tax rates or statutory invoice behavior are enabled.
 - No new migration, Oracle operation, staging mutation or deployment is included. Exact-head PR4 CI/review is pending.
+
+
+- Reversal timing safeguard: unavailable-item refunds reported before commission accrual reduce the first commission basis; refunds reported after accrual append a linked commission reversal. Percentage platform-fee basis is reduced only before accrual. Post-accrual seller platform-fee reversal is not automated because the existing V64 charge schema supports only non-negative PLATFORM_FEE entries; policy/schema approval is still required.
