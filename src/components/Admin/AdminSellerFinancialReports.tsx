@@ -79,7 +79,7 @@ export const AdminSellerFinancialReports: React.FC = () => {
       <div className="flex items-end"><button type="button" disabled={busy} onClick={() => void load()} className="min-h-10 rounded-lg bg-slate-900 px-4 text-xs font-bold text-white disabled:opacity-50">{busy ? 'Loading…' : 'Generate report'}</button></div>
     </div>
     {report && <>
-      <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-slate-600">{report.periodStart} to {report.periodEnd} · {report.orderCount} orders</p><button type="button" onClick={download} className="min-h-9 rounded-lg border px-3 text-xs font-bold">Export report CSV</button></div>
+      <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-slate-600">{report.periodStart} to {report.periodEnd} · {report.orderCount} orders · {report.snapshotOrderCount} snapshot-backed · {report.legacyOrdersWithoutSnapshot} legacy orders excluded from GMV</p><button type="button" onClick={download} className="min-h-9 rounded-lg border px-3 text-xs font-bold">Export report CSV</button></div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{cards.map(([label,value]) => <div key={label} className="rounded-lg border bg-slate-50 p-3"><p className="text-[10px] text-slate-500">{label}</p><strong className="text-sm">{value}</strong></div>)}</div>
       <div className="overflow-x-auto rounded-lg border"><table className="w-full min-w-[560px] text-left text-xs"><tbody>
         <tr className="border-b"><th className="p-2">Discounts</th><td className="p-2 text-right">{money(report.discounts)}</td></tr>
@@ -93,7 +93,7 @@ export const AdminSellerFinancialReports: React.FC = () => {
       </tbody></table></div>
       <div className="rounded-lg border p-3 text-xs"><strong>Tax assessment: {report.taxAssessment}</strong><p className="mt-1 text-slate-600">Tax components are reported only where the source component is explicitly CONFIGURED. Unassessed tax is not presented as zero-rated or exempt.</p><p className="mt-1 text-slate-600">Buyer platform-fee and delivery revenue recognition remain unresolved until the supplier model and tax classification are approved.</p></div>
       <div className="rounded-lg bg-slate-50 p-3 text-xs"><strong>Tax component breakdown</strong>{(report.taxComponents || []).length === 0 ? <p className="mt-1 text-slate-500">No configured tax component rows in this period.</p> : <ul className="mt-1 space-y-1">{report.taxComponents.map((row: any) => <li key={row.COMPONENT_TYPE}>{row.COMPONENT_TYPE}: configured tax {money(row.CONFIGURED_TAX_AMOUNT)} · unassessed components {row.UNASSESSED_COMPONENTS || 0}</li>)}</ul>}</div>
-      <p className="text-[11px] text-slate-500">Reports are based on immutable order snapshots and append-only ledgers. Recognized revenue is not the same as GMV, invoice billing or cash collection.</p>
+      <p className="text-[11px] text-slate-500">GMV/tax components use order placement date; commission and seller charges use posting date; invoices use issue date; credit notes use their own issue date; prepaid movements/refunds use ledger/completion timestamps. Recognized revenue is not the same as GMV, invoice billing or cash collection.</p>
     </>}
   </section>;
 };
