@@ -169,7 +169,7 @@ public class SellerFinancialReportService {
             "Verified prepaid receipts are seller-to-KU payments; buyer-to-seller direct payments are excluded.",
             "Tax amounts are shown only for components explicitly marked CONFIGURED; unassessed amounts are not treated as zero-rated or exempt.",
             "Seller-confirmed return refunds and seller-reported adjustment refunds are external seller reports, not independently verified by KuraliUpdates.",
-            "Admin refund provider references are recorded by an administrator but are not independently verified by KuraliUpdates.",
+            "Admin refund provider references are recorded by an administrator but are not independently verified by KuraliUpdates; these are external refund records, not evidence of KU cash outflow.",
             "Seller platform-fee charges are shown as recorded; no automatic post-accrual fee reversal is inferred without an approved fee-refund policy."
         ));
         return result;
