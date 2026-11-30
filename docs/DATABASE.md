@@ -46,7 +46,7 @@ The repository also contains financial, billing, refund, privacy, audit and onbo
 The current tree contains 56 migration source files: 44 SQL resource migrations and 12 Java migrations. The exact paths are in the recursive Git tree under backend-java-spring/src/main/resources/db/migration and backend-java-spring/src/main/java/db/migration.
 `backend-java-spring/src/main/resources/db/migration/`.
 
-Important source milestones identified in the migration names and current code:
+Important source milestones in the files actually present in the current tree (Java migration versions are summarized in the Java migration catalogue below):
 - V5: application schema rebuild baseline.
 - V10–V12: Daily Help slots/workflow extensions and saved-address restoration.
 - V13: destructive staging/test-data reset; never treat as a routine migration.
