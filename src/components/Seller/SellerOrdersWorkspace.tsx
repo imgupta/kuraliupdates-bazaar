@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ShoppingBag } from 'lucide-react';
 import { SellerActionButton as ActionButton } from './SellerActionButton';
+import { API_BASE_URL } from '../../services/http/apiConfig';
 
 type SellerOrder = {
   orderId: string | number;
@@ -59,6 +60,14 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
   const [confirmedNoTransfer, setConfirmedNoTransfer] = useState<Record<string,boolean>>({});
   const [revealedDestinations, setRevealedDestinations] = useState<Record<string,any>>({});
   const [revealingBatchId, setRevealingBatchId] = useState<string | null>(null);
+  const [orderCharges,setOrderCharges]=useState<Record<string,any[]>>({});
+  useEffect(()=>{let cancelled=false;const token=localStorage.getItem('kurali_auth_token');if(!token)return;
+    fetch(API_BASE_URL+'/sellers/me/billing',{headers:{Authorization:'Bearer '+token},cache:'no-store'})
+      .then(async response=>{if(!response.ok)throw new Error('Billing unavailable');return response.json();})
+      .then(data=>{if(cancelled)return;const grouped:Record<string,any[]>={};(data.orderCharges||[]).forEach((charge:any)=>{const key=String(charge.ORDER_ID);(grouped[key] ||= []).push(charge);});setOrderCharges(grouped);})
+      .catch(()=>{if(!cancelled)setOrderCharges({});});
+    return()=>{cancelled=true;};
+  },[]);
   useEffect(() => {
     setRevealedDestinations(current => Object.fromEntries(Object.entries(current).filter(([batchId, details]) => {
       const latest = orderAdjustments.find(adjustment => adjustment.batchId === batchId);
@@ -142,7 +151,7 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
                   <p className="mt-1 text-[11px] text-slate-500">{order.paymentMethod || 'Payment method unavailable'} · {dateLabel(order.placedAt)}</p>
                 </div>
                 <div className="flex items-center justify-between gap-3 md:justify-end">
-                  <span className="whitespace-nowrap text-sm font-black tabular-nums">{money(order.totalAmount)}</span>
+                  <div className="flex items-center gap-3"><span className="whitespace-nowrap text-sm font-black tabular-nums">{money(order.totalAmount)}</span><details className="text-xs"><summary className="cursor-pointer font-bold text-indigo-700">Seller charges</summary><div className="mt-2 min-w-56 rounded-lg border bg-indigo-50 p-3">{(orderCharges[String(order.orderId)]||[]).length===0?<p className="text-slate-600">No seller charges recorded.</p>:(orderCharges[String(order.orderId)]||[]).map((charge:any)=><p key={charge.LEDGER_ID} className="flex justify-between gap-3 py-1"><span>{charge.ENTRY_TYPE}</span><strong>{money(charge.AMOUNT)}</strong></p>)}</div></details></div>
                   {next && <ActionButton type="button" onClick={() => onAdvanceOrder(order)} pending={orderActionBusy === String(order.orderId)} disabled={!!orderActionBusy} pendingLabel="Updating order…" className="min-h-10 rounded-xl bg-blue-700 px-3 py-2 text-xs font-bold text-white">{next}</ActionButton>}
                 </div>
               </div>
@@ -156,6 +165,13 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
                     </div>
                   ))}
                   <div className="flex justify-between border-t border-slate-200 pt-2 text-xs font-extrabold"><span>Current order total</span><span>{money(order.totalAmount)}</span></div>
+                  <section className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-3" aria-label="KuraliUpdates seller charges">
+                    <p className="text-xs font-extrabold text-slate-900">KuraliUpdates seller charges</p>
+                    {(orderCharges[String(order.orderId)]||[]).length===0
+                      ? <p className="mt-1 text-[11px] text-slate-600">No seller charge has been accrued for this order yet. Commission and configured platform fees are recorded after eligible delivery and payment completion.</p>
+                      : (orderCharges[String(order.orderId)]||[]).map((charge:any)=><div key={charge.LEDGER_ID} className="mt-2 flex flex-wrap items-start justify-between gap-2 border-t border-indigo-100 pt-2 text-xs"><div><p className="font-bold">{String(charge.ENTRY_TYPE||'').replaceAll('_',' ')}</p><p className="text-[11px] text-slate-600">{charge.DESCRIPTION} · Basis {money(charge.BASIS_AMOUNT)}{charge.RATE!=null?' · Rate '+charge.RATE+'%':''}</p></div><strong>{money(charge.AMOUNT)}</strong></div>)}
+                    <p className="mt-2 text-[10px] text-slate-500">Customer delivery fees and buyer-paid amounts are not seller charges.</p>
+                  </section>
                   {status === 'ACCEPTED_BY_SELLER' && (order.items || []).length > 0 && <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
                     <p className="text-xs font-extrabold text-amber-950">Report unavailable products</p>
                     <p className="text-[11px] text-amber-900">Enter the unavailable quantity for one or more products. Buyer approval is not required. The server recalculates the payable/refund amount.</p>

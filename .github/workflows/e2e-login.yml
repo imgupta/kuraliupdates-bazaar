@@ -84,6 +84,18 @@ jobs:
         run: node --test tests/sellerAudibleAlerts.test.mjs
       - name: Buyer checkout grouping and cancellation regression tests
         run: node --import tsx --test tests/orderGrouping.test.ts
+      - name: Buyer revenue UX presentation regression tests
+        run: node --import tsx --test tests/buyerRevenueUx.test.ts
+      - name: Buyer seller-payment panel action regression tests
+        run: node --import tsx --test tests/buyerPaymentPanelActions.test.ts
+      - name: Seller billing UX action regression tests
+        run: node --import tsx --test tests/sellerBillingUx.test.ts
+      - name: Seller product form UX regression tests
+        run: node --import tsx --test tests/sellerProductFormUx.test.ts
+      - name: Daily Help revenue UX regression tests
+        run: node --import tsx --test tests/dailyHelpRevenueUx.test.ts
+      - name: Revenue UX guard mutation checks
+        run: node scripts/verify-revenue-ux-mutations.mjs
       - name: Frontend module-boundary regression tests
         run: node --import tsx --test tests/moduleBoundaries.test.ts
       - name: Admin feature regression tests

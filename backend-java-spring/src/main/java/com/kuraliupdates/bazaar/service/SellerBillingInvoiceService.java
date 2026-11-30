@@ -1,0 +1,217 @@
+package com.kuraliupdates.bazaar.service;
+
+import lombok.RequiredArgsConstructor;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Date;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.*;
+
+@Service
+@RequiredArgsConstructor
+public class SellerBillingInvoiceService {
+    private final JdbcTemplate jdbc;
+
+    @Transactional
+    public Map<String,Object> generateMonthly(LocalDate periodStart) {
+        if(periodStart==null || periodStart.getDayOfMonth()!=1)
+            throw new IllegalArgumentException("Invoice period must start on the first day of a month");
+        LocalDate periodEnd=periodStart.plusMonths(1).minusDays(1);
+        if(!periodEnd.isBefore(LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))))
+            throw new IllegalArgumentException("Only closed billing months can be invoiced; wait until the month has ended");
+        List<String> sellers=jdbc.queryForList("""
+            SELECT SELLER_ID FROM SELLERS ORDER BY SELLER_ID
+            """,String.class);
+        int created=0,skipped=0;
+        List<String> invoiceIds=new ArrayList<>();
+        for(String sellerId:sellers) {
+            Integer exists=jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_BILLING_INVOICES WHERE SELLER_ID=? AND PERIOD_START=?",Integer.class,sellerId,Date.valueOf(periodStart));
+            if(exists!=null && exists>0) { skipped++; continue; }
+            List<Map<String,Object>> lines=jdbc.queryForList("""
+                SELECT 'COMMISSION' SOURCE_TYPE,L.LEDGER_ID SOURCE_ID,L.ORDER_ID,
+                       L.DESCRIPTION,L.BASIS_AMOUNT,L.RATE,L.AMOUNT LINE_AMOUNT,L.CREATED_AT
+                FROM SELLER_COMMISSION_LEDGER L
+                WHERE L.SELLER_ID=? AND L.ENTRY_TYPE='COMMISSION'
+                  AND L.CREATED_AT<?
+                  AND NOT EXISTS (SELECT 1 FROM SELLER_BILLING_INVOICE_LINES X WHERE X.SOURCE_TYPE='COMMISSION' AND X.SOURCE_ID=L.LEDGER_ID)
+                UNION ALL
+                SELECT 'COMMISSION_REVERSAL',L.LEDGER_ID,L.ORDER_ID,L.DESCRIPTION,L.BASIS_AMOUNT,L.RATE,L.AMOUNT,L.CREATED_AT
+                FROM SELLER_COMMISSION_LEDGER L
+                WHERE L.SELLER_ID=? AND L.ENTRY_TYPE='REVERSAL'
+                  AND L.CREATED_AT<?
+                  AND NOT EXISTS (SELECT 1 FROM SELLER_BILLING_INVOICE_LINES X WHERE X.SOURCE_TYPE='COMMISSION_REVERSAL' AND X.SOURCE_ID=L.LEDGER_ID)
+                UNION ALL
+                SELECT 'PLATFORM_FEE',C.CHARGE_ID,C.ORDER_ID,C.DESCRIPTION,C.BASIS_AMOUNT,C.RATE,C.AMOUNT,C.CREATED_AT
+                FROM SELLER_ORDER_CHARGES C
+                WHERE C.SELLER_ID=? AND C.CREATED_AT<?
+                  AND NOT EXISTS (SELECT 1 FROM SELLER_BILLING_INVOICE_LINES X WHERE X.SOURCE_TYPE='PLATFORM_FEE' AND X.SOURCE_ID=C.CHARGE_ID)
+                ORDER BY CREATED_AT
+                """,sellerId,Date.valueOf(periodEnd.plusDays(1)),
+                    sellerId,Date.valueOf(periodEnd.plusDays(1)),
+                    sellerId,Date.valueOf(periodEnd.plusDays(1)));
+            if(lines.isEmpty()) { skipped++; continue; }
+            BigDecimal total=lines.stream().map(x->(BigDecimal)x.get("LINE_AMOUNT")).filter(Objects::nonNull)
+                    .reduce(BigDecimal.ZERO,BigDecimal::add).setScale(2,RoundingMode.HALF_UP);
+            if(total.signum()<=0) { skipped++; continue; }
+            String invoiceId="sbi-"+UUID.randomUUID();
+            jdbc.update("""
+                INSERT INTO SELLER_BILLING_INVOICES
+                (INVOICE_ID,SELLER_ID,PERIOD_START,PERIOD_END,SUBTOTAL,TAX_AMOUNT,TOTAL_AMOUNT,PAID_AMOUNT,STATUS,DUE_DATE,ISSUED_AT)
+                VALUES (?,?,?,?,?,0,?,0,'ISSUED',?,?)
+                """,invoiceId,sellerId,Date.valueOf(periodStart),Date.valueOf(periodEnd),total,total,
+                    Date.valueOf(periodEnd.plusDays(7)),LocalDateTime.now());
+            for(Map<String,Object> line:lines) {
+                jdbc.update("""
+                    INSERT INTO SELLER_BILLING_INVOICE_LINES
+                    (LINE_ID,INVOICE_ID,SOURCE_TYPE,SOURCE_ID,ORDER_ID,DESCRIPTION,BASIS_AMOUNT,RATE,LINE_AMOUNT,CREATED_AT)
+                    VALUES (?,?,?,?,?,?,?,?,?,?)
+                    ""","sbl-"+UUID.randomUUID(),invoiceId,line.get("SOURCE_TYPE"),line.get("SOURCE_ID"),
+                        line.get("ORDER_ID"),line.get("DESCRIPTION"),line.get("BASIS_AMOUNT"),line.get("RATE"),
+                        line.get("LINE_AMOUNT"),line.get("CREATED_AT"));
+            }
+            allocateSellerPrepaid(sellerId);
+            invoiceIds.add(invoiceId); created++;
+        }
+        return Map.of("periodStart",periodStart,"periodEnd",periodEnd,"created",created,"skipped",skipped,"invoiceIds",invoiceIds);
+    }
+
+    @Transactional
+    public BigDecimal allocateSellerPrepaid(String sellerId) {
+        // Serialize allocation for a seller so two top-ups/invoice generations cannot spend the same balance.
+        jdbc.queryForObject("SELECT SELLER_ID FROM SELLERS WHERE SELLER_ID=? FOR UPDATE",String.class,sellerId);
+        BigDecimal credits=amount("SELECT NVL(SUM(CASE WHEN ENTRY_TYPE='CREDIT' THEN AMOUNT ELSE 0 END),0) FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=?",sellerId);
+        BigDecimal debits=amount("SELECT NVL(SUM(CASE WHEN ENTRY_TYPE='DEBIT' THEN AMOUNT ELSE 0 END),0) FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=?",sellerId);
+        BigDecimal available=credits.subtract(debits).max(BigDecimal.ZERO);
+        List<Map<String,Object>> invoices=jdbc.queryForList("""
+            SELECT INVOICE_ID,TOTAL_AMOUNT,PAID_AMOUNT
+            FROM SELLER_BILLING_INVOICES
+            WHERE SELLER_ID=? AND STATUS IN ('ISSUED','PARTIALLY_PAID')
+            ORDER BY DUE_DATE,ISSUED_AT,INVOICE_ID
+            FOR UPDATE
+            """,sellerId);
+        for(Map<String,Object> invoice:invoices) {
+            if(available.signum()<=0) break;
+            BigDecimal total=(BigDecimal)invoice.get("TOTAL_AMOUNT");
+            BigDecimal paid=(BigDecimal)invoice.get("PAID_AMOUNT");
+            BigDecimal due=total.subtract(paid).max(BigDecimal.ZERO).setScale(2,RoundingMode.HALF_UP);
+            BigDecimal allocation=available.min(due).setScale(2,RoundingMode.HALF_UP);
+            if(allocation.signum()<=0) continue;
+            String invoiceId=String.valueOf(invoice.get("INVOICE_ID"));
+            String entryId="pre-"+UUID.randomUUID();
+            jdbc.update("""
+                INSERT INTO SELLER_PREPAID_LEDGER
+                (ENTRY_ID,SELLER_ID,ENTRY_TYPE,AMOUNT,REFERENCE_ID,DESCRIPTION,CREATED_AT,CREATED_BY)
+                VALUES (?,?,'DEBIT',?,?,?,?,'SYSTEM')
+                """,entryId,sellerId,allocation,"INVOICE:"+invoiceId+":"+UUID.randomUUID(),
+                    "Prepaid allocation to invoice "+invoiceId,LocalDateTime.now());
+            jdbc.update("""
+                INSERT INTO SELLER_BILLING_ALLOCATIONS
+                (ALLOCATION_ID,INVOICE_ID,SELLER_ID,PREPAID_ENTRY_ID,AMOUNT,CREATED_AT)
+                VALUES (?,?,?,?,?,?)
+                ""","sba-"+UUID.randomUUID(),invoiceId,sellerId,entryId,allocation,LocalDateTime.now());
+            BigDecimal paidAfter=paid.add(allocation).setScale(2,RoundingMode.HALF_UP);
+            String status=paidAfter.compareTo(total)>=0?"PAID":"PARTIALLY_PAID";
+            jdbc.update("UPDATE SELLER_BILLING_INVOICES SET PAID_AMOUNT=?,STATUS=? WHERE INVOICE_ID=?",paidAfter,status,invoiceId);
+            available=available.subtract(allocation);
+        }
+        return available.setScale(2,RoundingMode.HALF_UP);
+    }
+
+
+    @Transactional(readOnly=true)
+    public byte[] renderInvoicePdf(String invoiceId,String sellerId) {
+        Map<String,Object> invoice;
+        try {
+            invoice=jdbc.queryForMap("""
+                SELECT I.INVOICE_ID,I.SELLER_ID,S.STORE_NAME,I.PERIOD_START,I.PERIOD_END,I.SUBTOTAL,
+                       I.TAX_AMOUNT,I.TOTAL_AMOUNT,I.PAID_AMOUNT,(I.TOTAL_AMOUNT-I.PAID_AMOUNT) OUTSTANDING_AMOUNT,
+                       I.STATUS,I.DUE_DATE,I.ISSUED_AT
+                FROM SELLER_BILLING_INVOICES I JOIN SELLERS S ON S.SELLER_ID=I.SELLER_ID
+                WHERE I.INVOICE_ID=? AND I.SELLER_ID=?
+                """,invoiceId,sellerId);
+        } catch(org.springframework.dao.EmptyResultDataAccessException ex) {
+            throw new IllegalArgumentException("Invoice not found");
+        }
+        List<Map<String,Object>> lines=invoiceLines(invoiceId,sellerId);
+        try(PDDocument document=new PDDocument(); ByteArrayOutputStream output=new ByteArrayOutputStream()) {
+            PDPage page=new PDPage();
+            document.addPage(page);
+            try(PDPageContentStream stream=new PDPageContentStream(document,page)) {
+                PDType1Font bold=new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
+                PDType1Font regular=new PDType1Font(Standard14Fonts.FontName.HELVETICA);
+                float y=750;
+                y=pdfLine(stream,bold,16,50,y,"KURALIUPDATES - SELLER BILLING STATEMENT");
+                y=pdfLine(stream,regular,10,50,y-8,"Pre-tax accounting statement. Not a GST/tax invoice.");
+                y=pdfLine(stream,bold,12,50,y-22,"Invoice: "+invoice.get("INVOICE_ID"));
+                y=pdfLine(stream,regular,10,50,y-8,"Seller: "+safePdf(String.valueOf(invoice.get("STORE_NAME"))));
+                y=pdfLine(stream,regular,10,50,y-6,"Period: "+invoice.get("PERIOD_START")+" to "+invoice.get("PERIOD_END"));
+                y=pdfLine(stream,regular,10,50,y-6,"Due date: "+invoice.get("DUE_DATE")+"   Status: "+invoice.get("STATUS"));
+                y=pdfLine(stream,bold,10,50,y-20,"Charge details");
+                for(Map<String,Object> line:lines) {
+                    String text=String.valueOf(line.get("SOURCE_TYPE"))+" | Order "+String.valueOf(line.get("ORDER_ID"))
+                        +" | INR "+line.get("LINE_AMOUNT")+" | "+safePdf(String.valueOf(line.get("DESCRIPTION")));
+                    y=pdfLine(stream,regular,8,50,y-5,text.length()>115?text.substring(0,115):text);
+                    if(y<90) break;
+                }
+                y=pdfLine(stream,bold,11,50,y-18,"Subtotal: INR "+invoice.get("SUBTOTAL"));
+                y=pdfLine(stream,regular,10,50,y-7,"Tax: INR "+invoice.get("TAX_AMOUNT"));
+                y=pdfLine(stream,bold,12,50,y-7,"Total: INR "+invoice.get("TOTAL_AMOUNT"));
+                y=pdfLine(stream,regular,10,50,y-7,"Paid: INR "+invoice.get("PAID_AMOUNT")+"   Outstanding: INR "+invoice.get("OUTSTANDING_AMOUNT"));
+                pdfLine(stream,regular,8,50,40,"Customer payments are made directly to sellers; this statement records seller platform charges and verified prepaid allocations.");
+            }
+            document.save(output);
+            return output.toByteArray();
+        } catch(IOException ex) {
+            throw new IllegalStateException("Unable to generate invoice PDF",ex);
+        }
+    }
+
+    private float pdfLine(PDPageContentStream stream,PDType1Font font,float size,float x,float y,String text) throws IOException {
+        stream.beginText();
+        stream.setFont(font,size);
+        stream.newLineAtOffset(x,y);
+        stream.showText(safePdf(text));
+        stream.endText();
+        return y-size-3;
+    }
+
+    private String safePdf(String value) {
+        return value==null?"":value.replaceAll("[^\\x20-\\x7E]","?");
+    }
+
+    @Transactional(readOnly=true)
+    public List<Map<String,Object>> sellerInvoices(String sellerId) {
+        return jdbc.queryForList("""
+            SELECT I.INVOICE_ID,I.PERIOD_START,I.PERIOD_END,I.SUBTOTAL,I.TAX_AMOUNT,I.TOTAL_AMOUNT,
+                   I.PAID_AMOUNT,(I.TOTAL_AMOUNT-I.PAID_AMOUNT) OUTSTANDING_AMOUNT,I.STATUS,I.DUE_DATE,I.ISSUED_AT
+            FROM SELLER_BILLING_INVOICES I WHERE I.SELLER_ID=?
+            ORDER BY I.PERIOD_START DESC
+            """,sellerId);
+    }
+
+    @Transactional(readOnly=true)
+    public List<Map<String,Object>> invoiceLines(String invoiceId,String sellerId) {
+        return jdbc.queryForList("""
+            SELECT L.SOURCE_TYPE,L.SOURCE_ID,L.ORDER_ID,L.DESCRIPTION,L.BASIS_AMOUNT,L.RATE,L.LINE_AMOUNT
+            FROM SELLER_BILLING_INVOICE_LINES L JOIN SELLER_BILLING_INVOICES I ON I.INVOICE_ID=L.INVOICE_ID
+            WHERE L.INVOICE_ID=? AND I.SELLER_ID=? ORDER BY L.CREATED_AT
+            """,invoiceId,sellerId);
+    }
+
+    private BigDecimal amount(String sql,String sellerId) {
+        BigDecimal result=jdbc.queryForObject(sql,BigDecimal.class,sellerId);
+        return result==null?BigDecimal.ZERO:result;
+    }
+}

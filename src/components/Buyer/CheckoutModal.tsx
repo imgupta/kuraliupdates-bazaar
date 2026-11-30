@@ -143,13 +143,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items }) 
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-extrabold tracking-tight">Secure Kurali Checkout</h2>
-              <p className="text-xs text-amber-100">Direct fulfillment from local Kurali merchant</p>
+              <h2 className="text-base font-extrabold tracking-tight">Review your order</h2>
+              <p className="text-xs text-amber-100">Check the items, delivery choice and total before placing your order.</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-full hover:bg-white/20 text-white transition-colors"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-full hover:bg-white/20 text-white transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -202,7 +202,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items }) 
                     const next = user.savedAddresses?.find(address => address.id === e.target.value);
                     setSelectedAddressId(e.target.value);
                   }}
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-amber-500 outline-none"
+                  className="min-h-11 w-full px-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-amber-500 outline-none"
                 >
                   {user.savedAddresses.map(address => (
                     <option key={address.id} value={address.id}>{address.label} · {address.formattedAddress || address.addressLine1}{address.landmark ? ` · ${address.landmark}` : ''}</option>
@@ -273,9 +273,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items }) 
                     <p className="text-slate-500">{item.product.sellerName} · ₹{unitPrice.toFixed(2)} each</p>
                     <div className="mt-2">
                       {isolatedBuyNow ? <span className="text-slate-600 font-semibold">Qty {item.quantity}</span> : <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50">
-                        <button type="button" aria-label={`Decrease quantity of ${item.product.title}`} disabled={item.quantity <= 1} onClick={() => updateCartQuantity(item.product.id, item.quantity - 1)} className="p-2 text-slate-700 disabled:opacity-30"><Minus className="h-3 w-3" /></button>
+                        <button type="button" aria-label={`Decrease quantity of ${item.product.title}`} disabled={item.quantity <= 1} onClick={() => updateCartQuantity(item.product.id, item.quantity - 1)} className="flex min-h-11 min-w-11 items-center justify-center text-slate-700 disabled:opacity-30"><Minus className="h-3 w-3" /></button>
                         <span className="min-w-7 text-center font-bold">{item.quantity}</span>
-                        <button type="button" aria-label={`Increase quantity of ${item.product.title}`} disabled={item.quantity >= maxQuantity} onClick={() => updateCartQuantity(item.product.id, item.quantity + 1)} className="p-2 text-slate-700 disabled:opacity-30"><Plus className="h-3 w-3" /></button>
+                        <button type="button" aria-label={`Increase quantity of ${item.product.title}`} disabled={item.quantity >= maxQuantity} onClick={() => updateCartQuantity(item.product.id, item.quantity + 1)} className="flex min-h-11 min-w-11 items-center justify-center text-slate-700 disabled:opacity-30"><Plus className="h-3 w-3" /></button>
                       </div>}
                     </div>
                   </div>
@@ -314,9 +314,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items }) 
               <span>{fulfilmentMode === 'STORE_PICKUP' ? 'Store Pickup' : 'Delivery Fee'}</span>
               <span>{fulfilmentMode === 'STORE_PICKUP' || displayedDeliveryFee === 0 ? 'FREE' : `₹${displayedDeliveryFee.toFixed(2)}`}</span>
             </div>
-            <p className="pt-1 text-[10px] leading-relaxed text-slate-500">Discounts are shown separately and are not deducted twice. Delivery is based on the selected fulfilment option and the current basket calculation.</p>
-            <div className="pt-2 border-t border-slate-200 flex justify-between items-baseline font-extrabold text-sm text-slate-900">
-              <span>Final Total</span>
+            <p className="pt-1 text-[10px] leading-relaxed text-slate-500">Discounts are shown separately and are not deducted twice. Delivery or pickup is included in the total above. The amount may be split between sellers after checkout.</p>
+            <div className="pt-3 border-t border-slate-200 flex justify-between items-baseline font-extrabold text-sm text-slate-900">
+              <span>Total payable</span>
               <span className="text-base text-amber-600 font-black">
                 ₹{(fulfilmentMode === 'STORE_PICKUP' ? (isolatedBuyNow ? itemSubtotal : pickupTotal) : displayedTotal).toFixed(2)}
               </span>

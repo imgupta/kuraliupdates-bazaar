@@ -6,6 +6,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +22,7 @@ public class SellerCommercialLedgerService {
     public void accrueCommission(OrderEntity order, LocalDateTime occurredAt) {
         if (order==null || order.getSeller()==null || !"PAID".equalsIgnoreCase(order.getPaymentStatus())) return;
         String sellerId=order.getSeller().getSellerId();
+        accruePlatformFee(order,sellerId,occurredAt);
         List<Map<String,Object>> terms=jdbc.query("""
             SELECT PRICING_MODEL,COMMISSION_RATE FROM SELLER_COMMERCIAL_TERMS
             WHERE SELLER_ID=? AND EFFECTIVE_FROM<=? ORDER BY EFFECTIVE_FROM DESC FETCH FIRST 1 ROW ONLY
@@ -47,6 +49,36 @@ public class SellerCommercialLedgerService {
             )
             ""","led-"+UUID.randomUUID(),sellerId,order.getOrderId(),basis,rate,amount,
                 "Commission accrued on delivered and paid order "+order.getOrderId(),occurredAt,order.getOrderId());
+    }
+
+
+    /** Snapshot an explicitly configured seller-side platform fee once per eligible order. */
+    private void accruePlatformFee(OrderEntity order,String sellerId,LocalDateTime occurredAt) {
+        LocalDate effectiveDate=(occurredAt==null?java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")):occurredAt.toLocalDate());
+        List<Map<String,Object>> rules=jdbc.query("""
+            SELECT FEE_MODEL,FEE_VALUE,ACTIVE FROM SELLER_PLATFORM_FEE_RULES
+            WHERE SELLER_ID=? AND EFFECTIVE_FROM<=?
+            ORDER BY EFFECTIVE_FROM DESC FETCH FIRST 1 ROW ONLY
+            """,(rs,row)->Map.of("model",rs.getString("FEE_MODEL"),"value",rs.getBigDecimal("FEE_VALUE"),"active",rs.getInt("ACTIVE")==1),
+                sellerId,java.sql.Date.valueOf(effectiveDate));
+        if(rules.isEmpty() || !Boolean.TRUE.equals(rules.get(0).get("active"))) return;
+        BigDecimal basis=order.getSubtotal()==null?BigDecimal.ZERO:order.getSubtotal();
+        if(order.getBillDiscountAmount()!=null) basis=basis.subtract(order.getBillDiscountAmount());
+        if(order.getCouponDiscountAmount()!=null) basis=basis.subtract(order.getCouponDiscountAmount());
+        basis=basis.max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
+        String model=String.valueOf(rules.get(0).get("model"));
+        BigDecimal value=(BigDecimal)rules.get(0).get("value");
+        BigDecimal amount="FIXED".equals(model)?value.setScale(2,java.math.RoundingMode.HALF_UP)
+            :basis.multiply(value).divide(BigDecimal.valueOf(100),2,java.math.RoundingMode.HALF_UP);
+        if(amount.signum()<=0) return;
+        jdbc.update("""
+            INSERT INTO SELLER_ORDER_CHARGES
+              (CHARGE_ID,SELLER_ID,ORDER_ID,CHARGE_TYPE,FEE_MODEL,BASIS_AMOUNT,RATE,AMOUNT,DESCRIPTION,CREATED_AT)
+            SELECT ?,?,?, 'PLATFORM_FEE',?,?,?,?,?,?
+            FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM SELLER_ORDER_CHARGES WHERE ORDER_ID=? AND CHARGE_TYPE='PLATFORM_FEE')
+            ""","chg-"+UUID.randomUUID(),sellerId,order.getOrderId(),model,basis,value,amount,
+                "Seller platform fee ("+model+") for order "+order.getOrderId(),occurredAt,order.getOrderId());
     }
 
     /** Negative ledger amount offsets commission only after an external refund is confirmed. */

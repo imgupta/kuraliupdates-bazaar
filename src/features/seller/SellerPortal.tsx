@@ -10,6 +10,7 @@ import { SellerPaymentWorkspace } from '../../components/Seller/SellerPaymentWor
 import { SellerReturnsWorkspace } from '../../components/Seller/SellerReturnsWorkspace';
 import { SellerComplaintsWorkspace } from '../../components/Seller/SellerComplaintsWorkspace';
 import { SellerPurchaseInvoiceWorkspace } from '../../components/Seller/SellerPurchaseInvoiceWorkspace';
+import { SellerBillingWorkspace } from '../../components/Seller/SellerBillingWorkspace';
 import { sellerPaymentsApi } from '../../services/domains/sellerPaymentsApi';
 import { SellerAddressEditor } from '../../components/Seller/SellerAddressEditor';
 import { SellerActionButton } from '../../components/Seller/SellerActionButton';
@@ -17,11 +18,12 @@ import { SellerWorkspaceNavigation } from '../../components/Seller/SellerWorkspa
 import { SellerOverviewWorkspace } from '../../components/Seller/SellerOverviewWorkspace';
 import { SellerOrdersWorkspace } from '../../components/Seller/SellerOrdersWorkspace';
 import { SellerInventoryWorkspace } from '../../components/Seller/SellerInventoryWorkspace';
+import { SellerProductPricePreview } from '../../components/Seller/SellerProductPricePreview';
 import { filterSellerOrders, filterSellerProducts, sellerOrderBuckets, sellerStockBuckets } from '../../entities/sellerDashboardSelectors';
 
 
 const SELLER_WORKSPACE_SESSION_KEY = 'kuraliupdates:seller-workspace:v1';
-const SELLER_WORKSPACE_TABS = ['overview', 'inventory', 'orders', 'add', 'discounts', 'chats', 'payments', 'returns', 'complaints', 'purchase', 'settings'] as const;
+const SELLER_WORKSPACE_TABS = ['overview', 'inventory', 'orders', 'add', 'discounts', 'chats', 'payments', 'returns', 'complaints', 'purchase', 'billing', 'settings'] as const;
 type SellerWorkspaceTab = typeof SELLER_WORKSPACE_TABS[number];
 
 const getInitialSellerWorkspaceTab = (): SellerWorkspaceTab => {
@@ -684,52 +686,79 @@ export const SellerDashboard: React.FC = () => {
       )}
 
       {activeTab === 'add' && (
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 max-w-2xl">
-          <h3 className="text-base font-extrabold text-slate-900 mb-1">{editingId ? 'Edit Product' : 'Add Product to Store Inventory'}</h3>
-          <form onSubmit={submitProduct} className="space-y-4 text-xs">
-            <label className="block font-semibold text-slate-700">Product name / brand *
-              <input value={form.title} onChange={e => setForm({...form,title:e.target.value})} placeholder="e.g. Amul Taaza Milk" className="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" required />
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <label className="block font-semibold text-slate-700">Product category
-                <select value={form.category} onChange={e => setForm({...form,category:e.target.value})} className="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl">{PRODUCT_CATEGORIES.map(c=><option key={c}>{c}</option>)}</select>
+        <section className="max-w-3xl space-y-4 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6" aria-labelledby="seller-product-form-title">
+          <header>
+            <h2 id="seller-product-form-title" className="text-base font-extrabold text-slate-950">{editingId ? 'Edit product' : 'Add a product'}</h2>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">Add the details customers need, set your price and keep stock up to date.</p>
+          </header>
+          <form onSubmit={submitProduct} className="space-y-4 text-sm">
+            <fieldset className="space-y-3 rounded-2xl border border-slate-200 p-3 sm:p-4">
+              <legend className="px-1 text-sm font-extrabold text-slate-900">1. Product details</legend>
+              <label className="block text-xs font-semibold text-slate-800">Product name / brand *
+                <input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="e.g. Amul Taaza Milk" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" required />
               </label>
-              <label className="block font-semibold text-slate-700">Pack size / selling unit
-                <input value={form.unit} onChange={e => setForm({...form,unit:e.target.value})} placeholder="e.g. 1 kg, 500 ml, 1 piece" className="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="block text-xs font-semibold text-slate-800">Product category
+                  <select value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm">
+                    {PRODUCT_CATEGORIES.map(category => <option key={category}>{category}</option>)}
+                  </select>
+                </label>
+                <label className="block text-xs font-semibold text-slate-800">Pack size / selling unit
+                  <input value={form.unit} onChange={e => setForm({ ...form, unit: e.target.value })} placeholder="e.g. 1 kg, 500 ml, 1 piece" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" />
+                </label>
+              </div>
+              <label className="block text-xs font-semibold text-slate-800">Product image URL (optional)
+                <input type="url" value={form.image} onChange={e => setForm({ ...form, image: e.target.value })} placeholder="https://…" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" />
               </label>
+              <label className="block text-xs font-semibold text-slate-800">Product description (optional)
+                <textarea rows={3} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Add product details customers should know" className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm" />
+              </label>
+            </fieldset>
+
+            <fieldset className="space-y-3 rounded-2xl border border-slate-200 p-3 sm:p-4">
+              <legend className="px-1 text-sm font-extrabold text-slate-900">2. Selling price</legend>
+              <p className="text-xs leading-relaxed text-slate-600">Enter the MRP printed on the pack, then your store price. Any extra discount is applied to your store price.</p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <label className="block text-xs font-semibold text-slate-800">MRP (₹) *
+                  <input type="number" inputMode="decimal" min="0.01" step="0.01" value={form.mrp} onChange={e => setForm({ ...form, mrp: e.target.value })} placeholder="Printed MRP" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" required />
+                </label>
+                <label className="block text-xs font-semibold text-slate-800">Your store price (₹) *
+                  <input type="number" inputMode="decimal" min="0.01" step="0.01" value={form.sellerPrice} onChange={e => setForm({ ...form, sellerPrice: e.target.value })} placeholder="Your price before extra discount" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" required />
+                </label>
+                <label className="block text-xs font-semibold text-slate-800">Extra discount (%)
+                  <input type="number" inputMode="decimal" min="0" max="100" step="0.01" value={form.additionalDiscount} onChange={e => setForm({ ...form, additionalDiscount: e.target.value })} placeholder="0 if none" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" />
+                </label>
+              </div>
+              <SellerProductPricePreview mrp={form.mrp} sellerPrice={form.sellerPrice} additionalDiscountPercent={form.additionalDiscount} />
+            </fieldset>
+
+            <fieldset className="space-y-3 rounded-2xl border border-slate-200 p-3 sm:p-4">
+              <legend className="px-1 text-sm font-extrabold text-slate-900">3. Available stock</legend>
+              <label className="block text-xs font-semibold text-slate-800">Quantity available
+                <input id="seller-product-stock" type="number" inputMode="numeric" min="0" step="1" value={form.stock} onChange={e => setForm({ ...form, stock: e.target.value })} aria-describedby="seller-product-stock-help" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" />
+                <span id="seller-product-stock-help" className="mt-1 block font-normal leading-relaxed text-slate-600">Enter how many units you physically have ready to sell. Use 0 when none are available. Unit: {form.unit.trim() || 'piece'}.</span>
+              </label>
+            </fieldset>
+
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <SellerActionButton type="submit" pending={saving} pendingLabel="Saving product…" disabled={!isApproved} className="min-h-11 flex-1 rounded-xl bg-blue-700 px-4 py-3 font-bold text-white">
+                {editingId ? 'Save product changes' : 'Publish product'}
+              </SellerActionButton>
+              {editingId && (
+                <button type="button" onClick={() => { setEditingId(null); setForm(emptyForm); setActiveTab('inventory'); }} className="min-h-11 rounded-xl border border-slate-300 px-4 py-3 font-bold text-slate-800">
+                  Cancel
+                </button>
+              )}
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <label className="block font-semibold text-slate-700">MRP (₹) *
-                <input type="number" min="0.01" step="0.01" value={form.mrp} onChange={e => setForm({...form,mrp:e.target.value})} placeholder="Maximum retail price" className="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" required />
-              </label>
-              <label className="block font-semibold text-slate-700">Your selling price (₹) *
-                <input type="number" min="0.01" step="0.01" value={form.sellerPrice} onChange={e => setForm({...form,sellerPrice:e.target.value})} placeholder="Price customers pay" className="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" required />
-              </label>
-              <label className="block font-semibold text-slate-700">Extra discount (%)
-                <input type="number" min="0" max="100" step="0.01" value={form.additionalDiscount} onChange={e => setForm({...form,additionalDiscount:e.target.value})} placeholder="0 if no extra discount" className="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" />
-              </label>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <label className="block font-semibold text-slate-700">Available stock quantity
-                <input id="seller-product-stock" type="number" min="0" step="1" value={form.stock} onChange={e => setForm({...form,stock:e.target.value})} aria-describedby="seller-product-stock-help" className="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" />
-                <span id="seller-product-stock-help" className="mt-1 block font-normal text-slate-500">Enter how many units you physically have ready to sell. Use 0 when none are available; customers will see this product as out of stock. Unit: {form.unit.trim() || 'piece'}.</span>
-              </label>
-              <label className="block font-semibold text-slate-700">Product image URL (optional)
-                <input type="url" value={form.image} onChange={e => setForm({...form,image:e.target.value})} placeholder="https://…" className="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" />
-              </label>
-            </div>
-            <label className="block font-semibold text-slate-700">Product description (optional)
-              <textarea rows={3} value={form.description} onChange={e => setForm({...form,description:e.target.value})} placeholder="Add product details customers should know" className="mt-1 w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl" />
-            </label>
-            <div className="flex gap-2"><SellerActionButton type="submit" pending={saving} pendingLabel="Saving product…" disabled={!isApproved} className="flex-1 py-3 bg-blue-600 text-white font-bold rounded-xl">{editingId ? 'Save Product Changes' : 'Publish Product'}</SellerActionButton>{editingId && <button type="button" onClick={() => {setEditingId(null);setForm(emptyForm);setActiveTab('inventory')}} className="px-4 py-3 border rounded-xl font-bold">Cancel</button>}</div>
           </form>
-        </div>
+        </section>
       )}
 
       {activeTab === 'payments' && <SellerPaymentWorkspace />}
       {activeTab === 'returns' && <SellerReturnsWorkspace />}
       {activeTab === 'complaints' && <SellerComplaintsWorkspace />}
       {activeTab === 'purchase' && <SellerPurchaseInvoiceWorkspace />}
+      {activeTab === 'billing' && <SellerBillingWorkspace />}
 
       {activeTab === 'settings' && (
         <section className="max-w-3xl space-y-4" aria-labelledby="seller-store-settings-title">
