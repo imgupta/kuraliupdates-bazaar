@@ -68,8 +68,10 @@ class SellerBillingCreditNoteTest {
         assertEquals(new BigDecimal("30.00"), result.get("prepaidRestored"));
         assertEquals(new BigDecimal("0.00"), result.get("outstandingAmount"));
         assertEquals(false, result.get("idempotentReplay"));
-        verify(jdbc).update(contains("INSERT INTO SELLER_PREPAID_LEDGER"), argThat(args ->
-            java.util.Arrays.stream(args).anyMatch(v -> String.valueOf(v).startsWith("CREDIT_NOTE:"))));
+        org.mockito.ArgumentCaptor<Object[]> ledgerArgs = org.mockito.ArgumentCaptor.forClass(Object[].class);
+        verify(jdbc).update(contains("INSERT INTO SELLER_PREPAID_LEDGER"), ledgerArgs.capture());
+        assertTrue(java.util.Arrays.stream(ledgerArgs.getValue())
+            .anyMatch(v -> String.valueOf(v).startsWith("CREDIT_NOTE:")));
         verify(jdbc).update(contains("UPDATE SELLER_BILLING_INVOICES SET PAID_AMOUNT"), any(Object[].class));
     }
 
