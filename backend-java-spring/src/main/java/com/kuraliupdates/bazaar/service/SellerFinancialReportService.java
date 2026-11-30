@@ -104,6 +104,17 @@ public class SellerFinancialReportService {
             """, start, endExclusive);
 
         long unassessedTaxComponents = taxComponents.stream().mapToLong(row -> number(row.get("UNASSESSED_COMPONENTS"))).sum();
+        Map<String,Object> adminRefunds = jdbc.queryForMap("""
+            SELECT NVL(SUM(CASE WHEN STATUS='PROCESSED' THEN AMOUNT ELSE 0 END),0) PROCESSED_ADMIN_REFUNDS,
+                   NVL(SUM(CASE WHEN STATUS='REQUESTED' THEN AMOUNT ELSE 0 END),0) PENDING_ADMIN_REFUNDS,
+                   NVL(SUM(CASE WHEN STATUS='PROCESSED' THEN COMMISSION_REFUND_BASIS ELSE 0 END),0) ADMIN_COMMISSION_REFUND_BASIS,
+                   SUM(CASE WHEN STATUS='PROCESSED' THEN 1 ELSE 0 END) PROCESSED_ADMIN_REFUND_COUNT,
+                   SUM(CASE WHEN STATUS='REQUESTED' THEN 1 ELSE 0 END) PENDING_ADMIN_REFUND_COUNT
+            FROM ADMIN_ORDER_REFUNDS
+            WHERE (STATUS='PROCESSED' AND PROCESSED_AT>=? AND PROCESSED_AT<?)
+               OR (STATUS='REQUESTED' AND REQUESTED_AT>=? AND REQUESTED_AT<?)
+            """, start, endExclusive, start, endExclusive);
+
         BigDecimal commission = money(ledger.get("COMMISSION_NET"));
         BigDecimal platform = money(sellerFees.get("SELLER_PLATFORM_FEE_CHARGES"));
         Map<String,Object> result = new LinkedHashMap<>();
@@ -140,6 +151,12 @@ public class SellerFinancialReportService {
         result.put("prepaidRestored", money(prepaid.get("PREPAID_RESTORED")));
         result.put("sellerConfirmedReturnRefunds", money(refunds.get("SELLER_CONFIRMED_RETURN_REFUNDS")));
         result.put("sellerReportedAdjustmentRefunds", money(adjustmentRefunds.get("SELLER_REPORTED_ADJUSTMENT_REFUNDS")));
+        result.put("processedAdminRefunds", money(adminRefunds.get("PROCESSED_ADMIN_REFUNDS")));
+        result.put("pendingAdminRefunds", money(adminRefunds.get("PENDING_ADMIN_REFUNDS")));
+        result.put("adminCommissionRefundBasis", money(adminRefunds.get("ADMIN_COMMISSION_REFUND_BASIS")));
+        result.put("processedAdminRefundCount", adminRefunds.get("PROCESSED_ADMIN_REFUND_COUNT"));
+        result.put("pendingAdminRefundCount", adminRefunds.get("PENDING_ADMIN_REFUND_COUNT"));
+        result.put("adminRefundProviderReferencesAreIndependentlyVerified", false);
         result.put("sellerReportedRefundsAreIndependentlyVerified", false);
         result.put("sellerConfirmedReturnRefundsAreIndependentlyVerified", false);
         result.put("deliveryUnresolvedOrders", orders.get("DELIVERY_UNRESOLVED_ORDERS"));
@@ -152,6 +169,7 @@ public class SellerFinancialReportService {
             "Verified prepaid receipts are seller-to-KU payments; buyer-to-seller direct payments are excluded.",
             "Tax amounts are shown only for components explicitly marked CONFIGURED; unassessed amounts are not treated as zero-rated or exempt.",
             "Seller-confirmed return refunds and seller-reported adjustment refunds are external seller reports, not independently verified by KuraliUpdates.",
+            "Admin refund provider references are recorded by an administrator but are not independently verified by KuraliUpdates.",
             "Seller platform-fee charges are shown as recorded; no automatic post-accrual fee reversal is inferred without an approved fee-refund policy."
         ));
         return result;
