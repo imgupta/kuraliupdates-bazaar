@@ -158,3 +158,7 @@ This is an app-switch/intent launch only. It is **not** an NPCI UPI Plug-in SDK,
 No bank credentials are required to create a standard seller-VPA intent link. When SBI or another acquiring bank is selected, its merchant ID, API key, signing secret and webhook secret must be configured only as backend runtime secrets (prefer Render environment variables or secret files). GitHub Actions Secrets should be used only for CI jobs that genuinely need those values; never put bank secrets in Vite variables, mobile app bundles, source control, logs or API responses. Live bank verification remains disabled until the bank's sandbox, signature scheme, status API, refund contract and production approval are available.
 
 Operational enablement is deliberately opt-in: set `KU_UPI_INTENT_ENABLED=true` on the backend only after confirming that the seller destinations are verified and active, and after validating the UPI app-switch experience on supported Android/iOS devices. This flag does not enable automated payment confirmation.
+
+## G1 financial contract checkpoint
+
+The financial vocabulary and open tax/fee decisions are defined in [Order Financial Contract](ORDER-FINANCIAL-CONTRACT.md). This is contract-only: seller-direct payment, UPI confirmation, COD, seller-funded refund and checkout behavior are unchanged. G1 adds no fee/tax calculation or collection.

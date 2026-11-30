@@ -892,3 +892,7 @@ is authorized by this PR1 approval.
 - Isolated Oracle validation and current-head CI/E2E/security checks are required before this
   PR is considered ready to merge. No staging or production migration/deployment is performed
   by this branch.
+
+## G1 implementation checkpoint — 30 November 2026
+
+The G1 contract is maintained in [Order Financial Contract](ORDER-FINANCIAL-CONTRACT.md). It formalizes component/charge vocabulary, party roles, rounding/allocation, approval lifecycle, disabled feature flags and all twelve §4.2 CA/business decisions. Current source already has V66/V67 financial foundations; G2 must extend those objects rather than create duplicate snapshot, GST-rule, buyer-fee, KU-profile or delivery-classification tables. V67 buyer platform-fee schema supports only FIXED/PERCENTAGE and lacks scope/basis/tier/tax-category fields; tier support requires an explicit forward migration. No rate, legal classification or production default is approved by G1.

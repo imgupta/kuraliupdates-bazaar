@@ -109,3 +109,7 @@ This is not a complete reader/writer matrix. Repository method usage, native SQL
 ## Admin controller cross-domain access observed
 
 The inspected AdminController directly uses Identity (UserRepository), Marketplace (SellerRepository, SellerDocumentRepository, ProductRepository), Orders (OrderRepository), Delivery (DeliveryAgentRepository), analytics (SearchTrendRepository), Daily Help (DailyHelpProfessionalRepository) and JdbcTemplate. This is an admin read/command surface in the current monolith, but must not become shared domain persistence in the target architecture. Preserve the admin API while delegating each operation to an owning domain application service/query contract. The domain performing a business mutation should emit its audit event.
+
+## Financial contract ownership checkpoint — G1
+
+The shared vocabulary and configuration contract is in [Order Financial Contract](ORDER-FINANCIAL-CONTRACT.md). Proposed ownership: Orders owns order-time financial snapshots/components and append-only order/refund adjustment references; Marketplace owns product tax metadata and seller legal/tax profile source data; Delivery owns operational pricing/provider assignment, while Orders references the approved financial supplier classification; seller billing remains within the current seller-billing application boundary pending complete writer/read mapping. This is a contract-level assignment, not package extraction or proof that all cross-domain JDBC/JPA coupling has been removed. G1 moves no persistence ownership.

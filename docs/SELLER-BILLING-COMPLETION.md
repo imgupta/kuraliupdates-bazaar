@@ -29,3 +29,7 @@
 - Do not apply V66 to shared staging or production without explicit repository-owner approval.
 - Validate Oracle DDL, BLOB round trips, locking, duplicate requests and transaction rollback on an isolated schema before shared staging rollout. CI compile/tests are not a substitute for Oracle acceptance.
 - No company payment coordinates are populated by code. Admin activation is an explicit manual step after independent verification.
+
+## G1 financial contract checkpoint
+
+See [Order Financial Contract](ORDER-FINANCIAL-CONTRACT.md) for charge separation, approval metadata, rounding, invoice document types, disabled flags and twelve open CA/business decisions. Existing seller-direct payment, prepaid top-up, invoice and proof flows are unchanged. Product GST remains seller tax; commission GST remains separate from KU commission revenue; seller platform fee remains distinct from buyer platform fee. No endpoint or billing behavior is added in G1.
