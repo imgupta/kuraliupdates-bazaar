@@ -287,13 +287,14 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
         <section className="space-y-3 border-t border-slate-200 pt-4">
           <h2 className="text-sm font-extrabold text-slate-800">Cancelled orders ({cancelled.length})</h2>
           {cancelled.map(order => (
-            <article key={order.orderId} className="flex flex-col justify-between gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-4 md:flex-row md:items-center">
+            <article key={order.orderId} className="min-w-0 space-y-3 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-4">
               <div className="min-w-0">
                 <div className="flex items-center gap-2"><span className="font-mono text-xs font-bold text-slate-600">#{order.orderId}</span><span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase text-slate-600">Cancelled</span></div>
                 <p className="mt-2 break-words text-xs font-bold">{order.buyerName || 'Buyer'} · {order.deliveryAddress || 'Delivery address unavailable'}</p>
                 <p className="mt-1 text-[11px] text-slate-500">{dateLabel(order.placedAt)}</p>
               </div>
-              <div className="flex items-center gap-3"><span className="whitespace-nowrap text-sm font-black tabular-nums">{money(order.totalAmount)}</span><SellerOrderFinancialDetails orderId={String(order.orderId)} /></div>
+              <div className="flex items-center justify-between gap-3"><span className="text-sm font-black tabular-nums">{money(order.totalAmount)}</span></div>
+              <OrderFinancialBreakdown orderId={String(order.orderId)} view="seller" />
             </article>
           ))}
         </section>
