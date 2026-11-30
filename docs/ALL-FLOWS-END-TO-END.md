@@ -171,7 +171,17 @@ sequenceDiagram
   Buyer->>API: Browse / cart / checkout
   API->>DB: Validate seller, product, price, stock, offer and delivery rules
   API->>DB: Create seller-owned order(s) and checkout group
-  API-->>Buyer: Order confirmation and payment instructions
+  API-->>Buyer: Order confirmation and seller payment instructions
+  alt UPI / direct transfer
+    Buyer->>Seller: Pay seller directly using configured payment instructions
+    Seller->>API: Record payment decision/evidence
+    API->>DB: Update payment state and financial records
+  else Cash on delivery
+    Note over Buyer,Seller: Payment is made directly to the seller at the supported handover point
+    Buyer->>Seller: Pay seller directly on delivery / pickup
+    Seller->>API: Record payment decision/evidence
+    API->>DB: Update payment state and financial records
+  end
   Seller->>API: Accept / prepare / update order
   alt Delivery
     Rider->>API: Claim eligible job
@@ -184,9 +194,6 @@ sequenceDiagram
   else Store pickup
     Seller->>API: Mark ready / hand over under supported flow
   end
-  Buyer->>Seller: Pay seller directly (UPI / COD as configured)
-  Seller->>API: Record payment decision/evidence
-  API->>DB: Update payment state and financial records
   opt Return / refund
     Buyer->>API: Raise eligible return or issue
     Seller->>API: Review, accept/decline, record received quantity and refund evidence
