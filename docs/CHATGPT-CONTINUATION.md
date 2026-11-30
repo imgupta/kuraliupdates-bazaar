@@ -346,3 +346,11 @@ The approved workstream uses four PRs; PR1 covers G0–G3. G0 owner decisions ar
 - Current PR3 branch: `feature/pr3-admin-reconciliation-invoice`. It adds admin-only seller/order reconciliation from immutable snapshot and ledger sources; selected-seller, selected-period read-only preview; seller-period idempotent statement issuance; PDF and outbox status endpoints; and an admin reconciliation workspace.
 - Critical limitations retained: PDF is a commercial account statement, not a GST/tax invoice; no tax is calculated or activated; outbox events remain PENDING because no verified email worker/provider configuration exists; PENDING is not delivery confirmation. No Oracle migration or staging/production deployment is part of this branch.
 - Verify all tests against the exact PR head. Keep tax and statutory invoice behavior disabled. Do not claim email delivery until a provider confirms success.
+
+
+## 30 November 2026 — continue to PR4 after PR3 deployment
+
+- PR3 (#470) merged to main as `db1d8ecdcc31cd10d8caa001024cdbd98010f4ed`; Render reports the deployment for that commit live. Exact merged-head backend/frontend/E2E, CodeQL, dependency, ZAP and Docker/source gates passed.
+- PR4 branch is `feature/pr4-financial-reports-refunds-reversals`, implementing G8/G9: admin read-only financial report; proportional commission reversal on return and unavailable-item refunds; idempotent credit notes that restore previously allocated prepaid credit; credit-note-aware invoice balances and subsequent prepaid allocation.
+- No migration or Oracle operation. No tax activation. Buyer direct payment model unchanged. Seller-reported external refunds are not described as independently verified. Buyer platform fee and delivery revenue recognition remain unresolved.
+- Run full exact-head backend, frontend, browser E2E/read-only staging smoke, CodeQL, dependency, ZAP, Docker, complexity and source audit gates. Merge only after all required checks pass. Render should auto-deploy main after merge; verify live deployment by exact merge SHA.
