@@ -785,3 +785,57 @@ Additional implementation on PR #458:
 - Seller campaign/offer system, zero-value promotional invoices, AI usage pricing, and billing notifications/reminders are not yet implemented.
 - Add Oracle-backed migration and transactional integration tests for top-up concurrency, invoice source uniqueness, partial allocation, reversal carry-forward and seller IDOR.
 - Run Oracle migration in staging only after explicit approval; no staging or production migration/deployment has been run.
+
+
+---
+
+## PR1 implementation progress — 30 November 2026
+
+Approval received for the PR1 audit and proposed schema design. Implementation is underway on
+`feature/pr1-order-financial-foundation`, based on main SHA
+`78106e012e54c07e3fbdbcbccdbc4a6968f73199`.
+
+### Delivered in this branch so far
+
+- Added Flyway V67 `V67__order_financial_snapshot_foundation.sql`.
+- Added product HSN, tax-category and tax-price-mode metadata. The default is
+  `UNCONFIGURED`; no tax category or GST rate is activated.
+- Added disabled-by-default GST rule, KU tax-profile, buyer platform-fee and delivery
+  financial-classification structures. No rates or legal classifications are seeded.
+- Added one immutable financial snapshot per order and append-only component rows with
+  unique order/component keys, reconciliation fields and a SHA-256 snapshot hash.
+- Added a deterministic BigDecimal calculator that validates persisted order totals and
+  product-line totals before snapshot persistence.
+- Added checkout integration: single-seller snapshots are captured in the order transaction;
+  multi-seller snapshots are deferred until combined delivery fee allocation and final order
+  totals are saved.
+- Added calculator tests for component calculation, total reconciliation and line/subtotal
+  reconciliation.
+
+### PR1 boundary and known limitations
+
+- Tax status remains `UNCONFIGURED`. Product GST, commission GST, buyer platform-fee GST,
+  seller platform-fee GST and delivery GST remain zero/unapplied until approved tax rules and
+  legal supplier classifications are configured.
+- Existing seller commission and seller platform-fee ledgers remain untouched. Commission
+  basis/tax treatment must be reconciled with the CA-approved tax-exclusive basis before any
+  new tax accrual is activated.
+- Existing seller-direct UPI/COD payment behavior is unchanged.
+- The immutable snapshot represents checkout-time buyer-facing financial values. Subsequent
+  admin adjustments, returns, cancellations and refunds must be represented by linked
+  append-only adjustment/reversal records in the later PR work; never update this snapshot.
+- V67 has not been run against staging or production. Actual Oracle
+  `flyway_schema_history` and physical schema validation remain required before migration.
+- CI and isolated Oracle migration verification are pending PR validation.
+
+### Remaining PR1 work
+
+1. Validate migration syntax and constraints against an isolated Oracle database.
+2. Add integration coverage for snapshot persistence and checkout transaction rollback.
+3. Verify single-seller, multi-seller and store-pickup snapshot timing.
+4. Verify checkout idempotency cannot create a second snapshot.
+5. Run backend unit/integration tests, frontend regression tests, security checks and CI.
+6. Review the resulting PR diff and update this progress section with exact verification results.
+
+No staging migration, production migration, tax activation, buyer fee activation or invoice issuance
+is authorized by this PR1 approval.
