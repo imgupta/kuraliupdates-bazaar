@@ -30,15 +30,16 @@ public class SellerBillingController {
         SellerEntity seller=currentSeller(authorization);
         String id=seller.getSellerId();
         BigDecimal prepaid=amount("SELECT NVL(SUM(CASE WHEN ENTRY_TYPE='CREDIT' THEN AMOUNT ELSE -AMOUNT END),0) FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=?",id);
-        BigDecimal commission=amount("SELECT NVL(SUM(AMOUNT),0) FROM SELLER_COMMISSION_LEDGER WHERE SELLER_ID=?",id);
+        BigDecimal commission=amount("SELECT NVL(SUM(AMOUNT),0) FROM SELLER_COMMISSION_LEDGER WHERE SELLER_ID=? AND ENTRY_TYPE IN ('COMMISSION','REVERSAL')",id);
         BigDecimal subscription=amount("SELECT NVL(SUM(CASE WHEN STATUS='ISSUED' THEN AMOUNT ELSE 0 END),0) FROM SELLER_SUBSCRIPTION_INVOICES WHERE SELLER_ID=?",id);
-        BigDecimal outstanding=commission.add(subscription).subtract(prepaid).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
-        BigDecimal available=prepaid.subtract(commission.add(subscription)).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
+        BigDecimal platformLedger=amount("SELECT NVL(SUM(AMOUNT),0) FROM SELLER_COMMISSION_LEDGER WHERE SELLER_ID=?",id);
+        BigDecimal outstanding=platformLedger.subtract(prepaid).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
+        BigDecimal available=prepaid.subtract(platformLedger).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
         List<Map<String,Object>> charges=jdbc.queryForList("""
             SELECT L.LEDGER_ID,L.ORDER_ID,L.ENTRY_TYPE,L.BASIS_AMOUNT,L.RATE,L.AMOUNT,L.DESCRIPTION,L.CREATED_AT,
                    O.SUBTOTAL,O.DELIVERY_FEE,O.TOTAL_AMOUNT,O.PAYMENT_STATUS
             FROM SELLER_COMMISSION_LEDGER L LEFT JOIN ORDERS O ON O.ORDER_ID=L.ORDER_ID
-            WHERE L.SELLER_ID=? ORDER BY L.CREATED_AT DESC FETCH FIRST 100 ROWS ONLY
+            WHERE L.SELLER_ID=? AND L.ORDER_ID IS NOT NULL AND L.ENTRY_TYPE IN ('COMMISSION','REVERSAL') ORDER BY L.CREATED_AT DESC FETCH FIRST 100 ROWS ONLY
             """,id);
         List<Map<String,Object>> topups=jdbc.queryForList("""
             SELECT TOPUP_ID,AMOUNT,PAYMENT_METHOD,PAYMENT_REFERENCE,STATUS,SELLER_NOTE,REVIEW_NOTE,SUBMITTED_AT,REVIEWED_AT
