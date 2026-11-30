@@ -394,3 +394,67 @@ For these endpoints, exact examples must be added from the DTO and controller/se
 ## Change checklist
 
 For every API change, update: controller mapping, DTO validation, service authorization/ownership, response serialization, error mapping, frontend domain client/types, backend unit/integration tests, browser E2E where user-visible, this reference and [Database reference](DATABASE.md) when persistence changes. Record exact commit and test evidence; do not infer deployed behavior from source or CI alone.
+
+## Typed DTO field catalogue (verified source records)
+
+The following record components and visible Jakarta validation annotations were read from the named DTO source files on this baseline. This is a source-level DTO catalogue; confirm that a controller binds/returns a DTO before treating it as that endpoint's wire contract. Unannotated fields do not acquire validation rules by implication.
+
+### Identity and address
+- SendOtpRequest: identifier (required nonblank), type, mode.
+- VerifyOtpRequest: identifier, otp, type, mode, name, role, locality, address, addressLine1, landmark, formattedAddress, placeId, latitude, longitude, email (email format), phone (10 digits), emailOtp, phoneOtp, leadId, storeName, category, vehicleType, vehicleNumber, licenseNumber, businessType, registeredBusinessName, shopNumber, wardNumber, streetLocality, pinCode, gstNumber, fssaiNumber, fssaiLicenseType, fssaiExpiryDate, openingTime, closingTime, weeklyClosedDay, preparationMinutes, agreementAccepted, agreementVersion.
+- ProfileUpdateRequest: name (max 150), phone (10 digits), locality (max 150), address (max 500), addressLine1 (max 300), landmark (max 200), formattedAddress (max 500), placeId (max 255), latitude, longitude.
+- AddressRequest: label (max 50), addressLine1 (required, max 300), landmark (max 200), formattedAddress (max 500), placeId (max 255), latitude, longitude, isDefault.
+- AddressResponse: addressId, label, addressLine1, landmark, formattedAddress, placeId, latitude, longitude, isDefault, createdAt, updatedAt.
+- UserResponse: userId, email, phone, name, role, locality, address, addressLine1, landmark, formattedAddress, placeId, latitude, longitude, isVerified, isAdmin, avatarUrl, addresses.
+- ErrorResponse: success, message, code, timestamp.
+
+### Orders and products
+- PlaceOrderRequest: buyerName (required, max 150), buyerPhone (required, 10 digits), buyerEmail (email), deliveryAddress (required, max 500), deliveryLocality (required, max 150), sellerId (required), subtotal (required >=0), discountAmount (>=0), deliveryFee (>=0), finalPayable (required >=0), paymentMethod (required), distanceKm (>=0), deliveryLatitude (-90..90), deliveryLongitude (-180..180), deliveryPlaceId (max 255), items (required non-empty nested list).
+- OrderItemRequest: productId (required), quantity (required positive integer), negotiatedPrice, acceptedOfferId.
+- MultiSellerCheckoutRequest: deliveryAddress (required, max 500), deliveryLocality (required, max 150), paymentMethod (required), fulfilmentMode (DELIVERY or STORE_PICKUP), distanceKm (>=0), deliveryLatitude (-90..90), deliveryLongitude (-180..180), deliveryPlaceId (max 255), items (required non-empty nested list). The source comment states seller and price data are resolved by the server.
+- OrderItemResponse: itemId, productId, title, quantity, unitPrice, negotiatedPrice, totalPrice.
+- OrderResponse: orderId, buyerName, buyerPhone, buyerEmail, deliveryAddress, deliveryLocality, deliveryLatitude, deliveryLongitude, deliveryPlaceId, sellerId, sellerName, sellerAddress, sellerLocality, checkoutGroupId, fulfilmentStatus, fulfilmentMode, subtotal, billDiscountAmount, couponDiscountAmount, couponCode, deliveryFee, isFreeDelivery, totalAmount, paymentMethod, paymentStatus, status, deliveryAgentId, distanceKm, estimatedDeliveryMins, placedAt, updatedAt, items.
+- OrderPlacementResponse: order, deliveryOtp. OTP exposure depends on endpoint and lifecycle; clients must not log it.
+- MultiSellerOrderPlacementResponse: checkoutGroupId, orders.
+- ProductResponse: productId, sellerId, nested seller summary (sellerId, name, locality, distanceKm, rating, baseDeliveryFee, minOrderForFreeDelivery), title, category, description, imageUrl, mrp, sellerPrice, additionalDiscountPercent, effectivePrice, stock, unit, tags, isFeatured.
+- SellerProductRequest: title (required), category (required), description, imageUrl, mrp (required >=0.01), sellerPrice (required >=0.01), additionalDiscountPercent (>=0), stock (>=0), unit, tags, isFeatured.
+- SellerDiscountRequest: minBillAmount (required >=0), discountPercentage (>=0), flatDiscount (>=0), description (required).
+
+### Delivery
+- DeliveryRegistrationRequest: fullName (required, max 150), phone (required, max 30), email (required email, max 255), avatarUrl (max 500), vehicleType (required), vehicleNumber (required, max 50), licenseNumber (required, max 50), currentLocality (required, max 150).
+- AvailableDeliveryJobResponse: orderId, deliveryLocality, sellerName, sellerAddress, sellerLocality, checkoutGroupId, fulfilmentStatus, fulfilmentMode, status, distanceKm, estimatedDeliveryMins, placedAt. Source explicitly withholds buyer contact/address/location until assignment.
+- DeliveryJobResponse: orderId, buyerName, buyerPhone, deliveryAddress, deliveryLocality, deliveryLatitude, deliveryLongitude, sellerName, sellerAddress, sellerLocality, checkoutGroupId, fulfilmentStatus, fulfilmentMode, status, deliveryAgentId, distanceKm, estimatedDeliveryMins, placedAt, updatedAt, items (productId, title, quantity). Source explicitly excludes buyer email, payment/coupon details, discounts, internal place IDs, delivery OTP and payout snapshots.
+
+### Daily Help
+- DailyHelpBookingRequest: serviceId (required), buyerName (required), buyerPhone (required), address (required), locality, scheduledStart (required LocalDateTime), requestedHours (required 1.0–12.0), slotId (required).
+- DailyHelpStartRequest: professionalId and otp (both required).
+- DailyHelpCompleteRequest: professionalId (required), otp (max 10), overrideReason (max 1000).
+- DailyHelpStatusRequest: professionalId and status (both required).
+- DailyHelpSlotRequest: slotDate, startTime, endTime (all required).
+- DailyHelpProfessionalRegistrationRequest: name, phone, locality, wardNumber (all required).
+- DailyHelpProfessionalAvailabilityRequest: status (required), locality.
+- DailyHelpServiceAdminRequest: category (required), name (required), description, pricingUnit (required), pricePerHour (required >=0.01), minHours (required >=1), imageUrl, active (required).
+- DailyHelpBookingResponse: id, serviceId, serviceName, buyerName, buyerPhone, address, locality, scheduledStart, requestedHours, hourlyRate, estimatedTotal, status, professionalId, professionalName, professionalPhone, startOtp, otpVerifiedAt, serviceStartedAt, serviceCompletedAt, completionOtp, completionOverrideReason, completionOverrideAt. OTPs are included only when mapper argument exposeOtp=true; completion OTP only for IN_PROGRESS.
+- DailyHelpProfessionalResponse: professionalId, userId, fullName, phone, rating, reviewCount, currentLocality, status, verified, registeredAt, updatedAt.
+- DailyHelpProfessionalEarningsResponse: today, lifetime, completedBookings.
+- DailyHelpProfessionalDashboardResponse: professional, earnings, jobs.
+- DailyHelpServiceResponse: id, category, name, description, pricingUnit, pricePerHour, minHours, imageUrl, active.
+- DailyHelpServiceAdminResponse: id, category, name, description, pricingUnit, pricePerHour, minHours, imageUrl, active, createdAt, updatedAt.
+- DailyHelpSlotResponse: slotId, professionalId, professionalName, locality, slotDate, startTime, endTime, status, bookingId, rating.
+
+### Financial configuration DTOs (draft-only)
+These models do not mean a tax/fee rule is approved, active or applied to checkout. Actor/approval fields remain server-controlled.
+- TaxRuleDraftRequest: taxCategoryCode (required, max 40), chargeCode, supplyType, taxApplicability, taxRate (0–100, four decimal places), priceMode, jurisdictionMode, taxComponentSplit, classificationCode (max 40), effectiveFrom, effectiveTo, changeReason (required, max 500), evidenceReference (required, max 500).
+- KuLegalTaxProfileDraftRequest: legalEntityName (required, max 180), registrationStatus, gstin (max 15), registeredAddress (max 500), stateCode (max 2), invoiceSeriesPrefix (max 24), commission/buyer-platform-fee/seller-platform-fee/delivery SAC codes (max 20 each), eInvoiceAssessment, eWayBillAssessment, effectiveFrom, effectiveTo, changeReason and evidenceReference (required, max 500 each).
+- SellerTaxProfileDraftRequest: taxRegime, gstin (max 15), legalName (max 180), registeredAddress (max 500), stateCode (max 2), placeOfSupply (max 80), effectiveFrom, effectiveTo, changeReason and evidenceReference (required, max 500 each). Seller identity is principal-derived.
+- BuyerPlatformFeeRuleDraftRequest: scope, scopeReference (max 80), feeModel, feeValue (>=0, three decimal places), tiers, basis, taxCategoryCode (max 40), effectiveFrom, effectiveTo, changeReason and evidenceReference (required, max 500 each). Nested FeeTierDraft: minimumBasis (required >=0), maximumBasis (>=0), feeModel, feeValue (required >=0).
+- DeliveryFinancialClassificationDraftRequest: supplierModel, collector, beneficiary, revenueRecognition, deliveryPriceMode, supplierReference (max 100), serviceTaxCategoryCode (max 40), serviceClassificationCode (max 20), effectiveFrom, effectiveTo, changeReason and evidenceReference (required, max 500).
+- FinancialRuleApprovalRequest: decision, reason (required, max 500), evidenceReference (required, max 500); approver identity is principal-derived.
+- FinancialComponentResponse: componentKey, componentType, chargeCode, owner, payer, supplierModel, collector, beneficiary, sourceType, sourceId, taxCategoryCode, classificationCode, taxApplicability, taxComponent, basisAmount, rate, taxAmount, signedAmount, ruleId, ruleStatus, displayOrder. Source says draft normalized read shape; no endpoint wired in G1.
+- FinancialConfigurationStatusResponse: configurationId, configurationType, status, enabled, createdBy, createdAt, changeReason, evidenceReference, approvedBy, approvedAt, effectiveFrom, effectiveTo. Sensitive tax identity fields intentionally omitted.
+
+### Remaining DTOs
+The source tree also includes AdminAnalyticsResponse, AdminBuyerResponse, AdminDeliveryAgentResponse, AdminSearchTrendResponse and AdminSellerResponse. Their declarations and controller usage remain to be transcribed before this catalogue can be called exhaustive. For dynamic Map/JDBC outputs, document SQL-selected keys and null behavior, not guessed DTOs.
+
+### DTO contract maintenance
+For every controller-bound DTO, include source path and all record fields. Map/JDBC results require the SQL-selected keys and null behavior. Record-component or validation changes require same-PR API documentation and tests.
