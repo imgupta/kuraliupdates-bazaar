@@ -1,9 +1,9 @@
 import React from 'react';
-import { FileText, MessageSquare, Package, Percent, PlusCircle, RefreshCw, ShoppingBag, Store, Wallet, Settings } from 'lucide-react';
+import { FileText, MessageSquare, Package, Percent, PlusCircle, RefreshCw, ShoppingBag, Store, Wallet, Settings, Receipt } from 'lucide-react';
 
 export type SellerWorkspaceTab =
   | 'overview' | 'inventory' | 'orders' | 'add' | 'discounts'
-  | 'chats' | 'payments' | 'returns' | 'complaints' | 'purchase' | 'settings';
+  | 'chats' | 'payments' | 'returns' | 'complaints' | 'purchase' | 'billing' | 'settings';
 
 type Props = {
   activeTab: SellerWorkspaceTab;
@@ -35,6 +35,7 @@ export const SellerWorkspaceNavigation: React.FC<Props> = ({
     ] },
     { id: 'store', label: 'Store & support', icon: Settings, count: chatCount, tabs: [
       { id: 'settings', label: 'Store settings' },
+      { id: 'billing', label: 'Billing & prepaid' },
       { id: 'payments', label: 'Payments & refunds' },
       { id: 'chats', label: 'Buyer chats', count: chatCount },
     ] },
@@ -82,6 +83,7 @@ export const SellerWorkspaceNavigation: React.FC<Props> = ({
                 {tab.id === 'add' ? <PlusCircle aria-hidden="true" className="h-4 w-4" /> : null}
                 {tab.id === 'discounts' ? <Percent aria-hidden="true" className="h-4 w-4" /> : null}
                 {tab.id === 'payments' ? <Wallet aria-hidden="true" className="h-4 w-4" /> : null}
+                {tab.id === 'billing' ? <Receipt aria-hidden="true" className="h-4 w-4" /> : null}
                 {tab.id === 'complaints' || tab.id === 'chats' ? <MessageSquare aria-hidden="true" className="h-4 w-4" /> : null}
                 {tab.label}{'count' in tab && tab.count ? ' (' + tab.count + ')' : ''}
               </button>
