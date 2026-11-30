@@ -85,6 +85,29 @@ class SellerCommercialLedgerServiceTest {
     }
 
     @Test
+    void percentagePlatformFeeAccrualExcludesPreviouslyCompletedUnavailableItemRefunds() {
+        when(jdbc.queryForList(anyString(),any(Object[].class))).thenReturn(
+                List.of(Map.of("SELLER_PLATFORM_FEE_MODEL","PERCENTAGE",
+                        "SELLER_PLATFORM_FEE_VALUE",new BigDecimal("2.50"),
+                        "SELLER_PLATFORM_FEE_ACTIVE",1,
+                        "SELLER_PLATFORM_FEE_BASIS_AMOUNT",new BigDecimal("100.00"))),
+                List.of());
+        when(jdbc.queryForObject(anyString(),eq(BigDecimal.class),any(Object[].class)))
+                .thenReturn(new BigDecimal("30.00"));
+        when(jdbc.update(anyString(),any(Object[].class))).thenReturn(1);
+        var seller=com.kuraliupdates.bazaar.entity.SellerEntity.builder().sellerId("SELLER-1").build();
+        var order=com.kuraliupdates.bazaar.entity.OrderEntity.builder().orderId("ORD-FEE-REFUNDED-BEFORE-DELIVERY")
+                .seller(seller).subtotal(new BigDecimal("100.00")).paymentStatus("PAID").status("DELIVERED").build();
+
+        ledger.accrueCommission(order,java.time.LocalDateTime.parse("2026-12-10T10:00:00"));
+
+        ArgumentCaptor<Object[]> args=ArgumentCaptor.forClass(Object[].class);
+        verify(jdbc).update(contains("INSERT INTO SELLER_ORDER_CHARGES"),args.capture());
+        assertEquals(new BigDecimal("70.00"),args.getValue()[4]);
+        assertEquals(new BigDecimal("1.75"),args.getValue()[6]);
+    }
+
+    @Test
     void firstCommissionAccrualExcludesPreviouslyCompletedUnavailableItemRefunds() {
         when(jdbc.queryForList(anyString(),any(Object[].class))).thenReturn(
                 List.of(Map.of("SELLER_PLATFORM_FEE_ACTIVE",0)),
