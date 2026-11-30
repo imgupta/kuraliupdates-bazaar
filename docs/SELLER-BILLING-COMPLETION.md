@@ -33,3 +33,12 @@
 ## G1 financial contract checkpoint
 
 See [Order Financial Contract](ORDER-FINANCIAL-CONTRACT.md) for charge separation, approval metadata, rounding, invoice document types, disabled flags and twelve open CA/business decisions. Existing seller-direct payment, prepaid top-up, invoice and proof flows are unchanged. Product GST remains seller tax; commission GST remains separate from KU commission revenue; seller platform fee remains distinct from buyer platform fee. No endpoint or billing behavior is added in G1.
+
+## PR3 implementation checkpoint — seller reconciliation and selected-period statements
+
+- Admin-only seller directory search and seller-scoped order reconciliation read immutable `ORDER_FINANCIAL_SNAPSHOTS`, `ORDER_FINANCIAL_COMPONENTS`, commission ledger rows and seller order charges. Order detail exposes snapshot hash, component/rule references and source ledger records.
+- Admin can preview a selected seller's closed monthly statement without mutation, then issue that seller's statement. Issuance is serialized by seller row lock and protected by the existing unique `(SELLER_ID, PERIOD_START)` constraint; existing invoices are returned on replay.
+- Statement source selection is bounded to the requested month. The legacy batch action now delegates to the same seller-period implementation rather than sweeping every older unbilled source into the selected month.
+- The PDF remains explicitly a **commercial seller billing statement, not a GST/tax invoice**. No GST rate, taxability, statutory invoice status or new charge is inferred. Seller-direct customer payment is unchanged.
+- Invoice issuance writes an idempotent `SELLER_INVOICE_ISSUED` outbox event. Repository audit found no email provider worker or verified provider configuration; the event therefore remains `PENDING`, and the API/UI explicitly report that email has **not** been sent. No delivery success is claimed.
+- No new migration, Oracle operation, staging mutation or deployment is included. Tax activation and statutory invoice issuance remain disabled pending CA/legal approval.
