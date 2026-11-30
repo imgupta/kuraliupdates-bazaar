@@ -639,3 +639,53 @@ When a flow changes:
 4. Update `docs/DATABASE.md` and data ownership matrix for schema/table/ownership changes.
 5. Update the relevant E2E matrix and acceptance tests.
 6. Record CI/deployment evidence separately; never mark a feature complete from documentation alone.
+
+
+
+## 18. Order financial transparency, seller billing and mobile administration (implemented source flow)
+
+This section documents the merged PR1–PR4 financial lifecycle and the later mobile UI changes. The source implementations are in `src/components/shared/OrderFinancialBreakdown.tsx`, `src/components/Seller/SellerOrdersWorkspace.tsx`, `src/components/Admin/AdminSellerBilling.tsx`, the admin reconciliation controller/services, financial-summary controllers/services, and Flyway V67/V68. Verify the current controller and DTO mappings before using this as an exhaustive OpenAPI contract.
+
+### 18.1 Order-time financial snapshot
+
+1. Checkout calculates and persists the order's immutable financial snapshot and component rows in the checkout transaction, including product subtotal/discounts, delivery and buyer-side fee/tax component slots, tax status, commission basis/status and seller commercial terms.
+2. Snapshot/component rows are the historical source for subsequent buyer/seller displays and admin reconciliation; current catalogue prices or later commercial rules must not be used to reconstruct old orders.
+3. Snapshot/component update or delete is guarded by database controls. Later corrections are represented by linked append-only ledger, adjustment, reversal, credit-note or refund records, not mutation of the original snapshot.
+4. Tax and buyer platform-fee configuration remains disabled/unconfigured unless separately approved and configured. `NOT ASSESSED` is not zero, exempt or zero-rated.
+
+### 18.2 Buyer and seller order financial summaries
+
+- Buyer endpoint: `GET /buyers/orders/{orderId}/financial-summary`; seller endpoint: `GET /sellers/me/orders/{orderId}/financial-summary`.
+- Buyer authorization is scoped to the authenticated buyer identity and role. Seller authorization resolves the active seller profile from the authenticated seller session and checks ownership; clients do not choose the owning seller.
+- The shared `OrderFinancialBreakdown` component fetches the role-specific endpoint when expanded. It displays saved product value, discounts, product GST status, delivery, buyer platform fee, buyer-service GST and buyer payable. Seller view additionally displays seller product sales after discounts, commission basis/status, commission/rate state and seller-side posted charges/ledger information.
+- Legacy orders without snapshots display an unavailable/legacy message. They are not recalculated from current rules.
+- Seller order workspace loads `/sellers/me/billing` for order charge summaries and groups charge rows by order ID. Financial detail is lazy-loaded on expansion; failure to load a summary is presented as unavailable rather than fabricating a value.
+
+### 18.3 Admin seller selection and effective-dated platform fee form
+
+1. Admin enters a search term (store name, owner, email or seller ID) in the seller billing fee form.
+2. The form calls the existing admin-only `GET /admin/seller-financial-reconciliation/sellers?q={term}` endpoint. The directory response is capped at 50 rows and includes `SELLER_ID`, `STORE_NAME`, `OWNER_NAME`, `EMAIL`, `GST_NUMBER`, and `STATUS` from the seller directory query.
+3. Admin selects one result. The selected seller's store name, owner, email and ID are rendered from that returned row; the form submits the selected seller ID. There is no free-text seller-ID entry in this form after the mobile seller-selector change.
+4. Admin chooses fee model (percentage of discounted subtotal or fixed amount per eligible order), fee value, effective-from date and active flag, then submits. The backend remains the authority for validation, effective dating and fee persistence. This UI change adds no new API or database schema.
+5. The form's responsive layout uses one column on narrow viewports and two columns from the configured small breakpoint upward. Controls are width-constrained; fee-save and invoice actions become full-width on small screens.
+
+### 18.4 Admin reconciliation and monthly seller commercial statement
+
+- Admin searches/selects a seller, sets a date range and optional order/payment/invoice filters, then loads paginated reconciliation rows (default page size 50; API accepts 1–100). The backend limits reconciliation ranges to six months.
+- Per-page totals are display summaries, not a replacement for source ledgers. Order detail exposes snapshot hash/version, components and ledger source references.
+- Monthly statement preview is read-only and does not issue an invoice or allocate prepaid balance. A selected seller and closed period are required.
+- Statement issuance is seller-period idempotent; immutable invoice lines capture source entries. PDF is a commercial seller billing statement, not a GST/tax invoice. The outbox status endpoint reports email state; with no verified provider worker/configuration, PENDING means not sent and must not be represented as delivered.
+
+### 18.5 Financial reports, refunds, credit notes and prepaid restoration
+
+- Admin financial report is read-only and separates snapshot-backed product GMV, net commission accrual/reversals, seller platform-fee charges, invoice billed/paid/credit-note/outstanding, verified seller prepaid receipts/allocations/restorations, and refund categories. Buyer platform fee and delivery amounts remain separately visible but are not recognized as KU revenue while supplier/tax classification is unresolved.
+- Commission refund reversal uses the net basis stored on the original commission ledger entry, capped at the original accrued commission. Unavailable-item refunds reduce the first commission accrual if processed before accrual; after accrual they append a linked reversal based on removed product value, excluding delivery-fee refunds.
+- Admin order refund requires a product-only commission refund basis excluding GST and delivery. Historical rows with NULL basis are unknown, not zero. Overlapping admin/seller refund workflows are blocked/serialized.
+- Issued invoice credit notes are idempotent. Prepaid already allocated to the credited invoice is restored with linked append-only ledger CREDIT entries; original invoice and allocation rows remain unchanged. Invoice outstanding and later prepaid allocation account for issued credit notes.
+- Existing V64 seller platform fee charge representation is non-negative. No automatic post-accrual platform-fee reversal is implemented; billed corrections use the admin credit-note route, subject to the approved commercial policy.
+
+### 18.6 Responsive UI and release boundaries
+
+- Seller order cards and shared financial details are constrained with `min-w-0`, `max-w-full`, overflow containment and wrapping label/value rows. Admin seller-fee, prepaid and invoice panels use width-constrained one-column mobile forms and stack actions at narrow widths.
+- These CSS/layout changes are source changes only. The relevant Vercel status contexts reported `build-rate-limit`; a successful frontend build/deployment and actual iOS/Android rendering are not yet evidenced. Device acceptance requires narrow-width browser tests plus real iOS Safari and Android browser/WebView checks.
+- V67/V68 migration source is merged but migration application to staging/production is not verified by merge. No GST rates, statutory invoice/tax classification, buyer platform fee activation, provider email delivery or legal/CA approval is implied.
