@@ -47,3 +47,13 @@ See [Order Financial Contract](ORDER-FINANCIAL-CONTRACT.md) for charge separatio
 ### PR3 tax and delivery clarification
 
 The statement preview and PDF report tax as **not assessed**, not as a zero tax rate or exemption. The legacy invoice header stores a numeric `TAX_AMOUNT` field, but its default zero is not a legal/tax determination. The commercial statement is pre-tax and must not be represented as a statutory GST invoice. The invoice outbox event remains pending; no email has been sent or verified.
+
+
+### PR4 reporting, reversal and prepaid restoration checkpoint
+
+- Admin financial report separates product GMV, KU net commission revenue, seller platform charges, invoices billed/paid, issued credit notes, outstanding after credits, verified seller top-ups, prepaid allocations/restorations and seller-reported refunds.
+- Product GST remains seller tax and is excluded from KU revenue. Buyer platform-fee and delivery revenue recognition remain unresolved pending approved supplier/tax classification. Unassessed tax is never reported as zero-rated/exempt.
+- Confirmed seller return refunds append commission reversal rows. Unavailable-item refund completion also appends a proportional commission reversal using only the removed product value; delivery-fee refund is excluded from commission basis. Reversal references are idempotent and cumulative reversal is capped at original commission.
+- Admin credit-note issuance requires an idempotency key. It restores only prepaid amounts previously allocated to that invoice, through linked append-only prepaid CREDIT entries. Invoice paid amount and outstanding are reconciled after restoration; issued credit notes are deducted from net outstanding and future prepaid allocation.
+- Seller-reported external refunds remain labelled as seller-reported, not independently verified. Buyer-to-seller payments remain direct.
+- No migration, Oracle schema change, tax activation or deployment-side database operation is included.
