@@ -224,14 +224,37 @@ public class AdminOrderController {
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"Refund requests are only allowed for paid orders.");
         BigDecimal amount; try{amount=new BigDecimal(value(body,"amount","")).setScale(2,java.math.RoundingMode.HALF_UP);}catch(Exception ex){throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Enter a valid refund amount.");}
         if(amount.signum()<=0 || amount.compareTo(order.getTotalAmount())>0) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Refund must be greater than zero and no more than the order total.");
-        BigDecimal commissionRefundBasis=BigDecimal.ZERO;
         String commissionBasisText=value(body,"commissionRefundBasis","");
-        if(!commissionBasisText.isBlank()) {
-            try { BigDecimal rawBasis=new BigDecimal(commissionBasisText); if(rawBasis.signum()<0) throw new NumberFormatException(); commissionRefundBasis=rawBasis.setScale(2,java.math.RoundingMode.HALF_UP); }
-            catch(Exception ex) { throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Enter a valid product refund basis excluding GST and delivery."); }
+        if(commissionBasisText.isBlank())
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Product refund basis is required; enter 0 only for delivery/other-only refunds.");
+        BigDecimal commissionRefundBasis;
+        try {
+            BigDecimal rawBasis=new BigDecimal(commissionBasisText);
+            if(rawBasis.signum()<0) throw new NumberFormatException();
+            commissionRefundBasis=rawBasis.setScale(2,java.math.RoundingMode.HALF_UP);
+        } catch(Exception ex) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Enter a valid product refund basis excluding GST and delivery.");
         }
-        if(commissionRefundBasis.signum()<0 || commissionRefundBasis.compareTo(amount)>0)
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Product commission refund basis must be between zero and the total refund amount.");
+        if(commissionRefundBasis.compareTo(amount)>0)
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Product commission refund basis cannot exceed the total refund amount.");
+        List<Map<String,Object>> snapshot=jdbc.queryForList(
+            "SELECT COMMISSION_BASIS_AMOUNT FROM ORDER_FINANCIAL_SNAPSHOTS WHERE ORDER_ID=?",orderId);
+        BigDecimal orderCommissionBasis=snapshot.isEmpty()?null:(BigDecimal)snapshot.get(0).get("COMMISSION_BASIS_AMOUNT");
+        if(orderCommissionBasis==null) {
+            orderCommissionBasis=order.getSubtotal()==null?null:order.getSubtotal();
+            if(orderCommissionBasis!=null && order.getBillDiscountAmount()!=null)
+                orderCommissionBasis=orderCommissionBasis.subtract(order.getBillDiscountAmount());
+            if(orderCommissionBasis!=null && order.getCouponDiscountAmount()!=null)
+                orderCommissionBasis=orderCommissionBasis.subtract(order.getCouponDiscountAmount());
+            if(orderCommissionBasis!=null) orderCommissionBasis=orderCommissionBasis.max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
+        }
+        if(orderCommissionBasis==null)
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"The order product commission basis is unavailable; request a manual financial review.");
+        BigDecimal alreadyCommissionBasis=jdbc.queryForObject(
+            "SELECT NVL(SUM(COMMISSION_REFUND_BASIS),0) FROM ADMIN_ORDER_REFUNDS WHERE ORDER_ID=? AND STATUS IN ('REQUESTED','PROCESSED')",
+            BigDecimal.class,orderId);
+        if(alreadyCommissionBasis.add(commissionRefundBasis).compareTo(orderCommissionBasis)>0)
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"Product refund basis exceeds the remaining commission-bearing order value.");
         BigDecimal already=jdbc.queryForObject("SELECT NVL(SUM(AMOUNT),0) FROM ADMIN_ORDER_REFUNDS WHERE ORDER_ID=? AND STATUS IN ('REQUESTED','PROCESSED')",BigDecimal.class,orderId);
         if(already.add(amount).compareTo(order.getTotalAmount())>0) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"Refund would exceed the remaining refundable amount.");
         String id=UUID.randomUUID().toString(); String reason=value(body,"reason","Admin refund request");
