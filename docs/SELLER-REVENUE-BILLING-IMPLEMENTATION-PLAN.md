@@ -1,3 +1,504 @@
+# KuraliUpdates — Order Financial Transparency, GST & Seller Billing
+**Document status:** Authoritative implementation specification  
+**Baseline audited:** `main` at merged PR #461 commit `6b3321a0345d2b57ec3bef26f356bdb6865e7960`  
+**Audit date:** 30 November 2026  
+**Implementation mode:** One consolidated feature PR, delivered in reviewable commits  
+**Deployment constraint:** No unvalidated Oracle migration or live tax/fee activation
+
+> This section supersedes earlier planning statements in this file wherever they conflict. The historical implementation notes are retained below for traceability. The code audit is source-level; it is not an Oracle runtime migration validation, CA opinion, or production deployment verification.
+
+## 1. Business objective and non-negotiable accounting rules
+
+Deliver one consistent, server-calculated financial breakdown for every order and expose it consistently in Buyer checkout/order history, Seller order detail/billing, Admin seller reconciliation, seller invoices/statements, and revenue/GST reports.
+
+The existing commercial model remains **seller-direct payment**:
+- Buyer pays the seller directly using the existing COD or seller-direct UPI flow.
+- KuraliUpdates does not collect buyer product funds, escrow them, deduct KU fees from buyer funds, or automatically debit a seller bank account.
+- Seller commission/platform charges are recorded as amounts payable to KU and are settled separately through the existing verified UPI/bank-transfer/prepaid workflow.
+- UI labels must say “Payable to KuraliUpdates”, “Outstanding” or “Paid to KuraliUpdates”; do not label an accrued charge as a deduction from seller proceeds unless an actual settlement transaction exists.
+
+Accounting separation:
+1. Product taxable value and product GST belong to the seller's product supply. They are not KU revenue.
+2. KU commission is KU service revenue excluding GST.
+3. GST on KU commission is a tax component/liability, not KU revenue.
+4. Buyer-facing delivery/platform charges must be represented separately from seller-side commercial charges. Determine the legal supplier/principal-agent/pass-through treatment for delivery before classifying it as KU revenue.
+5. GST on buyer-facing KU services must be shown separately where legally applicable and CA-approved.
+6. Seller-side platform fees, if contractually applicable, are separate seller charges. They must not be confused with buyer platform fees.
+7. No example rate (including 1%, 5% or 18%) may become a production default. Tax rates, tax codes, commission rates, fee bases and effective dates must be explicit configuration.
+8. Do not retroactively recalculate historical orders after rate or seller profile changes. Persist the effective rule and calculation snapshot used at order placement.
+9. A statutory GST invoice must only be issued by the legally correct supplier with CA-approved legal entity, GSTIN, SAC/HSN, place-of-supply, tax split and invoice fields. A seller statement/accounting summary is not automatically a tax invoice.
+
+Illustrative arithmetic only (not configuration): product taxable value ₹1,000 + seller product GST ₹50; buyer delivery ₹40 + platform ₹10 + assumed service GST ₹9; buyer total ₹1,109. If seller commission is ₹10 and commission GST ₹1.80, seller payable to KU is ₹11.80, KU commission revenue is ₹10 and commission GST is ₹1.80. This example does not determine legal taxability or who supplies delivery.
+
+## 2. Audited baseline: current code and verified gaps
+
+### 2.1 Source inventory and findings
+
+| Area | Audited source | Current behaviour found | Gap for this workstream |
+|---|---|---|---|
+| Buyer price helper | `src/entities/checkoutPricing.ts` | Item subtotal, discounts, delivery-related helpers and final total type | No product GST, buyer platform fee, service GST or tax-component model |
+| Buyer checkout | `src/components/Buyer/CheckoutModal.tsx` | Displays item/checkout total and delivery fee; submits buyer/address/payment/fulfilment data | No line-by-line GST/platform fee display; client display is not a persisted tax snapshot |
+| Order creation | `backend-java-spring/.../service/OrderService.java` | Reprices product items server-side; seller orders created separately; multi-seller delivery fee allocated proportionally; seller-direct payment maintained | Must create immutable financial snapshot from authoritative backend prices/rules, not client totals |
+| Order entity | `backend-java-spring/.../entity/OrderEntity.java` | Stores subtotal, bill/coupon discounts, delivery fee, total, payment/fulfilment state | No dedicated product GST, buyer platform fee, service GST or full order financial snapshot fields found |
+| Commission accrual | `backend-java-spring/.../service/SellerCommercialLedgerService.java` | Effective seller terms; commission accrual for paid orders; commission basis currently derives from subtotal less bill/coupon discounts; proportional reversal path exists | Confirm exact eligible order state and define tax-exclusive commission basis; add separate commission GST component without corrupting base ledger semantics |
+| Seller billing API | `.../controller/SellerBillingController.java` | Seller-authenticated billing summary; reads commission ledger, seller order charges, prepaid, invoices; returns order charge rows | No normalized order-level breakdown combining product tax, buyer charges, seller charges and KU service tax |
+| Seller order UI | `src/components/Seller/SellerOrdersWorkspace.tsx` | Loads `/sellers/me/billing`, groups returned ledger rows by order ID | Uses generic charge payload and does not display complete tax-aware financial statement |
+| Seller billing UI | `src/components/Seller/SellerBillingWorkspace.tsx`, `SellerBillingCompletionPanel.tsx` | Billing summary, prepaid/top-ups, invoices, payment instructions/proofs and completion controls | Must add order-wise tax details and invoice links against normalized financial records |
+| Admin billing | `src/components/Admin/AdminSellerBilling.tsx`, `AdminSellerBillingControls.tsx` | Top-up review, seller platform-fee rule form, all-seller monthly invoice trigger, proof/adjustment/credit-note controls | No seller selector + order reconciliation + seller-specific invoice preview/generation flow |
+| Platform fee schema | V64 migration | Effective-dated seller platform-fee rule and unique seller/order charge snapshot | This is seller-side platform fee only; do not reuse it as buyer platform fee |
+| Invoice schema | V65 migration | Invoice header, source-linked invoice lines, prepaid allocation | Invoice lines currently support commission, reversal and platform fee; no tax component/financial snapshot references |
+| Billing completion | V66 migration | Proof BLOB, payment instructions, adjustments, credit notes, seller tax-profile groundwork, campaigns, AI usage ledger and billing notice outbox | Tax profile is not a complete tax engine; tax approval defaults off; outbox table alone does not prove a delivery worker exists |
+| Invoice service | `.../service/SellerBillingInvoiceService.java` | Monthly closed-period generation for all sellers; consolidates commission/reversal/platform fee; PDF statement; tax amount currently zero | No GST calculation, no per-seller generation/preview, no tax invoice, no seller invoice email workflow verified |
+
+### 2.2 Existing migration and billing foundation
+
+The currently audited baseline includes:
+- V63: seller prepaid wallet/top-up ledger foundation (verify exact deployed schema before migration).
+- V64: `SELLER_PLATFORM_FEE_RULES` and `SELLER_ORDER_CHARGES`, effective-dated and unique per order/type.
+- V65: `SELLER_BILLING_INVOICES`, `SELLER_BILLING_INVOICE_LINES`, `SELLER_BILLING_ALLOCATIONS`.
+- V66: proof storage, payment instructions, billing adjustments, credit notes, tax-profile groundwork, campaign/AI usage structures and notification outbox.
+
+Before implementation, inspect the actual Flyway history and Oracle schema. Do not infer that a migration was applied merely because its file exists in Git. Check naming/version continuity (including V57–V66 and any intervening versions) and verify current schema objects/constraints/indexes against the migration scripts.
+
+### 2.3 Audit conclusions
+
+- Buyer-facing delivery fee exists in order/checkout pricing. The current seller billing API explicitly excludes customer delivery fees from seller payable.
+- A distinct seller-side platform-fee mechanism already exists and must remain separate from any buyer platform fee introduced here.
+- Existing commission ledger and monthly invoice system must be extended, not replaced.
+- Buyer checkout is currently missing the requested explicit GST/platform fee components.
+- Order persistence is currently missing a complete immutable financial breakdown.
+- Current monthly invoice generation iterates all sellers; Admin cannot choose one seller and inspect order-level lines before issuance.
+- Existing tax profile schema is only groundwork; there is no verified complete, approved, effective-dated tax engine in the audited sources.
+- A notification outbox table is present, but a functioning worker/provider delivery path and invoice email success cannot be assumed. Audit actual scheduled/worker/provider integration before implementation.
+- Existing tests cover billing/prepaid workflows and UI/API source contracts. New tax, order-snapshot, seller/admin/buyer reconciliation and invoice email tests are required.
+
+## 3. Target financial model and calculation contract
+
+### 3.1 Required financial components
+
+Every order snapshot must represent, where applicable:
+- Item lines: product ID, seller ID, quantity, authoritative unit price, discounts, taxable value, tax category/code, GST rate and component-wise tax amount.
+- Product totals: taxable subtotal, discount allocation, product GST by component/rate, product gross amount.
+- Buyer service charges: delivery fee, buyer platform fee, any other disclosed fee, service taxable value, tax code/rate and service GST components.
+- Buyer payable total: product gross + buyer service charge gross, with pickup/free-delivery/discount behaviour preserved.
+- Seller commercial charges: commission basis, effective commission rate/model, commission base amount, GST on commission, seller-side platform fee basis/rate/amount and its applicable GST, other approved seller charges/credits.
+- Seller billing: amount payable to KU, amount invoiced, amount settled/allocated, outstanding amount and status.
+- KU accounting: commission revenue excluding tax, seller platform-fee revenue excluding tax, any recognised delivery/platform revenue excluding tax according to legal supply treatment, and GST liabilities separated by tax component.
+- Provenance: rule IDs, tax profile versions, effective timestamps, source order ID, calculation version, currency, rounding mode, created timestamp and snapshot hash/version.
+
+Use a normalized header + component rows or a well-defined JSON snapshot with relational keys for querying and audit. Choose after inspecting Oracle conventions and existing order item storage. A hybrid approach is acceptable: relational financial component rows as the queryable source of truth plus a canonical serialized snapshot/hash for immutable audit. Avoid storing the only source of truth in unvalidated client JSON.
+
+### 3.2 Calculation rules
+
+- Backend is authoritative. Ignore client-submitted fee/tax totals.
+- Recalculate from locked/validated product prices, quantity, discounts, seller terms, delivery rules, buyer fee rules and approved tax profile.
+- Define whether product prices are GST-inclusive or GST-exclusive per product tax profile; do not assume one convention globally.
+- Allocate order-level bill/coupon discounts to item lines deterministically before calculating GST and commission basis. Preserve exact penny/paise allocation and ensure component totals sum exactly to the order total.
+- Calculate tax per line/tax category and aggregate by tax code/rate; handle intra-state/inter-state components according to approved place-of-supply rules.
+- Use `BigDecimal` and explicit rounding policy (2-decimal INR monetary values; tax computation precision and final rounding to be CA-approved). Never use JavaScript floating point as the financial authority.
+- Commission basis must explicitly exclude product GST unless contract/CA-approved rule states otherwise. Persist commission basis, rate and amount at accrual time.
+- GST on commission is a separate tax component. Do not add it into KU revenue or overwrite the commission base amount.
+- Apply tax only when the relevant tax profile/rule is approved and effective. Missing or unapproved configuration must not silently guess a rate; fail closed or follow an explicitly CA-approved non-taxable/unconfigured behaviour.
+- Buyer platform fee and seller platform fee are distinct charge codes, owners, ledger mappings and UI labels.
+- Delivery fee classification depends on the delivery contract. Store who supplies the delivery service and whether the amount is KU revenue, a provider payable/pass-through or another arrangement.
+- Pickup mode must set delivery fee and its service GST to zero only when the actual configured rule says so.
+- Persist snapshots in the same transaction as order creation; retries using existing checkout idempotency keys must return the original snapshot.
+- Once an order is placed, a pricing/tax-rule update must not mutate that order's snapshot.
+
+### 3.3 Accounting identities / reconciliation equations
+
+Define and test these equations:
+- `productGross = productTaxableValueAfterDiscount + productGST`
+- `buyerServiceGross = deliveryFee + buyerPlatformFee + otherBuyerServiceFees + applicableServiceGST`
+- `buyerPayable = productGross + buyerServiceGross`
+- `sellerKUCharges = commissionBaseAmount + GSTOnCommission + sellerPlatformFeeBase + GSTOnSellerPlatformFee + otherApprovedSellerCharges - sellerCredits`
+- `KUCommissionRevenue = commissionBaseAmount` (excluding GST)
+- `KUCommissionGSTLiability = GSTOnCommission`
+- `sellerOutstanding = invoicedSellerCharges - verifiedPayments - prepaidAllocations - creditNotes` (reconcile account ledger and invoice ledger; avoid subtracting same prepaid allocation twice)
+- Product GST is never included in KU revenue.
+- Buyer payments remain seller-direct; sellerKUCharges are payable to KU separately unless a later, separately approved settlement integration actually transfers/deducts funds.
+
+The precise delivery/platform accounting identity must be adjusted to the CA-approved supplier/agent arrangement.
+
+## 4. Configuration and legal/accounting gates
+
+### 4.1 Configuration entities
+
+Reuse existing seller commercial terms and V64 platform-fee rules. Add only missing structures after schema audit:
+- Buyer-facing platform-fee rule (distinct from seller platform fee), with scope, amount model, tax code, effective date, enablement and audit actor.
+- Delivery pricing/supplier classification reference, linked to the existing delivery configuration rather than duplicating it.
+- Product tax category / HSN mapping and inclusive/exclusive price flag, if not already present.
+- Effective-dated tax rule table for service/product tax code, rate, tax component split, place-of-supply applicability and approval metadata.
+- KU legal/tax profile (legal entity name, GSTIN, registered address, state code, invoice series and approved service classifications).
+- Seller tax profile completion and verification workflow (existing V66 profile may be extended).
+- Commission GST classification linked to KU service tax rule.
+- Audit log for tax/fee configuration changes.
+
+All tax rules must be disabled/unapproved by default. Admin UI must not allow arbitrary production tax activation without designated tax-authority/finance approval. Record who approved, when, evidence/reference and effective date.
+
+### 4.2 Pre-implementation business/CA sign-off checklist
+
+Document decisions, not assumptions:
+1. Are product catalogue prices inclusive or exclusive of GST? Can sellers use different treatment?
+2. Is KU GST-registered, and what is the exact issuing legal entity/GSTIN?
+3. What is the supply classification/SAC for commission and platform services?
+4. What is the correct GST treatment for buyer platform fee?
+5. Who is the supplier/principal for delivery: KU, independent delivery provider, or pass-through collection?
+6. Is delivery GST included in the quoted delivery fee or added separately?
+7. What is the commission base: discounted product taxable value, pre-discount value, or another contract-defined base?
+8. Are seller-side platform fees separately taxable and who issues the invoice?
+9. What seller GSTIN/place-of-supply fields are mandatory for the chosen invoice arrangement?
+10. Which invoice document is a statutory tax invoice versus a commercial account statement?
+11. Are credit/debit notes and e-invoicing/e-way-bill requirements applicable at the expected turnover/transaction profile?
+12. How are refunds/cancellations and partial item returns treated for product GST and KU service GST?
+
+**Release gate:** Tax collection and statutory GST invoice issuance remain disabled until these decisions are approved by the CA/legal owner and reflected in configuration. Engineering must not provide legal/tax determinations.
+
+## 5. Backend design and API contracts
+
+### 5.1 Services
+
+Create/reuse these responsibilities (names are proposals; fit the existing package conventions):
+- `OrderFinancialCalculationService`: pure, deterministic calculation from trusted server inputs.
+- `OrderFinancialSnapshotService`: persist/read immutable snapshot and components.
+- `TaxRuleResolver`: resolve approved effective-dated rules and supplier/place-of-supply treatment.
+- `SellerChargeAccrualService`: create commission, commission GST and seller platform fee entries idempotently.
+- `BuyerChargeRuleService`: buyer platform/delivery fee rule resolution.
+- `SellerBillingReconciliationService`: aggregate snapshots, ledgers, invoices, credits and payments.
+- Extend `SellerBillingInvoiceService`: preview and generate invoices for selected seller/period, preserving all-seller batch capability if still required.
+- Extend notification/outbox service only after verifying worker/provider implementation; invoice email must be idempotent and observable.
+
+Keep calculation services separate from controllers and UI. Do not calculate financial amounts in React.
+
+### 5.2 Buyer APIs
+
+Extend existing checkout/order response contracts to return server-calculated financial totals and line components:
+- Product taxable subtotal and product GST breakdown.
+- Delivery fee and its tax breakdown.
+- Buyer platform fee and its tax breakdown.
+- Other disclosed fees and taxes.
+- Final buyer payable total.
+- Snapshot/version and currency.
+
+Order history/detail/receipt endpoints must return the same persisted snapshot. Do not recompute historical totals from current product/rule configuration.
+
+### 5.3 Seller APIs
+
+Extend `GET /sellers/me/billing` or add a paginated order-charge endpoint to return:
+- Billing overview and account position.
+- Order-wise normalized financial statement.
+- Product value and product GST as informational seller sales figures, not KU payable charges.
+- Commission base/rate/amount and GST on commission separately.
+- Seller platform fee and tax separately where configured.
+- Total payable to KU, invoice reference, payment/credit allocation and outstanding state.
+- Prepaid ledger, invoice and reversal references.
+
+Seller identity must continue to be resolved from authenticated session; never accept seller ID from a seller client as authority. Enforce seller ownership in all order/invoice/proof queries. Paginate and filter by date/status; do not rely on only the current first 100 ledger rows for complete financial reporting.
+
+### 5.4 Admin APIs
+
+Add/extend endpoints for:
+- Seller directory/search for billing.
+- Seller billing summary by seller ID (admin authorization).
+- Seller order-wise financial statement with date range, order/payment/billing status.
+- Preview invoice for seller and period, including line/tax summary and source ledger references.
+- Generate invoice for selected seller/period with idempotency and immutable lines.
+- Retain an optional batch generate-all action with explicit confirmation and summary.
+- Tax/fee configuration read/write with role/approval gates and audit.
+- Payment reconciliation, credit/debit notes and adjustment audit.
+
+Never expose private proof BLOBs through general billing endpoints. Keep current protected proof download path and no-store semantics.
+
+### 5.5 Invoice/email APIs and lifecycle
+
+- Invoice generation must be idempotent by seller + billing period + invoice type/series.
+- Preview must not create an invoice or consume ledger sources.
+- Invoice issuance must transactionally lock seller billing sources, persist immutable header/lines/tax components and mark sources as invoiced.
+- Invoice correction must use credit/debit notes or void/reissue rules; never mutate issued source amounts.
+- Invoice PDF must distinguish commercial statement from statutory tax invoice and show supplier/seller identities, GSTIN, place of supply, invoice series/number, tax components, taxable values, rates, tax amounts, totals and payment state when applicable.
+- Email must contain seller/order-wise statement and invoice attachment or secure authenticated download link. Use an outbox event with unique idempotency key, retry/backoff, attempts, provider message ID and sent/failed timestamps. Do not claim email sent until provider confirms success.
+- Verify actual email provider/worker availability and secrets/config before claiming delivery. If unavailable, finish the outbox integration contract but mark delivery pending/not enabled.
+
+## 6. Oracle data model and migration strategy
+
+### 6.1 Proposed logical model
+
+Reuse existing V64–V66 objects where semantically correct. Likely additions/changes after schema inspection:
+- `ORDER_FINANCIAL_SNAPSHOTS`: one immutable header per order, unique order ID, calculation version, snapshot hash, currency, item/product totals, buyer charges, seller charge totals and accounting classifications.
+- `ORDER_FINANCIAL_COMPONENTS`: immutable line components with component type, owner/payer, supplier, source item/order, taxable basis, rate, tax code, tax component, amount and source rule ID.
+- `BUYER_PLATFORM_FEE_RULES`: distinct from `SELLER_PLATFORM_FEE_RULES`.
+- `GST_TAX_RULES`: approved effective-dated rules, tax code, rate, component split, applicability and approval audit.
+- Product tax metadata / product tax-category mapping if no existing product tax source exists.
+- KU tax/legal profile and seller tax-profile verification extensions.
+- Seller commission-tax ledger/component references, linked to existing `SELLER_COMMISSION_LEDGER` without duplicating commission principal.
+- Invoice tax component lines or extension to `SELLER_BILLING_INVOICE_LINES` with source-type compatibility and tax component detail.
+- Email/outbox delivery metadata only if current outbox schema/worker cannot support it.
+
+Avoid creating a second prepaid ledger, commission ledger, platform fee ledger or invoice header system. Prefer extending existing source-linked billing lines and snapshot tables.
+
+### 6.2 Data constraints
+
+- Oracle `NUMBER` precision/scale suitable for INR, explicit `NOT NULL`, foreign keys, check constraints and indexes.
+- Unique order snapshot per order; unique component identity/source rule to prevent duplicate accrual.
+- Unique source-to-invoice line identity; unique seller/period/invoice type.
+- Append-only financial components; corrections by reversals/credit/debit notes.
+- Store rule IDs, rates and calculation inputs at time of order.
+- Store audit actor/time for admin changes and tax approval.
+- Ensure invoice source locking and transaction boundaries prevent double invoicing.
+- Reconcile cached balances to append-only ledger and allocation rows.
+
+### 6.3 Migration procedure
+
+1. Fetch current `main`, inspect all Flyway scripts and verify version continuity.
+2. Connect to an isolated Oracle schema matching the supported Oracle version and character/LOB settings.
+3. Compare `flyway_schema_history` and actual schema objects to repository migration assumptions.
+4. Draft the next unused migration version; never assume V67 is free until full migration inventory is checked.
+5. Test fresh install and upgrade-from-current-schema paths.
+6. Test rollback/recovery strategy (Flyway migrations may be forward-only; provide compensating migration where needed).
+7. Validate BLOB/CLOB, indexes, constraints, unique conflicts, locking and query plans.
+8. Run backend integration tests against Oracle, including concurrent duplicate order/invoice/top-up attempts.
+9. Only after explicit approval, deploy migration to staging; verify Flyway success and application health.
+10. Do not enable production tax rules or real charges until CA sign-off and staging reconciliation pass.
+
+## 7. Buyer UX requirements
+
+Checkout and order detail must show a transparent breakdown:
+- Items subtotal / product taxable value.
+- Discounts and coupon allocation.
+- Product GST (by applicable rate/component).
+- Delivery fee.
+- Buyer platform fee.
+- GST on delivery/platform services, separately.
+- Final amount payable.
+
+Additional rules:
+- Clearly label product GST versus KU service GST.
+- Show “Delivery fee” only for delivery; pickup follows the configured zero-fee rule.
+- Multi-seller checkout must reconcile the buyer group total to seller suborders and allocated delivery amounts without duplicate fees/tax.
+- Server response is authoritative; UI renders server totals.
+- Before final order placement, show the exact amount to be paid; after placement, order detail uses the saved snapshot.
+- No hidden fee; no fee is added after confirmation without an explicit order change/consent flow.
+- Keep checkout mobile-first and accessible; test 360px, 390px, 430px widths.
+
+## 8. Seller UX requirements
+
+### 8.1 Billing overview
+
+Display:
+- Product sales value (gross and tax split) as sales information.
+- KU commission before GST.
+- GST on KU commission.
+- Seller-side platform fee and its GST if configured.
+- Other KU charges/credits.
+- Total payable to KU.
+- Paid to KU, prepaid credit applied, outstanding amount.
+- Invoice count/status and pending top-ups.
+
+Never present product GST as KU revenue or a seller fee.
+
+### 8.2 Per-order charges view
+
+Each order's “View financial breakdown” must show:
+- Product lines, taxable value, product GST and product gross.
+- Buyer delivery/platform charges and applicable service GST as buyer charges, not seller deductions.
+- Commission base, rate, commission amount and commission GST separately.
+- Seller platform fee and applicable tax separately.
+- Total seller payable to KU, invoice status, verified payment/prepaid allocations and remaining outstanding.
+- Refund/reversal/credit note references.
+
+Use explicit status labels: Not invoiced, Invoiced, Partially paid, Paid to KU, Reversed/Credited, Disputed. Keep buyer payment and seller billing separate.
+
+### 8.3 Seller email and statement
+
+On invoice issuance send:
+- Invoice number/date and period.
+- Order-wise product/commission/platform charge summary.
+- Commission GST and any other service tax as separate columns.
+- Credits/reversals and payments/prepaid allocations.
+- Total payable to KU and outstanding balance.
+- PDF attachment or secure link; do not expose public unauthenticated invoice URLs.
+
+## 9. Admin UX requirements
+
+Create a dedicated **Seller Financial Reconciliation** view:
+1. Search/select seller by store name, seller ID and permitted identifying fields.
+2. Select date range and filters (order status, payment status, invoice status).
+3. Summary cards: product sales, product GST, commission base, commission revenue, commission GST, seller platform fee, buyer delivery/platform totals, seller amount payable, collected/allocated and outstanding.
+4. Order-wise table with columns for order/date/status, product taxable value, product GST, delivery, buyer platform fee, service GST, commission base/rate/amount, commission GST, seller platform fee/tax, KU payable, invoice and settlement status.
+5. Expand a row to inspect component/tax rule IDs, ledger references, snapshot hash and adjustments.
+6. Preview a seller's monthly invoice before issuance.
+7. Generate invoice for the selected seller and period; retain a separately permissioned batch action if operationally needed.
+8. Download CSV/PDF reconciliation report.
+9. Show explicit reconciliation errors where order snapshot, ledger, invoice and payment allocations do not agree.
+
+Admin controls:
+- Configure commission terms and seller platform fee separately from buyer platform fee.
+- Configure buyer platform fee and delivery tax classification only after business/legal approval.
+- Configure tax rules with effective dates and approval audit.
+- Never edit an already-issued order snapshot; use adjustment/reversal flow.
+- Permission-separate rule authoring and tax approval if possible.
+
+## 10. Revenue, tax and reconciliation reports
+
+Build reporting from immutable snapshots + ledgers, not from live product prices:
+- GMV / product sales value.
+- Product GST (seller tax, excluded from KU revenue).
+- KU commission revenue excluding GST.
+- GST on commission.
+- Seller-side platform-fee revenue excluding GST and related tax.
+- Buyer platform-service revenue and GST only where KU is legally supplier.
+- Delivery fee collected, provider payable/pass-through and recognised revenue according to the signed delivery model.
+- Invoice billed, cash received, prepaid allocations and seller outstanding.
+- Refunds, commission reversals, credit/debit notes and tax adjustments.
+
+Reports must label GMV, invoiced charges, recognised revenue, GST liability and cash collection separately. Do not equate billed amount with revenue or revenue with cash received.
+
+## 11. Refund, cancellation and correction handling
+
+- Define accrual eligibility consistently with existing paid/delivered order lifecycle.
+- Partial item refund: allocate refund to item/tax components and reverse product GST/commission proportionally as legally required.
+- Full cancellation before accrual: no commission/platform fee unless an approved contractual cancellation fee exists.
+- Refund after commission accrual: append proportional commission reversal and corresponding commission GST reversal/credit-note component.
+- Reverse seller platform fee only under configured contractual rule.
+- Reverse/adjust buyer platform and delivery fee based on actual refund policy and service fulfilment.
+- Prepaid allocations already consumed must be restored or credited through a linked ledger entry when the underlying invoice/charge is credited.
+- Never delete or mutate issued invoice rows; issue credit/debit note or void/reissue according to CA-approved process.
+- Make each refund/reversal idempotent by return/refund source ID.
+
+## 12. Security, privacy, reliability and performance
+
+- Seller APIs resolve seller identity from authenticated principal; enforce seller ownership for order, invoice, statement and proof.
+- Admin endpoints require appropriate admin role; tax approval and fee configuration mutations require actor, reason and audit.
+- Never trust client totals, rates, seller IDs or tax flags.
+- Private payment proof documents remain protected, no-store, content-type/size validated.
+- Invoice download must verify seller ownership or admin permission.
+- No public invoice/proof object storage links unless explicitly signed and short-lived.
+- Add request idempotency and unique database constraints for order snapshot, commission accrual, tax accrual, invoice generation, allocations and email outbox events.
+- Lock seller billing account and invoice source rows in deterministic order to avoid double allocation/deadlocks.
+- Use pagination and bounded date filters; do not load all historical rows into the seller/admin browser.
+- Index seller/date/order/invoice/status and component-source queries.
+- Log correlation IDs and business references, but do not log GST-sensitive identity data, payment proofs, full bank details or document bytes.
+
+## 13. Test plan and acceptance gates
+
+### 13.1 Unit tests
+- Inclusive/exclusive product price and multiple product GST rates.
+- Discounts allocated across item lines and tax categories.
+- Intra-state/inter-state component split using approved resolver fixtures.
+- Commission base excludes product GST and uses correct discount basis.
+- Commission GST separate from commission revenue.
+- Buyer platform/delivery service GST calculation.
+- Seller platform fee distinct from buyer platform fee.
+- Pickup/free delivery and multi-seller delivery allocation.
+- BigDecimal rounding and last-line paise allocation.
+- Missing/unapproved tax rule fails closed.
+- Rule effective date boundary and historical snapshot immutability.
+
+### 13.2 Backend integration tests
+- Order creation saves snapshot in same transaction.
+- Checkout idempotency returns same order and same financial snapshot.
+- Concurrent order event cannot double accrue commission/platform/tax.
+- Seller API cannot read another seller's order/statement/invoice.
+- Admin can filter a selected seller and date period.
+- Invoice preview does not mutate source ledgers.
+- Seller-specific invoice generation is idempotent.
+- Invoice lines/tax components reconcile exactly to snapshot/ledger.
+- Top-up allocation and payment reconciliation remain correct after GST lines are added.
+- Partial/full refunds reverse tax and commission correctly.
+- Email outbox is idempotent, retries failures and records provider result.
+- Oracle migration fresh install/upgrade/concurrency tests.
+
+### 13.3 Frontend/E2E tests
+- Buyer checkout shows every required component and exact backend total.
+- Buyer order history retains original tax snapshot after rules change.
+- Seller order detail displays commission and GST separately.
+- Seller billing overview reconciles to order detail and invoice.
+- Admin selects seller and sees all requested columns and filters.
+- Admin invoice preview and issue selected-seller invoice.
+- Seller email content/PDF includes order-wise details.
+- Mobile viewport coverage at 360/390/430 px.
+- Accessibility labels, loading/error/empty states and currency formatting.
+
+### 13.4 Release acceptance criteria
+- One persisted financial snapshot per order; no duplicate financial components on retry.
+- Buyer total equals server-side item gross plus buyer service gross.
+- Product GST is never included in KU revenue.
+- KU commission revenue excludes GST on commission.
+- Seller commission and commission GST are shown separately.
+- Buyer platform/delivery fees and seller platform fee are distinct.
+- Seller can inspect every order charge and invoice state.
+- Admin can select a seller, reconcile every order and generate that seller's invoice.
+- Invoice PDF and seller email contain the correct order-wise charge/tax statement.
+- Seller-direct payment semantics remain unchanged.
+- All order, ledger, invoice, tax and payment totals reconcile to the paise.
+- CA/legal sign-off is recorded before tax rules or statutory invoices are enabled.
+- Isolated Oracle validation, security tests, CI and staging smoke checks pass.
+- No unvalidated migration or production tax/fee activation.
+
+## 14. Consolidated PR implementation sequence
+
+Deliver as one PR with small commits and independently testable phases:
+
+| Group | Implementation tasks | Exit criteria |
+|---|---|---|
+| G0 — Baseline | Confirm latest main SHA; inspect all migrations, order DTOs, pricing, tax/product metadata, delivery configuration, seller commercial terms, refund paths, notifications and invoice service; record schema/API mapping | Audited field-to-source map and migration version plan |
+| G1 — Contract & rules | Agree financial component names, tax-inclusive/exclusive convention, commission base, delivery supplier model, legal invoice types; implement config model behind disabled/unapproved flags | No guessed rates; CA decisions represented in config |
+| G2 — Persistence | Add order financial snapshot/components and missing fee/tax rule structures; constraints, indexes and audit | Isolated Oracle migration passes |
+| G3 — Calculation | Server-side calculation service; deterministic discounts/tax/commission; snapshot persisted in order transaction | Unit and Oracle integration tests pass |
+| G4 — Buyer | Extend checkout/order response and buyer checkout/history/receipt UI | Buyer total matches persisted snapshot |
+| G5 — Seller | Normalize seller billing API; order-wise seller financial breakdown; dashboard and invoice links | Seller sees commission + GST and KU payable per order |
+| G6 — Admin | Seller selector, date/status filters, order-wise reconciliation, tax/fee controls and seller-specific invoice preview/generation | Admin can reconcile one selected seller |
+| G7 — Invoice/email | Extend invoice header/lines/tax details, PDF, credit/debit note linkage, email outbox worker/provider and retries | Invoice reconciles; email provider confirms delivery |
+| G8 — Reports/refunds | Revenue/GST reports, cancellation/refund reversals, prepaid restoration and reconciliation | Financial invariants hold for lifecycle changes |
+| G9 — Verification | Full unit/integration/E2E/security/Oracle validation, documentation and deployment checklist | CI green and explicit staging approval |
+
+Recommended commit boundaries inside the one PR:
+1. `docs: define audited order financial and GST contract`
+2. `backend: add immutable order financial snapshot and rule model`
+3. `backend: calculate order taxes and KU charges server-side`
+4. `backend: expose seller/admin financial reconciliation APIs`
+5. `frontend: show buyer and seller financial breakdowns`
+6. `admin: add seller-wise order reconciliation and invoice preview`
+7. `billing: add tax-aware invoices and verified email delivery`
+8. `tests: cover tax, ledger, invoice, refund and access invariants`
+
+## 15. Explicit out-of-scope items for this PR
+
+- Automatic deduction of KU charges from buyer payment or seller bank account.
+- Payment aggregator/escrow implementation.
+- Automatic GST return filing or tax payment.
+- Tax/legal advice or choosing rates without CA approval.
+- Rewriting historical order amounts or silently migrating old orders to current rates.
+- Enabling new seller fees by default.
+- Suspending sellers automatically based on outstanding balance.
+- Treating delivery pass-through as KU revenue without an approved contract/accounting model.
+
+## 16. Implementation handoff checklist
+
+Before coding:
+- [ ] Re-fetch main and verify baseline SHA is still current.
+- [ ] Inspect complete Flyway version list and actual Oracle `flyway_schema_history`.
+- [ ] Inspect product entity/schema for HSN/tax-inclusive price metadata.
+- [ ] Inspect checkout DTOs, order response DTOs, buyer order history/receipt and all order write paths.
+- [ ] Inspect commission eligibility triggers and every refund/cancel path.
+- [ ] Inspect delivery pricing, provider contract and accounting ownership.
+- [ ] Inspect mail provider, notification worker/scheduler and deployment secrets.
+- [ ] Confirm CA/business decisions in §4.2.
+
+Before merge:
+- [ ] All acceptance criteria in §13.4 pass.
+- [ ] No duplicate fee or tax source/ledger.
+- [ ] Isolated Oracle migration tests pass.
+- [ ] CI, security scans, backend tests, frontend tests and E2E pass.
+- [ ] Document known limitations and CA approval status in PR.
+- [ ] Do not run staging migration until user explicitly approves after isolated validation.
+
+---
+
+## Historical implementation plan and progress notes (preserved)
+
+The material below is retained from the prior version for traceability. If any statement conflicts with the authoritative requirements above, the authoritative sections 1–16 take precedence.
+
 # Seller Revenue, Billing & Prepaid Balance — Implementation Plan
 
 **Scope:** Seller-side commercial billing only. This document is the implementation authority for the seller revenue/billing workstream.
