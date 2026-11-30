@@ -45,3 +45,8 @@ The outbox event remains `PENDING` because no verified email worker/provider is 
 PR4 adds no DDL or Flyway migration. Reports read the existing immutable V67 order snapshots/components, seller commission ledger, seller order charges, V55/V61 return and adjustment records, V63 verified top-up/prepaid ledger, and V65/V66 invoices, allocations and credit notes.
 
 Credit-note prepaid restoration is append-only: a credit note references its invoice; restored prepaid is a new `CREDIT` entry in `SELLER_PREPAID_LEDGER` with a unique `CREDIT_NOTE:{creditNoteId}:{allocationId}` reference. Original allocation rows and invoices remain unchanged. Invoice balances subtract issued credit notes; prepaid allocation logic excludes amounts already covered by credit notes. No staging migration or Oracle schema change is part of PR4.
+
+
+## V68 admin refund commission basis
+
+V68 adds nullable-in-practice (defaulted, non-null) `ADMIN_ORDER_REFUNDS.COMMISSION_REFUND_BASIS NUMBER(12,2)`, constrained to non-negative values, plus an `(ORDER_ID, STATUS)` index. The field stores only the product refund basis used for seller commission reconciliation; it excludes delivery and GST. Existing rows default to zero. The migration is additive and must be applied through the documented post-merge staging migration procedure; it has not been applied to staging by this PR.
