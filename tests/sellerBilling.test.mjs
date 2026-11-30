@@ -51,3 +51,16 @@ test('billing summary never labels buyer delivery fees as seller payable',()=>{
  assert.match(api,/platformFeeStatus/);
  assert.match(api,/ORDER_ID IS NOT NULL/);
 });
+
+test('seller platform fee is effective-dated, seller-configured and snapshotted once per delivered paid order',()=>{
+ const feeMigration=read('../backend-java-spring/src/main/resources/db/migration/V58__seller_platform_fee_rules_and_order_snapshots.sql');
+ const ledger=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerCommercialLedgerService.java');
+ assert.match(feeMigration,/SELLER_PLATFORM_FEE_RULES/);
+ assert.match(feeMigration,/SELLER_ORDER_CHARGES/);
+ assert.match(feeMigration,/UX_SELLER_ORDER_CHARGE/);
+ assert.match(ledger,/accruePlatformFee/);
+ assert.match(ledger,/ENTRY_TYPE/);
+ assert.match(ledger,/WHERE NOT EXISTS/);
+ assert.match(api,/configurePlatformFee/);
+ assert.match(adminUi,/Configure seller-side platform fee/);
+});
