@@ -508,3 +508,13 @@ A consolidated PR adds separate mobile camera capture and existing image/PDF sel
 - The existing PDF is still a commercial seller billing statement and expressly not a GST/tax invoice. No tax rates, legal supplier treatment, GST amounts or statutory invoice claims are activated.
 - Invoice issuance creates a durable outbox event, but repository audit found no configured email provider worker. Outbox status remains PENDING and UI/API state that delivery is not enabled/not sent. Do not treat PENDING as delivered.
 - No migration, Oracle operation, staging data mutation, Render deployment or Vercel production deployment is claimed. PR3 exact-head CI and review are pending.
+
+
+## 30 November 2026 — PR4 G8/G9 implementation in progress
+
+- PR3 (#470) merged as `db1d8ecdcc31cd10d8caa001024cdbd98010f4ed` and Render deployment for that commit is live. Exact merged-head CI, security and Docker gates passed.
+- PR4 branch: `feature/pr4-financial-reports-refunds-reversals`. G8 adds a read-only admin report separating snapshot GMV, net commission revenue, seller platform charges, invoices/credit notes/outstanding, verified seller prepaid receipts/allocations/restorations and seller-reported refunds.
+- G9 corrects proportional commission reversal basis to use net commission basis, adds reversal for seller-reported completed unavailable-item refunds (excluding delivery-fee refund), and restores invoice-allocated prepaid via idempotent linked ledger credits when an admin credit note is issued.
+- Invoice outstanding and subsequent prepaid allocation now account for issued credit notes. Original invoice and allocation rows remain immutable.
+- Buyer platform fee and delivery revenue recognition remain unresolved; tax is only reported when component status is explicitly CONFIGURED. No tax rates or statutory invoice behavior are enabled.
+- No new migration, Oracle operation, staging mutation or deployment is included. Exact-head PR4 CI/review is pending.
