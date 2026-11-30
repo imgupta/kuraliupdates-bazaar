@@ -70,3 +70,10 @@ cd backend-java-spring && mvn clean verify
 ```
 
 Shared staging smoke/preflight must remain read-only. Transactional E2E is explicitly gated and must use isolated synthetic fixtures and run-scoped cleanup. CI passing does not prove Oracle transaction correctness, complete lifecycle coverage, deployment health or legal compliance.
+
+
+## Financial snapshot and seller billing boundary
+
+Order-time financial snapshots/components are immutable historical records. Buyer and seller summary APIs read those saved values under session-derived ownership checks; admin reconciliation/reporting reads the same snapshot and append-only commission, charge, invoice, credit and refund records. Corrections use linked reversals/credits rather than editing snapshots. Grocery buyer payment remains seller-direct. Product GST is seller-side; KU commission and seller platform fees are separate; buyer platform fee/delivery revenue classification and tax activation remain pending CA/business approval. Seller invoice PDFs are commercial statements, not GST tax invoices, and the email outbox must not be treated as delivered while pending.
+
+The Seller Orders financial breakdown and Admin seller billing forms are responsive React/Tailwind views. The admin seller-fee selector uses the existing admin seller-directory endpoint and displays selected directory values; no separate seller-name persistence or API was added. Current mobile UI commits have Vercel build-rate-limit failures, so source layout changes are not yet deployment/device verification evidence. See [all flows end-to-end](docs/ALL-FLOWS-END-TO-END.md) and [seller revenue/billing implementation](docs/SELLER-REVENUE-BILLING-IMPLEMENTATION-PLAN.md).
