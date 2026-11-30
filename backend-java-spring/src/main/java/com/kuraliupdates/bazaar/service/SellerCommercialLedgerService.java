@@ -132,13 +132,8 @@ public class SellerCommercialLedgerService {
         BigDecimal refundAmount=(BigDecimal)returnCase.get("RETURN_AMOUNT");
         if(refundAmount==null || refundAmount.signum()<=0) return;
         List<Map<String,Object>> rows=jdbc.queryForList("""
-            SELECT L.BASIS_AMOUNT,L.AMOUNT,L.RATE,
-                   NVL(F.COMMISSION_BASIS_AMOUNT,
-                       GREATEST(O.SUBTOTAL-NVL(O.BILL_DISCOUNT_AMOUNT,0)-NVL(O.COUPON_DISCOUNT_AMOUNT,0),0))
-                       AS ORDER_COMMISSION_BASIS
+            SELECT L.BASIS_AMOUNT,L.AMOUNT,L.RATE
             FROM SELLER_COMMISSION_LEDGER L
-            JOIN ORDERS O ON O.ORDER_ID=L.ORDER_ID
-            LEFT JOIN ORDER_FINANCIAL_SNAPSHOTS F ON F.ORDER_ID=O.ORDER_ID
             WHERE L.ORDER_ID=? AND L.SELLER_ID=? AND L.ENTRY_TYPE='COMMISSION'
             FOR UPDATE OF L.AMOUNT
             """,orderId,String.valueOf(returnCase.get("SELLER_ID")));
@@ -147,7 +142,12 @@ public class SellerCommercialLedgerService {
         BigDecimal basis=(BigDecimal)original.get("BASIS_AMOUNT");
         BigDecimal commission=(BigDecimal)original.get("AMOUNT");
         BigDecimal rate=(BigDecimal)original.get("RATE");
-        BigDecimal orderCommissionBasis=(BigDecimal)original.get("ORDER_COMMISSION_BASIS");
+        BigDecimal orderCommissionBasis=jdbc.queryForObject("""
+            SELECT NVL(F.COMMISSION_BASIS_AMOUNT,
+                       GREATEST(O.SUBTOTAL-NVL(O.BILL_DISCOUNT_AMOUNT,0)-NVL(O.COUPON_DISCOUNT_AMOUNT,0),0))
+            FROM ORDERS O LEFT JOIN ORDER_FINANCIAL_SNAPSHOTS F ON F.ORDER_ID=O.ORDER_ID
+            WHERE O.ORDER_ID=?
+            """,BigDecimal.class,orderId);
         if(basis==null || basis.signum()<=0 || orderCommissionBasis==null || orderCommissionBasis.signum()<=0
                 || commission==null || commission.signum()<=0) return;
         // RETURN_AMOUNT is the accepted item refund before order-wide discounts.
