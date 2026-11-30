@@ -42,7 +42,18 @@ public class AdminSellerBillingProofController {
         } catch (org.springframework.dao.EmptyResultDataAccessException ex) {
             throw new ApiException(HttpStatus.NOT_FOUND, "Payment proof not found");
         }
-        byte[] bytes = (byte[]) proof.get("FILE_BYTES");
+        byte[] bytes;
+        try {
+            Object stored = proof.get("FILE_BYTES");
+            if (stored instanceof byte[] raw) bytes = raw;
+            else if (stored instanceof java.sql.Blob blob) {
+                long length = blob.length();
+                if (length > 5L * 1024 * 1024) throw new IllegalStateException("Stored proof exceeds the upload limit");
+                bytes = blob.getBytes(1, (int) length);
+            } else throw new IllegalStateException("Unsupported stored proof representation");
+        } catch (java.sql.SQLException ex) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Unable to read payment proof");
+        }
         String type = String.valueOf(proof.get("CONTENT_TYPE"));
         String name = String.valueOf(proof.get("FILE_NAME")).replaceAll("[^A-Za-z0-9._-]", "_");
         MediaType mediaType = MediaType.parseMediaType(type);
