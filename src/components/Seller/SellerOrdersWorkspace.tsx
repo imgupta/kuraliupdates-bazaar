@@ -52,7 +52,7 @@ const SellerOrderFinancialDetails: React.FC<{ orderId: string }> = ({ orderId })
   return (
     <details className="text-xs" onToggle={event => setOpen(event.currentTarget.open)}>
       <summary className="cursor-pointer font-bold text-indigo-700">Order financial breakdown</summary>
-      {open && <div className="mt-2 min-w-64"><OrderFinancialBreakdown orderId={orderId} view="seller" /></div>}
+      {open && <div className="mt-2 w-full min-w-0 max-w-full"><OrderFinancialBreakdown orderId={orderId} view="seller" /></div>}
     </details>
   );
 };
@@ -151,7 +151,7 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
           const next = status === 'PLACED' ? 'Accept Order' : status === 'ACCEPTED_BY_SELLER' ? 'Mark Ready for Pickup' : null;
           const payment = sellerPayments.find(item => String(item.orderId) === String(order.orderId));
           return (
-            <article key={order.orderId} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+            <article key={order.orderId} className="min-w-0 space-y-3 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4">
               <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -161,8 +161,8 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
                   <p className="mt-2 break-words text-xs font-bold">{order.buyerName || 'Buyer'} · {order.deliveryAddress || 'Delivery address unavailable'}</p>
                   <p className="mt-1 text-[11px] text-slate-500">{order.paymentMethod || 'Payment method unavailable'} · {dateLabel(order.placedAt)}</p>
                 </div>
-                <div className="flex items-center justify-between gap-3 md:justify-end">
-                  <div className="flex items-center gap-3"><span className="whitespace-nowrap text-sm font-black tabular-nums">{money(order.totalAmount)}</span><details className="text-xs"><summary className="cursor-pointer font-bold text-indigo-700">Seller charges</summary><div className="mt-2 min-w-56 rounded-lg border bg-indigo-50 p-3">{(orderCharges[String(order.orderId)]||[]).length===0?<p className="text-slate-600">No seller charges recorded.</p>:(orderCharges[String(order.orderId)]||[]).map((charge:any)=><p key={charge.LEDGER_ID} className="flex justify-between gap-3 py-1"><span>{charge.ENTRY_TYPE}</span><strong>{money(charge.AMOUNT)}</strong></p>)}</div></details><SellerOrderFinancialDetails orderId={String(order.orderId)} /></div>
+                <div className="flex min-w-0 flex-col items-stretch gap-3 sm:flex-row sm:items-center md:justify-end">
+                  <div className="flex min-w-0 flex-col items-stretch gap-3 sm:flex-row sm:items-center"><span className="text-sm font-black tabular-nums sm:whitespace-nowrap">{money(order.totalAmount)}</span><details className="w-full min-w-0 text-xs sm:w-auto"><summary className="min-h-10 cursor-pointer break-words font-bold text-indigo-700">Seller charges</summary><div className="mt-2 w-full min-w-0 rounded-lg border bg-indigo-50 p-3 sm:min-w-56">{(orderCharges[String(order.orderId)]||[]).length===0?<p className="text-slate-600">No seller charges recorded.</p>:(orderCharges[String(order.orderId)]||[]).map((charge:any)=><p key={charge.LEDGER_ID} className="flex justify-between gap-3 py-1"><span>{charge.ENTRY_TYPE}</span><strong>{money(charge.AMOUNT)}</strong></p>)}</div></details><SellerOrderFinancialDetails orderId={String(order.orderId)} /></div>
                   {next && <ActionButton type="button" onClick={() => onAdvanceOrder(order)} pending={orderActionBusy === String(order.orderId)} disabled={!!orderActionBusy} pendingLabel="Updating order…" className="min-h-10 rounded-xl bg-blue-700 px-3 py-2 text-xs font-bold text-white">{next}</ActionButton>}
                 </div>
               </div>
@@ -233,7 +233,7 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
       <section className="space-y-3 border-t border-slate-200 pt-4">
         <h2 className="text-sm font-extrabold text-slate-800">Completed orders ({completed.length})</h2>
         {completed.length === 0 ? <p className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">Completed orders will appear here.</p> : completed.map(order => (
-          <article key={order.orderId} className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:flex-row md:items-center">
+          <article key={order.orderId} className="flex min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 md:flex-row md:items-center">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="font-mono text-xs font-bold text-emerald-700">#{order.orderId}</span>
