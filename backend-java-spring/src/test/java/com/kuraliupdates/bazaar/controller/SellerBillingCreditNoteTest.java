@@ -36,8 +36,8 @@ class SellerBillingCreditNoteTest {
     private void invoiceRows() {
         when(jdbc.queryForMap(anyString(), any(Object[].class))).thenAnswer(invocation -> {
             String sql = invocation.getArgument(0);
-            if (sql.contains("FROM SELLER_BILLING_INVOICES WHERE INVOICE_ID=?")) return Map.of("SELLER_ID", "seller-1");
-            if (sql.contains("SELECT SELLER_ID,TOTAL_AMOUNT,PAID_AMOUNT")) return Map.of(
+            if (sql.startsWith("SELECT SELLER_ID FROM SELLER_BILLING_INVOICES")) return Map.of("SELLER_ID", "seller-1");
+            if (sql.startsWith("SELECT SELLER_ID,TOTAL_AMOUNT,PAID_AMOUNT")) return Map.of(
                 "SELLER_ID", "seller-1", "TOTAL_AMOUNT", new BigDecimal("100.00"),
                 "PAID_AMOUNT", new BigDecimal("80.00"));
             throw new AssertionError("Unexpected query: " + sql);
