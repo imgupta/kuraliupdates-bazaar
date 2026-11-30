@@ -63,3 +63,8 @@ The statement preview and PDF report tax as **not assessed**, not as a zero tax 
 
 - For unavailable-item refunds completed before commission accrual, the first commission accrual subtracts the seller-reported removed product value from the captured net basis. If commission was already accrued, a linked proportional reversal is appended instead. This prevents both missed reversals and double reversal.
 - Percentage seller platform-fee basis is reduced for unavailable-item refunds completed before charge accrual. The existing V64 charge table only permits non-negative `PLATFORM_FEE` rows and has no reversal source. No post-accrual seller platform-fee reversal is inferred; that remains subject to an approved commercial policy and a future append-only schema design. Admin invoice credit notes remain the correction route for already-billed seller charges.
+
+
+### PR4 admin refund timing
+
+Admin order refunds now persist a separate product-only `COMMISSION_REFUND_BASIS` in V68. Admins enter the product amount excluding GST and delivery; delivery/other-only refunds use zero. On processing, an existing commission accrual receives a linked reversal. If processing happens before commission accrual, the first later accrual subtracts the stored basis. This avoids both missed and duplicate commission reversals. The external payment-provider refund remains an admin-recorded event; KU does not claim to verify the provider transaction independently.
