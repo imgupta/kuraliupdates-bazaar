@@ -29,7 +29,9 @@ public class SellerBillingController {
     public Map<String,Object> sellerBilling(@RequestHeader(value="Authorization", required=false) String authorization) {
         SellerEntity seller=currentSeller(authorization);
         String id=seller.getSellerId();
-        BigDecimal prepaid=amount("SELECT NVL(SUM(CASE WHEN ENTRY_TYPE='CREDIT' THEN AMOUNT ELSE -AMOUNT END),0) FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=?",id);
+        BigDecimal prepaidReceived=amount("SELECT NVL(SUM(CASE WHEN ENTRY_TYPE='CREDIT' THEN AMOUNT ELSE 0 END),0) FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=?",id);
+        BigDecimal prepaidConsumed=amount("SELECT NVL(SUM(CASE WHEN ENTRY_TYPE='DEBIT' THEN AMOUNT ELSE 0 END),0) FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=?",id);
+        BigDecimal prepaid=prepaidReceived.subtract(prepaidConsumed).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
         BigDecimal commission=amount("SELECT NVL(SUM(AMOUNT),0) FROM SELLER_COMMISSION_LEDGER WHERE SELLER_ID=? AND ENTRY_TYPE IN ('COMMISSION','REVERSAL')",id);
         BigDecimal subscription=amount("SELECT NVL(SUM(CASE WHEN STATUS='ISSUED' THEN AMOUNT ELSE 0 END),0) FROM SELLER_SUBSCRIPTION_INVOICES WHERE SELLER_ID=?",id);
         BigDecimal platformLedger=amount("SELECT NVL(SUM(AMOUNT),0) FROM SELLER_COMMISSION_LEDGER WHERE SELLER_ID=?",id);
@@ -49,7 +51,7 @@ public class SellerBillingController {
             SELECT ENTRY_ID,ENTRY_TYPE,AMOUNT,REFERENCE_ID,DESCRIPTION,CREATED_AT
             FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=? ORDER BY CREATED_AT DESC FETCH FIRST 50 ROWS ONLY
             """,id);
-        return Map.of("sellerId",id,"currency","INR","prepaidBalance",prepaid,"availableCredit",available,
+        return Map.of("sellerId",id,"currency","INR","prepaidBalance",prepaid,"prepaidReceived",prepaidReceived,"prepaidConsumed",prepaidConsumed,"availableCredit",available,
                 "outstandingAmount",outstanding,"commissionNet",commission,"subscriptionOutstanding",subscription,
                 "orderCharges",charges,"topups",topups,"prepaidLedger",credits,
                 "platformFeeStatus","NOT_CONFIGURED",
