@@ -1,8 +1,7 @@
 # Buyer Portal — Seller-Direct Payment and Support Design
 
-**Branch:** `feat/buyer-portal-complete-seller-direct-checkout`  
-**Status:** Implemented in source; automated verification and staging evidence pending  
-**Migration sequence:** Java Flyway V48 (buyer ETA), SQL Flyway V49 (seller-direct payment, ownership, COD, support, idempotency)
+**Status (1 December 2026):** Maintained functional contract for seller-direct UPI/COD, buyer payment confirmation, expiry and refund boundaries. The original checkout/payment implementation is historical; use [Current State](CURRENT-STATE.md) for current merge and release evidence.  
+**Migration history:** V48 (buyer ETA) and V49 (seller-direct payment, ownership, COD, support, idempotency) are part of the historical implementation sequence. Verify the deployed schema before relying on migration state.
 
 ## Fund-flow boundary
 
