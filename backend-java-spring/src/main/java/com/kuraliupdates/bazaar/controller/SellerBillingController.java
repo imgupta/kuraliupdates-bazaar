@@ -50,7 +50,13 @@ public class SellerBillingController {
             WHERE C.SELLER_ID=? AND NOT EXISTS (
               SELECT 1 FROM SELLER_BILLING_INVOICE_LINES X WHERE X.SOURCE_TYPE='PLATFORM_FEE' AND X.SOURCE_ID=C.CHARGE_ID)
             """,id);
-        BigDecimal invoiceDue=amount("SELECT NVL(SUM(TOTAL_AMOUNT-PAID_AMOUNT),0) FROM SELLER_BILLING_INVOICES WHERE SELLER_ID=? AND STATUS IN ('ISSUED','PARTIALLY_PAID')",id);
+        BigDecimal invoiceDue=amount("""
+            SELECT NVL(SUM(I.TOTAL_AMOUNT-I.PAID_AMOUNT-NVL(CN.CREDIT_AMOUNT,0)),0)
+            FROM SELLER_BILLING_INVOICES I
+            LEFT JOIN (SELECT INVOICE_ID,SUM(AMOUNT) CREDIT_AMOUNT FROM SELLER_BILLING_CREDIT_NOTES
+                       WHERE STATUS='ISSUED' GROUP BY INVOICE_ID) CN ON CN.INVOICE_ID=I.INVOICE_ID
+            WHERE I.SELLER_ID=? AND I.STATUS IN ('ISSUED','PARTIALLY_PAID')
+            """,id);
         BigDecimal grossDue=platformLedger.add(platformFees).add(subscription).add(invoiceDue).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
         BigDecimal outstanding=grossDue.subtract(prepaid).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
         BigDecimal available=prepaid.subtract(platformLedger.add(platformFees)).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
@@ -181,9 +187,13 @@ public class SellerBillingController {
             if(exists==null || exists==0) throw new ApiException(HttpStatus.NOT_FOUND,"Invoice not found");
         }
         Map<String,Object> invoice=jdbc.queryForMap("""
-            SELECT INVOICE_ID,PERIOD_START,PERIOD_END,SUBTOTAL,TAX_AMOUNT,TOTAL_AMOUNT,PAID_AMOUNT,
-                   (TOTAL_AMOUNT-PAID_AMOUNT) OUTSTANDING_AMOUNT,STATUS,DUE_DATE,ISSUED_AT
-            FROM SELLER_BILLING_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=?
+            SELECT I.INVOICE_ID,I.PERIOD_START,I.PERIOD_END,I.SUBTOTAL,I.TAX_AMOUNT,I.TOTAL_AMOUNT,I.PAID_AMOUNT,
+                   NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
+                        WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0) CREDIT_NOTE_AMOUNT,
+                   (I.TOTAL_AMOUNT-I.PAID_AMOUNT-NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
+                        WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0)) OUTSTANDING_AMOUNT,
+                   I.STATUS,I.DUE_DATE,I.ISSUED_AT
+            FROM SELLER_BILLING_INVOICES I WHERE I.INVOICE_ID=? AND I.SELLER_ID=?
             """,invoiceId,seller.getSellerId());
         return Map.of("invoice",invoice,"lines",lines);
     }
