@@ -48,13 +48,8 @@ public class SellerBillingController {
             SELECT CHARGE_ID AS LEDGER_ID,ORDER_ID,CHARGE_TYPE AS ENTRY_TYPE,BASIS_AMOUNT,
                    CASE WHEN FEE_MODEL='PERCENTAGE' THEN RATE ELSE NULL END AS RATE,
                    AMOUNT,DESCRIPTION,CREATED_AT
-            FROM (
-              SELECT C.*,R.FEE_MODEL,R.FEE_VALUE AS RATE,
-                     ROW_NUMBER() OVER (PARTITION BY C.ORDER_ID,C.CHARGE_TYPE ORDER BY R.EFFECTIVE_FROM DESC) AS RN
-              FROM SELLER_ORDER_CHARGES C
-              LEFT JOIN SELLER_PLATFORM_FEE_RULES R ON R.SELLER_ID=C.SELLER_ID AND R.EFFECTIVE_FROM<=TRUNC(C.CREATED_AT)
-              WHERE C.SELLER_ID=?
-            ) WHERE RN=1 ORDER BY CREATED_AT DESC FETCH FIRST 100 ROWS ONLY
+            FROM SELLER_ORDER_CHARGES
+            WHERE SELLER_ID=? ORDER BY CREATED_AT DESC FETCH FIRST 100 ROWS ONLY
             """,id));
         List<Map<String,Object>> topups=jdbc.queryForList("""
             SELECT TOPUP_ID,AMOUNT,PAYMENT_METHOD,PAYMENT_REFERENCE,STATUS,SELLER_NOTE,REVIEW_NOTE,SUBMITTED_AT,REVIEWED_AT
@@ -70,7 +65,7 @@ public class SellerBillingController {
                 Map.entry("availableCredit",available),Map.entry("outstandingAmount",outstanding),
                 Map.entry("commissionNet",commission),Map.entry("subscriptionOutstanding",subscription),
                 Map.entry("orderCharges",charges),Map.entry("topups",topups),Map.entry("prepaidLedger",credits),
-                Map.entry("platformFeeStatus",platformFees.signum()>0?"CONFIGURED":"NOT_CONFIGURED"),
+                Map.entry("platformFeeStatus",jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_PLATFORM_FEE_RULES WHERE SELLER_ID=? AND ACTIVE=1 AND EFFECTIVE_FROM<=?",Integer.class,id,java.sql.Date.valueOf(LocalDate.now(ZoneId.of("Asia/Kolkata"))))>0?"CONFIGURED":"NOT_CONFIGURED"),
                 Map.entry("notice","Delivery fees shown on customer orders are not seller charges. Only verified seller commercial ledger entries are included."));
     }
 
