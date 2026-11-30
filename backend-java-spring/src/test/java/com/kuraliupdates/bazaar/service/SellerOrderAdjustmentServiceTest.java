@@ -166,7 +166,7 @@ class SellerOrderAdjustmentServiceTest {
         batch.put("SELLER_ID", "seller-1");
         batch.put("ITEM_VALUE_REMOVED", new java.math.BigDecimal("80.00"));
         batch.put("REFUND_AMOUNT", new java.math.BigDecimal("90.00"));
-        when(jdbc.queryForMap(contains("SELECT * FROM SELLER_ORDER_ADJUSTMENT_BATCHES"), any(Object[].class))
+        when(jdbc.queryForMap(contains("SELECT * FROM SELLER_ORDER_ADJUSTMENT_BATCHES"), any(Object[].class)))
                 .thenReturn(batch);
         when(jdbc.queryForObject(contains("COUNT(*)"), eq(Integer.class), any(Object[].class))).thenReturn(0);
         when(jdbc.update(anyString(), any(Object[].class))).thenReturn(1);
