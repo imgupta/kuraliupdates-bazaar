@@ -6,6 +6,7 @@ import com.kuraliupdates.bazaar.entity.ProductEntity;
 import com.kuraliupdates.bazaar.entity.UserEntity;
 import com.kuraliupdates.bazaar.repository.OrderRepository;
 import com.kuraliupdates.bazaar.repository.ProductRepository;
+import com.kuraliupdates.bazaar.service.SellerCommercialLedgerService;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -24,6 +25,7 @@ public class AdminOrderController {
     private final OrderRepository orders;
     private final ProductRepository products;
     private final JdbcTemplate jdbc;
+    private final SellerCommercialLedgerService sellerCommercialLedgerService;
 
     private UserEntity requireRootAdmin() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -222,10 +224,18 @@ public class AdminOrderController {
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"Refund requests are only allowed for paid orders.");
         BigDecimal amount; try{amount=new BigDecimal(value(body,"amount",""));}catch(Exception ex){throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Enter a valid refund amount.");}
         if(amount.signum()<=0 || amount.compareTo(order.getTotalAmount())>0) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Refund must be greater than zero and no more than the order total.");
+        BigDecimal commissionRefundBasis=BigDecimal.ZERO;
+        String commissionBasisText=value(body,"commissionRefundBasis","");
+        if(!commissionBasisText.isBlank()) {
+            try { commissionRefundBasis=new BigDecimal(commissionBasisText).setScale(2,java.math.RoundingMode.HALF_UP); }
+            catch(Exception ex) { throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Enter a valid product refund basis excluding GST and delivery."); }
+        }
+        if(commissionRefundBasis.signum()<0 || commissionRefundBasis.compareTo(amount)>0)
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Product commission refund basis must be between zero and the total refund amount.");
         BigDecimal already=jdbc.queryForObject("SELECT NVL(SUM(AMOUNT),0) FROM ADMIN_ORDER_REFUNDS WHERE ORDER_ID=? AND STATUS IN ('REQUESTED','PROCESSED')",BigDecimal.class,orderId);
         if(already.add(amount).compareTo(order.getTotalAmount())>0) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"Refund would exceed the remaining refundable amount.");
         String id=UUID.randomUUID().toString(); String reason=value(body,"reason","Admin refund request");
-        jdbc.update("INSERT INTO ADMIN_ORDER_REFUNDS (REFUND_ID,ORDER_ID,AMOUNT,STATUS,REASON,REQUESTED_BY,REQUESTED_AT) VALUES (?,?,?,'REQUESTED',?,?,?)",id,orderId,amount,reason,actor.getEmail(),LocalDateTime.now());
+        jdbc.update("INSERT INTO ADMIN_ORDER_REFUNDS (REFUND_ID,ORDER_ID,AMOUNT,COMMISSION_REFUND_BASIS,STATUS,REASON,REQUESTED_BY,REQUESTED_AT) VALUES (?,?,?,?,'REQUESTED',?,?,?)",id,orderId,amount,commissionRefundBasis,reason,actor.getEmail(),LocalDateTime.now());
         recordEvent(order,actor,"REFUND_REQUESTED","Refund request ₹"+amount+": "+reason);
         queueCustomerNotice(order,"REFUND_REQUESTED","A refund of ₹"+amount+" has been requested for order "+orderId+". Processing is subject to payment-provider confirmation.");
         return Map.of("refundId",id,"amount",amount,"status","REQUESTED");
@@ -237,8 +247,20 @@ public class AdminOrderController {
         UserEntity actor=requireRootAdmin(); OrderEntity order=ensureOrder(orderId);
         String reference=value(body,"transactionReference","");
         if(reference.isBlank()||reference.length()>150) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"A payment-provider transaction reference is required.");
+        Map<String,Object> refund;
+        try {
+            refund=jdbc.queryForMap("SELECT AMOUNT,COMMISSION_REFUND_BASIS FROM ADMIN_ORDER_REFUNDS WHERE REFUND_ID=? AND ORDER_ID=? AND STATUS='REQUESTED' FOR UPDATE",refundId,orderId);
+        } catch(org.springframework.dao.EmptyResultDataAccessException ex) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"Refund is missing or is not awaiting processing.");
+        }
         int changed=jdbc.update("UPDATE ADMIN_ORDER_REFUNDS SET STATUS='PROCESSED',TRANSACTION_REFERENCE=?,PROCESSED_BY=?,PROCESSED_AT=? WHERE REFUND_ID=? AND ORDER_ID=? AND STATUS='REQUESTED'",reference,actor.getEmail(),LocalDateTime.now(),refundId,orderId);
         if(changed!=1) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"Refund is missing or is not awaiting processing.");
+        BigDecimal commissionBasis=(BigDecimal)refund.get("COMMISSION_REFUND_BASIS");
+        if(commissionBasis!=null && commissionBasis.signum()>0) {
+            if(order.getSeller()==null) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"Order seller is unavailable for commission reconciliation.");
+            sellerCommercialLedgerService.reverseCommission(Map.of("ORDER_ID",orderId,
+                "SELLER_ID",order.getSeller().getSellerId(),"RETURN_AMOUNT",commissionBasis),refundId);
+        }
         recordEvent(order,actor,"REFUND_PROCESSED","Refund processed; provider reference "+reference);
         queueCustomerNotice(order,"REFUND_PROCESSED","A refund for order "+orderId+" has been marked processed. Reference: "+reference);
         return Map.of("refundId",refundId,"status","PROCESSED","transactionReference",reference);
