@@ -87,6 +87,21 @@ class E2eRunCleanupServiceTest {
                 "a negotiation chat may reference the pre-provisioned staging seller when its product is run-owned");
         assertTrue(statements.stream().anyMatch(statement -> statement.contains("b.BOOKING_ID = s.BOOKING_ID")),
                 "slot preflight must reject links to bookings owned by another run");
+        List<String> writes = updateSql.getAllValues();
+        int financialComponentsDelete = indexOf(writes, "DELETE /*+ NO_PARALLEL */ FROM ORDER_FINANCIAL_COMPONENTS");
+        int financialSnapshotsDelete = indexOf(writes, "DELETE /*+ NO_PARALLEL */ FROM ORDER_FINANCIAL_SNAPSHOTS");
+        int orderItemsDelete = indexOf(writes, "DELETE /*+ NO_PARALLEL */ FROM ORDER_ITEMS");
+        int ordersDelete = indexOf(writes, "DELETE /*+ NO_PARALLEL */ FROM ORDERS");
+        assertTrue(financialComponentsDelete >= 0 && financialComponentsDelete < financialSnapshotsDelete
+                        && financialSnapshotsDelete < orderItemsDelete && orderItemsDelete < ordersDelete,
+                "guarded cleanup must delete immutable financial components and snapshots before their parent order rows");
     }
 
+
+    private int indexOf(List<String> statements, String fragment) {
+        for (int index = 0; index < statements.size(); index++) {
+            if (statements.get(index).contains(fragment)) return index;
+        }
+        return -1;
+    }
 }

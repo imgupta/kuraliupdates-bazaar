@@ -23,20 +23,40 @@ public class SellerCommercialLedgerService {
         if (order==null || order.getSeller()==null || !"PAID".equalsIgnoreCase(order.getPaymentStatus())) return;
         String sellerId=order.getSeller().getSellerId();
         accruePlatformFee(order,sellerId,occurredAt);
-        List<Map<String,Object>> terms=jdbc.query("""
-            SELECT PRICING_MODEL,COMMISSION_RATE FROM SELLER_COMMERCIAL_TERMS
-            WHERE SELLER_ID=? AND EFFECTIVE_FROM<=? ORDER BY EFFECTIVE_FROM DESC FETCH FIRST 1 ROW ONLY
-            """,(rs,row)->Map.of("model",rs.getString("PRICING_MODEL"),
-                    "rate",rs.getBigDecimal("COMMISSION_RATE")),
-                sellerId,java.sql.Date.valueOf((occurredAt==null?java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")):occurredAt.toLocalDate())));
+        List<Map<String,Object>> snapshotTerms=jdbc.queryForList("""
+            SELECT COMMISSION_PRICING_MODEL,COMMISSION_RATE,COMMISSION_BASIS_AMOUNT
+            FROM ORDER_FINANCIAL_SNAPSHOTS WHERE ORDER_ID=?
+            """,order.getOrderId());
+        boolean hasFinancialSnapshot=!snapshotTerms.isEmpty();
+        List<Map<String,Object>> terms;
+        if(hasFinancialSnapshot) {
+            Map<String,Object> snapshot=snapshotTerms.get(0);
+            if(snapshot.get("COMMISSION_PRICING_MODEL")==null || snapshot.get("COMMISSION_RATE")==null) return;
+            terms=List.of(Map.of("model",snapshot.get("COMMISSION_PRICING_MODEL"),
+                    "rate",snapshot.get("COMMISSION_RATE")));
+        } else {
+            // Legacy orders pre-dating PR1 retain their existing effective-date lookup.
+            terms=jdbc.query("""
+                SELECT PRICING_MODEL,COMMISSION_RATE FROM SELLER_COMMERCIAL_TERMS
+                WHERE SELLER_ID=? AND EFFECTIVE_FROM<=? ORDER BY EFFECTIVE_FROM DESC FETCH FIRST 1 ROW ONLY
+                """,(rs,row)->Map.of("model",rs.getString("PRICING_MODEL"),
+                        "rate",rs.getBigDecimal("COMMISSION_RATE")),
+                    sellerId,java.sql.Date.valueOf((occurredAt==null?java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")):occurredAt.toLocalDate())));
+        }
         if(terms.isEmpty()) return;
         String model=String.valueOf(terms.get(0).get("model"));
         if(!"COMMISSION".equals(model) && !"HYBRID".equals(model)) return;
         BigDecimal rate=(BigDecimal)terms.get(0).get("rate");
-        BigDecimal basis=order.getSubtotal()==null?BigDecimal.ZERO:order.getSubtotal();
-        if(order.getBillDiscountAmount()!=null) basis=basis.subtract(order.getBillDiscountAmount());
-        if(order.getCouponDiscountAmount()!=null) basis=basis.subtract(order.getCouponDiscountAmount());
-        basis=basis.max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
+        BigDecimal basis;
+        if(hasFinancialSnapshot) {
+            basis=(BigDecimal)snapshotTerms.get(0).get("COMMISSION_BASIS_AMOUNT");
+            if(basis==null) return;
+        } else {
+            basis=order.getSubtotal()==null?BigDecimal.ZERO:order.getSubtotal();
+            if(order.getBillDiscountAmount()!=null) basis=basis.subtract(order.getBillDiscountAmount());
+            if(order.getCouponDiscountAmount()!=null) basis=basis.subtract(order.getCouponDiscountAmount());
+            basis=basis.max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
+        }
         BigDecimal amount=basis.multiply(rate).divide(BigDecimal.valueOf(100),2,java.math.RoundingMode.HALF_UP);
         if(amount.signum()<=0) return;
         jdbc.update("""
@@ -55,17 +75,41 @@ public class SellerCommercialLedgerService {
     /** Snapshot an explicitly configured seller-side platform fee once per eligible order. */
     private void accruePlatformFee(OrderEntity order,String sellerId,LocalDateTime occurredAt) {
         LocalDate effectiveDate=(occurredAt==null?java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")):occurredAt.toLocalDate());
-        List<Map<String,Object>> rules=jdbc.query("""
-            SELECT FEE_MODEL,FEE_VALUE,ACTIVE FROM SELLER_PLATFORM_FEE_RULES
-            WHERE SELLER_ID=? AND EFFECTIVE_FROM<=?
-            ORDER BY EFFECTIVE_FROM DESC FETCH FIRST 1 ROW ONLY
-            """,(rs,row)->Map.of("model",rs.getString("FEE_MODEL"),"value",rs.getBigDecimal("FEE_VALUE"),"active",rs.getInt("ACTIVE")==1),
-                sellerId,java.sql.Date.valueOf(effectiveDate));
+        List<Map<String,Object>> snapshotFees=jdbc.queryForList("""
+            SELECT SELLER_PLATFORM_FEE_MODEL,SELLER_PLATFORM_FEE_VALUE,
+                   SELLER_PLATFORM_FEE_ACTIVE,SELLER_PLATFORM_FEE_BASIS_AMOUNT
+            FROM ORDER_FINANCIAL_SNAPSHOTS WHERE ORDER_ID=?
+            """,order.getOrderId());
+        boolean hasFinancialSnapshot=!snapshotFees.isEmpty();
+        List<Map<String,Object>> rules;
+        if(hasFinancialSnapshot) {
+            Map<String,Object> snapshot=snapshotFees.get(0);
+            if(!(snapshot.get("SELLER_PLATFORM_FEE_ACTIVE") instanceof Number active) || active.intValue()!=1
+                    || snapshot.get("SELLER_PLATFORM_FEE_MODEL")==null
+                    || snapshot.get("SELLER_PLATFORM_FEE_VALUE")==null) return;
+            rules=List.of(Map.of("model",snapshot.get("SELLER_PLATFORM_FEE_MODEL"),
+                    "value",snapshot.get("SELLER_PLATFORM_FEE_VALUE"),"active",true,
+                    "basis",snapshot.get("SELLER_PLATFORM_FEE_BASIS_AMOUNT")==null
+                            ? BigDecimal.ZERO : snapshot.get("SELLER_PLATFORM_FEE_BASIS_AMOUNT")));
+        } else {
+            // Legacy orders pre-dating PR1 retain the original fee-rule lookup.
+            rules=jdbc.query("""
+                SELECT FEE_MODEL,FEE_VALUE,ACTIVE FROM SELLER_PLATFORM_FEE_RULES
+                WHERE SELLER_ID=? AND EFFECTIVE_FROM<=?
+                ORDER BY EFFECTIVE_FROM DESC FETCH FIRST 1 ROW ONLY
+                """,(rs,row)->Map.of("model",rs.getString("FEE_MODEL"),"value",rs.getBigDecimal("FEE_VALUE"),"active",rs.getInt("ACTIVE")==1),
+                    sellerId,java.sql.Date.valueOf(effectiveDate));
+        }
         if(rules.isEmpty() || !Boolean.TRUE.equals(rules.get(0).get("active"))) return;
-        BigDecimal basis=order.getSubtotal()==null?BigDecimal.ZERO:order.getSubtotal();
-        if(order.getBillDiscountAmount()!=null) basis=basis.subtract(order.getBillDiscountAmount());
-        if(order.getCouponDiscountAmount()!=null) basis=basis.subtract(order.getCouponDiscountAmount());
-        basis=basis.max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
+        BigDecimal basis;
+        if(hasFinancialSnapshot) {
+            basis=(BigDecimal)rules.get(0).get("basis");
+        } else {
+            basis=order.getSubtotal()==null?BigDecimal.ZERO:order.getSubtotal();
+            if(order.getBillDiscountAmount()!=null) basis=basis.subtract(order.getBillDiscountAmount());
+            if(order.getCouponDiscountAmount()!=null) basis=basis.subtract(order.getCouponDiscountAmount());
+            basis=basis.max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
+        }
         String model=String.valueOf(rules.get(0).get("model"));
         BigDecimal value=(BigDecimal)rules.get(0).get("value");
         BigDecimal amount="FIXED".equals(model)?value.setScale(2,java.math.RoundingMode.HALF_UP)

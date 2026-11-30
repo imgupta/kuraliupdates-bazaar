@@ -785,3 +785,67 @@ Additional implementation on PR #458:
 - Seller campaign/offer system, zero-value promotional invoices, AI usage pricing, and billing notifications/reminders are not yet implemented.
 - Add Oracle-backed migration and transactional integration tests for top-up concurrency, invoice source uniqueness, partial allocation, reversal carry-forward and seller IDOR.
 - Run Oracle migration in staging only after explicit approval; no staging or production migration/deployment has been run.
+
+
+---
+
+## PR1 implementation progress — 30 November 2026
+
+Approval received for the PR1 audit and proposed schema design. Implementation is underway on
+`feature/pr1-order-financial-foundation`, based on main SHA
+`78106e012e54c07e3fbdbcbccdbc4a6968f73199`.
+
+### Delivered in this branch so far
+
+- Added Flyway V67 `V67__order_financial_snapshot_foundation.sql`.
+- Added product HSN, tax-category and tax-price-mode metadata. The default is
+  `UNCONFIGURED`; product HSN/category/price mode are copied into each order-line component.
+- Added disabled-by-default GST rule, effective-dated KU tax-profile, buyer platform-fee and
+  effective-dated delivery financial-classification structures. No rates or legal
+  classifications are seeded.
+- Added one immutable financial snapshot per order and append-only component rows with
+  product tax metadata, seller/KU tax-profile state, delivery supplier classification,
+  unique order/component keys, reconciliation fields and a SHA-256 snapshot hash. Oracle
+  triggers reject UPDATE and ordinary DELETE on snapshots/components; deletion is allowed
+  only for orders tagged to a validated synthetic E2E run, whose cleanup deletes components
+  and snapshots before the order rows.
+- Added a deterministic BigDecimal calculator that validates persisted order totals and
+  product-line totals before snapshot persistence.
+- Added checkout integration: single-seller snapshots are captured in the order transaction;
+  multi-seller snapshots are deferred until combined delivery fee allocation and final order
+  totals are saved.
+- Snapshot captures the effective seller commission term and seller platform-fee rule as of
+  order placement. Commission and platform-fee accrual now use those frozen terms for PR1
+  orders; pre-PR1 orders retain the existing legacy lookup. The current commission basis is
+  recorded as unconfigured for tax-exclusive treatment, so no GST assumption is made.
+- Added calculator and persistence tests for component calculation, total reconciliation,
+  line/subtotal reconciliation and snapshot row persistence.
+
+### PR1 boundary and known limitations
+
+- Tax status remains `UNCONFIGURED`. Product GST, commission GST, buyer platform-fee GST,
+  seller platform-fee GST and delivery GST remain zero/unapplied until approved tax rules and
+  legal supplier classifications are configured.
+- Existing seller commission and seller platform-fee ledgers remain the source of ledger entries.
+  PR1 changes term selection to use the immutable order-time snapshot for new orders; legacy
+  orders retain the existing effective-date lookup. Commission basis remains marked
+  `UNCONFIGURED` for tax-exclusive treatment pending CA approval.
+- Existing seller-direct UPI/COD payment behavior is unchanged.
+- The immutable snapshot represents checkout-time buyer-facing financial values. Subsequent
+  admin adjustments, returns, cancellations and refunds must be represented by linked
+  append-only adjustment/reversal records in the later PR work; never update this snapshot.
+- V67 has not been run against staging or production. Actual Oracle
+  `flyway_schema_history` and physical schema validation remain required before migration.
+- CI and isolated Oracle migration verification are pending PR validation.
+
+### Remaining PR1 work
+
+1. Validate migration syntax and constraints against an isolated Oracle database.
+2. Add integration coverage for snapshot persistence and checkout transaction rollback.
+3. Verify single-seller, multi-seller and store-pickup snapshot timing.
+4. Verify checkout idempotency cannot create a second snapshot.
+5. Run backend unit/integration tests, frontend regression tests, security checks and CI.
+6. Review the resulting PR diff and update this progress section with exact verification results.
+
+No staging migration, production migration, tax activation, buyer fee activation or invoice issuance
+is authorized by this PR1 approval.

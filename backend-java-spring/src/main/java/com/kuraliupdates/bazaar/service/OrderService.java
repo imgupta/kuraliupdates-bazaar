@@ -42,6 +42,7 @@ public class OrderService {
     private final GoogleRoutesService googleRoutesService;
     private final SellerDirectPaymentService sellerDirectPaymentService;
     private final SellerCommercialLedgerService sellerCommercialLedgerService;
+    private final OrderFinancialSnapshotService orderFinancialSnapshotService;
     private final SecureRandom random = new SecureRandom();
 
     /** Creates seller-owned suborders under one transaction; any seller failure rolls back the entire checkout. */
@@ -189,6 +190,8 @@ public class OrderService {
         }
         for (OrderEntity saved : savedOrders) {
             sellerDirectPaymentService.updateOrderAmount(saved);
+            // Capture only after combined delivery allocation and final checkout totals are persisted.
+            orderFinancialSnapshotService.capture(saved);
         }
         List<OrderPlacementResponse> originalPlacements = new ArrayList<>(placed);
         placed.clear();
@@ -382,6 +385,8 @@ public class OrderService {
         }
         orderItems.forEach(item -> item.setOrder(order));
         OrderEntity saved = orderRepository.saveAndFlush(order);
+        // Multi-seller checkout defers snapshotting until the combined delivery fee is allocated.
+        if (enforceDeliveryRadius) orderFinancialSnapshotService.capture(saved);
         storeCheckoutRequest(idempotencyKey, buyer.getUserId(), requestHash(request), saved.getOrderId(), null);
         // UPI instructions are snapshotted only from an admin-verified active seller destination.
         // The payment record is seller-specific; no funds pass through KuraliUpdates.
