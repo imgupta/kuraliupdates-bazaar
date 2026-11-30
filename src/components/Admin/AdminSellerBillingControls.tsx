@@ -37,6 +37,7 @@ export const AdminSellerBillingControls: React.FC = () => {
   const [invoiceId, setInvoiceId] = useState('');
   const [creditAmount, setCreditAmount] = useState('');
   const [creditReason, setCreditReason] = useState('');
+  const [creditNoteKey, setCreditNoteKey] = useState('');
   const [infoNotes, setInfoNotes] = useState<Record<string, string>>({});
 
   const refresh = useCallback(async () => {
@@ -109,13 +110,15 @@ export const AdminSellerBillingControls: React.FC = () => {
 
   const submitCreditNote = async (event: React.FormEvent) => {
     event.preventDefault(); setBusy('credit-note'); setError(''); setNotice('');
+    const key = creditNoteKey || crypto.randomUUID();
+    setCreditNoteKey(key);
     try {
-      await json(await fetch(API_BASE_URL + '/admin/seller-billing/invoices/' + encodeURIComponent(invoiceId.trim()) + '/credit-notes', {
+      const result = await json(await fetch(API_BASE_URL + '/admin/seller-billing/invoices/' + encodeURIComponent(invoiceId.trim()) + '/credit-notes', {
         method: 'POST', headers: { ...headers(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount: Number(creditAmount), reason: creditReason }),
+        body: JSON.stringify({ amount: Number(creditAmount), reason: creditReason, idempotencyKey: key }),
       }));
-      setNotice('Credit note recorded separately. Original invoice remains unchanged.');
-      setCreditAmount(''); setCreditReason('');
+      setNotice('Credit note recorded. Prepaid restored: ' + money(result.prepaidRestored) + '. Net invoice outstanding: ' + money(result.outstandingAmount) + '.');
+      setCreditAmount(''); setCreditReason(''); setCreditNoteKey('');
     } catch (e: any) { setError(e.message || 'Unable to issue credit note.'); }
     finally { setBusy(''); }
   };
@@ -160,7 +163,7 @@ export const AdminSellerBillingControls: React.FC = () => {
         <label className="block text-xs font-semibold">Mandatory reason<textarea required minLength={3} maxLength={500} rows={2} className={input} value={adjustmentReason} onChange={e => setAdjustmentReason(e.target.value)} /></label>
         <button className={button} disabled={busy === 'adjustment'}>{busy === 'adjustment' ? 'Recording…' : 'Record adjustment'}</button>
       </form>
-      <form onSubmit={submitCreditNote} className="space-y-3 rounded-2xl border bg-white p-4"><h4 className="text-sm font-extrabold">Issue invoice credit note</h4>
+      <form onSubmit={submitCreditNote} className="space-y-3 rounded-2xl border bg-white p-4"><h4 className="text-sm font-extrabold">Issue invoice credit note</h4><p className="text-xs text-slate-600">A retry reuses the same idempotency key. Any prepaid amount already allocated to this invoice is restored through a linked ledger credit.</p>
         <label className="block text-xs font-semibold">Invoice ID<input required className={input} value={invoiceId} onChange={e => setInvoiceId(e.target.value)} /></label>
         <label className="block text-xs font-semibold">Amount (₹)<input required type="number" min="0.01" step="0.01" className={input} value={creditAmount} onChange={e => setCreditAmount(e.target.value)} /></label>
         <label className="block text-xs font-semibold">Mandatory reason<textarea required minLength={3} maxLength={500} rows={2} className={input} value={creditReason} onChange={e => setCreditReason(e.target.value)} /></label>
