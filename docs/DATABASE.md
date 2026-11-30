@@ -43,7 +43,7 @@ The repository also contains financial, billing, refund, privacy, audit and onbo
 
 ## Migration inventory and chronology
 
-The current tree contains 56 migration source files. The authoritative full ordered list is the directory listing in Git:
+The current tree contains 56 migration source files: 44 SQL resource migrations and 12 Java migrations. The exact paths are in the recursive Git tree under backend-java-spring/src/main/resources/db/migration and backend-java-spring/src/main/java/db/migration.
 `backend-java-spring/src/main/resources/db/migration/`.
 
 Important source milestones identified in the migration names and current code:
@@ -112,7 +112,7 @@ These are modular-monolith coupling observations. They do not prove data ownersh
 
 ## Required exhaustive catalogue — completion gate
 
-The current entity list and migration milestone map are not yet a complete column-level schema catalogue. The following work is mandatory before describing this document as exhaustive:
+The entity property map covers all 22 JPA entities. The SQL register summarizes every source SQL migration's created/altered tables, but it does not duplicate every JDBC-only table's full column declaration. The migration source remains authoritative for those exact DDL definitions; a live Oracle parity check is still required before claiming environment completeness.
 - Parse every SQL migration and Java migration in version order, including conditional DDL and dynamic SQL.
 - Build a table-by-table, column-by-column dictionary: exact name, Oracle type/precision/scale, nullability, default, generated/identity behavior, PK, FK target and delete/update behavior, unique/check constraints, indexes and comments.
 - Include tables created or altered through JDBC/Java migrations and direct SQL that have no JPA entity.
@@ -189,7 +189,7 @@ This register was compiled from the SQL migration source files. Each row lists e
 | V68 | — | ADMIN_ORDER_REFUNDS adds nullable COMMISSION_REFUND_BASIS NUMBER(10,2) | Non-negative, <= refund amount when set; order/status index |
 
 ### Migration source coverage and baseline limitations
-- SQL source files in the current tree cover V22_1, V23–V40, V42–V46 and V48–V68. V14–V22, V41 and V47 are Java migration classes under src/main/java/db/migration, not SQL resource files.
+- SQL source files in the current tree cover V22_1, V23–V40, V42–V46 and V48–V68. V14–V22, V41, V47 and V48 are Java migration classes under src/main/java/db/migration, not SQL resource files.
 - V5 and V10–V13 were not found as SQL resources at the expected path. Do not invent DDL or conclude a full from-zero schema path. Confirm Flyway naming/location and historical baseline artifacts with repository source and the target environment's flyway_schema_history.
 - V13 is a destructive staging/test-data reset; inspect its actual Java implementation and verify target DB identity before any execution.
 - V67/V68 source presence does not prove application to staging or production.
@@ -239,7 +239,7 @@ These are the exact declared entity fields and @Column/@JoinColumn mappings read
 - V22 BargainLifecycleAndNotifications: adds NEGOTIATION_CHATS.BARGAIN_STATUS, EXPIRES_AT, CLOSED_AT; backfills status/expiry; creates BARGAIN_NOTIFICATIONS (notification, chat, recipient, role, event, message, read state/timestamps) and indexes.
 - V41 Partner_ward_numbers: adds DELIVERY_AGENTS.WARD_NUMBER and DAILY_HELP_PROFESSIONALS.WARD_NUMBER.
 - V47 DailyHelpCompletionOtpAndOverride: adds DAILY_HELP_BOOKINGS.COMPLETION_OTP, COMPLETION_OTP_ATTEMPTS, COMPLETION_OTP_VERIFIED_AT, COMPLETION_OVERRIDE_REASON, COMPLETION_OVERRIDE_BY, COMPLETION_OVERRIDE_AT.
-- V13 is not present in the recursive source tree as a Java or SQL migration at the paths enumerated. Prior references to V13 as a migration should be treated as unverified until the actual file/baseline is located; do not describe it as executable based only on older documentation.
+- V48 is a Java migration and adds DELIVERY_CONFIGURATION.ESTIMATED_DELIVERY_MINS NUMBER(3). The Java migration inventory covers V14–V22, V41, V47 and V48; the other source files are SQL resources.
 
 ### Remaining schema parity checks
 The JPA field map now covers all 22 entity classes. It does not imply every entity field has a corresponding migration in this repository: some initial tables are baseline schema objects. The exhaustive final parity step is to compare this source catalogue against approved read-only Oracle USER_TAB_COLUMNS, USER_CONSTRAINTS, USER_CONS_COLUMNS, USER_INDEXES and Flyway schema history for the named environment. No environment database was queried in this documentation PR.

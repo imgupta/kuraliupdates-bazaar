@@ -453,10 +453,7 @@ These models do not mean a tax/fee rule is approved, active or applied to checko
 - FinancialComponentResponse: componentKey, componentType, chargeCode, owner, payer, supplierModel, collector, beneficiary, sourceType, sourceId, taxCategoryCode, classificationCode, taxApplicability, taxComponent, basisAmount, rate, taxAmount, signedAmount, ruleId, ruleStatus, displayOrder. Source says draft normalized read shape; no endpoint wired in G1.
 - FinancialConfigurationStatusResponse: configurationId, configurationType, status, enabled, createdBy, createdAt, changeReason, evidenceReference, approvedBy, approvedAt, effectiveFrom, effectiveTo. Sensitive tax identity fields intentionally omitted.
 
-### Remaining DTOs
-The source tree also includes AdminAnalyticsResponse, AdminBuyerResponse, AdminDeliveryAgentResponse, AdminSearchTrendResponse and AdminSellerResponse. Their declarations and controller usage remain to be transcribed before this catalogue can be called exhaustive. For dynamic Map/JDBC outputs, document SQL-selected keys and null behavior, not guessed DTOs.
-
-### DTO contract maintenance
+### DTO contract coverage\n\nThe source tree contains 48 DTO Java files. The record components for all 48 DTOs present on the baseline are enumerated in the identity/address, order/product, delivery, Daily Help, financial configuration and admin sections above. This coverage is limited to the DTO package; controller methods that return Map/JDBC rows remain dynamic contracts and are documented by their SQL keys only where inspected.\n\n### DTO contract maintenance
 For every controller-bound DTO, include source path and all record fields. Map/JDBC results require the SQL-selected keys and null behavior. Record-component or validation changes require same-PR API documentation and tests.
 
 ## Additional controller routes verified from source
