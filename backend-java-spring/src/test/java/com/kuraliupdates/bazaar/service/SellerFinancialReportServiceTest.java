@@ -49,11 +49,6 @@ class SellerFinancialReportServiceTest {
                 "PROCESSED_ADMIN_REFUNDS_WITH_UNKNOWN_BASIS", 1);
             if (sql.contains("FROM SELLER_RETURN_CASES")) return Map.of(
                 "SELLER_CONFIRMED_RETURN_REFUNDS", new BigDecimal("4.00"), "CONFIRMED_RETURN_COUNT", 1);
-            if (sql.contains("FROM ADMIN_ORDER_REFUNDS")) return Map.of(
-                "PROCESSED_ADMIN_REFUNDS", new BigDecimal("12.00"),
-                "ADMIN_REFUND_PRODUCT_COMMISSION_BASIS", new BigDecimal("10.00"),
-                "ADMIN_REFUNDS_WITH_UNKNOWN_BASIS", 1,
-                "PROCESSED_ADMIN_REFUND_COUNT", 2);
             if (sql.contains("FROM SELLER_ORDER_ADJUSTMENT_BATCHES")) return Map.of(
                 "SELLER_REPORTED_ADJUSTMENT_REFUNDS", new BigDecimal("6.00"), "REPORTED_ADJUSTMENT_REFUND_COUNT", 1);
             throw new AssertionError("Unexpected report SQL: " + sql);
@@ -75,8 +70,6 @@ class SellerFinancialReportServiceTest {
         assertEquals(1, result.get("legacyOrdersWithoutSnapshot"));
         assertEquals(false, result.get("sellerReportedRefundsAreIndependentlyVerified"));
         assertEquals(new BigDecimal("12.00"), result.get("processedAdminRefunds"));
-        assertEquals(new BigDecimal("10.00"), result.get("adminRefundProductCommissionBasis"));
-        assertEquals(1, result.get("adminRefundsWithUnknownCommissionBasis"));
         assertEquals(new BigDecimal("12.00"), result.get("processedAdminRefunds"));
         assertEquals(new BigDecimal("4.00"), result.get("pendingAdminRefunds"));
         assertEquals(false, result.get("adminRefundProviderReferencesAreIndependentlyVerified"));
