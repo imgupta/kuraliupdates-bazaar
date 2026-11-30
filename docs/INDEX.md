@@ -32,3 +32,7 @@ Start with these maintained sources:
 - Mark historical checkpoints as historical; never present old CI/deployment status as current.
 - Do not duplicate endpoint inventories or long logs across documents.
 - Remove or correct superseded statements when source implementation changes.
+
+
+| [Seller revenue and billing implementation](SELLER-REVENUE-BILLING-IMPLEMENTATION-PLAN.md) | Financial PR1–PR4 implementation, immutable snapshots, seller reconciliation/statements, refunds, credit notes, prepaid restoration and remaining release gates |
+| [Order financial contract](ORDER-FINANCIAL-CONTRACT.md) | Financial component vocabulary, party roles, approval lifecycle and CA/business decisions |
