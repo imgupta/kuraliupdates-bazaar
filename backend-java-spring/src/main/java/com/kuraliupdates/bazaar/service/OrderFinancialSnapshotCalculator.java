@@ -25,6 +25,9 @@ public final class OrderFinancialSnapshotCalculator {
             String sourceType,
             String sourceId,
             String productId,
+            String hsnCode,
+            String taxCategoryCode,
+            String taxPriceMode,
             String description,
             BigDecimal quantity,
             BigDecimal unitAmount,
@@ -102,25 +105,25 @@ public final class OrderFinancialSnapshotCalculator {
 
         if (billDiscount.signum() > 0) {
             components.add(new Component("BILL_DISCOUNT", "BILL_DISCOUNT", "ORDER", order.getOrderId(),
-                    null, "Bill discount", null, null, billDiscount, billDiscount.negate(),
+                    null, null, null, "UNCONFIGURED", "Bill discount", null, null, billDiscount, billDiscount.negate(),
                     "NOT_APPLICABLE", position));
             position += 10;
         }
         if (couponDiscount.signum() > 0) {
             components.add(new Component("COUPON_DISCOUNT", "COUPON_DISCOUNT", "ORDER", order.getOrderId(),
-                    null, "Coupon discount", null, null, couponDiscount, couponDiscount.negate(),
+                    null, null, null, "UNCONFIGURED", "Coupon discount", null, null, couponDiscount, couponDiscount.negate(),
                     "NOT_APPLICABLE", position));
             position += 10;
         }
         if (deliveryFee.signum() > 0) {
             components.add(new Component("BUYER_DELIVERY_FEE", "BUYER_DELIVERY_FEE", "ORDER", order.getOrderId(),
-                    null, "Buyer delivery fee — supplier tax classification pending", null, null,
+                    null, null, null, "UNCONFIGURED", "Buyer delivery fee — supplier tax classification pending", null, null,
                     deliveryFee, deliveryFee, "UNCONFIGURED", position));
             position += 10;
         }
 
         components.add(new Component("ORDER_TOTAL", "ORDER_TOTAL", "ORDER", order.getOrderId(),
-                null, "Buyer order total", null, null, total, total, "UNCONFIGURED", position));
+                null, null, null, "UNCONFIGURED", "Buyer order total", null, null, total, total, "UNCONFIGURED", position));
 
         return new Snapshot(subtotal, billDiscount, couponDiscount, deliveryFee, ZERO, ZERO, ZERO,
                 total, "UNCONFIGURED", List.copyOf(components));
