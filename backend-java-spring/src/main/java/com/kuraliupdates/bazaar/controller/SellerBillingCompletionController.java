@@ -155,7 +155,7 @@ public class SellerBillingCompletionController {
                     ||!r.reason().trim().equals(String.valueOf(prior.get("REASON"))))
                 throw new ApiException(HttpStatus.CONFLICT,"This idempotency key was already used with different credit note details");
             BigDecimal restored=amount(
-                "SELECT NVL(SUM(AMOUNT),0) FROM SELLER_PREPAID_LEDGER WHERE ENTRY_TYPE='CREDIT' AND REFERENCE_ID LIKE 'CREDIT_NOTE:"+id+":%'",sellerId);
+                "SELECT NVL(SUM(AMOUNT),0) FROM SELLER_PREPAID_LEDGER WHERE ENTRY_TYPE='CREDIT' AND SELLER_ID=? AND REFERENCE_ID LIKE 'CREDIT_NOTE:"+id+":%'",sellerId);
             BigDecimal creditTotal=amount(
                 "SELECT NVL(SUM(AMOUNT),0) FROM SELLER_BILLING_CREDIT_NOTES WHERE INVOICE_ID=? AND STATUS='ISSUED'",invoiceId);
             BigDecimal outstanding=((BigDecimal)invoice.get("TOTAL_AMOUNT"))
