@@ -3,6 +3,7 @@ import { API_BASE_URL } from '../../services/http/apiConfig';
 
 type FinancialSummary = {
   orderId: string;
+  snapshotVersion?: number;
   productSubtotal: number;
   billDiscount: number;
   couponDiscount: number;
@@ -74,7 +75,7 @@ export const OrderFinancialBreakdown: React.FC<Props> = ({ orderId, view }) => {
   return (
     <section aria-label="Order financial breakdown" className="rounded-xl border border-slate-200 bg-white p-3 text-xs">
       <h3 className="font-extrabold text-slate-900">{view === 'buyer' ? 'Order price & tax breakdown' : 'Sales & KuraliUpdates charges'}</h3>
-      <p className="mt-1 text-[11px] text-slate-500">Saved at order placement · Snapshot v{summary.orderId ? '1' : '—'}</p>
+      <p className="mt-1 text-[11px] text-slate-500">Saved at order placement · Snapshot v{summary.snapshotVersion ?? '—'}</p>
       <div className="mt-3 space-y-2">
         <div className="flex justify-between gap-3"><span className="text-slate-600">Product value</span><strong>{money(summary.productSubtotal)}</strong></div>
         {Number(summary.billDiscount || 0) > 0 && <div className="flex justify-between gap-3 text-emerald-700"><span>Store discount</span><strong>−{money(summary.billDiscount)}</strong></div>}
