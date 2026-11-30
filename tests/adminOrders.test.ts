@@ -84,7 +84,7 @@ test('formatters preserve exact history, notes, refunds and empty-state strings'
   assert.equal(formatAdminOrderHistory([]),'No admin history recorded yet.');
   assert.equal(formatAdminOrderNotes([{CREATED_AT:456,CREATED_BY:'admin',NOTE_TEXT:'Private'}]),'456 · admin\nPrivate');
   assert.equal(formatAdminOrderNotes([]),'No internal notes.');
-  assert.equal(formatAdminOrderRefunds([{REFUND_ID:'r1',AMOUNT:'10.00',STATUS:'REQUESTED',TRANSACTION_REFERENCE:null}]),'r1 · ₹10.00 · REQUESTED · No reference');
+  assert.equal(formatAdminOrderRefunds([{REFUND_ID:'r1',AMOUNT:'10.00',STATUS:'REQUESTED',TRANSACTION_REFERENCE:null}]),'r1 · ₹10.00 · Product commission basis Not recorded · REQUESTED · No reference');
   assert.equal(formatAdminOrderRefunds([]),'No refund requests.');
 });
 test('save order edit preserves update, list replacement, close, toast and error fallback',async()=>{
