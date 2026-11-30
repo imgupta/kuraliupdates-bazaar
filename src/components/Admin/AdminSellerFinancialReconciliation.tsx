@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { API_BASE_URL } from '../../services/http/apiConfig';
 
 const auth = () => {
@@ -14,7 +14,7 @@ async function read(response: Response) {
   return data;
 }
 const money = (value: unknown) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(Number(value || 0));
-const dateValue = (date: Date) => date.toISOString().slice(0, 10);
+const dateValue = (date: Date) => date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
 const priorMonth = (() => { const now = new Date(); return new Date(now.getFullYear(), now.getMonth() - 1, 1); })();
 
 export const AdminSellerFinancialReconciliation: React.FC = () => {
@@ -57,8 +57,6 @@ export const AdminSellerFinancialReconciliation: React.FC = () => {
     finally { setBusy(''); }
   }, [sellerId, from, to, orderStatus, paymentStatus]);
 
-  useEffect(() => { void searchSellers(); }, []); // Initial directory load only.
-
   const toggleDetail = async (orderId: string) => {
     if (expanded[orderId]) { setExpanded(v => { const next = { ...v }; delete next[orderId]; return next; }); return; }
     setBusy(orderId); setError('');
@@ -89,8 +87,8 @@ export const AdminSellerFinancialReconciliation: React.FC = () => {
     try {
       const result = await read(await fetch(API_BASE_URL + '/admin/seller-billing/sellers/' + encodeURIComponent(sellerId) + '/invoices?periodStart=' + encodeURIComponent(periodStart), { method: 'POST', headers: auth() }));
       setPreview(null);
-      setNotice('Commercial statement issued: ' + result.invoiceId + '. Email delivery is pending and has not been sent.');
       await loadOrders();
+      setNotice('Commercial statement issued: ' + result.invoiceId + '. Email delivery is pending and has not been sent.');
       const status = await read(await fetch(API_BASE_URL + '/admin/seller-billing/invoices/' + encodeURIComponent(result.invoiceId) + '/email-status', { headers: auth(), cache: 'no-store' }));
       setEmailStatus(status);
     } catch (e: any) { setError(e.message || 'Invoice generation failed.'); }
@@ -105,7 +103,7 @@ export const AdminSellerFinancialReconciliation: React.FC = () => {
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a'); anchor.href = url; anchor.download = invoiceId + '.pdf';
-      document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
+      document.body.appendChild(anchor); anchor.click(); anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e: any) { setError(e.message || 'Unable to download statement PDF.'); }
     finally { setBusy(''); }
   };
