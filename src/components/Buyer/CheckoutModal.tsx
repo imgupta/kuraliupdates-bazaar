@@ -275,7 +275,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items }) 
                       {isolatedBuyNow ? <span className="text-slate-600 font-semibold">Qty {item.quantity}</span> : <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50">
                         <button type="button" aria-label={`Decrease quantity of ${item.product.title}`} disabled={item.quantity <= 1} onClick={() => updateCartQuantity(item.product.id, item.quantity - 1)} className="flex min-h-11 min-w-11 items-center justify-center text-slate-700 disabled:opacity-30"><Minus className="h-3 w-3" /></button>
                         <span className="min-w-7 text-center font-bold">{item.quantity}</span>
-                        <button type="button" aria-label={`Increase quantity of ${item.product.title}`} disabled={item.quantity >= maxQuantity} onClick={() => updateCartQuantity(item.product.id, item.quantity + 1)} className="p-2 text-slate-700 disabled:opacity-30"><Plus className="h-3 w-3" /></button>
+                        <button type="button" aria-label={`Increase quantity of ${item.product.title}`} disabled={item.quantity >= maxQuantity} onClick={() => updateCartQuantity(item.product.id, item.quantity + 1)} className="flex min-h-11 min-w-11 items-center justify-center text-slate-700 disabled:opacity-30"><Plus className="h-3 w-3" /></button>
                       </div>}
                     </div>
                   </div>
