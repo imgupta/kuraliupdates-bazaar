@@ -18,12 +18,14 @@
 - AI usage metering has no tariff and is not yet invoiced.
 - Outbox persistence does not mean email/SMS delivery; a provider worker and delivery verification are still required.
 - Credit notes are stored separately and do not yet reduce the seller billing summary or allocate against future invoices. Reconciliation UI/workflow remains a follow-up.
-- Proof upload stores private BLOB data; an admin proof-preview/download UI and malware scanning are not yet included. Do not treat a stored proof as verified payment.
-- Top-up info-request/resubmit endpoints are available, but seller/admin UI wiring remains outstanding.
+- Seller UI now displays active company payment instructions, uploads payment proof, and supports seller resubmission when information is requested.
+- Admin UI now manages company payment instructions, lists/downloads private proofs, requests additional information, records prepaid adjustments, and issues separate credit notes.
+- Admin proof download is access-controlled and sent as an attachment with `Cache-Control: no-store`. Malware scanning and safe inline preview are not included; downloaded proof must be independently verified.
+- Credit notes remain separate records; they do not reduce issued invoice balances or allocate to future invoices until a reviewed reconciliation workflow is implemented.
 - Tax profile, campaign and AI usage tables are foundations, not end-to-end monetization features.
 
 ## Migration and rollout
 - Additive Flyway migration V66.
 - Do not apply V66 to shared staging or production without explicit repository-owner approval.
-- Validate Oracle DDL, BLOB round trips, locking, duplicate requests and transaction rollback on an isolated schema first.
-- Existing V57–V59 behavior is unchanged.
+- Validate Oracle DDL, BLOB round trips, locking, duplicate requests and transaction rollback on an isolated schema before shared staging rollout. CI compile/tests are not a substitute for Oracle acceptance.
+- No company payment coordinates are populated by code. Admin activation is an explicit manual step after independent verification.
