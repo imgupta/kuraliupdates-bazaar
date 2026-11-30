@@ -86,7 +86,7 @@ public class OrderFinancialSnapshotService {
         BigDecimal commissionRate = (BigDecimal) commission.get("COMMISSION_RATE");
         BigDecimal platformFeeValue = (BigDecimal) platformFee.get("FEE_VALUE");
         String hash = hash(order, snapshot, commission, platformFee, commissionBasis,
-                sellerTax, kuTax, deliverySupplierModel);
+                sellerTax, kuTax, delivery, deliverySupplierModel);
 
         jdbc.update("""
             INSERT INTO ORDER_FINANCIAL_SNAPSHOTS
@@ -141,7 +141,7 @@ public class OrderFinancialSnapshotService {
     private String hash(OrderEntity order, OrderFinancialSnapshotCalculator.Snapshot snapshot,
                         Map<String, Object> commission, Map<String, Object> platformFee,
                         BigDecimal commissionBasis, Map<String, Object> sellerTax,
-                        Map<String, Object> kuTax, String deliverySupplierModel) {
+                        Map<String, Object> kuTax, Map<String, Object> delivery, String deliverySupplierModel) {
         StringBuilder canonical = new StringBuilder()
                 .append(order.getOrderId()).append('|')
                 .append(snapshot.productSubtotal().toPlainString()).append('|')
@@ -164,6 +164,8 @@ public class OrderFinancialSnapshotService {
                 .append(kuTax.get("PROFILE_ID")).append('|')
                 .append(kuTax.get("REGISTRATION_STATUS")).append('|')
                 .append(kuTax.get("GSTIN")).append('|')
+                .append(delivery.get("CLASSIFICATION_ID")).append('|')
+                .append(delivery.get("APPROVED")).append('|')
                 .append(deliverySupplierModel).append('|')
                 .append(snapshot.taxStatus());
         snapshot.components().forEach(component -> canonical.append('|')
