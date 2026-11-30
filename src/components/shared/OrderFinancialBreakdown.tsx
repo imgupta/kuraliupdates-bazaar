@@ -31,8 +31,11 @@ type FinancialSummary = {
 type Props = { orderId: string; view: 'buyer' | 'seller' };
 
 const money = (value: unknown) => '₹' + Number(value || 0).toFixed(2);
-const statusLabel = (value?: string) => value === 'CONFIGURED'
-  ? 'Configured' : value === 'REVIEW_REQUIRED' ? 'Needs review' : 'Not configured';
+const statusLabel = (value?: string) => value === 'TAX_EXCLUSIVE'
+  ? 'Tax-exclusive basis configured'
+  : value === 'NOT_APPLICABLE' ? 'Not applicable'
+  : value === 'CONFIGURED' ? 'Configured'
+  : value === 'REVIEW_REQUIRED' ? 'Needs review' : 'Not configured';
 
 export const OrderFinancialBreakdown: React.FC<Props> = ({ orderId, view }) => {
   const [summary, setSummary] = useState<FinancialSummary | null>(null);
@@ -41,6 +44,9 @@ export const OrderFinancialBreakdown: React.FC<Props> = ({ orderId, view }) => {
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setUnavailable(false);
+    setSummary(null);
     const token = localStorage.getItem('kurali_auth_token');
     if (!token || !orderId) {
       setLoading(false);
@@ -82,7 +88,7 @@ export const OrderFinancialBreakdown: React.FC<Props> = ({ orderId, view }) => {
         {Number(summary.couponDiscount || 0) > 0 && <div className="flex justify-between gap-3 text-emerald-700"><span>Coupon discount</span><strong>−{money(summary.couponDiscount)}</strong></div>}
         <div className="flex justify-between gap-3"><span className="text-slate-600">Product GST</span><span className="text-right"><strong>{taxConfigured ? money(summary.productGst) : 'Not configured'}</strong><span className="block text-[10px] text-slate-500">Seller product supply</span></span></div>
         <div className="flex justify-between gap-3"><span className="text-slate-600">Delivery fee</span><strong>{money(summary.deliveryFee)}</strong></div>
-        <div className="flex justify-between gap-3"><span className="text-slate-600">Buyer platform fee</span><strong>{money(summary.buyerPlatformFee)}</strong></div>
+        <div className="flex justify-between gap-3"><span className="text-slate-600">Buyer platform fee</span><strong>{Number(summary.buyerPlatformFee || 0) === 0 && !taxConfigured ? '₹0.00 · Not configured' : money(summary.buyerPlatformFee)}</strong></div>
         <div className="flex justify-between gap-3"><span className="text-slate-600">GST on buyer services</span><strong>{taxConfigured ? money(summary.buyerServiceGst) : 'Not configured'}</strong></div>
         <div className="flex justify-between gap-3 border-t border-slate-200 pt-2 text-sm font-black text-slate-950"><span>Buyer payable</span><strong>{money(summary.buyerPayable)}</strong></div>
       </div>
