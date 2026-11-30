@@ -263,7 +263,8 @@ public class AdminOrderController {
         }
         recordEvent(order,actor,"REFUND_PROCESSED","Refund processed; provider reference "+reference);
         queueCustomerNotice(order,"REFUND_PROCESSED","A refund for order "+orderId+" has been marked processed. Reference: "+reference);
-        return Map.of("refundId",refundId,"status","PROCESSED","transactionReference",reference);
+        return Map.of("refundId",refundId,"status","PROCESSED","transactionReference",reference,
+            "commissionRefundBasis",commissionBasis==null?"UNKNOWN":commissionBasis);
     }
 
     private OrderEntity ensureOrder(String id) {
