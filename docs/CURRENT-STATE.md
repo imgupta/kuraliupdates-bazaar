@@ -1,5 +1,19 @@
 # Current implementation status and remaining work
 
+## 1 December 2026 — latest merged implementation checkpoint (PRs #463–#472)
+
+- PR #463 merged: immutable order financial snapshots/components, deterministic calculation/reconciliation, frozen commercial terms and immutability guards (Flyway V67 source migration).
+- PR #467 merged: buyer- and seller-scoped read-only financial-summary APIs and snapshot-backed order financial breakdowns; legacy orders are not reconstructed.
+- PR #470 merged: admin seller/order reconciliation, read-only statement preview, idempotent seller-period commercial statement issuance, PDF and outbox status.
+- PR #471 merged: financial reporting, proportional commission reversals, unavailable-item refund basis, idempotent invoice credit notes and linked prepaid restoration (Flyway V68 source migration).
+- PR #472 merged: seller active-order card now shows products/quantities, total, seller charges, financial breakdown and payment state without collapsible sections; UPI decision actions and COD collection instructions are visible in the same card. No backend/API/database/payment semantics changed.
+- Exact-head CI for PR #472 passed backend tests, frontend checks/build, browser E2E/read-only smoke, CodeQL Java and JS/TS, dependency scan, OWASP ZAP, Docker security and source/complexity audits. SonarCloud and private Playwright report publication were skipped.
+- Merge SHAs: #463 `fbfbc89ab114f79d0453ec8f7117b210efac07c5`; #467 `a5a39f4d0fe4a170e1564661286e3ea193c39668`; #470 `db1d8ecdcc31cd10d8caa001024cdbd98010f4ed`; #471 `d47745698911a9890100b3b81a730fc6455415b9`; #472 `d248645a5f96978933ae6c0d6507ca30961f359c`.
+- **Not verified by merge/CI:** V67/V68 application to staging/production, successful deployment of PR #472, isolated Oracle migration validation, real-device mobile acceptance, email delivery, external refund settlement or production readiness.
+- **Financial restrictions remain:** no tax/rate/fee rules activated; buyer platform fee and delivery revenue classification unresolved; seller PDF is a commercial statement, not a GST invoice; email outbox PENDING is not delivery; seller-reported external refunds are not independently verified. Obtain CA/legal approval before enabling statutory tax/fee behavior.
+- Next release work: isolated Oracle V67/V68 validation and backup/recovery evidence; verify Render/Vercel deployment by exact SHA; resolve Vercel build-rate-limit; exercise admin seller selection/fee save and seller invoice/refund flows in approved synthetic staging; complete accessibility/device and outstanding ownership/IDOR validation.
+
+
 ## 29 November 2026 — seller portal PRs #450 and #451 merged
 
 - PR [#450](https://github.com/imgupta/kuraliupdates-bazaar/pull/450) delivered the seller workspace redesign and mutation-recovery improvements. Merge commit: `4e2275b83ead897ef614eaa6a4fbedee26e742dd`.
