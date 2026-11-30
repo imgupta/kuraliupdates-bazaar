@@ -3,6 +3,7 @@ import { ShoppingBag } from 'lucide-react';
 import { SellerActionButton as ActionButton } from './SellerActionButton';
 import { API_BASE_URL } from '../../services/http/apiConfig';
 import { OrderFinancialBreakdown } from '../shared/OrderFinancialBreakdown';
+import { formatCurrency, formatDateTime } from '../../shared/formatters';
 
 type SellerOrder = {
   orderId: string | number;
@@ -45,8 +46,8 @@ type Props = {
   onFailRefund: (batchId: string, reason: string) => void;
 };
 
-const money = (value: unknown) => '₹' + Number(value || 0).toFixed(2);
-const dateLabel = (value?: string) => value ? new Date(value).toLocaleString() : 'Date unavailable';
+const money = (value: unknown) => formatCurrency(value);
+const dateLabel = (value?: string) => formatDateTime(value);
 
 export const SellerOrdersWorkspace: React.FC<Props> = ({
   incomingOrders, completedOrders, filteredOrders, sellerPayments,
