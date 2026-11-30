@@ -809,8 +809,12 @@ Approval received for the PR1 audit and proposed schema design. Implementation i
 - Added checkout integration: single-seller snapshots are captured in the order transaction;
   multi-seller snapshots are deferred until combined delivery fee allocation and final order
   totals are saved.
-- Added calculator tests for component calculation, total reconciliation and line/subtotal
-  reconciliation.
+- Snapshot captures the effective seller commission term and seller platform-fee rule as of
+  order placement. Commission and platform-fee accrual now use those frozen terms for PR1
+  orders; pre-PR1 orders retain the existing legacy lookup. The current commission basis is
+  recorded as unconfigured for tax-exclusive treatment, so no GST assumption is made.
+- Added calculator and persistence tests for component calculation, total reconciliation,
+  line/subtotal reconciliation and snapshot row persistence.
 
 ### PR1 boundary and known limitations
 
