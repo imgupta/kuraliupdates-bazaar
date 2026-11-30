@@ -34,9 +34,15 @@ public class SellerBillingController {
     public Map<String,Object> sellerBilling(@RequestHeader(value="Authorization", required=false) String authorization) {
         SellerEntity seller=currentSeller(authorization);
         String id=seller.getSellerId();
-        BigDecimal prepaidReceived=amount("SELECT NVL(SUM(CASE WHEN ENTRY_TYPE='CREDIT' THEN AMOUNT ELSE 0 END),0) FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=?",id);
+        BigDecimal prepaidCreditTotal=amount("SELECT NVL(SUM(CASE WHEN ENTRY_TYPE='CREDIT' THEN AMOUNT ELSE 0 END),0) FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=?",id);
+        BigDecimal prepaidReceived=amount("""
+            SELECT NVL(SUM(L.AMOUNT),0) FROM SELLER_PREPAID_LEDGER L
+            JOIN SELLER_PREPAID_TOPUPS T ON T.TOPUP_ID=L.TOPUP_ID
+            WHERE L.SELLER_ID=? AND L.ENTRY_TYPE='CREDIT' AND T.STATUS='VERIFIED'
+            """,id);
+        BigDecimal prepaidRestored=amount("SELECT NVL(SUM(AMOUNT),0) FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=? AND ENTRY_TYPE='CREDIT' AND REFERENCE_ID LIKE 'CREDIT_NOTE:%'",id);
         BigDecimal prepaidConsumed=amount("SELECT NVL(SUM(CASE WHEN ENTRY_TYPE='DEBIT' THEN AMOUNT ELSE 0 END),0) FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=?",id);
-        BigDecimal prepaid=prepaidReceived.subtract(prepaidConsumed).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
+        BigDecimal prepaid=prepaidCreditTotal.subtract(prepaidConsumed).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
         BigDecimal commission=amount("SELECT NVL(SUM(AMOUNT),0) FROM SELLER_COMMISSION_LEDGER WHERE SELLER_ID=? AND ENTRY_TYPE IN ('COMMISSION','REVERSAL')",id);
         BigDecimal subscription=amount("SELECT NVL(SUM(CASE WHEN STATUS='ISSUED' THEN AMOUNT ELSE 0 END),0) FROM SELLER_SUBSCRIPTION_INVOICES WHERE SELLER_ID=?",id);
         BigDecimal platformLedger=amount("""
@@ -83,7 +89,7 @@ public class SellerBillingController {
             """,id);
         return Map.ofEntries(
                 Map.entry("sellerId",id),Map.entry("currency","INR"),Map.entry("prepaidBalance",prepaid),
-                Map.entry("prepaidReceived",prepaidReceived),Map.entry("prepaidConsumed",prepaidConsumed),
+                Map.entry("prepaidReceived",prepaidReceived),Map.entry("prepaidCreditTotal",prepaidCreditTotal),Map.entry("prepaidRestored",prepaidRestored),Map.entry("prepaidConsumed",prepaidConsumed),
                 Map.entry("availableCredit",available),Map.entry("outstandingAmount",outstanding),
                 Map.entry("commissionNet",commission),Map.entry("subscriptionOutstanding",subscription),Map.entry("grossDue",grossDue),
                 Map.entry("orderCharges",charges),Map.entry("topups",topups),Map.entry("prepaidLedger",credits),Map.entry("invoices",invoiceService.sellerInvoices(id)),
