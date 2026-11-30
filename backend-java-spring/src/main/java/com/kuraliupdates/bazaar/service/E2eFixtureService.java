@@ -103,7 +103,7 @@ public class E2eFixtureService {
                         .productId(productId).seller(seller)
                         .title("E2E Synthetic Grocery " + productId)
                         .category("E2E TEST").description("Synthetic staging test product. Not for sale or delivery.")
-                        .mrp(TEST_PRICE).sellerPrice(TEST_PRICE).stock(2).unit("piece")
+                        .mrp(TEST_PRICE).sellerPrice(TEST_PRICE).taxPriceMode("UNCONFIGURED").stock(2).unit("piece")
                         .tags("E2E,SYNTHETIC,DO-NOT-DELIVER").isFeatured(0)
                         .createdAt(now).updatedAt(now).e2eRunId(runId).build()));
         if (!productId.equals(product.getProductId()) || !sellerId.equals(product.getSeller().getSellerId())
@@ -118,7 +118,7 @@ public class E2eFixtureService {
                         .productId(multiSellerValidProductId).seller(firstSeller)
                         .title("E2E Multi Seller Valid " + multiSellerValidProductId)
                         .category("E2E TEST").description("Synthetic rollback test product.")
-                        .mrp(TEST_PRICE).sellerPrice(TEST_PRICE).stock(2).unit("piece")
+                        .mrp(TEST_PRICE).sellerPrice(TEST_PRICE).taxPriceMode("UNCONFIGURED").stock(2).unit("piece")
                         .tags("E2E,SYNTHETIC,ROLLBACK-VALID").isFeatured(0)
                         .createdAt(now).updatedAt(now).e2eRunId(runId).build()));
         ProductEntity multiSellerFail = productRepository.findById(multiSellerFailProductId).orElseGet(() ->
@@ -126,7 +126,7 @@ public class E2eFixtureService {
                         .productId(multiSellerFailProductId).seller(secondSeller)
                         .title("E2E Multi Seller Failure " + multiSellerFailProductId)
                         .category("E2E TEST").description("Synthetic zero-stock rollback test product.")
-                        .mrp(TEST_PRICE).sellerPrice(TEST_PRICE).stock(0).unit("piece")
+                        .mrp(TEST_PRICE).sellerPrice(TEST_PRICE).taxPriceMode("UNCONFIGURED").stock(0).unit("piece")
                         .tags("E2E,SYNTHETIC,ROLLBACK-FAIL").isFeatured(0)
                         .createdAt(now).updatedAt(now).e2eRunId(runId).build()));
         if (!runId.equals(multiSellerValid.getE2eRunId()) || !runId.equals(multiSellerFail.getE2eRunId())
