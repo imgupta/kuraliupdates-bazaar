@@ -346,3 +346,17 @@ The approved workstream uses four PRs; PR1 covers G0–G3. G0 owner decisions ar
 - Current PR3 branch: `feature/pr3-admin-reconciliation-invoice`. It adds admin-only seller/order reconciliation from immutable snapshot and ledger sources; selected-seller, selected-period read-only preview; seller-period idempotent statement issuance; PDF and outbox status endpoints; and an admin reconciliation workspace.
 - Critical limitations retained: PDF is a commercial account statement, not a GST/tax invoice; no tax is calculated or activated; outbox events remain PENDING because no verified email worker/provider configuration exists; PENDING is not delivery confirmation. No Oracle migration or staging/production deployment is part of this branch.
 - Verify all tests against the exact PR head. Keep tax and statutory invoice behavior disabled. Do not claim email delivery until a provider confirms success.
+
+
+## 30 November 2026 — continue to PR4 after PR3 deployment
+
+- PR3 (#470) merged to main as `db1d8ecdcc31cd10d8caa001024cdbd98010f4ed`; Render reports the deployment for that commit live. Exact merged-head backend/frontend/E2E, CodeQL, dependency, ZAP and Docker/source gates passed.
+- PR4 branch is `feature/pr4-financial-reports-refunds-reversals`, implementing G8/G9: admin read-only financial report; proportional commission reversal on return and unavailable-item refunds; idempotent credit notes that restore previously allocated prepaid credit; credit-note-aware invoice balances and subsequent prepaid allocation.
+- PR4 includes additive Flyway V68 for nullable admin-refund product commission basis. Historical admin refund rows remain NULL/unknown; new requests persist the admin-entered product-only basis excluding GST and delivery. V68 has not been applied to staging/production. No tax activation. Buyer direct payment model unchanged. Seller-reported external refunds are not described as independently verified. Buyer platform fee and delivery revenue recognition remain unresolved.
+- Run full exact-head backend, frontend, browser E2E/read-only staging smoke, CodeQL, dependency, ZAP, Docker, complexity and source audit gates. Merge only after all required checks pass. Render should auto-deploy main after merge; verify live deployment by exact merge SHA.
+
+
+- PR4 additional boundary: unavailable-item refund before commission accrual reduces the first commission basis; after accrual it appends a linked reversal. Percentage platform-fee basis is reduced only before charge accrual. No automatic post-accrual seller platform-fee reversal is implemented because V64 has no append-only reversal representation or approved policy; use admin invoice credit notes for already-billed corrections.
+
+
+- PR4 adds V68 (additive, not applied to staging) to persist product-only commission refund basis for admin refunds. Processing a refund reverses already-accrued commission; processing before commission accrual reduces the later first accrual. Admin UI asks for product refund basis excluding GST/delivery; delivery/other-only refunds use zero.

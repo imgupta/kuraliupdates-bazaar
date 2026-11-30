@@ -31,4 +31,4 @@ export const formatAdminOrderHistory = (rows: any[]): string =>
 export const formatAdminOrderNotes = (rows: any[]): string =>
   rows.length ? rows.map((r: any) => String(r.CREATED_AT) + " · " + r.CREATED_BY + "\n" + r.NOTE_TEXT).join("\n\n") : "No internal notes.";
 export const formatAdminOrderRefunds = (rows: any[]): string =>
-  rows.length ? rows.map((r: any) => r.REFUND_ID + " · ₹" + r.AMOUNT + " · " + r.STATUS + " · " + (r.TRANSACTION_REFERENCE || "No reference")).join("\n") : "No refund requests.";
+  rows.length ? rows.map((r: any) => r.REFUND_ID + " · ₹" + r.AMOUNT + " · Product commission basis " + (r.COMMISSION_REFUND_BASIS == null ? "Not recorded" : "₹" + r.COMMISSION_REFUND_BASIS) + " · " + r.STATUS + " · " + (r.TRANSACTION_REFERENCE || "No reference")).join("\n") : "No refund requests.";

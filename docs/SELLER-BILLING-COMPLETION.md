@@ -47,3 +47,25 @@ See [Order Financial Contract](ORDER-FINANCIAL-CONTRACT.md) for charge separatio
 ### PR3 tax and delivery clarification
 
 The statement preview and PDF report tax as **not assessed**, not as a zero tax rate or exemption. The legacy invoice header stores a numeric `TAX_AMOUNT` field, but its default zero is not a legal/tax determination. The commercial statement is pre-tax and must not be represented as a statutory GST invoice. The invoice outbox event remains pending; no email has been sent or verified.
+
+
+### PR4 reporting, reversal and prepaid restoration checkpoint
+
+- Admin financial report separates product GMV, KU net commission revenue, seller platform charges, invoices billed/paid, issued credit notes, outstanding after credits, verified seller top-ups, prepaid allocations/restorations and seller-reported refunds.
+- Product GST remains seller tax and is excluded from KU revenue. Buyer platform-fee and delivery revenue recognition remain unresolved pending approved supplier/tax classification. Unassessed tax is never reported as zero-rated/exempt.
+- Confirmed seller return refunds append commission reversal rows. Unavailable-item refund completion also appends a proportional commission reversal using only the removed product value; delivery-fee refund is excluded from commission basis. Reversal references are idempotent and cumulative reversal is capped at original commission.
+- Admin credit-note issuance requires an idempotency key. It restores only prepaid amounts previously allocated to that invoice, through linked append-only prepaid CREDIT entries. Invoice paid amount and outstanding are reconciled after restoration; issued credit notes are deducted from net outstanding and future prepaid allocation.
+- Seller-reported external refunds remain labelled as seller-reported, not independently verified. Admin-recorded provider references are also not independently verified by KU and are not KU cash outflow. Buyer-to-seller payments remain direct.
+- Admin refunds require an explicit product-only commission basis (enter zero only for delivery/other-only refunds), bounded by the order's captured commission basis. Historical admin refunds with NULL basis remain unknown and block further product refund requests until reconciled. Admin and seller refund workflows lock the order and reject overlapping open/recorded refund paths.
+- V68 is included as an additive migration for nullable admin-refund product commission basis. It has not been applied to staging/production; no tax activation or deployment-side database operation is included.
+
+
+### PR4 reversal timing and seller platform-fee boundary
+
+- For unavailable-item refunds completed before commission accrual, the first commission accrual subtracts the seller-reported removed product value from the captured net basis. If commission was already accrued, a linked proportional reversal is appended instead. This prevents both missed reversals and double reversal.
+- Percentage seller platform-fee basis is reduced for unavailable-item refunds completed before charge accrual. The existing V64 charge table only permits non-negative `PLATFORM_FEE` rows and has no reversal source. No post-accrual seller platform-fee reversal is inferred; that remains subject to an approved commercial policy and a future append-only schema design. Admin invoice credit notes remain the correction route for already-billed seller charges.
+
+
+### PR4 admin refund timing
+
+New admin order refund requests require an explicit product-only `COMMISSION_REFUND_BASIS` in V68. Admins enter the product amount excluding GST and delivery; delivery/other-only refunds explicitly use zero. Blank basis is rejected. Requests are serialized on the order and blocked while seller returns/adjustment refunds are already open; seller return/adjustment creation is also blocked while an admin refund is open. On processing, an existing commission accrual receives a linked reversal. If processing happens before commission accrual, the first later accrual subtracts the stored basis. This avoids both missed and duplicate commission reversals. The external payment-provider refund remains an admin-recorded event; KU does not claim to verify the provider transaction independently.

@@ -508,3 +508,19 @@ A consolidated PR adds separate mobile camera capture and existing image/PDF sel
 - The existing PDF is still a commercial seller billing statement and expressly not a GST/tax invoice. No tax rates, legal supplier treatment, GST amounts or statutory invoice claims are activated.
 - Invoice issuance creates a durable outbox event, but repository audit found no configured email provider worker. Outbox status remains PENDING and UI/API state that delivery is not enabled/not sent. Do not treat PENDING as delivered.
 - No migration, Oracle operation, staging data mutation, Render deployment or Vercel production deployment is claimed. PR3 exact-head CI and review are pending.
+
+
+## 30 November 2026 — PR4 G8/G9 implementation in progress
+
+- PR3 (#470) merged as `db1d8ecdcc31cd10d8caa001024cdbd98010f4ed` and Render deployment for that commit is live. Exact merged-head CI, security and Docker gates passed.
+- PR4 branch: `feature/pr4-financial-reports-refunds-reversals`. G8 adds a read-only admin report separating snapshot GMV, net commission revenue, seller platform charges, invoices/credit notes/outstanding, verified seller prepaid receipts/allocations/restorations and seller-reported refunds.
+- G9 corrects proportional commission reversal basis to use net commission basis, adds reversal for seller-reported completed unavailable-item refunds (excluding delivery-fee refund), and restores invoice-allocated prepaid via idempotent linked ledger credits when an admin credit note is issued.
+- Invoice outstanding and subsequent prepaid allocation now account for issued credit notes. Original invoice and allocation rows remain immutable.
+- Buyer platform fee and delivery revenue recognition remain unresolved; tax is only reported when component status is explicitly CONFIGURED. No tax rates or statutory invoice behavior are enabled.
+- V68 adds nullable `ADMIN_ORDER_REFUNDS.COMMISSION_REFUND_BASIS` for admin-entered product-only refund basis; historical rows remain NULL/unknown. The migration is in PR4 but has not been applied to staging/production. No Oracle operation, staging mutation or deployment is included. Exact-head PR4 CI/review is pending.
+
+
+- Reversal timing safeguard: unavailable-item refunds reported before commission accrual reduce the first commission basis; refunds reported after accrual append a linked commission reversal. Percentage platform-fee basis is reduced only before accrual. Post-accrual seller platform-fee reversal is not automated because the existing V64 charge schema supports only non-negative PLATFORM_FEE entries; policy/schema approval is still required.
+
+
+- PR4 includes additive migration V68 for `ADMIN_ORDER_REFUNDS.COMMISSION_REFUND_BASIS`; it persists product-only refund basis separately from total refund amount. Admin-processed refunds reverse an existing commission accrual or reduce a later first accrual. V68 has not been applied to staging.

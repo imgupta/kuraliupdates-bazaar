@@ -57,6 +57,20 @@ public class SellerCommercialLedgerService {
             if(order.getCouponDiscountAmount()!=null) basis=basis.subtract(order.getCouponDiscountAmount());
             basis=basis.max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
         }
+        // A seller may report an unavailable-item refund before the remaining
+        // order is delivered and commission is accrued. In that case there is no
+        // original commission row to reverse yet, so reduce the first accrual by
+        // the already-refunded product value. If commission already exists, the
+        // refund completion path appends a proportional reversal instead.
+        BigDecimal unavailableItemRefunds=jdbc.queryForObject("""
+            SELECT NVL((SELECT SUM(ITEM_VALUE_REMOVED) FROM SELLER_ORDER_ADJUSTMENT_BATCHES
+                            WHERE ORDER_ID=? AND SELLER_ID=? AND STATUS='REFUND_REPORTED'),0)
+                 + NVL((SELECT SUM(COMMISSION_REFUND_BASIS) FROM ADMIN_ORDER_REFUNDS
+                        WHERE ORDER_ID=? AND STATUS='PROCESSED'),0)
+            FROM DUAL
+            """,BigDecimal.class,order.getOrderId(),sellerId,order.getOrderId());
+        if(unavailableItemRefunds!=null && unavailableItemRefunds.signum()>0)
+            basis=basis.subtract(unavailableItemRefunds).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
         BigDecimal amount=basis.multiply(rate).divide(BigDecimal.valueOf(100),2,java.math.RoundingMode.HALF_UP);
         if(amount.signum()<=0) return;
         jdbc.update("""
@@ -112,6 +126,15 @@ public class SellerCommercialLedgerService {
         }
         String model=String.valueOf(rules.get(0).get("model"));
         BigDecimal value=(BigDecimal)rules.get(0).get("value");
+        if("PERCENTAGE".equals(model)) {
+            BigDecimal unavailableItemRefunds=jdbc.queryForObject("""
+                SELECT NVL(SUM(ITEM_VALUE_REMOVED),0)
+                FROM SELLER_ORDER_ADJUSTMENT_BATCHES
+                WHERE ORDER_ID=? AND SELLER_ID=? AND STATUS='REFUND_REPORTED'
+                """,BigDecimal.class,order.getOrderId(),sellerId);
+            if(unavailableItemRefunds!=null && unavailableItemRefunds.signum()>0)
+                basis=basis.subtract(unavailableItemRefunds).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
+        }
         BigDecimal amount="FIXED".equals(model)?value.setScale(2,java.math.RoundingMode.HALF_UP)
             :basis.multiply(value).divide(BigDecimal.valueOf(100),2,java.math.RoundingMode.HALF_UP);
         if(amount.signum()<=0) return;
@@ -132,8 +155,8 @@ public class SellerCommercialLedgerService {
         BigDecimal refundAmount=(BigDecimal)returnCase.get("RETURN_AMOUNT");
         if(refundAmount==null || refundAmount.signum()<=0) return;
         List<Map<String,Object>> rows=jdbc.queryForList("""
-            SELECT L.BASIS_AMOUNT,L.AMOUNT,L.RATE,O.SUBTOTAL AS ORDER_SUBTOTAL
-            FROM SELLER_COMMISSION_LEDGER L JOIN ORDERS O ON O.ORDER_ID=L.ORDER_ID
+            SELECT L.BASIS_AMOUNT,L.AMOUNT,L.RATE
+            FROM SELLER_COMMISSION_LEDGER L
             WHERE L.ORDER_ID=? AND L.SELLER_ID=? AND L.ENTRY_TYPE='COMMISSION'
             FOR UPDATE OF L.AMOUNT
             """,orderId,String.valueOf(returnCase.get("SELLER_ID")));
@@ -142,14 +165,13 @@ public class SellerCommercialLedgerService {
         BigDecimal basis=(BigDecimal)original.get("BASIS_AMOUNT");
         BigDecimal commission=(BigDecimal)original.get("AMOUNT");
         BigDecimal rate=(BigDecimal)original.get("RATE");
-        BigDecimal orderSubtotal=(BigDecimal)original.get("ORDER_SUBTOTAL");
-        if(basis==null || basis.signum()<=0 || orderSubtotal==null || orderSubtotal.signum()<=0
-                || commission==null || commission.signum()<=0) return;
-        // RETURN_AMOUNT is the accepted item refund before order-wide discounts.
-        // Prorate against gross order subtotal, then cap cumulative reversals at
-        // the original commission. Locking the original commission row serializes
-        // multiple return cases for the same order.
-        BigDecimal ratio=refundAmount.divide(orderSubtotal,8,java.math.RoundingMode.HALF_UP).min(BigDecimal.ONE);
+        if(basis==null || basis.signum()<=0 || commission==null || commission.signum()<=0) return;
+        // BASIS_AMOUNT on the original commission row is the exact net basis
+        // actually used at accrual time, including any unavailable-item refunds
+        // completed before delivery. Use it rather than the order snapshot's
+        // pre-adjustment basis so later refunds reverse the correct proportion.
+        // The row lock serializes multiple return cases for this order.
+        BigDecimal ratio=refundAmount.divide(basis,8,java.math.RoundingMode.HALF_UP).min(BigDecimal.ONE);
         BigDecimal requestedReversal=commission.multiply(ratio).setScale(2,java.math.RoundingMode.HALF_UP);
         BigDecimal alreadyReversed=jdbc.queryForObject("""
             SELECT NVL(SUM(-AMOUNT),0) FROM SELLER_COMMISSION_LEDGER

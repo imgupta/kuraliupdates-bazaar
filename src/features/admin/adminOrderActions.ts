@@ -8,7 +8,7 @@ interface AdminOrderApi {
   getAdminOrderNotes: (orderId: string) => Promise<any[]>;
   addAdminOrderNote: (orderId: string, note: string) => Promise<any>;
   getAdminOrderRefunds: (orderId: string) => Promise<any[]>;
-  requestAdminOrderRefund: (orderId: string, amount: string, reason: string) => Promise<any>;
+  requestAdminOrderRefund: (orderId: string, amount: string, reason: string, commissionRefundBasis: string) => Promise<any>;
   markAdminOrderRefundProcessed: (orderId: string, refundId: string, reference: string) => Promise<any>;
 }
 interface AdminOrderUi {
@@ -71,10 +71,13 @@ export const createAdminOrderActions = ({api,ui,getFilters,setOrders,setLoading,
   },
   requestRefund: async (order:any) => {
     try {
-      const amount=ui.prompt("Refund amount (INR):");
+      const amount=ui.prompt("Total refund amount (INR):");
       if(!amount) return;
+      const commissionRefundBasis=ui.prompt("Required: product refund basis excluding GST and delivery (INR). Enter 0 only for delivery/other-only refunds:");
+      if(commissionRefundBasis===null) return;
+      if(!commissionRefundBasis.trim()) { ui.alert("Enter the product refund basis. Use 0 only when the refund is exclusively for delivery/other charges."); return; }
       const reason=ui.prompt("Refund reason:")||"Admin refund";
-      const result=await api.requestAdminOrderRefund(order.orderId,amount,reason);
+      const result=await api.requestAdminOrderRefund(order.orderId,amount,reason,commissionRefundBasis.trim());
       ui.toast("Refund request recorded: "+result.refundId+". Process payment externally and record its reference.",'success');
     } catch(e:any) { ui.toast(e?.message||"Refund request failed.",'error'); }
   },

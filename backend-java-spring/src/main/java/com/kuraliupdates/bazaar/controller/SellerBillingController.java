@@ -34,9 +34,15 @@ public class SellerBillingController {
     public Map<String,Object> sellerBilling(@RequestHeader(value="Authorization", required=false) String authorization) {
         SellerEntity seller=currentSeller(authorization);
         String id=seller.getSellerId();
-        BigDecimal prepaidReceived=amount("SELECT NVL(SUM(CASE WHEN ENTRY_TYPE='CREDIT' THEN AMOUNT ELSE 0 END),0) FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=?",id);
+        BigDecimal prepaidCreditTotal=amount("SELECT NVL(SUM(CASE WHEN ENTRY_TYPE='CREDIT' THEN AMOUNT ELSE 0 END),0) FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=?",id);
+        BigDecimal prepaidReceived=amount("""
+            SELECT NVL(SUM(L.AMOUNT),0) FROM SELLER_PREPAID_LEDGER L
+            JOIN SELLER_PREPAID_TOPUPS T ON T.TOPUP_ID=L.TOPUP_ID
+            WHERE L.SELLER_ID=? AND L.ENTRY_TYPE='CREDIT' AND T.STATUS='VERIFIED'
+            """,id);
+        BigDecimal prepaidRestored=amount("SELECT NVL(SUM(AMOUNT),0) FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=? AND ENTRY_TYPE='CREDIT' AND REFERENCE_ID LIKE 'CREDIT_NOTE:%'",id);
         BigDecimal prepaidConsumed=amount("SELECT NVL(SUM(CASE WHEN ENTRY_TYPE='DEBIT' THEN AMOUNT ELSE 0 END),0) FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=?",id);
-        BigDecimal prepaid=prepaidReceived.subtract(prepaidConsumed).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
+        BigDecimal prepaid=prepaidCreditTotal.subtract(prepaidConsumed).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
         BigDecimal commission=amount("SELECT NVL(SUM(AMOUNT),0) FROM SELLER_COMMISSION_LEDGER WHERE SELLER_ID=? AND ENTRY_TYPE IN ('COMMISSION','REVERSAL')",id);
         BigDecimal subscription=amount("SELECT NVL(SUM(CASE WHEN STATUS='ISSUED' THEN AMOUNT ELSE 0 END),0) FROM SELLER_SUBSCRIPTION_INVOICES WHERE SELLER_ID=?",id);
         BigDecimal platformLedger=amount("""
@@ -50,7 +56,13 @@ public class SellerBillingController {
             WHERE C.SELLER_ID=? AND NOT EXISTS (
               SELECT 1 FROM SELLER_BILLING_INVOICE_LINES X WHERE X.SOURCE_TYPE='PLATFORM_FEE' AND X.SOURCE_ID=C.CHARGE_ID)
             """,id);
-        BigDecimal invoiceDue=amount("SELECT NVL(SUM(TOTAL_AMOUNT-PAID_AMOUNT),0) FROM SELLER_BILLING_INVOICES WHERE SELLER_ID=? AND STATUS IN ('ISSUED','PARTIALLY_PAID')",id);
+        BigDecimal invoiceDue=amount("""
+            SELECT NVL(SUM(I.TOTAL_AMOUNT-I.PAID_AMOUNT-NVL(CN.CREDIT_AMOUNT,0)),0)
+            FROM SELLER_BILLING_INVOICES I
+            LEFT JOIN (SELECT INVOICE_ID,SUM(AMOUNT) CREDIT_AMOUNT FROM SELLER_BILLING_CREDIT_NOTES
+                       WHERE STATUS='ISSUED' GROUP BY INVOICE_ID) CN ON CN.INVOICE_ID=I.INVOICE_ID
+            WHERE I.SELLER_ID=? AND I.STATUS IN ('ISSUED','PARTIALLY_PAID')
+            """,id);
         BigDecimal grossDue=platformLedger.add(platformFees).add(subscription).add(invoiceDue).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
         BigDecimal outstanding=grossDue.subtract(prepaid).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
         BigDecimal available=prepaid.subtract(platformLedger.add(platformFees)).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
@@ -77,7 +89,7 @@ public class SellerBillingController {
             """,id);
         return Map.ofEntries(
                 Map.entry("sellerId",id),Map.entry("currency","INR"),Map.entry("prepaidBalance",prepaid),
-                Map.entry("prepaidReceived",prepaidReceived),Map.entry("prepaidConsumed",prepaidConsumed),
+                Map.entry("prepaidReceived",prepaidReceived),Map.entry("prepaidCreditTotal",prepaidCreditTotal),Map.entry("prepaidRestored",prepaidRestored),Map.entry("prepaidConsumed",prepaidConsumed),
                 Map.entry("availableCredit",available),Map.entry("outstandingAmount",outstanding),
                 Map.entry("commissionNet",commission),Map.entry("subscriptionOutstanding",subscription),Map.entry("grossDue",grossDue),
                 Map.entry("orderCharges",charges),Map.entry("topups",topups),Map.entry("prepaidLedger",credits),Map.entry("invoices",invoiceService.sellerInvoices(id)),
@@ -181,9 +193,13 @@ public class SellerBillingController {
             if(exists==null || exists==0) throw new ApiException(HttpStatus.NOT_FOUND,"Invoice not found");
         }
         Map<String,Object> invoice=jdbc.queryForMap("""
-            SELECT INVOICE_ID,PERIOD_START,PERIOD_END,SUBTOTAL,TAX_AMOUNT,TOTAL_AMOUNT,PAID_AMOUNT,
-                   (TOTAL_AMOUNT-PAID_AMOUNT) OUTSTANDING_AMOUNT,STATUS,DUE_DATE,ISSUED_AT
-            FROM SELLER_BILLING_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=?
+            SELECT I.INVOICE_ID,I.PERIOD_START,I.PERIOD_END,I.SUBTOTAL,I.TAX_AMOUNT,I.TOTAL_AMOUNT,I.PAID_AMOUNT,
+                   NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
+                        WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0) CREDIT_NOTE_AMOUNT,
+                   (I.TOTAL_AMOUNT-I.PAID_AMOUNT-NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
+                        WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0)) OUTSTANDING_AMOUNT,
+                   I.STATUS,I.DUE_DATE,I.ISSUED_AT
+            FROM SELLER_BILLING_INVOICES I WHERE I.INVOICE_ID=? AND I.SELLER_ID=?
             """,invoiceId,seller.getSellerId());
         return Map.of("invoice",invoice,"lines",lines);
     }

@@ -469,8 +469,8 @@ export const adminApi = {
     const res=await fetch(`${API_BASE_URL}/admin/orders/${encodeURIComponent(orderId)}/refunds`,{headers:adminAuthHeaders(),cache:'no-store'});
     const data=await res.json().catch(()=>null); if(!res.ok) throw new Error(data?.message||'Unable to load refunds'); return Array.isArray(data)?data:[];
   },
-  async requestAdminOrderRefund(orderId:string,amount:string,reason:string):Promise<any> {
-    const res=await fetch(`${API_BASE_URL}/admin/orders/${encodeURIComponent(orderId)}/refunds`,{method:'POST',headers:{...adminAuthHeaders(),'Content-Type':'application/json'},body:JSON.stringify({amount,reason})});
+  async requestAdminOrderRefund(orderId:string,amount:string,reason:string,commissionRefundBasis:string):Promise<any> {
+    const res=await fetch(`${API_BASE_URL}/admin/orders/${encodeURIComponent(orderId)}/refunds`,{method:'POST',headers:{...adminAuthHeaders(),'Content-Type':'application/json'},body:JSON.stringify({amount,reason,commissionRefundBasis})});
     const data=await res.json().catch(()=>null); if(!res.ok) throw new Error(data?.message||'Unable to request refund'); return data;
   },
   async markAdminOrderRefundProcessed(orderId:string,refundId:string,transactionReference:string):Promise<any> {

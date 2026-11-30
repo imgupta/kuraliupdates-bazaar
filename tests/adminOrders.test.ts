@@ -71,7 +71,8 @@ test('empty note still fetches and alerts; non-empty note is trimmed before fetc
 });
 test('empty refund amount aborts; missing reason defaults and success includes refundId',async()=>{
   const empty=harness();empty.prompts.push('');await empty.actions.requestRefund({orderId:'o1'});assert.equal(empty.calls.length,0);
-  const h=harness();h.prompts.push('50',null);await h.actions.requestRefund({orderId:'o1'});assert.deepEqual(h.calls.find(c=>c.name==='requestAdminOrderRefund')?.args,['o1','50','Admin refund']);assert.match(h.uiCalls.at(-1).args[0],/refund-123/);
+  const h=harness();h.prompts.push('50','20',null);await h.actions.requestRefund({orderId:'o1'});assert.deepEqual(h.calls.find(c=>c.name==='requestAdminOrderRefund')?.args,['o1','50','Admin refund','20']);assert.match(h.uiCalls.at(-1).args[0],/refund-123/);
+  const delivery=harness();delivery.prompts.push('25','0','Delivery refund');await delivery.actions.requestRefund({orderId:'o1'});assert.deepEqual(delivery.calls.find(c=>c.name==='requestAdminOrderRefund')?.args,['o1','25','Delivery refund','0']);
 });
 test('refund processing uses first REQUESTED refund only and ignores blank provider reference',async()=>{
   const rows=[{REFUND_ID:'first',STATUS:'REQUESTED'},{REFUND_ID:'second',STATUS:'REQUESTED'}];
@@ -83,7 +84,7 @@ test('formatters preserve exact history, notes, refunds and empty-state strings'
   assert.equal(formatAdminOrderHistory([]),'No admin history recorded yet.');
   assert.equal(formatAdminOrderNotes([{CREATED_AT:456,CREATED_BY:'admin',NOTE_TEXT:'Private'}]),'456 · admin\nPrivate');
   assert.equal(formatAdminOrderNotes([]),'No internal notes.');
-  assert.equal(formatAdminOrderRefunds([{REFUND_ID:'r1',AMOUNT:'10.00',STATUS:'REQUESTED',TRANSACTION_REFERENCE:null}]),'r1 · ₹10.00 · REQUESTED · No reference');
+  assert.equal(formatAdminOrderRefunds([{REFUND_ID:'r1',AMOUNT:'10.00',STATUS:'REQUESTED',TRANSACTION_REFERENCE:null}]),'r1 · ₹10.00 · Product commission basis Not recorded · REQUESTED · No reference');
   assert.equal(formatAdminOrderRefunds([]),'No refund requests.');
 });
 test('save order edit preserves update, list replacement, close, toast and error fallback',async()=>{

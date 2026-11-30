@@ -213,17 +213,20 @@ public class SellerBillingInvoiceService {
         BigDecimal debits=amount("SELECT NVL(SUM(CASE WHEN ENTRY_TYPE='DEBIT' THEN AMOUNT ELSE 0 END),0) FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=?",sellerId);
         BigDecimal available=credits.subtract(debits).max(BigDecimal.ZERO);
         List<Map<String,Object>> invoices=jdbc.queryForList("""
-            SELECT INVOICE_ID,TOTAL_AMOUNT,PAID_AMOUNT
-            FROM SELLER_BILLING_INVOICES
-            WHERE SELLER_ID=? AND STATUS IN ('ISSUED','PARTIALLY_PAID')
-            ORDER BY DUE_DATE,ISSUED_AT,INVOICE_ID
-            FOR UPDATE
+            SELECT I.INVOICE_ID,I.TOTAL_AMOUNT,I.PAID_AMOUNT,
+                   NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
+                        WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0) CREDIT_NOTE_AMOUNT
+            FROM SELLER_BILLING_INVOICES I
+            WHERE I.SELLER_ID=? AND I.STATUS IN ('ISSUED','PARTIALLY_PAID')
+            ORDER BY I.DUE_DATE,I.ISSUED_AT,I.INVOICE_ID
+            FOR UPDATE OF I.PAID_AMOUNT
             """,sellerId);
         for(Map<String,Object> invoice:invoices) {
             if(available.signum()<=0) break;
             BigDecimal total=(BigDecimal)invoice.get("TOTAL_AMOUNT");
             BigDecimal paid=(BigDecimal)invoice.get("PAID_AMOUNT");
-            BigDecimal due=total.subtract(paid).max(BigDecimal.ZERO).setScale(2,RoundingMode.HALF_UP);
+            BigDecimal creditNoteAmount=(BigDecimal)invoice.get("CREDIT_NOTE_AMOUNT");
+            BigDecimal due=total.subtract(paid).subtract(creditNoteAmount).max(BigDecimal.ZERO).setScale(2,RoundingMode.HALF_UP);
             BigDecimal allocation=available.min(due).setScale(2,RoundingMode.HALF_UP);
             if(allocation.signum()<=0) continue;
             String invoiceId=String.valueOf(invoice.get("INVOICE_ID"));
@@ -240,7 +243,7 @@ public class SellerBillingInvoiceService {
                 VALUES (?,?,?,?,?,?)
                 ""","sba-"+UUID.randomUUID(),invoiceId,sellerId,entryId,allocation,LocalDateTime.now());
             BigDecimal paidAfter=paid.add(allocation).setScale(2,RoundingMode.HALF_UP);
-            String status=paidAfter.compareTo(total)>=0?"PAID":"PARTIALLY_PAID";
+            String status=paidAfter.add(creditNoteAmount).compareTo(total)>=0?"PAID":"PARTIALLY_PAID";
             jdbc.update("UPDATE SELLER_BILLING_INVOICES SET PAID_AMOUNT=?,STATUS=? WHERE INVOICE_ID=?",paidAfter,status,invoiceId);
             available=available.subtract(allocation);
         }
@@ -254,7 +257,11 @@ public class SellerBillingInvoiceService {
         try {
             invoice=jdbc.queryForMap("""
                 SELECT I.INVOICE_ID,I.SELLER_ID,S.STORE_NAME,I.PERIOD_START,I.PERIOD_END,I.SUBTOTAL,
-                       I.TAX_AMOUNT,I.TOTAL_AMOUNT,I.PAID_AMOUNT,(I.TOTAL_AMOUNT-I.PAID_AMOUNT) OUTSTANDING_AMOUNT,
+                       I.TAX_AMOUNT,I.TOTAL_AMOUNT,I.PAID_AMOUNT,
+                       NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
+                            WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0) CREDIT_NOTE_AMOUNT,
+                       (I.TOTAL_AMOUNT-I.PAID_AMOUNT-NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
+                            WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0)) OUTSTANDING_AMOUNT,
                        I.STATUS,I.DUE_DATE,I.ISSUED_AT
                 FROM SELLER_BILLING_INVOICES I JOIN SELLERS S ON S.SELLER_ID=I.SELLER_ID
                 WHERE I.INVOICE_ID=? AND I.SELLER_ID=?
@@ -286,7 +293,8 @@ public class SellerBillingInvoiceService {
                 y=pdfLine(stream,bold,11,50,y-18,"Subtotal: INR "+invoice.get("SUBTOTAL"));
                 y=pdfLine(stream,regular,9,50,y-7,"Tax assessment: NOT ASSESSED - configuration and CA approval are pending; not zero-rated or exempt.");
                 y=pdfLine(stream,bold,12,50,y-7,"Pre-tax statement total: INR "+invoice.get("TOTAL_AMOUNT"));
-                y=pdfLine(stream,regular,10,50,y-7,"Paid: INR "+invoice.get("PAID_AMOUNT")+"   Outstanding: INR "+invoice.get("OUTSTANDING_AMOUNT"));
+                y=pdfLine(stream,regular,9,50,y-7,"Credit notes: INR "+invoice.get("CREDIT_NOTE_AMOUNT"));
+                y=pdfLine(stream,regular,10,50,y-7,"Paid: INR "+invoice.get("PAID_AMOUNT")+"   Net outstanding: INR "+invoice.get("OUTSTANDING_AMOUNT"));
                 pdfLine(stream,regular,8,50,40,"Customer payments are made directly to sellers; this statement records seller platform charges and verified prepaid allocations.");
             }
             document.save(output);
@@ -313,7 +321,12 @@ public class SellerBillingInvoiceService {
     public List<Map<String,Object>> sellerInvoices(String sellerId) {
         return jdbc.queryForList("""
             SELECT I.INVOICE_ID,I.PERIOD_START,I.PERIOD_END,I.SUBTOTAL,I.TAX_AMOUNT,I.TOTAL_AMOUNT,
-                   I.PAID_AMOUNT,(I.TOTAL_AMOUNT-I.PAID_AMOUNT) OUTSTANDING_AMOUNT,I.STATUS,I.DUE_DATE,I.ISSUED_AT
+                   I.PAID_AMOUNT,
+                   NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
+                        WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0) CREDIT_NOTE_AMOUNT,
+                   (I.TOTAL_AMOUNT-I.PAID_AMOUNT-NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
+                        WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0)) OUTSTANDING_AMOUNT,
+                   I.STATUS,I.DUE_DATE,I.ISSUED_AT
             FROM SELLER_BILLING_INVOICES I WHERE I.SELLER_ID=?
             ORDER BY I.PERIOD_START DESC
             """,sellerId);

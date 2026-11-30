@@ -38,3 +38,15 @@ See [Order Financial Contract](ORDER-FINANCIAL-CONTRACT.md). G1 makes no DDL cha
 PR3 adds no migration or DDL. Admin reconciliation reads the existing V67 immutable order snapshot/component tables, seller commission ledger, seller order charges and V65 invoice/line tables. Seller-specific invoice issuance reuses the existing unique `(SELLER_ID, PERIOD_START)` constraint and V66 `SELLER_BILLING_NOTICE_OUTBOX`; no parallel ledger, invoice header or outbox is created.
 
 The outbox event remains `PENDING` because no verified email worker/provider is available in the repository. The status must not be advanced to SENT without provider confirmation. The invoice header's legacy `TAX_AMOUNT` storage default of zero is not evidence that tax is zero-rated/exempt: the PR3 preview/PDF explicitly label tax as not assessed until approved configuration exists.
+
+
+## PR4 reporting and reversal usage
+
+PR4 adds one additive Flyway migration, V68, for admin order refund commission-basis tracking. Reports otherwise read the existing immutable V67 order snapshots/components, seller commission ledger, seller order charges, V55/V61 return and adjustment records, V63 verified top-up/prepaid ledger, and V65/V66 invoices, allocations and credit notes.
+
+Credit-note prepaid restoration is append-only: a credit note references its invoice; restored prepaid is a new `CREDIT` entry in `SELLER_PREPAID_LEDGER` with a unique `CREDIT_NOTE:{creditNoteId}:{allocationId}` reference. Original allocation rows and invoices remain unchanged. Invoice balances subtract issued credit notes; prepaid allocation logic excludes amounts already covered by credit notes. V68 adds nullable `ADMIN_ORDER_REFUNDS.COMMISSION_REFUND_BASIS NUMBER(10,2)`, a non-negative check and an `(ORDER_ID, STATUS)` index. New admin refund requests persist the admin-entered product-only basis (excluding GST and delivery); `0` is used for delivery/other-only refunds. Historical rows remain NULL to mean the basis was not recorded, not zero. The migration is included in the PR but has not been applied to staging or production; apply only after merge and explicit owner approval.
+
+
+## V68 admin refund commission basis
+
+V68 adds nullable `ADMIN_ORDER_REFUNDS.COMMISSION_REFUND_BASIS NUMBER(12,2)`, constrained to non-negative values and not greater than the total refund amount when present, plus an `(ORDER_ID, STATUS)` index. New refund requests require and explicitly persist the product refund basis used for seller commission reconciliation; it excludes delivery and GST. The server validates it against the refund amount and remaining captured commission basis, and blocks overlapping seller/admin refund workflows. Historical rows remain NULL because their product/delivery/tax split cannot be inferred safely. NULL must not be interpreted as a zero product refund. The migration is additive and included in PR4, but has not been applied to staging or production.
