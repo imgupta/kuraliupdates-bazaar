@@ -261,7 +261,7 @@ test('seller product, discount and purchase-bill forms expose visible labels and
   assert.match(portal, /MRP \(₹\)/);
   assert.match(portal, /Your selling price \(₹\)/);
   assert.match(portal, /Extra discount \(%\)/);
-  assert.match(portal, /Available stock quantity/);
+  assert.match(portal, /Quantity available/);
   assert.match(portal, /id="seller-product-stock-help"/);
   assert.match(portal, /Use 0 when none are available/);
   assert.match(portal, /Product image URL \(optional\)/);
