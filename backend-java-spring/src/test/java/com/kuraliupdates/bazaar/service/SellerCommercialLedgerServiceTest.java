@@ -22,11 +22,10 @@ class SellerCommercialLedgerServiceTest {
     @Test
     void returnReversalUsesNetCommissionBasisAndReturnReferenceForIdempotency() {
         when(jdbc.queryForList(anyString(),any(Object[].class))).thenReturn(List.of(Map.of(
-                "BASIS_AMOUNT",new BigDecimal("90.00"),
+                "BASIS_AMOUNT",new BigDecimal("80.00"),
                 "AMOUNT",new BigDecimal("0.90"),
-                "RATE",new BigDecimal("1.00"),
-                "ORDER_COMMISSION_BASIS",new BigDecimal("80.00"))));
-        when(jdbc.queryForObject(anyString(),eq(BigDecimal.class),any(Object[].class))).thenReturn(new BigDecimal("80.00"),new BigDecimal("0.50"));
+                "RATE",new BigDecimal("1.00"))));
+        when(jdbc.queryForObject(anyString(),eq(BigDecimal.class),any(Object[].class))).thenReturn(new BigDecimal("0.50"));
         when(jdbc.update(anyString(),any(Object[].class))).thenReturn(1);
 
         ledger.reverseCommission(Map.of("ORDER_ID","ORD-1","SELLER_ID","SELLER-1",
