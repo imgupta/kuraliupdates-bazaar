@@ -1,6 +1,6 @@
 # Seller Portal Redesign — Single-PR Implementation Plan
 
-**Status:** Core seller workspace implementation is merged in PR #450; ownership/accessibility follow-up is merged in PR #451. Automated PR checks passed; Oracle-backed and human/device release gates remain open.  
+**Status (1 December 2026):** Core seller workspace implementation is merged in PRs #450/#451 and the unified visible order-card workflow is merged in PR #472. This document remains active only for the source inventory, unresolved ownership/security audit, accessibility/device acceptance and pilot/release gates; completed UI implementation requirements should not be reopened as new work.  
 **Research refreshed:** 29 November 2026.  
 **Repository audit baseline:** \`main\` at \`31b036e7744ec63809cd9508786600d86d3c8b8d\`.  
 **Design-system companion:** [Seller Experience Design System](SELLER-EXPERIENCE-DESIGN-SYSTEM.md).  
