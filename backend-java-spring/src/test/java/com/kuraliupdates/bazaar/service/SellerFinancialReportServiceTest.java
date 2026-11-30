@@ -41,6 +41,11 @@ class SellerFinancialReportServiceTest {
             if (sql.contains("FROM DUAL")) return Map.of(
                 "VERIFIED_PREPAID_RECEIPTS", new BigDecimal("10.00"),
                 "PREPAID_ALLOCATED", new BigDecimal("8.00"), "PREPAID_RESTORED", new BigDecimal("2.00"));
+            if (sql.contains("FROM ADMIN_ORDER_REFUNDS")) return Map.of(
+                "PROCESSED_ADMIN_REFUNDS", new BigDecimal("12.00"),
+                "PENDING_ADMIN_REFUNDS", new BigDecimal("4.00"),
+                "ADMIN_COMMISSION_REFUND_BASIS", new BigDecimal("10.00"),
+                "PROCESSED_ADMIN_REFUND_COUNT", 1, "PENDING_ADMIN_REFUND_COUNT", 1);
             if (sql.contains("FROM SELLER_RETURN_CASES")) return Map.of(
                 "SELLER_CONFIRMED_RETURN_REFUNDS", new BigDecimal("4.00"), "CONFIRMED_RETURN_COUNT", 1);
             if (sql.contains("FROM SELLER_ORDER_ADJUSTMENT_BATCHES")) return Map.of(
@@ -63,6 +68,9 @@ class SellerFinancialReportServiceTest {
         assertEquals("NOT_ASSESSED_FOR_ONE_OR_MORE_ORDERS_OR_COMPONENTS", result.get("taxAssessment"));
         assertEquals(1, result.get("legacyOrdersWithoutSnapshot"));
         assertEquals(false, result.get("sellerReportedRefundsAreIndependentlyVerified"));
+        assertEquals(new BigDecimal("12.00"), result.get("processedAdminRefunds"));
+        assertEquals(new BigDecimal("4.00"), result.get("pendingAdminRefunds"));
+        assertEquals(false, result.get("adminRefundProviderReferencesAreIndependentlyVerified"));
         verify(jdbc, never()).update(anyString(), any(Object[].class));
     }
 
