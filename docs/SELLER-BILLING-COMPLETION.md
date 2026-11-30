@@ -1,4 +1,6 @@
-# Seller billing completion — PR implementation notes
+# Seller billing and reconciliation — functional reference
+
+**Status (1 December 2026):** PR1–PR4 financial capabilities are merged (#463, #467, #470, #471). This document retains billing operations and implementation boundaries. Where earlier notes below say reconciliation, credit-note balance adjustment or prepaid restoration are future work, the later PR3/PR4 sections supersede those historical statements. V67/V68 are source migrations; Oracle application is not verified.
 
 ## Implemented in this PR
 - Private seller top-up proof storage in Oracle BLOB with PDF/JPEG/PNG signature checks, 5 MiB limit, SHA-256 digest and seller ownership scoping.
@@ -17,7 +19,7 @@
 - Campaign definitions do not affect buyer checkout until checkout pricing snapshots and applies a reviewed campaign.
 - AI usage metering has no tariff and is not yet invoiced.
 - Outbox persistence does not mean email/SMS delivery; a provider worker and delivery verification are still required.
-- Credit notes are stored separately and do not yet reduce the seller billing summary or allocate against future invoices. Reconciliation UI/workflow remains a follow-up.
+- PR4 implements idempotent invoice credit notes, net outstanding recalculation and append-only restoration of prepaid amounts previously allocated to the credited invoice. Admin reconciliation/reporting and seller-period statement workflows are implemented in PR3/PR4. Do not rewrite original invoices or allocation rows.
 - Seller UI now displays active company payment instructions, uploads payment proof, and supports seller resubmission when information is requested.
 - Admin UI now manages company payment instructions, lists/downloads private proofs, requests additional information, records prepaid adjustments, and issues separate credit notes.
 - Admin proof download is access-controlled and sent as an attachment with `Cache-Control: no-store`. Malware scanning and safe inline preview are not included; downloaded proof must be independently verified.
