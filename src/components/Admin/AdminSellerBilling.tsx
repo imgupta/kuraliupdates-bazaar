@@ -1,4 +1,5 @@
 import React,{useCallback,useEffect,useState} from 'react';
+import { AdminSellerBillingControls } from './AdminSellerBillingControls';
 import {API_BASE_URL} from '../../services/http/apiConfig';
 const auth=()=>{const token=localStorage.getItem('kurali_auth_token');if(!token)throw new Error('Admin session expired');return {Authorization:'Bearer '+token};};
 async function read(r:Response){const raw=await r.text();let d:any={};try{d=raw?JSON.parse(raw):{};}catch{}if(!r.ok)throw new Error(d.message||d.detail||'Request failed ('+r.status+')');return d;}
@@ -20,5 +21,6 @@ export const AdminSellerBilling:React.FC=()=>{
  {status==='PENDING'&&<><label className="block text-xs font-semibold">Review note / rejection reason<textarea value={notes[row.TOPUP_ID]||''} onChange={e=>setNotes(v=>({...v,[row.TOPUP_ID]:e.target.value}))} rows={2} maxLength={500} className="mt-1 w-full rounded-lg border p-2"/></label><div className="flex flex-wrap gap-2"><button type="button" disabled={!!busy} onClick={()=>void decide(row.TOPUP_ID,'VERIFY')} className="min-h-10 rounded-lg bg-emerald-700 px-4 text-xs font-bold text-white disabled:opacity-50">{busy===row.TOPUP_ID?'Saving…':'Verify & credit prepaid'}</button><button type="button" disabled={!!busy||!(notes[row.TOPUP_ID]||'').trim()} onClick={()=>void decide(row.TOPUP_ID,'REJECT')} className="min-h-10 rounded-lg border border-rose-300 px-4 text-xs font-bold text-rose-700 disabled:opacity-50">Reject</button></div></>}
  {row.REVIEW_NOTE&&<p className="text-xs text-slate-600">Admin note: {row.REVIEW_NOTE}</p>}
  </article>)}
- </section>;
+ </section>
+    <AdminSellerBillingControls />;
 };
