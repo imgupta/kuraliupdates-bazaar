@@ -357,3 +357,6 @@ The approved workstream uses four PRs; PR1 covers G0–G3. G0 owner decisions ar
 
 
 - PR4 additional boundary: unavailable-item refund before commission accrual reduces the first commission basis; after accrual it appends a linked reversal. Percentage platform-fee basis is reduced only before charge accrual. No automatic post-accrual seller platform-fee reversal is implemented because V64 has no append-only reversal representation or approved policy; use admin invoice credit notes for already-billed corrections.
+
+
+- PR4 adds V68 (additive, not applied to staging) to persist product-only commission refund basis for admin refunds. Processing a refund reverses already-accrued commission; processing before commission accrual reduces the later first accrual. Admin UI asks for product refund basis excluding GST/delivery; delivery/other-only refunds use zero.
