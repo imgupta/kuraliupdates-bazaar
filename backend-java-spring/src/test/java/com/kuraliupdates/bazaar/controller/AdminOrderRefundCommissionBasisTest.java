@@ -58,7 +58,7 @@ class AdminOrderRefundCommissionBasisTest {
         when(jdbc.update(anyString(),any(Object[].class))).thenReturn(1);
 
         Map<String,Object> result=controller.requestRefund("order-1",Map.of(
-            "amount","50.00","commissionRefundBasis","30.00","reason","Product refund"),null);
+            "amount","50.00","commissionRefundBasis","30.00","reason","Product refund"));
 
         assertEquals(new BigDecimal("30.00"),result.get("commissionRefundBasis"));
         ArgumentCaptor<Object[]> args=ArgumentCaptor.forClass(Object[].class);
