@@ -151,7 +151,8 @@ public class SellerFinancialReportService {
             "Buyer platform fee and delivery amounts are shown separately and are not recognized as KU revenue while supplier classification is unresolved.",
             "Verified prepaid receipts are seller-to-KU payments; buyer-to-seller direct payments are excluded.",
             "Tax amounts are shown only for components explicitly marked CONFIGURED; unassessed amounts are not treated as zero-rated or exempt.",
-            "Seller-confirmed return refunds and seller-reported adjustment refunds are external seller reports, not independently verified by KuraliUpdates."
+            "Seller-confirmed return refunds and seller-reported adjustment refunds are external seller reports, not independently verified by KuraliUpdates.",
+            "Seller platform-fee charges are shown as recorded; no automatic post-accrual fee reversal is inferred without an approved fee-refund policy."
         ));
         return result;
     }
