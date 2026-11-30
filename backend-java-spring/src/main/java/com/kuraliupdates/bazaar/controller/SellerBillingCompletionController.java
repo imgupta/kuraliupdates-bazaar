@@ -211,7 +211,7 @@ public class SellerBillingCompletionController {
         BigDecimal outstanding=total.subtract(paidAfter).subtract(creditsAfter).max(BigDecimal.ZERO);
         return Map.of("creditNoteId",id,"invoiceId",invoiceId,"amount",value,"prepaidRestored",restoredTotal,
             "outstandingAmount",outstanding,"status","ISSUED","idempotentReplay",false,
-            "message","Credit note recorded separately; original invoice remains unchanged. Allocated prepaid was restored through linked credit ledger entries.");
+            "message","Credit note recorded separately; original invoice remains immutable. Allocated prepaid was restored through linked credit ledger entries.");
     }
 
     private SellerEntity currentSeller(String auth) {
