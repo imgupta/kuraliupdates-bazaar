@@ -224,6 +224,19 @@ public class AdminOrderController {
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"Refund requests are only allowed for paid orders.");
         BigDecimal amount; try{amount=new BigDecimal(value(body,"amount","")).setScale(2,java.math.RoundingMode.HALF_UP);}catch(Exception ex){throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Enter a valid refund amount.");}
         if(amount.signum()<=0 || amount.compareTo(order.getTotalAmount())>0) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Refund must be greater than zero and no more than the order total.");
+        Integer sellerReturns=jdbc.queryForObject(
+            "SELECT COUNT(*) FROM SELLER_RETURN_CASES WHERE ORDER_ID=? AND STATUS NOT IN ('REJECTED','CANCELLED')",
+            Integer.class,orderId);
+        Integer sellerAdjustments=jdbc.queryForObject(
+            "SELECT COUNT(*) FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE ORDER_ID=? AND STATUS IN ('REFUND_DETAILS_REQUIRED','REFUND_READY','REFUND_PENDING','REFUND_REPORTED')",
+            Integer.class,orderId);
+        Integer legacyRefunds=jdbc.queryForObject(
+            "SELECT COUNT(*) FROM ORDER_SELLER_PAYMENTS WHERE ORDER_ID=? AND REFUND_STATUS IN ('REQUESTED','INITIATED_BY_SELLER','COMPLETED_BY_SELLER')",
+            Integer.class,orderId);
+        if((sellerReturns!=null && sellerReturns>0) || (sellerAdjustments!=null && sellerAdjustments>0)
+                || (legacyRefunds!=null && legacyRefunds>0))
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
+                "A seller return or refund is already open or recorded for this order; reconcile it before requesting an administrator refund.");
         String commissionBasisText=value(body,"commissionRefundBasis","");
         if(commissionBasisText.isBlank())
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Product refund basis is required; enter 0 only for delivery/other-only refunds.");
