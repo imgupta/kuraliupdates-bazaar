@@ -45,6 +45,7 @@ export const DailyHelpHome: React.FC<{ searchQuery?: string }> = ({ searchQuery 
   const [services, setServices] = useState<DailyHelpService[]>([]);
   const [loading, setLoading] = useState(true);
   const [catalogError, setCatalogError] = useState(false);
+  const [catalogRetry, setCatalogRetry] = useState(0);
   const [query, setQuery] = useState(searchQuery);
   const [activeCategory, setActiveCategory] = useState('All');
   const [selected, setSelected] = useState<DailyHelpService | null>(null);
@@ -75,7 +76,7 @@ export const DailyHelpHome: React.FC<{ searchQuery?: string }> = ({ searchQuery 
       .catch(() => { if (!cancelled) { setServices([]); setCatalogError(true); } })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, []);
+  }, [catalogRetry]);
 
   useEffect(() => {
     if (!user.phone) { setBookingsLoading(false); return; }
@@ -331,7 +332,13 @@ export const DailyHelpHome: React.FC<{ searchQuery?: string }> = ({ searchQuery 
           <div><p className="text-[10px] font-black uppercase tracking-[.16em] text-amber-700">Made for everyday life</p><h2 className="mt-1 text-xl font-black text-slate-950">What would you like help with?</h2><p className="mt-1 text-xs text-slate-500">Pick one task to see local availability and hourly pricing.</p></div>
           <span className="text-[11px] font-semibold text-slate-500">{filteredServices.length} {filteredServices.length === 1 ? 'service' : 'services'}</span>
         </div>
-        {catalogError && <div className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-800">We couldn’t load services right now. Please try again shortly.</div>}
+        {catalogError && (
+          <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-800">
+            <span>We couldn’t load services right now. Please try again.</span>
+            <button type="button" onClick={() => { setLoading(true); setCatalogRetry(value => value + 1); }}
+              className="min-h-11 rounded-lg border border-rose-300 px-4 font-bold text-rose-900">Retry services</button>
+          </div>
+        )}
         <label className="mt-4 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm focus-within:border-amber-400 focus-within:ring-2 focus-within:ring-amber-100"><Search className="h-5 w-5 shrink-0 text-slate-400" /><input aria-label="Search Daily Help services" value={query} onChange={event => setQuery(event.target.value)} placeholder="Try “utensils”, “cleaning” or “cooking”…" className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400" /></label>
         <div className="mt-3 flex gap-2 overflow-x-auto pb-2" role="group" aria-label="Filter services by category">
           {categories.map(category => <button key={category} type="button" onClick={() => setActiveCategory(category)} aria-pressed={activeCategory === category} className={`shrink-0 rounded-full border px-4 py-2 text-xs font-bold transition ${activeCategory === category ? 'border-slate-950 bg-slate-950 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-amber-300'}`}>{category}</button>)}
