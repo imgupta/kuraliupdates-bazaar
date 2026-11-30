@@ -64,3 +64,23 @@ test('seller platform fee is effective-dated, seller-configured and snapshotted 
  assert.match(api,/configurePlatformFee/);
  assert.match(adminUi,/Configure seller-side platform fee/);
 });
+
+test('monthly invoices are consolidated, immutable by source identity and prepaid allocations are oldest due first',()=>{
+ const invoiceMigration=read('../backend-java-spring/src/main/resources/db/migration/V59__seller_billing_invoices_and_allocations.sql');
+ const invoiceService=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerBillingInvoiceService.java');
+ assert.match(invoiceMigration,/SELLER_BILLING_INVOICES/);
+ assert.match(invoiceMigration,/UX_SELLER_BILLING_SOURCE/);
+ assert.match(invoiceMigration,/SELLER_BILLING_ALLOCATIONS/);
+ assert.match(invoiceService,/ORDER BY DUE_DATE,ISSUED_AT/);
+ assert.match(invoiceService,/PARTIALLY_PAID/);
+ assert.match(invoiceService,/allocateSellerPrepaid/);
+ assert.match(invoiceService,/Only closed billing months/);
+ assert.match(api,/invoices\/generate/);
+ assert.match(api,/sellers\/me\/billing\/invoices/);
+});
+test('seller order workspace renders ledger-backed commission and platform fee details',()=>{
+ const orders=read('../src/components/Seller/SellerOrdersWorkspace.tsx');
+ assert.match(orders,/KuraliUpdates seller charges/);
+ assert.match(orders,/orderCharges/);
+ assert.match(orders,/Customer delivery fees and buyer-paid amounts are not seller charges/);
+});
