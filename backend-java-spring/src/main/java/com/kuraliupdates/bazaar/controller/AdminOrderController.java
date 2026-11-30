@@ -253,8 +253,18 @@ public class AdminOrderController {
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Product commission refund basis cannot exceed the total refund amount.");
         List<Map<String,Object>> snapshot=jdbc.queryForList(
             "SELECT COMMISSION_BASIS_AMOUNT FROM ORDER_FINANCIAL_SNAPSHOTS WHERE ORDER_ID=?",orderId);
-        BigDecimal orderCommissionBasis=snapshot.isEmpty()?null:(BigDecimal)snapshot.get(0).get("COMMISSION_BASIS_AMOUNT");
-        if(orderCommissionBasis==null) {
+        BigDecimal orderCommissionBasis;
+        if(!snapshot.isEmpty()) {
+            orderCommissionBasis=(BigDecimal)snapshot.get(0).get("COMMISSION_BASIS_AMOUNT");
+            if(orderCommissionBasis==null) {
+                if(commissionRefundBasis.signum()>0)
+                    throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
+                        "This order has no configured commission basis; a product commission refund basis cannot be recorded.");
+                orderCommissionBasis=BigDecimal.ZERO;
+            }
+        } else {
+            // Only pre-V67 legacy orders without a financial snapshot use the
+            // historical subtotal less discounts fallback.
             orderCommissionBasis=order.getSubtotal()==null?null:order.getSubtotal();
             if(orderCommissionBasis!=null && order.getBillDiscountAmount()!=null)
                 orderCommissionBasis=orderCommissionBasis.subtract(order.getBillDiscountAmount());
