@@ -11,16 +11,16 @@ function copy(relativePath) {
   const destination = join(scratch, relativePath);
   mkdirSync(dirname(destination), { recursive: true });
   copyFileSync(join(root, relativePath), destination);
-  return destination;
 }
 
 function mutate(relativePath, before, after, useLast = false) {
-  const path = copy(relativePath);
+  const path = join(scratch, relativePath);
+  mkdirSync(dirname(path), { recursive: true });
+  copyFileSync(join(root, relativePath), path);
   const original = readFileSync(path, 'utf8');
   const index = useLast ? original.lastIndexOf(before) : original.indexOf(before);
   assert.notEqual(index, -1, 'Mutation target not found: ' + relativePath);
-  const changed = original.slice(0, index) + after + original.slice(index + before.length);
-  writeFileSync(path, changed);
+  writeFileSync(path, original.slice(0, index) + after + original.slice(index + before.length));
 }
 
 function expectNamedTestToFail(testPath, expectedName, label) {
@@ -30,8 +30,8 @@ function expectNamedTestToFail(testPath, expectedName, label) {
   });
   const output = (result.stdout || '') + (result.stderr || '');
   assert.notEqual(result.status, 0, label + ': mutation unexpectedly passed');
-  const escaped = expectedName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  assert.match(output, new RegExp('not ok \\d+ - ' + escaped), label + ': expected test did not fail');
+  const failedTest = output.split(String.fromCharCode(10)).find(line => line.startsWith('not ok ') && line.includes(expectedName));
+  assert.ok(failedTest, label + ': expected named test did not fail');
 }
 
 try {
@@ -47,9 +47,9 @@ try {
     'a 404 remains a non-error empty payment state and does not call another endpoint',
     'buyer payment 404 guard',
   );
+
   rmSync(scratch, { recursive: true, force: true });
   mkdirSync(scratch, { recursive: true });
-
   copy('tests/sellerBillingUx.test.ts');
   copy('src/components/Seller/SellerBillingWorkspace.tsx');
   mutate(
@@ -62,9 +62,9 @@ try {
     'seller billing read action propagates an API failure for the UI retry state',
     'seller billing HTTP response guard',
   );
+
   rmSync(scratch, { recursive: true, force: true });
   mkdirSync(scratch, { recursive: true });
-
   copy('tests/sellerBillingUx.test.ts');
   copy('src/components/Seller/SellerBillingWorkspace.tsx');
   mutate(
@@ -79,7 +79,7 @@ try {
     'seller invoice download error guard',
   );
 
-  process.stdout.write('Revenue UX mutation checks passed: all 3 removed guards caused their named tests to fail.\\n');
+  process.stdout.write('Revenue UX mutation checks passed: all 3 removed guards caused their named tests to fail.' + String.fromCharCode(10));
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }
