@@ -50,6 +50,10 @@ class AdminOrderRefundCommissionBasisTest {
     }
     private void stubOrderLock() {
         when(jdbc.queryForObject(anyString(),eq(String.class),any(Object[].class))).thenReturn("order-1");
+        when(jdbc.queryForObject(anyString(),eq(Integer.class),any(Object[].class))).thenAnswer(invocation -> {
+            String sql=invocation.getArgument(0);
+            return sql.contains("SELLER_RETURN_CASES") ? 1 : 0;
+        });
     }
     @AfterEach void clearContext() { SecurityContextHolder.clearContext(); }
 
@@ -106,7 +110,6 @@ class AdminOrderRefundCommissionBasisTest {
         adminContext();
         stubOrderLock();
         when(orders.findById("order-1")).thenReturn(Optional.of(order()));
-        when(jdbc.queryForObject(contains("SELLER_RETURN_CASES"),eq(Integer.class),any(Object[].class))).thenReturn(1);
 
         assertThrows(org.springframework.web.server.ResponseStatusException.class,
             () -> controller.requestRefund("order-1",Map.of(
