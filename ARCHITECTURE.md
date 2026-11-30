@@ -1,79 +1,80 @@
-# Architecture and system invariants
+# KuraliUpdates system architecture
 
-See [docs/CODE-QUALITY-AUDIT-2026-11.md](docs/CODE-QUALITY-AUDIT-2026-11.md) for the six-workstream code-quality and complexity audit. See [docs/IMPLEMENTATION-BASELINE-2026-11.md](docs/IMPLEMENTATION-BASELINE-2026-11.md) for the consolidated November 2026 implementation and verification checkpoint, [docs/CURRENT-STATE.md](docs/CURRENT-STATE.md) for historical Phase 0/1 evidence, and [docs/SELLER-ONBOARDING.md](docs/SELLER-ONBOARDING.md) for the current seller CRM/document lifecycle.
+## System shape
 
-See [all product flows end-to-end](docs/ALL-FLOWS-END-TO-END.md) for the complete role-by-role workflow, API families, database map and sequence diagrams. The focused [Daily Help design](docs/DAILY-HELP-END-TO-END.md) remains the detailed authority for Daily Help.
+KuraliUpdates is a web marketplace with five role experiences (Buyer, Seller, Delivery, Daily Help Professional and Admin) sharing one React application/runtime and one Spring Boot modular-monolith backend. It is not a set of independently deployed backend microservices and does not use Module Federation.
 
-## Runtime and environment
-
-`Browser → React/Vite → REST API → Spring Boot → Oracle`.
-
-Vercel hosts the combined Bazaar frontend and role-specific portal builds; Render hosts the Spring Boot Docker service. The owner-designated deployed environment is one shared **staging** environment. Do not infer a separate production environment from hosting-provider labels.
-
-## Frontend
-
-- React + TypeScript + Vite + Tailwind; no Angular.
-- One monorepo/shared runtime with role-specific entry points/build outputs (Buyer, Seller, Delivery, Daily Help, Admin) plus the combined Bazaar app.
-- This is not five independently owned micro-frontends and does not use Module Federation.
-- `AppContext` remains a compatibility facade while domain hooks/API facades isolate operations. Some facades still delegate to shared `bazaarApi`; endpoint extraction is not complete.
-- Buyer is the primary public registration path. Partner applications remain separate routes; OTP requirements follow admin-configured channels. Buyer address is optional at registration but checkout must require a valid delivery address.
-- Keep UI presentational; give polling, timers and geolocation explicit cleanup.
-
-## Backend
-
-`Controller → Service → DTO/Domain → Repository → Oracle`.
-
-Controllers handle HTTP/auth/validation; services own use cases, authorization-sensitive ownership checks and transactions; repositories own persistence. Use DTOs at API boundaries and never expose JPA entities.
-
-The backend is a modular monolith, not a set of independently deployed domain microservices. Preserve domain boundaries and explicit service-level transaction ownership.
-
-## Database
-
-Oracle is the system of record; Flyway owns schema evolution. Applied migrations are immutable and migration version numbers are unique. V13 is destructive staging/test-data cleanup and must not be rerun routinely. V14 adds seller compliance fields and private document BLOB storage. Later migrations include seller document scanning/quarantine, provider/delivery ward numbers and privacy/compliance request/configuration structures. Verify deployed schema version from sanitized startup/database evidence, not source alone.
-
-Oracle connectivity is configured for walletless JDBC Thin TCPS. Runtime configuration uses the OCI TLS-authentication JDBC URL; do not assume Oracle wallet files, TNS aliases or OraclePKI provider setup are required by the current path.
-
-## Product invariants
-
-- **Online Shop:** server validates seller ownership, catalogue price, accepted bargain offer and stock. Multi-seller checkout creates seller-owned suborders under one checkout group.
-- **Payments/refunds:** grocery customer pays seller directly; KuraliUpdates earns configured commission/platform fee. Grocery refund is seller-funded and paid directly to the customer; platform records status/evidence. Do not imply payment-aggregator, escrow or automatic bank-split integration is active without code/config evidence.
-- **Seller activation:** application and applicable documents are reviewed in the admin CRM; manual admin approval activates the seller. Clean malware scan is required before document download/verification.
-- **Daily Help:** booking locks an available slot and changes it to BOOKED transactionally; provider identity/ownership is server-authoritative.
-- **Delivery:** only active agents access jobs; claim, OTP, order status and payout are server-authoritative. Never log OTPs.
-- **Maps:** OpenStreetMap fallback is available; Google Routes road optimization requires valid backend configuration.
-- **Admin operations:** order edits/cancellation are permission- and state-gated; pre-fulfilment quantity changes must lock/update inventory transactionally. Operation history is append-only; internal support notes are admin-only; refund reconciliation is recorded.
-
-## Security and privacy
-
-- Enforce role and record ownership on every protected operation. Client-side route guards are usability controls, not authorization.
-- Private seller documents must not be served publicly. File size/type/signature checks do not replace malware scanning. Scanner failure or indeterminate result fails closed.
-- Seller continuation tokens are hashed at rest and expire; never log or expose OTPs, bearer tokens or continuation secrets.
-- PR #365 adds privacy request tracking, versioned notice acknowledgement, admin compliance settings and security audit events. The request API tracks requests but does not itself fulfil export/correction/erasure/withdrawal. Operational fulfilment and evidence remain required.
-- GST/FSSAI applicability is configuration-driven; configuration and format validation are not government verification or legal sign-off.
-- Age/minor policy is metadata only; minors must remain disabled until age assurance and verifiable parental-consent controls are implemented and approved.
-- PR #382 / Flyway V43 hashes opaque session-token references at rest in the session store; browser auth uses Secure HttpOnly host-only cookies with double-submit CSRF. This does not complete endpoint-level IDOR certification or all session lifecycle runtime testing.
-- Retention/deletion, OTP expiry purge, provider-region verification, India log/backup location, processor contracts and legal review remain open release gates.
-- Oracle encryption at rest/TLS do not equal application-layer document encryption. Do not collect sensitive identity data without documented lawful basis.
-
-## Web security release checkpoint (22 November 2026)
-
-PR #382 merged as `65918519b5a17c51299e80545a77351216a5fdce`. Browser API traffic uses the same-origin Vercel/Vite `/api/v1` proxy. Browser sessions use Secure HttpOnly host-only cookies and double-submit CSRF; V43 hashes session token references at rest; browser idle timeout is 30 minutes with 12-hour absolute expiry and active-use rotation. Admin TOTP MFA/step-up, OTP rate limits, append-only admin mutation audit, and backend/edge security headers were added. CSP remains report-only. Trusted proxy CIDRs remain unset until the real proxy chain is verified.
-
-Render logs confirm V43–V46 applied to Oracle schema ADMIN (v46). Six Vercel web projects and Render backend are deployed on the merge SHA in shared staging. Main CI has two admin-positive E2E 403 failures and six skipped tests; Oracle recovery timed out before cleanup/rollback checks. Full IDOR, audit, DTO, authenticated DAST, backup/restore and data-residency evidence remain open. See [Security release checkpoint](docs/SECURITY-RELEASE-2026-11-22.md).
-
-## Quality gates
-
-```bash
-npm run lint
-npm run build
-cd backend-java-spring && mvn clean verify
+```mermaid
+flowchart TB
+  U[Browser: Buyer / Seller / Delivery / Daily Help / Admin]
+  V[Vercel: React + TypeScript + Vite static web apps]
+  P[Vercel same-origin rewrite: /api/v1/*]
+  R[Render: Dockerized Spring Boot REST service]
+  S[Security: session / roles / ownership / CSRF]
+  D[Domain services and transactions]
+  O[(Oracle Autonomous Database)]
+  F[Flyway schema migrations]
+  U --> V --> P --> R --> S --> D --> O
+  R --> F --> O
+  D --> O
+  E[External integrations] <--> D
 ```
 
-Shared staging smoke/preflight must remain read-only. Transactional E2E is explicitly gated and must use isolated synthetic fixtures and run-scoped cleanup. CI passing does not prove Oracle transaction correctness, complete lifecycle coverage, deployment health or legal compliance.
+## Hosting and request path
 
+- **Vercel** serves the React/Vite web application builds. The repository's `vercel.json` rewrites browser requests at `/api/v1/*` to the Render API. Browser code therefore uses a same-origin API path.
+- **Render** runs the Dockerized Spring Boot service. The application binds to `0.0.0.0:$PORT`; its servlet context path is `/api/v1`.
+- **Oracle** is the system of record. Spring datasource configuration uses the OCI TLS-authentication JDBC Thin connection string from `ORACLE_JDBC_URL`, with username/password in Render secrets. Hibernate schema generation is disabled; Flyway owns schema changes.
+- The owner-designated hosted environment is shared staging. Do not infer a separate production environment from a hosting-provider label or public domain.
 
-## Financial snapshot and seller billing boundary
+## Application boundaries
 
-Order-time financial snapshots/components are immutable historical records. Buyer and seller summary APIs read those saved values under session-derived ownership checks; admin reconciliation/reporting reads the same snapshot and append-only commission, charge, invoice, credit and refund records. Corrections use linked reversals/credits rather than editing snapshots. Grocery buyer payment remains seller-direct. Product GST is seller-side; KU commission and seller platform fees are separate; buyer platform fee/delivery revenue classification and tax activation remain pending CA/business approval. Seller invoice PDFs are commercial statements, not GST tax invoices, and the email outbox must not be treated as delivered while pending.
+| Layer | Responsibility |
+|---|---|
+| React portals | Screens, navigation, forms, local interaction state and API calls |
+| Vercel | Static asset delivery, SPA fallback, same-origin API rewrite and edge response headers |
+| Spring controllers | HTTP contract, input validation and authentication boundary |
+| Spring services | Use cases, role/ownership checks, state transitions and transaction boundaries |
+| Repositories / JDBC | Oracle persistence and queries |
+| Oracle / Flyway | Durable business state, constraints, indexes and schema evolution |
 
-The Seller Orders financial breakdown and Admin seller billing forms are responsive React/Tailwind views. The admin seller-fee selector uses the existing admin seller-directory endpoint and displays selected directory values; no separate seller-name persistence or API was added. Current mobile UI commits have Vercel build-rate-limit failures, so source layout changes are not yet deployment/device verification evidence. See [all flows end-to-end](docs/ALL-FLOWS-END-TO-END.md) and [seller revenue/billing implementation](docs/SELLER-REVENUE-BILLING-IMPLEMENTATION-PLAN.md).
+The backend is a modular monolith. Domain modules include identity/session, buyer/catalogue/cart, seller onboarding and operations, orders/negotiation, seller-direct payment and refunds, delivery/tracking, Daily Help, financial snapshots/billing, admin/privacy/compliance and diagnostics.
+
+## External integrations
+
+| Integration | Purpose | Configuration / behavior |
+|---|---|---|
+| Resend | Email sign-in/registration OTP and delivery handover OTP | Render: `RESEND_API_KEY`, `OTP_EMAIL_FROM`; email delivery fails when missing/rejected |
+| MSG91 | SMS OTP | Render: `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID`, optional `MSG91_COUNTRY_CODE` (default 91) |
+| Google Cloud Vision | Optional seller purchase-invoice OCR | Render: `APP_SELLER_INVOICE_VISION_API_KEY` or `SELLER_INVOICE_VISION_API_KEY`; without it, OCR is unavailable and seller manual review is used |
+| ClamAV (`clamd`) | Malware scan for seller-uploaded private documents and purchase invoices | Render backend: `CLAMAV_HOST`, `CLAMAV_PORT`, `CLAMAV_TIMEOUT_MS`; missing/unavailable/indeterminate scanner fails closed |
+| Maps | Map display/routing | OpenStreetMap fallback; Google Routes-dependent road routing requires valid backend credentials/configuration |
+| Seller email notices | Commercial statement notice status | An outbox/status record is not proof of email delivery; do not represent PENDING as delivered |
+
+## Authentication and data protection
+
+Browser sessions use Secure, HttpOnly, host-only cookies and double-submit CSRF protection. The backend resolves role and record ownership from the authenticated session; client-supplied seller, buyer, agent or professional IDs are not authorization. OTP values are short-lived, stored as hashes and subject to attempt/rate/cooldown controls. Never log OTPs, cookies, CSRF values, provider keys or private documents.
+
+## Runtime readiness
+
+- `/api/v1/health/live`: process liveness.
+- `/api/v1/health/ready` and `/api/v1/health`: database/migration readiness; not ready while Flyway or Oracle connectivity is unavailable.
+- Vercel deployment readiness and Render deployment readiness are separate. A static frontend being READY does not prove API or Oracle readiness.
+
+## Current business invariants
+
+- Grocery buyer funds are paid directly to the seller. KU does not collect, escrow, net or auto-debit product payments.
+- Product GST is seller-side; KU commission and GST on KU commission are distinct. Tax/fee activation remains subject to approved configuration and CA/legal sign-off.
+- Seller invoice OCR is assistive only. Seller must review and confirm each product line before catalogue/inventory changes.
+- Delivery and Daily Help OTPs authorize specific lifecycle transitions; OTPs must never be treated as generic login credentials.
+- Financial order snapshots are immutable; corrections use linked adjustment/reversal/credit records.
+- Private seller documents are accessible only through authorized backend flows and must pass malware scanning before review/download.
+
+## Canonical references
+
+- [End-to-end architecture and flows](docs/ALL-FLOWS-END-TO-END.md)
+- [Buyer and Daily Help](docs/BUYER-AND-DAILY-HELP.md)
+- [Seller operations](docs/SELLER-OPERATIONS.md)
+- [Financial and order commerce](docs/FINANCIAL-AND-ORDER-COMMERCE.md)
+- [API reference](docs/API.md) · [Database reference](docs/DATABASE.md)
+- [Security and compliance](docs/SECURITY-AND-COMPLIANCE.md) · [Deployment](DEPLOYMENT.md)
