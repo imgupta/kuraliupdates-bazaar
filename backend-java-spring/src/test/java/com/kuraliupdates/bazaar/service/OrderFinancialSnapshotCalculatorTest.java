@@ -1,0 +1,57 @@
+package com.kuraliupdates.bazaar.service;
+
+import com.kuraliupdates.bazaar.entity.OrderEntity;
+import com.kuraliupdates.bazaar.entity.OrderItemEntity;
+import com.kuraliupdates.bazaar.entity.ProductEntity;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class OrderFinancialSnapshotCalculatorTest {
+    @Test
+    void calculatesDeterministicUnconfiguredTaxSnapshotAndComponents() {
+        ProductEntity product = ProductEntity.builder().productId("P-1").title("Rice").build();
+        OrderItemEntity item = OrderItemEntity.builder().itemId("I-1").product(product)
+                .quantity(2).unitPrice(new BigDecimal("50.00")).totalPrice(new BigDecimal("100.00")).build();
+        OrderEntity order = OrderEntity.builder().orderId("O-1").subtotal(new BigDecimal("100.00"))
+                .billDiscountAmount(new BigDecimal("5.00")).couponDiscountAmount(new BigDecimal("0.00"))
+                .deliveryFee(new BigDecimal("20.00")).totalAmount(new BigDecimal("115.00"))
+                .items(List.of(item)).build();
+
+        var snapshot = OrderFinancialSnapshotCalculator.calculate(order);
+
+        assertEquals(new BigDecimal("100.00"), snapshot.productSubtotal());
+        assertEquals(new BigDecimal("5.00"), snapshot.billDiscount());
+        assertEquals(new BigDecimal("20.00"), snapshot.buyerDeliveryFee());
+        assertEquals(new BigDecimal("0.00"), snapshot.productTax());
+        assertEquals(new BigDecimal("0.00"), snapshot.buyerServiceTax());
+        assertEquals(new BigDecimal("115.00"), snapshot.orderTotal());
+        assertEquals("UNCONFIGURED", snapshot.taxStatus());
+        assertEquals(List.of("ITEM:I-1", "BILL_DISCOUNT", "BUYER_DELIVERY_FEE", "ORDER_TOTAL"),
+                snapshot.components().stream().map(OrderFinancialSnapshotCalculator.Component::key).toList());
+    }
+
+    @Test
+    void rejectsSnapshotWhenPersistedOrderTotalDoesNotReconcile() {
+        OrderEntity order = OrderEntity.builder().orderId("O-2").subtotal(new BigDecimal("100.00"))
+                .billDiscountAmount(new BigDecimal("5.00")).deliveryFee(new BigDecimal("20.00"))
+                .totalAmount(new BigDecimal("120.00")).items(List.of()).build();
+
+        assertThrows(IllegalStateException.class, () -> OrderFinancialSnapshotCalculator.calculate(order));
+    }
+
+    @Test
+    void rejectsSnapshotWhenOrderLinesDoNotMatchSubtotal() {
+        ProductEntity product = ProductEntity.builder().productId("P-2").title("Milk").build();
+        OrderItemEntity item = OrderItemEntity.builder().itemId("I-2").product(product)
+                .quantity(1).unitPrice(new BigDecimal("90.00")).totalPrice(new BigDecimal("90.00")).build();
+        OrderEntity order = OrderEntity.builder().orderId("O-3").subtotal(new BigDecimal("100.00"))
+                .deliveryFee(new BigDecimal("0.00")).totalAmount(new BigDecimal("100.00"))
+                .items(List.of(item)).build();
+
+        assertThrows(IllegalStateException.class, () -> OrderFinancialSnapshotCalculator.calculate(order));
+    }
+}
