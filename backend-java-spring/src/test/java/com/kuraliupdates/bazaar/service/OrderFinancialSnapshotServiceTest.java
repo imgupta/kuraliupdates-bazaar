@@ -39,7 +39,7 @@ class OrderFinancialSnapshotServiceTest {
 
     @Test
     void doesNotWriteAnyRowsWhenFinancialReconciliationFails() {
-        var order = OrderEntity.builder().orderId("O-2").subtotal(new BigDecimal("100.00"))
+        var order = OrderEntity.builder().orderId("O-2").seller(SellerEntity.builder().sellerId("SELLER-1").build()).subtotal(new BigDecimal("100.00"))
                 .deliveryFee(new BigDecimal("20.00")).totalAmount(new BigDecimal("121.00"))
                 .items(List.of()).build();
         var service = new OrderFinancialSnapshotService(jdbc);
