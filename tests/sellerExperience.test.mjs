@@ -111,14 +111,20 @@ test('seller Orders workspace provides searchable and filterable responsive orde
   assert.match(orders, /Active orders/);
   assert.match(orders, /Accepted · preparing/);
   assert.match(orders, /ACCEPTED_BY_SELLER: 0/);
-  assert.match(orders, /View order · products and quantities/);
+  assert.match(orders, /Products & quantities/);
   assert.match(orders, /Item availability & refunds/);
   assert.match(orders, /order\.items \|\| \[\]/);
   assert.match(orders, /Completed orders/);
   assert.match(orders, /Cancelled orders/);
-  assert.match(orders, /Seller-direct UPI payment/);
+  assert.match(orders, /Seller-direct UPI/);
   assert.match(orders, /onAdvanceOrder/);
   assert.match(orders, /onDecidePayment/);
+  assert.match(orders, /OrderFinancialBreakdown orderId=\{String\(order\.orderId\)\} view="seller"/);
+  assert.match(orders, /Confirm payment received/);
+  assert.match(orders, /Reject UTR reference/);
+  assert.match(orders, /Cash on delivery payment/);
+  assert.match(orders, /Products & quantities/);
+  assert.doesNotMatch(orders.slice(orders.indexOf(') : active.map(order => {'), orders.indexOf('{orderAdjustments.length > 0')), /<details|<summary/);
   assert.match(orders, /SellerActionButton/);
 });
 
@@ -208,7 +214,7 @@ test('seller payment records expose supported seller-funded refund controls', ()
 
 test('seller unavailable-item workflow is accepted-order-only, item-scoped and idempotent', () => {
   assert.match(orders, /ACCEPTED_BY_SELLER: 0/);
-  assert.match(orders, /Unavailable qty/);
+  assert.match(orders, /Unavailable quantity/);
   assert.match(orders, /Confirm unavailable items/);
   assert.match(adjustmentService, /ACCEPTED_BY_SELLER/);
   assert.match(adjustmentService, /FOR UPDATE/);
