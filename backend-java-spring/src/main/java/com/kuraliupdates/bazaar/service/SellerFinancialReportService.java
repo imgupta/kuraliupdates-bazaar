@@ -97,6 +97,7 @@ public class SellerFinancialReportService {
             FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE REFUND_REPORTED_AT>=? AND REFUND_REPORTED_AT<?
             """, start, endExclusive);
 
+        long unassessedTaxComponents = taxComponents.stream().mapToLong(row -> number(row.get("UNASSESSED_COMPONENTS"))).sum();
         BigDecimal commission = money(ledger.get("COMMISSION_NET"));
         BigDecimal platform = money(sellerFees.get("SELLER_PLATFORM_FEE_CHARGES"));
         Map<String,Object> result = new LinkedHashMap<>();
@@ -118,8 +119,9 @@ public class SellerFinancialReportService {
         result.put("buyerPlatformFeeRecognition", "UNRESOLVED_PENDING_SUPPLIER_AND_TAX_CLASSIFICATION");
         result.put("deliveryRevenueRecognition", "UNRESOLVED_PENDING_SIGNED_DELIVERY_MODEL");
         result.put("taxAssessment", number(orders.get("ORDER_COUNT")) == 0 ? "NO_ORDER_DATA"
-                : number(orders.get("TAX_UNASSESSED_ORDERS")) > 0
-                ? "NOT_ASSESSED_FOR_ONE_OR_MORE_ORDERS" : "CONFIGURED_FOR_ALL_INCLUDED_ORDERS");
+                : number(orders.get("TAX_UNASSESSED_ORDERS")) > 0 || unassessedTaxComponents > 0
+                ? "NOT_ASSESSED_FOR_ONE_OR_MORE_ORDERS_OR_COMPONENTS" : "CONFIGURED_FOR_ALL_INCLUDED_ORDERS");
+        result.put("unassessedTaxComponentCount", unassessedTaxComponents);
         result.put("taxComponents", taxComponents);
         result.put("invoicesIssued", money(invoices.get("INVOICED_GROSS")));
         result.put("invoicePaidAmount", money(invoices.get("INVOICE_PAID")));
