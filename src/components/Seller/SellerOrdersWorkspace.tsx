@@ -245,7 +245,6 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
               )}
             </article>
           );
-          );
         })}
       </section>
 
