@@ -521,3 +521,6 @@ A consolidated PR adds separate mobile camera capture and existing image/PDF sel
 
 
 - Reversal timing safeguard: unavailable-item refunds reported before commission accrual reduce the first commission basis; refunds reported after accrual append a linked commission reversal. Percentage platform-fee basis is reduced only before accrual. Post-accrual seller platform-fee reversal is not automated because the existing V64 charge schema supports only non-negative PLATFORM_FEE entries; policy/schema approval is still required.
+
+
+- PR4 includes additive migration V68 for `ADMIN_ORDER_REFUNDS.COMMISSION_REFUND_BASIS`; it persists product-only refund basis separately from total refund amount. Admin-processed refunds reverse an existing commission accrual or reduce a later first accrual. V68 has not been applied to staging.
