@@ -1,4 +1,6 @@
-# Buyer Portal Implementation Report
+# Buyer Portal Implementation Report — Historical implementation evidence
+
+**Document role:** Retained as a historical record of the consolidated buyer implementation; use [Buyer Portal Experience](BUYER-PORTAL-EXPERIENCE.md), [API](API.md), [Database](DATABASE.md) and [Current State](CURRENT-STATE.md) for maintained functional documentation.
 
 **Branch:** `feat/buyer-portal-complete-seller-direct-checkout`  
 **Status:** Functional source implementation complete; exact-head CI passed; Oracle migration and transactional staging verification pending  
