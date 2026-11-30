@@ -1,59 +1,138 @@
-# Database and migration operations
+# Database and schema reference
 
-Oracle is the system of record. Flyway owns schema creation and migration history.
+**Source baseline:** `main` at `d6b65c10dff1f91e79b96e69812b1a2229a490e4` (1 December 2026).  
+**Database engine:** Oracle. **Migration authority:** Flyway SQL/Java migrations under `backend-java-spring/src/main/resources/db/migration`.  
+**Important:** this document describes source-controlled schema intent. It is not a live Oracle catalogue and does not prove which migrations are applied to any shared environment.
 
-## Current migration facts
+## Schema interpretation rules
+
+1. Applied migrations are immutable. Correct schema through a new forward migration.
+2. Migration file presence is not proof of application. Confirm target database identity and `flyway_schema_history` using approved read-only access.
+3. JPA annotations are not a complete Oracle schema definition. SQL migrations may create tables/columns not represented by entities; JDBC SQL may access tables without JPA entities.
+4. A migration may use conditional DDL or dynamic SQL. Review the complete SQL/Java migration before asserting final column types, defaults, indexes, constraints or FK behavior.
+5. NULL on historical financial/refund data can mean unknown/not recorded; do not normalize it to zero without explicit migration semantics.
+6. Do not run destructive V13 against an unverified database. It is a one-time staging/test-data reset, not a schema repair.
+
+## Source entity inventory
+
+The following entity-to-table mappings were confirmed from explicit `@Table` declarations in the Java entity source during the earlier source inventory. Ownership is a proposed domain boundary, not proof that all reads/writes are isolated.
+
+| Entity | Table | Functional area |
+|---|---|---|
+| AuthOtpEntity | `AUTH_OTPS` | Identity / OTP |
+| UserEntity | `USERS` | Identity / account |
+| UserSessionEntity | `USER_SESSIONS` | Identity / sessions |
+| UserAddressEntity | `USER_ADDRESSES` | Identity / buyer profile |
+| SellerEntity | `SELLERS` | Marketplace / seller |
+| SellerDocumentEntity | `SELLER_DOCUMENTS` | Seller compliance documents |
+| SellerRegistrationDraftEntity | `SELLER_REGISTRATION_DRAFTS` | Seller onboarding |
+| SellerServiceAreaConfigEntity | `SELLER_SERVICE_AREA_CONFIG` | Seller service area |
+| SellerServiceAreaConfigHistoryEntity | `SELLER_SERVICE_AREA_CONFIG_HISTORY` | Seller service area history |
+| ProductEntity | `PRODUCTS` | Catalogue / inventory |
+| BillDiscountEntity | `BILL_DISCOUNTS` | Seller discounts |
+| OrderEntity | `ORDERS` | Order lifecycle |
+| OrderItemEntity | `ORDER_ITEMS` | Order line items |
+| DeliveryAgentEntity | `DELIVERY_AGENTS` | Delivery profile |
+| DailyHelpServiceEntity | `DAILY_HELP_SERVICES` | Daily Help catalogue |
+| DailyHelpProfessionalEntity | `DAILY_HELP_PROFESSIONALS` | Daily Help provider |
+| DailyHelpProfessionalSlotEntity | `DAILY_HELP_PROFESSIONAL_SLOTS` | Provider availability |
+| DailyHelpBookingEntity | `DAILY_HELP_BOOKINGS` | Daily Help booking |
+| SearchTrendEntity | `SEARCH_TRENDS` | Search analytics |
+
+The repository also contains financial, billing, refund, privacy, audit and onboarding tables accessed through JDBC. These must be inventoried from migration DDL and SQL call sites; they are not necessarily JPA entities.
+
+## Migration inventory and chronology
+
+The current tree contains 56 migration source files. The authoritative full ordered list is the directory listing in Git:
+`backend-java-spring/src/main/resources/db/migration/`.
+
+Important source milestones identified in the migration names and current code:
 - V5: application schema rebuild baseline.
 - V10–V12: Daily Help slots/workflow extensions and saved-address restoration.
-- V13: destructive staging/test-data reset; not a routine migration to rerun.
-- V14: `V14__seller_compliance_and_documents.sql`; seller compliance fields and private seller-document BLOB table.
+- V13: destructive staging/test-data reset; never treat as a routine migration.
+- V14: seller compliance/document support.
+- V22_1–V30: seller compliance/service-area/registration-draft/quarantine/onboarding-lead/OTP configuration evolution.
+- V36: serialized E2E cleanup transactions.
+- V37–V38: shared seller applications and linking seller users to applications.
+- V39: admin order operations.
+- V40: privacy/compliance controls.
+- V42: Daily Help turnaround configuration.
+- V43: hash session tokens at rest.
+- V44: admin security audit events.
+- V45: admin TOTP MFA.
+- V46: session idle timeout and rotation.
+- V49: seller-direct payment lifecycle.
+- V50: seller UPI payment status extension.
+- V51–V53: seller item returns, agent pickup and configurable returnability.
+- V54–V56: seller invoice/commercial plans, subscription billing/ledger reversals and effective-dated commercial terms.
+- V57: configurable seller document malware scanning.
+- V58–V60: order complaint workflow, seller suspension and SLA reminder idempotency.
+- V61–V62: seller item unavailability/refunds and configurable complaint suspension threshold.
+- V63: seller prepaid wallet/ledger.
+- V64: seller platform fee rules and order snapshots.
+- V65–V66: seller billing invoices/allocations and billing completion.
+- V67: immutable order financial snapshot foundation.
+- V68: admin refund commission-basis tracking.
 
-The ordered migration files under `backend-java-spring/src/main/resources/db/migration/` are authoritative. Applied migrations are immutable.
+This is a milestone index, not a substitute for the exact ordered migration filenames or their DDL. Version gaps are intentional/legacy and must not be filled by guessing.
 
-## V14 seller documents
-Seller document metadata and binary content are stored in Oracle BLOB storage. API access is intended to enforce seller ownership for upload/list and admin authorization for review/download/verification. Verify deployed schema and endpoint behavior before relying on this operationally.
+## Financial schema: current documented source contract
+
+### V64 — seller platform fee rules and order snapshots
+Introduces effective-dated seller platform-fee configuration and order-time fee snapshot support. Seller platform-fee settings are stored as effective-dated terms; the admin UI reuses the seller directory and existing fee-save operation. Do not create a duplicate seller directory or duplicate fee table. Inspect V64 SQL for exact key, precision, uniqueness, effective interval and default rules before altering.
+
+### V65–V66 — seller billing
+Seller billing invoice headers/lines, allocations and notice outbox are source-controlled. Seller invoice/statement generation reuses the existing unique seller-period identity and outbox. Outbox PENDING means queued, not delivered; no provider worker/configuration was verified in the source baseline. Commercial statements are not GST/tax invoices.
+
+### V67 — immutable order financial snapshot foundation
+Adds order-time financial snapshot/component storage and frozen commercial terms, deterministic calculation/reconciliation support and immutability guards. Buyer/seller financial-summary APIs are read-only and snapshot-backed. Legacy orders without snapshots are not reconstructed from mutable current settings. Commission basis remains UNCONFIGURED until owner/CA-approved configuration is present. Do not activate tax/fee defaults from the schema alone.
+
+### V68 — admin refund commission basis
+Adds nullable `ADMIN_ORDER_REFUNDS.COMMISSION_REFUND_BASIS`, constrained to non-negative values and not greater than refund amount when present, plus an `(ORDER_ID, STATUS)` lookup index. New admin refund requests explicitly persist product-only refund basis excluding GST and delivery. Historical NULL means unknown/not recorded, not zero. The current docs previously contained conflicting NUMBER(10,2) and NUMBER(12,2) descriptions; the actual V68 migration file is authoritative and must be read before relying on precision. V68 source presence does not prove application to staging/production.
+
+## Source-confirmed relationship hints
+
+These are entity/JPA relationship observations, not a complete Oracle FK inventory:
+- `ORDERS` references `SELLERS` and `DELIVERY_AGENTS`; child `ORDER_ITEMS` references `PRODUCTS`.
+- `DAILY_HELP_BOOKINGS` references `DAILY_HELP_SERVICES` and `DAILY_HELP_PROFESSIONALS`; professional slots reference professionals.
+- `BILL_DISCOUNTS` and `PRODUCTS` reference `SELLERS`.
+
+Oracle FK actions, cascade behavior, triggers, check constraints, unique constraints and indexes must be taken from migration DDL/live metadata, not inferred from these hints.
+
+## Domain ownership and persistence coupling
+
+Current source observations identify cross-domain repository coupling:
+- OrderService uses SellerRepository and ProductRepository while creating orders.
+- SellerService uses OrderRepository.
+- DeliveryService uses OrderRepository.
+- AuthService uses SellerRepository, DeliveryAgentRepository and DailyHelpProfessionalRepository.
+- AdminController spans repositories across identity, marketplace, orders, delivery, analytics and Daily Help, plus JdbcTemplate.
+
+These are modular-monolith coupling observations. They do not prove data ownership has been fully separated. Keep the database a shared Oracle schema until an approved migration strategy says otherwise; do not imply independent microservice databases.
+
+## Required exhaustive catalogue — completion gate
+
+The current entity list and migration milestone map are not yet a complete column-level schema catalogue. The following work is mandatory before describing this document as exhaustive:
+- Parse every SQL migration and Java migration in version order, including conditional DDL and dynamic SQL.
+- Build a table-by-table, column-by-column dictionary: exact name, Oracle type/precision/scale, nullability, default, generated/identity behavior, PK, FK target and delete/update behavior, unique/check constraints, indexes and comments.
+- Include tables created or altered through JDBC/Java migrations and direct SQL that have no JPA entity.
+- Map every entity field and JPA annotation to the final migration-defined column; flag mismatches.
+- Map every repository/JdbcTemplate/EntityManager read/write to table and owning workflow.
+- Resolve migration version gaps and duplicate-version caveats from actual filenames and Flyway naming rules; do not invent missing migrations.
+- Compare to approved read-only Oracle metadata and Flyway history before claiming deployed schema parity.
+- Attach tests proving key constraints, uniqueness, immutability and transactional behavior.
 
 ## Safe migration procedure
-1. Verify Render service and independently confirm Oracle database/schema identity.
-2. Review migration SQL for destructive statements, locks, indexes, constraints and recovery implications.
-3. Confirm backup/recovery plan.
-4. Deploy and inspect sanitized Flyway startup logs.
-5. Verify expected schema version and successful migration.
-6. Run read-only schema/API checks.
-7. Run synthetic tests only after isolation and scoped cleanup are proven.
 
-## V13 warning
-V13 clears staging/test business data and reseeds selected catalogue data. It is a one-time destructive operation. Never run against an unverified target, never rerun to fix application defects, and never edit the applied migration.
+1. Record exact target service, environment designation and Oracle database/schema identity.
+2. Review full migration source for DDL, data movement, locks, backfills, destructive statements and rollback/recovery limitations.
+3. Confirm a tested backup/restore or approved recovery plan.
+4. Validate against an isolated Oracle schema matching the expected baseline.
+5. Deploy only through the approved release process and inspect sanitized Flyway logs.
+6. Verify exact Flyway history and resulting metadata using read-only access.
+7. Run read-only API/schema checks and synthetic tests only after isolation/cleanup are proven.
+8. Record exact code SHA, migration versions, target identity evidence and test run IDs.
 
-## Design/security rules
-Use stable IDs and explicit PK/FK/UNIQUE/CHECK constraints; index real query predicates; avoid duplicate representations; do not store unnecessary sensitive data. Never log OTPs, tokens, document bytes, credentials or wallet material. Prefer forward corrective migrations over rewriting history.
+## Update rule
 
-## Financial contract checkpoint — G1
-
-See [Order Financial Contract](ORDER-FINANCIAL-CONTRACT.md). G1 makes no DDL changes and does not edit applied migrations. Source already contains V66/V67 financial foundations. G2 must compare exact source and isolated-schema DDL and extend only proven gaps. V67 buyer platform-fee schema currently supports FIXED/PERCENTAGE only and lacks scope, basis, tiers and tax-category fields; TIERED is contract vocabulary only until an explicit tested forward migration.
-
-
-## PR3 invoice and reconciliation data usage
-
-PR3 adds no migration or DDL. Admin reconciliation reads the existing V67 immutable order snapshot/component tables, seller commission ledger, seller order charges and V65 invoice/line tables. Seller-specific invoice issuance reuses the existing unique `(SELLER_ID, PERIOD_START)` constraint and V66 `SELLER_BILLING_NOTICE_OUTBOX`; no parallel ledger, invoice header or outbox is created.
-
-The outbox event remains `PENDING` because no verified email worker/provider is available in the repository. The status must not be advanced to SENT without provider confirmation. The invoice header's legacy `TAX_AMOUNT` storage default of zero is not evidence that tax is zero-rated/exempt: the PR3 preview/PDF explicitly label tax as not assessed until approved configuration exists.
-
-
-## PR4 reporting and reversal usage
-
-PR4 adds one additive Flyway migration, V68, for admin order refund commission-basis tracking. Reports otherwise read the existing immutable V67 order snapshots/components, seller commission ledger, seller order charges, V55/V61 return and adjustment records, V63 verified top-up/prepaid ledger, and V65/V66 invoices, allocations and credit notes.
-
-Credit-note prepaid restoration is append-only: a credit note references its invoice; restored prepaid is a new `CREDIT` entry in `SELLER_PREPAID_LEDGER` with a unique `CREDIT_NOTE:{creditNoteId}:{allocationId}` reference. Original allocation rows and invoices remain unchanged. Invoice balances subtract issued credit notes; prepaid allocation logic excludes amounts already covered by credit notes. V68 adds nullable `ADMIN_ORDER_REFUNDS.COMMISSION_REFUND_BASIS NUMBER(10,2)`, a non-negative check and an `(ORDER_ID, STATUS)` index. New admin refund requests persist the admin-entered product-only basis (excluding GST and delivery); `0` is used for delivery/other-only refunds. Historical rows remain NULL to mean the basis was not recorded, not zero. The migration is included in the PR but has not been applied to staging or production; apply only after merge and explicit owner approval.
-
-
-## V68 admin refund commission basis
-
-V68 adds nullable `ADMIN_ORDER_REFUNDS.COMMISSION_REFUND_BASIS NUMBER(12,2)`, constrained to non-negative values and not greater than the total refund amount when present, plus an `(ORDER_ID, STATUS)` index. New refund requests require and explicitly persist the product refund basis used for seller commission reconciliation; it excludes delivery and GST. The server validates it against the refund amount and remaining captured commission basis, and blocks overlapping seller/admin refund workflows. Historical rows remain NULL because their product/delivery/tax split cannot be inferred safely. NULL must not be interpreted as a zero product refund. The migration is additive and included in PR4, but has not been applied to staging or production.
-
-
-
-## Financial UI follow-up — no schema change
-
-The December 1 responsive seller/admin UI commits do not add or modify database tables, columns, indexes, constraints or Flyway migrations. Seller selection reuses the existing admin seller directory query over `SELLERS`; it does not persist a new seller-name field or introduce a duplicate seller lookup table. Effective-dated platform-fee persistence remains governed by the existing V64 schema and backend service. The financial snapshot/report/refund schema remains as documented for V67/V68; merge status is not evidence that either migration has been applied to a shared Oracle database.
-
+Any entity, repository SQL, JdbcTemplate statement or Flyway change must update this document in the same PR. Never mark a migration as applied solely because it is merged or present in source.

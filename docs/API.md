@@ -1,76 +1,396 @@
-# API contract index
+# Backend API reference
 
-Base path: `/api/v1`. Backend controllers and DTOs are authoritative; update this index when public contracts or authorization rules change.
+**Source baseline:** `main` at `d6b65c10dff1f91e79b96e69812b1a2229a490e4` (1 December 2026).  
+**Backend:** Spring Boot application in `backend-java-spring`.  
+**API base:** `/api/v1` is the configured frontend base prefix; Spring controller mappings below are application-relative paths (the deployment/proxy supplies the prefix where configured).  
+**Authority:** controller annotations and method bodies, request/response DTOs, services, security filters and tests. This document is a source index and contract guide; it does not claim a complete OpenAPI export or runtime verification.
 
-## Conventions
-- JSON for ordinary requests/responses; multipart form-data for seller document uploads.
-- Authenticated browser endpoints use the configured session-cookie mechanism with CSRF protection; non-browser clients must follow the supported authentication contract. Do not assume a bearer token is accepted unless the endpoint/client contract explicitly says so.
-- Validate input at the boundary and enforce role/record ownership in services.
-- Return DTOs, never persistence entities.
-- Errors must not expose stack traces, SQL, secrets or private document content.
+## How to read this reference
 
-## Domain areas
-| Domain | Responsibilities |
+- Route paths and HTTP verbs below are extracted from controller mapping annotations on the stated source baseline.
+- Controller method signatures and DTO declarations determine the exact wire schema. A path listed here is not, by itself, proof of anonymous access or successful runtime behavior.
+- Authentication is enforced by `SecurityConfig`, `SessionAuthenticationFilter`, controller checks and service-level ownership checks. Public matcher status does not mean every action in that controller is public.
+- For requests/responses that use `Map<String,Object>`, `Map<String,String>`, or JDBC row maps, the implementation currently has a dynamic rather than strongly typed JSON contract. Do not invent fields in clients; inspect the corresponding method body and tests before changing it.
+- Date/time, enum, nullability and validation rules must be read from the referenced DTO and service. Unknown contract details are explicitly marked **inspect source before integration**.
+- Browser calls use the first-party session/CSRF contract where applicable. Some existing endpoints also explicitly accept a bearer token. Do not assume one auth mode applies to every route.
+
+## Authentication, security and cross-cutting behavior
+
+| Concern | Source-backed behavior |
 |---|---|
-| Authentication | OTP registration/verification, sign-in, current identity |
-| Buyer | Profile, saved addresses, catalogue, cart and checkout |
-| Seller | Profile, products, orders, onboarding documents and compliance status |
-| Admin | Seller review/approval, document verification and operational configuration |
-| Orders | Checkout groups, seller suborders, order state and pickup/delivery |
-| Bargaining | Negotiation chat, accepted-offer validation and negotiated item price |
-| Delivery | Agent profile, available jobs, claim, OTP, location and payout |
-| Daily Help | Service catalogue, provider profile, slots, booking and job lifecycle |
-| Tracking | Order/rider tracking and location reads |
+| Session authentication | `SessionAuthenticationFilter` is inserted before username/password auth; its servlet auto-registration is disabled to prevent running outside the security chain. |
+| Public authentication entry points | GET `/auth/csrf`; POST `/auth/send-otp`, `/auth/registration-check`, `/auth/verify-otp`, `/auth/portal-handoff/redeem`. |
+| Public discovery | GET `/buyers/products/search`, `/daily-help/services`, `/daily-help/availability`, seller registration OTP settings and seller service area. |
+| Public onboarding entry points | POST seller-registration lead capture/contact verification/callback, `/sellers/register`, `/analytics/search`; seller-application continuation uses application-token paths. |
+| Admin | `/admin/**` requires `ROLE_ADMIN` in the security chain; controller-specific admin checks may apply as well. |
+| Staging E2E | `/e2e/**` is permitted through the outer matcher but its controllers independently validate staging/shared run tokens. Never expose these tokens. |
+| CSRF/CORS | Browser-cookie contract uses explicit `X-KU-CSRF`; CORS allows the first-party portal origins and local development origins enumerated in `SecurityConfig`. |
+| Sensitive responses | Avoid exposing OTPs, session tokens, private document bytes, wallet material, credentials or raw exception/SQL details. |
 
-## Full workflow reference
+## Portal route map (web)
 
-See [All flows end-to-end](ALL-FLOWS-END-TO-END.md) for role journeys, endpoint families, security/ownership boundaries, transaction rules, Oracle entity map, class diagram, sequence diagrams and E2E acceptance matrix. See [Daily Help end-to-end design](DAILY-HELP-END-TO-END.md) for the detailed Daily Help contract and lifecycle.
+The route resolver in `src/app/routing/routeConfig.ts` defines:
+- `/` home (or a role dashboard when an independently deployed portal role is configured).
+- `/register/buyer`, `/register/seller`, `/register/delivery`, `/register/daily-help`.
+- `/account`.
+- `/buyer`, `/seller`, `/delivery`, `/daily-help`, `/admin` role dashboards.
 
-## Seller documents
-Seller-owned upload/list operations are implemented under `/sellers/me/documents`; admin review/download/verification operations are role-restricted. Confirm exact controller mappings and DTOs in source before integrating. Never expose private file URLs.
+The supported role keys are `buyer`, `seller`, `delivery`, `professional`, `admin`. Unknown paths resolve to home in the shared route resolver. See [Portal functional reference](PORTAL-FUNCTIONAL-REFERENCE.md).
 
-## Contract change checklist
-Update DTO validation, service/controller tests (including role and ownership boundaries), frontend domain client and contract tests. Update this index only for externally observable contract/security changes.
+## Controller route inventory
 
-## Financial contract checkpoint — G1
+Routes below are source mappings, not an authorization guarantee. The base path and HTTP verb are exact annotation-derived paths. The controller source is named in the first column; line numbers are intentionally omitted because they move as code changes.
 
-See [Order Financial Contract](ORDER-FINANCIAL-CONTRACT.md) for component/charge vocabulary, party roles, approval lifecycle, rounding and all twelve open CA/business decisions. G1 adds Java DTO drafts only; no new route/controller/request binding or runtime API behavior is introduced. Existing PR2 buyer/seller snapshot read endpoints remain unchanged.
+### Identity and profile
 
-
-## PR3 admin seller financial reconciliation endpoints
-
-All routes below require an authenticated `ROLE_ADMIN` session:
-
-| Method | Route | Purpose |
+**AuthController**
+| Verb | Path | Purpose |
 |---|---|---|
-| GET | `/admin/seller-financial-reconciliation/sellers?q=` | Search seller directory (maximum 50 results) |
-| GET | `/admin/seller-financial-reconciliation/sellers/{sellerId}/orders?from=&to=&page=&size=&orderStatus=&paymentStatus=` | Paginated seller order reconciliation (date range limited to six months; page size 1–100) |
-| GET | `/admin/seller-financial-reconciliation/sellers/{sellerId}/orders/{orderId}` | Snapshot components and seller ledger source inspection |
-| GET | `/admin/seller-billing/sellers/{sellerId}/invoices/preview?periodStart=` | Read-only preview for a closed seller billing month |
-| POST | `/admin/seller-billing/sellers/{sellerId}/invoices?periodStart=` | Idempotently issue selected seller's commercial statement |
-| GET | `/admin/seller-billing/invoices/{invoiceId}/pdf` | Protected commercial statement PDF |
-| GET | `/admin/seller-billing/invoices/{invoiceId}/email-status` | Outbox status; PENDING is not delivery confirmation |
+| POST | `/auth/send-otp` | Request sign-in/registration OTP |
+| POST | `/auth/registration-check` | Check registration state |
+| GET | `/auth/csrf` | Obtain browser CSRF token |
+| POST | `/auth/verify-otp` | Verify OTP and establish session |
+| POST | `/auth/refresh` | Refresh session |
+| POST | `/auth/portal-handoff` | Create role/portal handoff |
+| POST | `/auth/portal-handoff/redeem` | Redeem one-time handoff |
+| GET | `/auth/me/roles` | Current account roles |
+| GET | `/auth/onboarding-status` | Current onboarding status |
+| GET | `/auth/me` | Current profile |
+| PUT | `/auth/me` | Update profile |
+| GET | `/auth/me/addresses` | List saved addresses |
+| POST | `/auth/me/addresses` | Create address |
+| PUT | `/auth/me/addresses/{addressId}` | Update address |
+| PUT | `/auth/me/addresses/{addressId}/default` | Set default address |
+| POST | `/auth/logout` | End session |
 
-The PDF is a commercial billing statement, not a GST/tax invoice. Tax is reported as not assessed while configuration/CA approval is absent; it must not be interpreted as zero-rated or exempt. Invoice email events remain pending because no verified provider worker/configuration is present. Do not claim delivery until a provider confirms success.
+### Buyer
 
+**BuyerController**
+| Verb | Path | Purpose |
+|---|---|---|
+| GET | `/buyers/delivery-estimate` | Estimate delivery |
+| GET | `/buyers/products/search` | Search catalogue |
+| POST | `/buyers/orders` | Place single-seller order |
+| POST | `/buyers/orders/checkout` | Multi-seller checkout |
+| POST | `/buyers/orders/{orderId}/cancel` | Cancel buyer order |
+| POST | `/buyers/orders/{orderId}/confirm-pickup` | Confirm pickup |
+| GET | `/buyers/me/orders` | List buyer orders |
+| GET | `/buyers/orders/{orderId}/item-adjustments` | Read item adjustment batches |
+| POST | `/buyers/order-adjustments/{batchId}/refund-destination` | Set refund destination |
+| GET | `/buyers/orders/{orderId}/track` | Read order tracking |
 
-## PR4 admin financial report
+**BuyerPaymentController**
+| Verb | Path | Purpose |
+|---|---|---|
+| GET | `/buyers/orders/sellers/{sellerId}/payment-options` | Seller payment options |
+| GET | `/buyers/orders/checkout-groups/{checkoutGroupId}/payments` | Checkout-group payment state |
+| GET | `/buyers/orders/{orderId}/payment` | Order payment state |
+| POST | `/buyers/orders/{orderId}/payment/utr` | Submit UPI/transfer reference |
+| POST | `/buyers/orders/{orderId}/payment/refund` | Buyer refund-related action |
+| GET | `/buyers/orders/issues` | List buyer issues |
+| POST | `/buyers/orders/{orderId}/issues` | Create order issue |
 
-`GET /admin/seller-financial-reports/summary?from=YYYY-MM-DD&to=YYYY-MM-DD` requires `ROLE_ADMIN` and accepts a maximum twelve-month range. It returns snapshot-backed product GMV, commission accrual/reversals, seller platform fee charges, invoice billed/paid/credit-note/outstanding totals, verified seller prepaid receipts, invoice allocations/restorations and seller-reported refund totals as separate fields. Buyer platform fee and delivery recognition remain explicitly unresolved. The endpoint is read-only.
+**OrderFinancialReadController**
+| Verb | Path | Purpose |
+|---|---|---|
+| GET | `/buyers/orders/{orderId}/financial-summary` | Buyer-scoped immutable financial snapshot summary |
+| GET | `/sellers/me/orders/{orderId}/financial-summary` | Seller-scoped immutable financial snapshot summary |
 
+The buyer summary requires an authenticated principal with `ROLE_BUYER` and passes the principal user ID to the read service. The seller summary explicitly reads a bearer token from `Authorization`, requires an active SELLER session and resolves the seller profile before passing seller ID to the read service. Both are owner-scoped; a buyer/seller cannot choose another party's identity in the request.
 
-## PR4 invoice credit note request
+### Seller and seller onboarding
 
-`POST /admin/seller-billing/invoices/{invoiceId}/credit-notes` requires `ROLE_ADMIN` and a JSON body containing `amount`, `reason`, and a 16–100 character `idempotencyKey`. Repeating the same request with the same key returns the existing credit note and does not restore prepaid twice. A changed amount/reason with the same key is rejected. The response includes the amount of invoice-allocated prepaid restored and net invoice outstanding after issued credit notes.
+**SellerController**
+| Verb | Path | Purpose |
+|---|---|---|
+| POST | `/sellers/register` | Seller registration entry |
+| GET | `/sellers/me` | Current seller profile |
+| PUT | `/sellers/me/address` | Update store address |
+| PUT | `/sellers/me/availability` | Update seller availability |
+| GET | `/sellers/me/products` | List seller products |
+| POST | `/sellers/me/products` | Create product |
+| PUT | `/sellers/me/products/{productId}` | Update product |
+| DELETE | `/sellers/me/products/{productId}` | Delete product |
+| GET | `/sellers/me/orders` | List seller orders |
+| GET | `/sellers/me/order-adjustments` | List order adjustments |
+| POST | `/sellers/me/orders/{orderId}/unavailable-items` | Mark unavailable order items |
+| POST | `/sellers/me/order-adjustments/{batchId}/refund/destination` | Set refund destination |
+| POST | `/sellers/me/order-adjustments/{batchId}/refund/start` | Start seller refund workflow |
+| POST | `/sellers/me/order-adjustments/{batchId}/refund/complete` | Complete seller refund workflow |
+| POST | `/sellers/me/order-adjustments/{batchId}/refund/failed` | Record refund failure |
+| POST | `/sellers/me/orders/{orderId}/status` | Update seller order status |
+| GET | `/sellers/me/discounts` | List discounts |
+| POST | `/sellers/me/discounts` | Create discount |
+| DELETE | `/sellers/me/discounts/{ruleId}` | Delete discount |
 
+**SellerBusinessController**
+| Verb | Path | Purpose |
+|---|---|---|
+| GET | `/sellers/me/purchase-invoices` | List purchase invoices |
+| POST | `/sellers/me/purchase-invoices/{invoiceId}/retry-ocr` | Retry OCR |
+| GET | `/sellers/me/purchase-invoices/{invoiceId}` | Read purchase invoice |
+| POST | `/sellers/me/purchase-invoices/{invoiceId}/items` | Add invoice item |
+| PUT | `/sellers/me/purchase-invoices/{invoiceId}/items/{itemId}` | Update invoice item |
+| POST | `/sellers/me/purchase-invoices/{invoiceId}/items/{itemId}/skip` | Skip invoice item |
+| POST | `/sellers/me/purchase-invoices/{invoiceId}/post-to-inventory` | Post reviewed invoice to inventory |
+| POST | `/sellers/me/purchase-invoices/{invoiceId}/complete-review` | Complete invoice review |
+| GET | `/sellers/me/commercial-terms` | Read seller commercial terms |
+| GET | `/sellers/me/subscription-invoices` | List subscription invoices |
+| GET | `/sellers/me/commission-ledger` | Read seller commission ledger |
 
-## PR4 admin order refund commission basis
+**SellerDocumentController**
+| Verb | Path | Purpose |
+|---|---|---|
+| GET | `/sellers/me/documents` | Seller-owned document list |
+| GET | `/admin/sellers/{sellerId}/documents` | Admin document list |
+| GET | `/admin/sellers/{sellerId}/documents/{documentId}` | Admin document metadata/detail |
+| POST | `/admin/sellers/{sellerId}/documents/{documentId}/scan` | Trigger document scan |
+| POST | `/admin/sellers/{sellerId}/documents/{documentId}/verification` | Admin document verification |
 
-`POST /admin/orders/{orderId}/refunds` requires `amount`, `reason`, and `commissionRefundBasis`. The latter is the product-only refund basis excluding GST and delivery; send `0` explicitly for delivery/other-only refunds. The field is required on every new admin refund request. The server rejects missing/negative basis, basis greater than the refund amount, cumulative product refund basis greater than the order's captured commission basis, and further product refunds when an earlier historical admin refund has unknown basis. It uses the snapshot commission basis when present; only orders with no financial snapshot use the legacy subtotal-less-discounts fallback. It does not infer a basis when a snapshot exists but its commission basis is unconfigured. Admin refund requests are serialized on the order row and blocked when a seller return, seller adjustment refund, or legacy seller refund is already open/recorded. Seller return requests are likewise blocked when an admin or legacy seller refund exists. The basis is persisted with the refund request. The field is nullable for historical rows; NULL means not recorded/unknown, not zero. When the admin records the provider transaction reference and marks the refund processed, the system appends a commission reversal if commission was already accrued; if it was not yet accrued, the next commission accrual subtracts the processed product refund basis. Refund amount and commission basis are distinct. V68 adds the nullable column, non-negative check and lookup index; the migration is not applied automatically by this PR.
+**SellerApplicationController**
+| Verb | Path | Purpose |
+|---|---|---|
+| POST | `/seller-applications/self` | Create self-service application |
+| GET | `/admin/seller-applications` | Admin application list |
+| POST | `/admin/seller-applications` | Admin create application |
+| GET | `/admin/seller-applications/{id}` | Admin application detail |
+| PUT | `/admin/seller-applications/{id}` | Admin update application |
+| PUT | `/seller-applications/{id}` | Applicant-token application update |
+| GET | `/seller-applications/{id}` | Applicant-token application read |
+| GET | `/admin/seller-applications/{id}/documents` | Admin application documents |
+| GET | `/seller-applications/{id}/documents` | Applicant application documents |
+| POST | `/admin/seller-applications/{id}/submit` | Admin submit application |
+| POST | `/seller-applications/{id}/submit` | Applicant submit application |
+| PATCH | `/admin/seller-applications/{id}/status` | Admin status transition |
 
+**SellerApplicationReviewController**
+- GET `/admin/seller-applications/{id}/audit`
+- PATCH `/admin/seller-applications/{id}/assignment`
+- PATCH `/admin/seller-applications/{id}/documents/{documentId}/review`
+- GET `/admin/seller-applications/{id}/documents/{documentId}/download`
 
+**SellerOnboardingLeadController**
+- POST `/seller-registration/leads/{leadId}/send-contact-otps`
+- POST `/seller-registration/leads/{leadId}/verify-contact`
+- POST `/seller-registration/leads/{leadId}/callback`
 
-## Admin seller directory search used by billing forms
+**SellerRegistrationOtpConfigController**
+- GET `/admin/seller-registration/otp-settings`
+- GET `/admin/seller-registration/otp-settings/history`
+- PUT `/admin/seller-registration/otp-settings`
 
-`GET /admin/seller-financial-reconciliation/sellers?q={term}` requires admin authorization. The controller trims and uppercases the search term, rejects terms longer than 100 characters, and searches `SELLER_ID`, `STORE_NAME`, `OWNER_NAME`, and `EMAIL` with a maximum of 50 results. An empty query returns the first 50 sellers ordered by store name and seller ID. Returned directory fields include `SELLER_ID`, `STORE_NAME`, `OWNER_NAME`, `EMAIL`, `GST_NUMBER`, and `STATUS`. The AdminSellerBilling UI uses these rows for seller selection and display; the selected seller ID is passed to the existing effective-dated fee save operation. This UI change adds no endpoint.
+**SellerServiceAreaController** exposes the `/seller-service-area` resource; inspect its method-level mappings before integration. **SellerRegistrationDraftController** exposes `/sellers/me/draft`; its exact verb/path mappings and DTOs must be read from that controller.
 
+### Delivery and tracking
+
+**DeliveryController**
+- GET `/delivery/me`
+- PUT `/delivery/me/availability`
+- GET `/delivery/jobs/available`
+- GET `/delivery/jobs/mine`
+- POST `/delivery/jobs/{orderId}/claim`
+- POST `/delivery/jobs/checkout/{checkoutGroupId}/claim`
+- POST `/delivery/jobs/{orderId}/confirm-pickup`
+- POST `/delivery/jobs/{orderId}/resend-otp`
+- POST `/delivery/jobs/{orderId}/verify-otp`
+
+**DeliveryTrackingController**
+- POST `/tracking/delivery/{agentId}/location`
+- GET `/tracking/orders/{orderId}`
+
+### Daily Help / professional
+
+**DailyHelpController**
+- GET `/daily-help/services`
+- POST `/daily-help/bookings`
+- GET `/daily-help/availability`
+- POST `/daily-help/professionals/register`
+- GET `/daily-help/professionals/by-phone/{phone}`
+- POST `/daily-help/professionals/{professionalId}/availability`
+- GET `/daily-help/professionals/{professionalId}/slots`
+- POST `/daily-help/professionals/{professionalId}/slots`
+- DELETE `/daily-help/professionals/{professionalId}/slots/{slotId}`
+- GET `/daily-help/professionals/{professionalId}/jobs/available`
+- POST `/daily-help/professionals/{professionalId}/jobs/{bookingId}/accept`
+- GET `/daily-help/professionals/{professionalId}/jobs`
+- GET `/daily-help/professionals/{professionalId}/earnings`
+- GET `/daily-help/bookings`
+- GET `/daily-help/bookings/latest`
+- POST `/daily-help/bookings/{bookingId}/cancel`
+- GET `/daily-help/bookings/{bookingId}`
+- POST `/daily-help/bookings/{bookingId}/status`
+- POST `/daily-help/bookings/{bookingId}/start`
+- POST `/daily-help/bookings/{bookingId}/complete`
+
+### Negotiation
+
+**NegotiationChatController**
+- GET `/negotiations/notifications`
+- POST `/negotiations/notifications/{notificationId}/read`
+- POST `/negotiations/{chatId}/messages`
+- POST `/negotiations/{chatId}/offers/{offerId}/respond`
+
+### Admin order operations
+
+**AdminOrderController**
+- PATCH `/admin/orders/{orderId}`
+- POST `/admin/orders/{orderId}/cancel`
+- PUT `/admin/orders/{orderId}/items`
+- GET `/admin/orders/{orderId}/history`
+- GET `/admin/orders/{orderId}/notes`
+- POST `/admin/orders/{orderId}/notes`
+- GET `/admin/orders/{orderId}/refunds`
+- POST `/admin/orders/{orderId}/refunds`
+- POST `/admin/orders/{orderId}/refunds/{refundId}/processed`
+
+### Admin platform operations
+
+**AdminController** routes:
+- GET `/admin/buyers`, `/admin/sellers`, `/admin/delivery`
+- PATCH `/admin/sellers/{sellerId}`, `/admin/buyers/{userId}`
+- GET `/admin/analytics/demand-trends`, `/admin/analytics/search-trends`
+- GET `/admin/sellers/pending`; POST `/admin/sellers/{sellerId}/approve`, `/admin/sellers/{sellerId}/reject`
+- GET `/admin/delivery/pending`; POST `/admin/delivery/{agentId}/approve`, `/admin/delivery/{agentId}/reject`
+- GET `/admin/daily-help/helpers`; POST `/admin/daily-help/helpers/{professionalId}/verification`, `/admin/daily-help/helpers/{professionalId}/availability`
+- GET/PUT `/admin/daily-help/configuration`
+- GET/PUT `/admin/returns/policies`
+- GET/POST `/admin/daily-help/services`; PUT `/admin/daily-help/services/{serviceId}`
+- GET `/admin/accounts`; POST `/admin/accounts/{userId}/status`, `/admin/accounts/{userId}/revoke-sessions`; GET `/admin/accounts/{userId}/audit`
+- GET/PUT `/admin/delivery/configuration`
+- POST `/admin/sellers/{sellerId}/location`
+
+**AdminMfaController**
+- GET `/admin/mfa/status`
+- POST `/admin/mfa/enroll`, `/admin/mfa/confirm`, `/admin/mfa/verify`
+
+**AdminSellerCommercialController**
+- PUT `/admin/sellers/{sellerId}/commercial-terms`
+- POST `/admin/sellers/subscription-invoices/generate`
+- GET `/admin/sellers/subscription-invoices`
+- POST `/admin/sellers/{sellerId}/subscription-invoices/{invoiceId}/record-payment`
+
+**SellerBillingController / SellerBillingCompletionController**
+- GET `/sellers/me/billing`; POST `/sellers/me/prepaid-topups`
+- GET `/sellers/me/billing/invoices`, `/sellers/me/billing/invoices/{invoiceId}`, `/sellers/me/billing/invoices/{invoiceId}/pdf`
+- GET `/sellers/me/billing/payment-instructions`
+- POST `/sellers/me/prepaid-topups/{topupId}/proof`, `/sellers/me/prepaid-topups/{topupId}/resubmit`
+- POST `/sellers/me/purchase-invoices/{invoiceId}/... ` operations are in SellerBusinessController (see above).
+- Admin billing: GET `/admin/seller-billing/topups`; GET `/admin/seller-billing/topups/{topupId}/proofs` and `/.../{proofId}`; POST `/admin/seller-billing/topups/{topupId}/decision`, `/request-info`; POST `/admin/seller-billing/invoices/generate`; PUT `/admin/seller-billing/payment-instructions`; PUT `/admin/seller-billing/sellers/{sellerId}/platform-fee`; POST `/admin/seller-billing/sellers/{sellerId}/adjustments`; POST `/admin/seller-billing/invoices/{invoiceId}/credit-notes`.
+
+**AdminSellerFinancialReconciliationController**
+- GET `/admin/seller-financial-reconciliation/sellers`
+- GET `/admin/seller-financial-reconciliation/sellers/{sellerId}/orders`
+- GET `/admin/seller-financial-reconciliation/sellers/{sellerId}/orders/{orderId}`
+- GET `/admin/seller-billing/sellers/{sellerId}/invoices/preview`
+- POST `/admin/seller-billing/sellers/{sellerId}/invoices`
+- GET `/admin/seller-billing/invoices/{invoiceId}/pdf`
+- GET `/admin/seller-billing/invoices/{invoiceId}/email-status`
+
+**AdminSellerFinancialReportsController**
+- GET `/admin/seller-financial-reports/summary`
+
+### Privacy and analytics
+
+**PrivacyComplianceController**
+- GET `/privacy/notice-metadata`
+- POST `/me/privacy/notice-acknowledgement`
+- POST/GET `/me/privacy/requests`
+- GET/PUT `/admin/privacy/requests` and `/admin/compliance/requirements`
+
+**SearchAnalyticsController**
+- POST `/analytics/search`
+
+**HealthController**
+- GET `/health/live` (other health/readiness endpoints may be mapped by configuration or separate health mechanisms; verify source before use).
+
+### Staging-only test support
+
+Controllers present in source include `E2eAuthController`, `E2eFixtureController`, `E2eOtpController` and `E2eRunCleanupController`. These are not customer API contracts. Their shared-token, environment, fixture isolation and cleanup safeguards must be checked before any use. Never invoke destructive E2E cleanup against an unverified database target.
+
+## Detailed request/response contracts: explicitly verified examples
+
+The following examples are deliberately limited to endpoints whose method body has been inspected on this baseline. They are not generic shapes for other routes.
+
+### GET /admin/seller-financial-reconciliation/sellers
+
+**Auth:** ADMIN.  
+**Query:** optional `q`; trimmed and uppercased; maximum 100 characters. Empty query returns first 50 sellers ordered by store name and seller ID; non-empty search matches seller ID, store name, owner name or email; max 50.
+
+**Response:** JSON array of JDBC row maps with keys `SELLER_ID`, `STORE_NAME`, `OWNER_NAME`, `EMAIL`, `GST_NUMBER`, `STATUS`. No request body.
+
+### GET /admin/seller-financial-reconciliation/sellers/{sellerId}/orders
+
+**Auth:** ADMIN.  
+**Query:** required `from`, `to` as ISO dates; optional `orderStatus`, `paymentStatus`, `invoiceStatus`; `page` default 0 (0–1000); `size` default 50 (1–100). Date interval must be valid and at most six months. Invoice filter supports `NOT_INVOICED`, `ISSUED`, `PARTIALLY_PAID`, `PAID`, `VOID`.
+
+**Response:** object with `items` (list of row maps), `total`, `page`, `size`. Item fields include legacy order totals, snapshot fields when present, commission net, seller platform charges and invoice ID/status. The endpoint is a read-only reconciliation query.
+
+### GET /admin/seller-financial-reconciliation/sellers/{sellerId}/orders/{orderId}
+
+**Auth:** ADMIN. **Response:** object containing `snapshot`, `components`, `commissionLedger`, `sellerCharges`. A missing snapshot returns 404. Snapshot component rows expose the selected columns in the controller query; ledger and charge rows are ordered by creation time/ID.
+
+### GET /admin/seller-financial-reconciliation/sellers/{sellerId}/invoices/preview and POST the same path
+
+**Auth:** ADMIN. Required query `periodStart` as ISO date. Preview is read-only; POST calls the idempotent seller-month statement issuance service. The exact nested response fields are defined by `SellerBillingInvoiceService`; inspect that service before hard-coding a client DTO.
+
+### GET /admin/seller-billing/invoices/{invoiceId}/pdf
+
+**Auth:** ADMIN. No body. Returns PDF bytes with `Content-Type: application/pdf`, attachment filename based on invoice ID and `Cache-Control: no-store`. Missing invoice returns 404. It is a commercial statement, not a GST/tax invoice.
+
+### GET /admin/seller-billing/invoices/{invoiceId}/email-status
+
+**Auth:** ADMIN. Response contains invoice ID and outbox state; when no event exists returns `NOT_QUEUED`, `deliveryEnabled=false`, `sent=false`. Existing event response includes outbox columns, `deliveryEnabled=false`, computed `sent`, and a notice that no provider worker is configured. PENDING is not delivery.
+
+### GET /admin/seller-financial-reports/summary
+
+**Auth:** ADMIN. Required `from`, `to` dates; source service enforces a maximum twelve-month range. Read-only snapshot-backed report. Exact response fields are defined by `SellerFinancialReportService`; see the service and tests before building a strongly typed external client.
+
+### POST /admin/seller-billing/invoices/{invoiceId}/credit-notes
+
+**Auth:** ADMIN. The controller delegates to the completion service. Current documented command fields are `amount`, `reason`, `idempotencyKey`; key length 16–100. Reusing the same key and same command returns the existing credit note; reusing it with changed amount/reason is rejected. Prepaid restoration is append-only and idempotent. Exact response keys are service-defined.
+
+### POST /admin/orders/{orderId}/refunds
+
+**Auth:** ADMIN. Request requires `amount`, `reason`, `commissionRefundBasis`. The basis is product-only (excludes GST and delivery); send explicit zero for delivery/other-only refunds. Server rejects negative/missing basis, basis above refund amount, cumulative basis above captured commission basis and ambiguous historical refund basis. Refund workflows are mutually guarded against overlapping seller/admin refunds. V68 adds nullable historical basis; NULL means unknown, not zero. Provider settlement is not independently verified by this endpoint.
+
+### POST /me/privacy/notice-acknowledgement
+
+**Auth:** authenticated account. Body fields: required `version`, optional `language` (default `en`; accepted `en`, `hi`, `pa`). Response: `success`, `version`, `acknowledged`.
+
+### POST /me/privacy/requests
+
+**Auth:** authenticated account. Body fields: required `type` in `ACCESS`, `CORRECTION`, `ERASURE`, `WITHDRAW_CONSENT`, `GRIEVANCE`; optional `details` max 2,000 chars. Response: `success`, `requestId`, `status=OPEN`, `requestedAt`. Due date is set to 30 days by the implementation. GET returns the current user's own requests.
+
+### PUT /admin/compliance/requirements
+
+**Auth:** ADMIN. Body is a map of allowed configuration keys to nonblank string values. The allow-list and validation are in `PrivacyComplianceController`; unsupported keys, invalid booleans, invalid age and attempts to enable minor registration are rejected. Response: `success`, `settings`.
+
+## DTO and error contract completion register
+
+The controller inventory is broad, but a fully field-by-field request/response catalogue for every endpoint requires extracting every DTO field, Bean Validation annotation, service-level check, exception mapping and test assertion. The following are not yet represented as complete typed contracts in this document and must not be treated as complete:
+- Auth OTP, profile and address DTOs.
+- Buyer order, multi-seller checkout, payment, issue and refund-destination payloads.
+- Seller product, discount, unavailable-item and refund lifecycle payloads.
+- Delivery claim, location and OTP payloads.
+- Daily Help booking, slot, professional status/start/complete payloads.
+- Negotiation message/offer payloads.
+- Seller application, document upload/review and draft payloads.
+- Admin order update/item edit/note/refund payloads other than the refund basis described above.
+- Seller purchase-invoice OCR/review/inventory DTOs.
+- Billing/top-up/proof/payment-instruction DTOs.
+- E2E fixture and cleanup contracts.
+
+For these endpoints, exact examples must be added from the DTO and controller/service tests in the same change that exposes or changes the contract. No guessed sample JSON is included here.
+
+## Source files to inspect for each contract
+
+- Controllers: `backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller`
+- DTOs: `backend-java-spring/src/main/java/com/kuraliupdates/bazaar/dto`
+- Security: `config/SecurityConfig.java`, `config/SessionAuthenticationFilter.java`, `security/AdminMfaFilter.java`, `security/OtpAbuseProtectionFilter.java`
+- Services: `backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service`
+- Frontend clients: `src/services/domains`, `src/services/http`, `src/services/apiTypes.ts`
+- Tests: `backend-java-spring/src/test`, `tests`, `e2e` and workflow definitions.
+
+## Change checklist
+
+For every API change, update: controller mapping, DTO validation, service authorization/ownership, response serialization, error mapping, frontend domain client/types, backend unit/integration tests, browser E2E where user-visible, this reference and [Database reference](DATABASE.md) when persistence changes. Record exact commit and test evidence; do not infer deployed behavior from source or CI alone.
