@@ -247,7 +247,7 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
                 <p className="mt-2 break-words text-xs font-bold">{order.buyerName || 'Buyer'} · {order.deliveryAddress || 'Delivery address unavailable'}</p>
                 <p className="mt-1 text-[11px] text-slate-500">{dateLabel(order.placedAt)}</p>
               </div>
-              <span className="whitespace-nowrap text-sm font-black tabular-nums">{money(order.totalAmount)}</span>
+              <div className="flex items-center gap-3"><span className="whitespace-nowrap text-sm font-black tabular-nums">{money(order.totalAmount)}</span><details className="text-xs"><summary className="cursor-pointer font-bold text-indigo-700">Financial breakdown</summary><div className="mt-2 min-w-64"><OrderFinancialBreakdown orderId={String(order.orderId)} view="seller" /></div></details></div>
             </article>
           ))}
         </section>
