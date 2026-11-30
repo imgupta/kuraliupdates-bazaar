@@ -35,7 +35,8 @@ public class SellerBillingController {
         BigDecimal commission=amount("SELECT NVL(SUM(AMOUNT),0) FROM SELLER_COMMISSION_LEDGER WHERE SELLER_ID=? AND ENTRY_TYPE IN ('COMMISSION','REVERSAL')",id);
         BigDecimal subscription=amount("SELECT NVL(SUM(CASE WHEN STATUS='ISSUED' THEN AMOUNT ELSE 0 END),0) FROM SELLER_SUBSCRIPTION_INVOICES WHERE SELLER_ID=?",id);
         BigDecimal platformLedger=amount("SELECT NVL(SUM(AMOUNT),0) FROM SELLER_COMMISSION_LEDGER WHERE SELLER_ID=?",id);
-        BigDecimal outstanding=platformLedger.max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
+        BigDecimal platformFees=amount("SELECT NVL(SUM(AMOUNT),0) FROM SELLER_ORDER_CHARGES WHERE SELLER_ID=?",id);
+        BigDecimal outstanding=platformLedger.add(platformFees).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
         BigDecimal available=prepaid;
         List<Map<String,Object>> charges=jdbc.queryForList("""
             SELECT L.LEDGER_ID,L.ORDER_ID,L.ENTRY_TYPE,L.BASIS_AMOUNT,L.RATE,L.AMOUNT,L.DESCRIPTION,L.CREATED_AT,
@@ -43,6 +44,18 @@ public class SellerBillingController {
             FROM SELLER_COMMISSION_LEDGER L LEFT JOIN ORDERS O ON O.ORDER_ID=L.ORDER_ID
             WHERE L.SELLER_ID=? AND L.ORDER_ID IS NOT NULL AND L.ENTRY_TYPE IN ('COMMISSION','REVERSAL') ORDER BY L.CREATED_AT DESC FETCH FIRST 100 ROWS ONLY
             """,id);
+        charges.addAll(jdbc.queryForList("""
+            SELECT CHARGE_ID AS LEDGER_ID,ORDER_ID,CHARGE_TYPE AS ENTRY_TYPE,BASIS_AMOUNT,
+                   CASE WHEN FEE_MODEL='PERCENTAGE' THEN RATE ELSE NULL END AS RATE,
+                   AMOUNT,DESCRIPTION,CREATED_AT
+            FROM (
+              SELECT C.*,R.FEE_MODEL,R.FEE_VALUE AS RATE,
+                     ROW_NUMBER() OVER (PARTITION BY C.ORDER_ID,C.CHARGE_TYPE ORDER BY R.EFFECTIVE_FROM DESC) AS RN
+              FROM SELLER_ORDER_CHARGES C
+              LEFT JOIN SELLER_PLATFORM_FEE_RULES R ON R.SELLER_ID=C.SELLER_ID AND R.EFFECTIVE_FROM<=TRUNC(C.CREATED_AT)
+              WHERE C.SELLER_ID=?
+            ) WHERE RN=1 ORDER BY CREATED_AT DESC FETCH FIRST 100 ROWS ONLY
+            """,id));
         List<Map<String,Object>> topups=jdbc.queryForList("""
             SELECT TOPUP_ID,AMOUNT,PAYMENT_METHOD,PAYMENT_REFERENCE,STATUS,SELLER_NOTE,REVIEW_NOTE,SUBMITTED_AT,REVIEWED_AT
             FROM SELLER_PREPAID_TOPUPS WHERE SELLER_ID=? ORDER BY SUBMITTED_AT DESC FETCH FIRST 30 ROWS ONLY
@@ -57,7 +70,7 @@ public class SellerBillingController {
                 Map.entry("availableCredit",available),Map.entry("outstandingAmount",outstanding),
                 Map.entry("commissionNet",commission),Map.entry("subscriptionOutstanding",subscription),
                 Map.entry("orderCharges",charges),Map.entry("topups",topups),Map.entry("prepaidLedger",credits),
-                Map.entry("platformFeeStatus","NOT_CONFIGURED"),
+                Map.entry("platformFeeStatus",platformFees.signum()>0?"CONFIGURED":"NOT_CONFIGURED"),
                 Map.entry("notice","Delivery fees shown on customer orders are not seller charges. Only verified seller commercial ledger entries are included."));
     }
 
@@ -138,6 +151,35 @@ public class SellerBillingController {
                 "prepaidCredited",decision.equals("VERIFY"),"reviewNote",note==null?"":note);
     }
 
+
+    @PutMapping("/admin/seller-billing/sellers/{sellerId}/platform-fee")
+    public Map<String,Object> configurePlatformFee(@PathVariable String sellerId,
+            @RequestBody PlatformFeeRequest request,Authentication authentication) {
+        requireAdmin(authentication);
+        if(request==null || request.model()==null || !Set.of("FIXED","PERCENTAGE").contains(request.model().toUpperCase(Locale.ROOT))
+                || request.value()==null || request.value().compareTo(BigDecimal.ZERO)<0
+                || request.value().compareTo(new BigDecimal("1000000"))>0
+                || ("PERCENTAGE".equalsIgnoreCase(request.model()) && request.value().compareTo(new BigDecimal("100"))>0))
+            throw new ApiException(HttpStatus.BAD_REQUEST,"Enter a FIXED fee or PERCENTAGE rate within the allowed range");
+        Integer exists=jdbc.queryForObject("SELECT COUNT(*) FROM SELLERS WHERE SELLER_ID=?",Integer.class,sellerId);
+        if(exists==null || exists==0) throw new ApiException(HttpStatus.NOT_FOUND,"Seller not found");
+        LocalDate effective=request.effectiveFrom()==null?LocalDate.now(ZoneId.of("Asia/Kolkata")):request.effectiveFrom();
+        String actor=authentication.getName();
+        jdbc.update("""
+            MERGE INTO SELLER_PLATFORM_FEE_RULES t
+            USING (SELECT ? SELLER_ID,? EFFECTIVE_FROM FROM DUAL) s
+            ON (t.SELLER_ID=s.SELLER_ID AND t.EFFECTIVE_FROM=s.EFFECTIVE_FROM)
+            WHEN MATCHED THEN UPDATE SET t.FEE_MODEL=?,t.FEE_VALUE=?,t.ACTIVE=?,t.UPDATED_BY=?,t.UPDATED_AT=?
+            WHEN NOT MATCHED THEN INSERT (RULE_ID,SELLER_ID,FEE_MODEL,FEE_VALUE,EFFECTIVE_FROM,ACTIVE,UPDATED_BY,UPDATED_AT)
+            VALUES (?,?,?,?,?,?,?,?)
+            """,sellerId,java.sql.Date.valueOf(effective),request.model().toUpperCase(Locale.ROOT),
+                request.value(),request.active()==null?1:request.active()?1:0,actor,LocalDateTime.now(),
+                "fee-"+UUID.randomUUID(),sellerId,request.model().toUpperCase(Locale.ROOT),request.value(),
+                java.sql.Date.valueOf(effective),request.active()==null?1:request.active()?1:0,actor,LocalDateTime.now());
+        return Map.of("sellerId",sellerId,"model",request.model().toUpperCase(Locale.ROOT),
+                "value",request.value(),"effectiveFrom",effective,"active",request.active()==null || request.active());
+    }
+
     private BigDecimal amount(String sql,String sellerId) {
         BigDecimal value=jdbc.queryForObject(sql,BigDecimal.class,sellerId);
         return value==null?BigDecimal.ZERO:value.setScale(2,java.math.RoundingMode.HALF_UP);
@@ -155,4 +197,5 @@ public class SellerBillingController {
     }
     public record TopupRequest(BigDecimal amount,String method,String reference,String note) {}
     public record TopupDecision(String decision,String note) {}
+    public record PlatformFeeRequest(String model,BigDecimal value,LocalDate effectiveFrom,Boolean active) {}
 }
