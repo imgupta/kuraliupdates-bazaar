@@ -41,6 +41,8 @@ class SellerBillingInvoiceServiceTest {
         assertEquals("COMMERCIAL_STATEMENT", result.get("documentType"));
         assertEquals(false, result.get("statutoryTaxInvoice"));
         assertEquals("NOT_ENABLED", result.get("emailDelivery"));
+        assertNull(result.get("taxAmount"));
+        assertEquals("NOT_ASSESSED_NOT_ZERO_RATED", result.get("taxStatus"));
         assertEquals(new BigDecimal("1.00"), result.get("totalAmount"));
         assertEquals(true, result.get("canIssue"));
         verify(jdbc, never()).update(anyString(), any(Object[].class));
