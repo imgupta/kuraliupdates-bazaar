@@ -15,7 +15,9 @@ Start with these maintained sources:
 | [Customer and seller registration OTP administration](SELLER-REGISTRATION-OTP-ADMIN.md) | Independent admin switches for buyer and seller signup email/mobile OTP |
 | [Registration OTP audit history](REGISTRATION-OTP-AUDIT-HISTORY.md) | Admin change audit trail, endpoint and release acceptance checks |
 | [Deployment](../DEPLOYMENT.md) | Vercel/Render release, environment and rollback gates |
-| [API](API.md) | Domain API index and contract maintenance |
+| [API](API.md) | Domain API index and contract maintenance, including financial reconciliation and refund routes |
+| [Buyer portal experience](BUYER-PORTAL-EXPERIENCE.md) | Maintained buyer screen, interaction, checkout and responsive UX specification |
+| [Buyer payment lifecycle](BUYER-PORTAL-PAYMENT-LIFECYCLE.md) | Seller-direct UPI/COD payment, confirmation, expiry and refund boundaries |
 | [All flows end-to-end](ALL-FLOWS-END-TO-END.md) | Cross-product workflows for auth, Buyer, Seller, checkout, bargaining, payments/refunds, Delivery, Daily Help, Admin, privacy, APIs, data model and diagrams |
 | [Daily Help end-to-end design](DAILY-HELP-END-TO-END.md) | Buyer/provider/admin workflows, REST API, Oracle data model, class and sequence diagrams, security and troubleshooting |
 | [Database](DATABASE.md) | Flyway migration facts and Oracle operational safety |
@@ -29,6 +31,8 @@ Start with these maintained sources:
 | [Order financial contract](ORDER-FINANCIAL-CONTRACT.md) | Financial component vocabulary, party roles, approval lifecycle and CA/business decisions |
 | [Seller billing completion](SELLER-BILLING-COMPLETION.md) | Seller statement lifecycle, invoice and reconciliation operational boundaries |
 | [Seller experience design system](SELLER-EXPERIENCE-DESIGN-SYSTEM.md) | Seller UI interaction and responsive design rules |
+| [Seller portal source inventory](SELLER-PORTAL-SOURCE-INVENTORY.md) | Source-to-route/API inventory and remaining ownership/security audit gaps |
+| [Seller billing and financial reference](SELLER-REVENUE-BILLING-IMPLEMENTATION-PLAN.md) | Completed financial PR1–PR4 design, accounting boundaries and remaining release gates |
 
 ## Maintenance rules
 - Keep architecture and README concise; put detailed workflow steps in the relevant runbook.
