@@ -270,7 +270,7 @@ public class AdminOrderController {
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"Product refund basis exceeds the remaining commission-bearing order value.");
         BigDecimal already=jdbc.queryForObject("SELECT NVL(SUM(AMOUNT),0) FROM ADMIN_ORDER_REFUNDS WHERE ORDER_ID=? AND STATUS IN ('REQUESTED','PROCESSED')",BigDecimal.class,orderId);
         if(already.add(amount).compareTo(order.getTotalAmount())>0) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"Refund would exceed the remaining refundable amount.");
-        String id=UUID.randomUUID().toString(); String reason=value(body,"reason","Admin refund request");
+        String id=UUID.randomUUID().toString(); String reason=value(body,"reason","Admin refund request").trim(); if(reason.isBlank()) reason="Admin refund request"; if(reason.length()>500) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Refund reason must be 500 characters or fewer.");
         jdbc.update("INSERT INTO ADMIN_ORDER_REFUNDS (REFUND_ID,ORDER_ID,AMOUNT,COMMISSION_REFUND_BASIS,STATUS,REASON,REQUESTED_BY,REQUESTED_AT) VALUES (?,?,?,?,'REQUESTED',?,?,?)",id,orderId,amount,commissionRefundBasis,reason,actor.getEmail(),LocalDateTime.now());
         recordEvent(order,actor,"REFUND_REQUESTED","Refund request ₹"+amount+": "+reason);
         queueCustomerNotice(order,"REFUND_REQUESTED","A refund of ₹"+amount+" has been requested for order "+orderId+". Processing is subject to payment-provider confirmation.");
