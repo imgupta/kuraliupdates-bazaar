@@ -58,3 +58,8 @@ Saved addresses are account-scoped. Client-only recently viewed/favourites/saved
 ## Related references
 
 [End-to-end flows](ALL-FLOWS-END-TO-END.md) · [API](API.md) · [Database](DATABASE.md) · [Security](SECURITY-AND-COMPLIANCE.md)
+
+
+## Optional order-tracking sponsorship
+
+The Buyer order-tracking page supports one optional first-party sponsored card. It is configured only through Buyer Vercel project variables, is shown below order progress and delivery information, and must be clearly labelled Sponsored. It is not a general ad-management or billing platform. See [tracking sponsor configuration](TRACKING-SPONSOR-SETUP.md).
