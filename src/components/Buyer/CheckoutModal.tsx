@@ -314,7 +314,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items }) 
               <span>{fulfilmentMode === 'STORE_PICKUP' ? 'Store Pickup' : 'Delivery Fee'}</span>
               <span>{fulfilmentMode === 'STORE_PICKUP' || displayedDeliveryFee === 0 ? 'FREE' : `₹${displayedDeliveryFee.toFixed(2)}`}</span>
             </div>
-            <p className="pt-1 text-[10px] leading-relaxed text-slate-500">Discounts are shown separately and are not deducted twice. Delivery or pickup is included in the total above. The amount may be split between sellers after checkout.</p>
+            <p className="pt-1 text-[10px] leading-relaxed text-slate-500">Discounts are shown separately and are not deducted twice. Delivery or pickup is included in the total above. The amount may be split between sellers after checkout. GST and any platform service fee are added only when the applicable seller/KuraliUpdates rules are configured and approved; your saved order receipt shows the final persisted breakdown.</p>
             <div className="pt-3 border-t border-slate-200 flex justify-between items-baseline font-extrabold text-sm text-slate-900">
               <span>Total payable</span>
               <span className="text-base text-amber-600 font-black">
