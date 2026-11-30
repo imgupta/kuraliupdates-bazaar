@@ -29,6 +29,9 @@ public class OrderFinancialSnapshotService {
 
     @Transactional
     public void capture(OrderEntity order) {
+        if (order.getSeller() == null || order.getSeller().getSellerId() == null) {
+            throw new IllegalArgumentException("Seller identity is required for an order financial snapshot");
+        }
         var snapshot = OrderFinancialSnapshotCalculator.calculate(order);
         String snapshotId = "OFS-" + UUID.randomUUID().toString().replace("-", "");
         LocalDate placedDate = order.getPlacedAt() == null
