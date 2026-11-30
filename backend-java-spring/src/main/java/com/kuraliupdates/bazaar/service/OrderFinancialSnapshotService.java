@@ -61,7 +61,7 @@ public class OrderFinancialSnapshotService {
         Map<String, Object> sellerTax = sellerTaxRows.isEmpty() ? Map.of() : sellerTaxRows.get(0);
 
         List<Map<String, Object>> kuTaxRows = jdbc.queryForList("""
-            SELECT PROFILE_ID, REGISTRATION_STATUS, GSTIN
+            SELECT PROFILE_ID, REGISTRATION_STATUS, GSTIN, LEGAL_ENTITY_NAME, PLACE_OF_SUPPLY, APPROVED
             FROM KU_FINANCIAL_TAX_PROFILE
             WHERE PROFILE_KEY='KU' AND EFFECTIVE_FROM<=?
             ORDER BY EFFECTIVE_FROM DESC FETCH FIRST 1 ROW ONLY
@@ -93,7 +93,7 @@ public class OrderFinancialSnapshotService {
               (SNAPSHOT_ID,ORDER_ID,SNAPSHOT_VERSION,CURRENCY_CODE,PRODUCT_SUBTOTAL,
                BILL_DISCOUNT_AMOUNT,COUPON_DISCOUNT_AMOUNT,BUYER_DELIVERY_FEE,
                BUYER_PLATFORM_FEE,PRODUCT_TAX_AMOUNT,BUYER_SERVICE_TAX_AMOUNT,
-               KU_TAX_PROFILE_ID,KU_REGISTRATION_STATUS,KU_GSTIN,SELLER_TAX_REGIME,
+               KU_TAX_PROFILE_ID,KU_REGISTRATION_STATUS,KU_GSTIN,KU_LEGAL_ENTITY_NAME,\n               KU_PLACE_OF_SUPPLY,KU_TAX_PROFILE_APPROVED,SELLER_TAX_REGIME,
                SELLER_GSTIN,SELLER_PLACE_OF_SUPPLY,SELLER_TAX_PROFILE_APPROVED,
                DELIVERY_SUPPLIER_MODEL,DELIVERY_CLASSIFICATION_ID,DELIVERY_CLASSIFICATION_APPROVED,
                COMMISSION_BASIS_AMOUNT,COMMISSION_BASIS_STATUS,COMMISSION_PRICING_MODEL,
@@ -101,13 +101,13 @@ public class OrderFinancialSnapshotService {
                SELLER_PLATFORM_FEE_VALUE,SELLER_PLATFORM_FEE_ACTIVE,SELLER_PLATFORM_FEE_RULE_ID,
                SELLER_PLATFORM_FEE_BASIS_AMOUNT,ORDER_TOTAL,TAX_STATUS,RULE_SET_VERSION,
                SNAPSHOT_HASH,CREATED_BY,CREATED_AT)
-            VALUES (?,?,1,'INR',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'PR1',?,'SYSTEM',CURRENT_TIMESTAMP)
+            VALUES (?,?,1,'INR',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'PR1',?,'SYSTEM',CURRENT_TIMESTAMP)
             """,
                 snapshotId, order.getOrderId(), snapshot.productSubtotal(), snapshot.billDiscount(),
                 snapshot.couponDiscount(), snapshot.buyerDeliveryFee(), snapshot.buyerPlatformFee(),
                 snapshot.productTax(), snapshot.buyerServiceTax(),
                 kuTax.get("PROFILE_ID"), kuTax.getOrDefault("REGISTRATION_STATUS", "UNCONFIGURED"),
-                kuTax.get("GSTIN"), sellerTax.get("TAX_REGIME"), sellerTax.get("GSTIN"),
+                kuTax.get("GSTIN"), kuTax.get("LEGAL_ENTITY_NAME"), kuTax.get("PLACE_OF_SUPPLY"),\n                kuTax.get("APPROVED"), sellerTax.get("TAX_REGIME"), sellerTax.get("GSTIN"),
                 sellerTax.get("PLACE_OF_SUPPLY"), sellerTax.get("APPROVED"),
                 deliverySupplierModel, delivery.get("CLASSIFICATION_ID"), deliveryApproved,
                 commissionBasis, "UNCONFIGURED", commission.get("PRICING_MODEL"),
