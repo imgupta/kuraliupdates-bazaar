@@ -277,7 +277,7 @@ public class AdminOrderController {
         Integer unknownPriorBasis=jdbc.queryForObject(
             "SELECT COUNT(*) FROM ADMIN_ORDER_REFUNDS WHERE ORDER_ID=? AND STATUS IN ('REQUESTED','PROCESSED') AND COMMISSION_REFUND_BASIS IS NULL",
             Integer.class,orderId);
-        if(unknownPriorBasis!=null && unknownPriorBasis>0)
+        if(unknownPriorBasis!=null && unknownPriorBasis>0 && commissionRefundBasis.signum()>0)
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
                 "An earlier admin refund has no recorded product commission basis; reconcile that refund before requesting another product refund.");
         BigDecimal alreadyCommissionBasis=jdbc.queryForObject(
