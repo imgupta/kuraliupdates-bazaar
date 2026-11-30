@@ -94,6 +94,8 @@ jobs:
         run: node --import tsx --test tests/sellerProductFormUx.test.ts
       - name: Daily Help revenue UX regression tests
         run: node --import tsx --test tests/dailyHelpRevenueUx.test.ts
+      - name: Revenue UX guard mutation checks
+        run: node scripts/verify-revenue-ux-mutations.mjs
       - name: Frontend module-boundary regression tests
         run: node --import tsx --test tests/moduleBoundaries.test.ts
       - name: Admin feature regression tests
