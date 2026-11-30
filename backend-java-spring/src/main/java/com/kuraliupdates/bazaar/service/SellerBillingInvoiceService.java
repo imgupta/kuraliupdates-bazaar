@@ -78,6 +78,7 @@ public class SellerBillingInvoiceService {
         result.put("lineCount", lines.size());
         result.put("subtotal", total);
         result.put("taxAmount", null);
+        result.put("taxStatus", "NOT_ASSESSED_NOT_ZERO_RATED");
         result.put("totalAmount", total);
         result.put("documentType", "COMMERCIAL_STATEMENT");
         result.put("statutoryTaxInvoice", false);
@@ -106,6 +107,8 @@ public class SellerBillingInvoiceService {
             prior.put("invoiceId", prior.get("INVOICE_ID"));
             prior.put("status", prior.get("STATUS"));
             prior.put("totalAmount", prior.get("TOTAL_AMOUNT"));
+            prior.put("taxAmount", null);
+            prior.put("taxStatus", "NOT_ASSESSED_NOT_ZERO_RATED");
             prior.put("created", false);
             prior.put("idempotentReplay", true);
             prior.put("documentType", "COMMERCIAL_STATEMENT");
