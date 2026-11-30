@@ -517,7 +517,7 @@ A consolidated PR adds separate mobile camera capture and existing image/PDF sel
 - G9 corrects proportional commission reversal basis to use net commission basis, adds reversal for seller-reported completed unavailable-item refunds (excluding delivery-fee refund), and restores invoice-allocated prepaid via idempotent linked ledger credits when an admin credit note is issued.
 - Invoice outstanding and subsequent prepaid allocation now account for issued credit notes. Original invoice and allocation rows remain immutable.
 - Buyer platform fee and delivery revenue recognition remain unresolved; tax is only reported when component status is explicitly CONFIGURED. No tax rates or statutory invoice behavior are enabled.
-- No new migration, Oracle operation, staging mutation or deployment is included. Exact-head PR4 CI/review is pending.
+- V68 adds nullable `ADMIN_ORDER_REFUNDS.COMMISSION_REFUND_BASIS` for admin-entered product-only refund basis; historical rows remain NULL/unknown. The migration is in PR4 but has not been applied to staging/production. No Oracle operation, staging mutation or deployment is included. Exact-head PR4 CI/review is pending.
 
 
 - Reversal timing safeguard: unavailable-item refunds reported before commission accrual reduce the first commission basis; refunds reported after accrual append a linked commission reversal. Percentage platform-fee basis is reduced only before accrual. Post-accrual seller platform-fee reversal is not automated because the existing V64 charge schema supports only non-negative PLATFORM_FEE entries; policy/schema approval is still required.
