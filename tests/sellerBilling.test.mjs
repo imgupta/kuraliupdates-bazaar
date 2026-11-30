@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
 const api=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/SellerBillingController.java');
-const migration=read('../backend-java-spring/src/main/resources/db/migration/V57__seller_prepaid_wallet.sql');
+const migration=read('../backend-java-spring/src/main/resources/db/migration/V63__seller_prepaid_wallet.sql');
 const sellerUi=read('../src/components/Seller/SellerBillingWorkspace.tsx');
 const sellerNav=read('../src/components/Seller/SellerWorkspaceNavigation.tsx');
 const sellerPortal=read('../src/features/seller/SellerPortal.tsx');
@@ -53,7 +53,7 @@ test('billing summary never labels buyer delivery fees as seller payable',()=>{
 });
 
 test('seller platform fee is effective-dated, seller-configured and snapshotted once per delivered paid order',()=>{
- const feeMigration=read('../backend-java-spring/src/main/resources/db/migration/V58__seller_platform_fee_rules_and_order_snapshots.sql');
+ const feeMigration=read('../backend-java-spring/src/main/resources/db/migration/V64__seller_platform_fee_rules_and_order_snapshots.sql');
  const ledger=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerCommercialLedgerService.java');
  assert.match(feeMigration,/SELLER_PLATFORM_FEE_RULES/);
  assert.match(feeMigration,/SELLER_ORDER_CHARGES/);
@@ -66,7 +66,7 @@ test('seller platform fee is effective-dated, seller-configured and snapshotted 
 });
 
 test('monthly invoices are consolidated, immutable by source identity and prepaid allocations are oldest due first',()=>{
- const invoiceMigration=read('../backend-java-spring/src/main/resources/db/migration/V59__seller_billing_invoices_and_allocations.sql');
+ const invoiceMigration=read('../backend-java-spring/src/main/resources/db/migration/V65__seller_billing_invoices_and_allocations.sql');
  const invoiceService=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerBillingInvoiceService.java');
  assert.match(invoiceMigration,/SELLER_BILLING_INVOICES/);
  assert.match(invoiceMigration,/UX_SELLER_BILLING_SOURCE/);
