@@ -69,6 +69,32 @@ class AdminOrderRefundCommissionBasisTest {
     }
 
     @Test
+    void refundRequestRequiresExplicitProductBasisEvenForDeliveryOnlyRefunds() {
+        adminContext();
+        when(orders.findById("order-1")).thenReturn(Optional.of(order()));
+
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+            () -> controller.requestRefund("order-1",Map.of("amount","20.00","reason","Missing basis")));
+
+        verify(jdbc,never()).update(contains("INSERT INTO ADMIN_ORDER_REFUNDS"),any(Object[].class));
+    }
+
+    @Test
+    void refundRequestCannotReserveMoreThanRemainingOrderCommissionBasis() {
+        adminContext();
+        when(orders.findById("order-1")).thenReturn(Optional.of(order()));
+        when(jdbc.queryForList(contains("COMMISSION_BASIS_AMOUNT"),any(Object[].class)))
+            .thenReturn(List.of(Map.of("COMMISSION_BASIS_AMOUNT",new BigDecimal("20.00"))));
+        when(jdbc.queryForObject(anyString(),eq(BigDecimal.class),any(Object[].class))).thenReturn(BigDecimal.ZERO);
+
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+            () -> controller.requestRefund("order-1",Map.of(
+                "amount","50.00","commissionRefundBasis","30.00","reason","Basis exceeds order value")));
+
+        verify(jdbc,never()).update(contains("INSERT INTO ADMIN_ORDER_REFUNDS"),any(Object[].class));
+    }
+
+    @Test
     void processedAdminRefundAppendsCommissionReversalUsingStoredProductBasis() {
         adminContext();
         when(orders.findById("order-1")).thenReturn(Optional.of(order()));
