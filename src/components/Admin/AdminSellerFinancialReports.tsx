@@ -48,7 +48,7 @@ export const AdminSellerFinancialReports: React.FC = () => {
       ['Invoices issued', report.invoicesIssued], ['Invoice paid amount', report.invoicePaidAmount],
       ['Credit notes issued', report.creditNotesIssued], ['Invoice outstanding after credits', report.invoiceOutstandingAfterCredits],
       ['Verified prepaid receipts', report.verifiedPrepaidReceipts], ['Prepaid allocated', report.prepaidAllocated],
-      ['Prepaid restored', report.prepaidRestored], ['Seller-confirmed return refunds', report.sellerConfirmedReturnRefunds],
+      ['Prepaid restored', report.prepaidRestored], ['Seller-confirmed return refunds (not independently verified)', report.sellerConfirmedReturnRefunds],
       ['Seller-reported adjustment refunds (not independently verified)', report.sellerReportedAdjustmentRefunds],
       ['Tax assessment', report.taxAssessment], ['Delivery recognition', report.deliveryRevenueRecognition],
     ];
