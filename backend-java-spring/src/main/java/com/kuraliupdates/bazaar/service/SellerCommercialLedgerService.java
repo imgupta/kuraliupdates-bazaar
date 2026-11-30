@@ -55,12 +55,12 @@ public class SellerCommercialLedgerService {
     private void accruePlatformFee(OrderEntity order,String sellerId,LocalDateTime occurredAt) {
         LocalDate effectiveDate=(occurredAt==null?java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")):occurredAt.toLocalDate());
         List<Map<String,Object>> rules=jdbc.query("""
-            SELECT FEE_MODEL,FEE_VALUE FROM SELLER_PLATFORM_FEE_RULES
-            WHERE SELLER_ID=? AND ACTIVE=1 AND EFFECTIVE_FROM<=?
+            SELECT FEE_MODEL,FEE_VALUE,ACTIVE FROM SELLER_PLATFORM_FEE_RULES
+            WHERE SELLER_ID=? AND EFFECTIVE_FROM<=?
             ORDER BY EFFECTIVE_FROM DESC FETCH FIRST 1 ROW ONLY
-            """,(rs,row)->Map.of("model",rs.getString("FEE_MODEL"),"value",rs.getBigDecimal("FEE_VALUE")),
+            """,(rs,row)->Map.of("model",rs.getString("FEE_MODEL"),"value",rs.getBigDecimal("FEE_VALUE"),"active",rs.getInt("ACTIVE")==1),
                 sellerId,java.sql.Date.valueOf(effectiveDate));
-        if(rules.isEmpty()) return;
+        if(rules.isEmpty() || !Boolean.TRUE.equals(rules.get(0).get("active"))) return;
         BigDecimal basis=order.getSubtotal()==null?BigDecimal.ZERO:order.getSubtotal();
         if(order.getBillDiscountAmount()!=null) basis=basis.subtract(order.getBillDiscountAmount());
         if(order.getCouponDiscountAmount()!=null) basis=basis.subtract(order.getCouponDiscountAmount());
