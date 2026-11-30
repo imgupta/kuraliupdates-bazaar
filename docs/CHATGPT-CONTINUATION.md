@@ -352,7 +352,7 @@ The approved workstream uses four PRs; PR1 covers G0–G3. G0 owner decisions ar
 
 - PR3 (#470) merged to main as `db1d8ecdcc31cd10d8caa001024cdbd98010f4ed`; Render reports the deployment for that commit live. Exact merged-head backend/frontend/E2E, CodeQL, dependency, ZAP and Docker/source gates passed.
 - PR4 branch is `feature/pr4-financial-reports-refunds-reversals`, implementing G8/G9: admin read-only financial report; proportional commission reversal on return and unavailable-item refunds; idempotent credit notes that restore previously allocated prepaid credit; credit-note-aware invoice balances and subsequent prepaid allocation.
-- No migration or Oracle operation. No tax activation. Buyer direct payment model unchanged. Seller-reported external refunds are not described as independently verified. Buyer platform fee and delivery revenue recognition remain unresolved.
+- PR4 includes additive Flyway V68 for nullable admin-refund product commission basis. Historical admin refund rows remain NULL/unknown; new requests persist the admin-entered product-only basis excluding GST and delivery. V68 has not been applied to staging/production. No tax activation. Buyer direct payment model unchanged. Seller-reported external refunds are not described as independently verified. Buyer platform fee and delivery revenue recognition remain unresolved.
 - Run full exact-head backend, frontend, browser E2E/read-only staging smoke, CodeQL, dependency, ZAP, Docker, complexity and source audit gates. Merge only after all required checks pass. Render should auto-deploy main after merge; verify live deployment by exact merge SHA.
 
 
