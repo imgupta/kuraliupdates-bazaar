@@ -41,9 +41,9 @@ class OrderFinancialReadServiceTest {
         );
         when(jdbc.queryForList(anyString(), any(Object[].class))).thenAnswer(invocation -> {
             String sql = invocation.getArgument(0);
-            Object[] args = invocation.getArgument(1);
             if (sql.contains("O.BUYER_USER_ID=?")) {
-                assertArrayEquals(new Object[]{"O-1", "BUYER-1"}, args);
+                assertEquals("O-1", invocation.getArgument(1));
+                assertEquals("BUYER-1", invocation.getArgument(2));
                 return List.of(header);
             }
             return List.of();
