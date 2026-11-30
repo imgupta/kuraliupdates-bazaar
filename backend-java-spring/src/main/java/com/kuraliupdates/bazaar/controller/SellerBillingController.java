@@ -8,6 +8,9 @@ import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.service.SellerBillingInvoiceService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -183,6 +186,21 @@ public class SellerBillingController {
             FROM SELLER_BILLING_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=?
             """,invoiceId,seller.getSellerId());
         return Map.of("invoice",invoice,"lines",lines);
+    }
+
+
+    @GetMapping("/sellers/me/billing/invoices/{invoiceId}/pdf")
+    public ResponseEntity<byte[]> downloadInvoicePdf(@RequestHeader(value="Authorization", required=false) String authorization,
+            @PathVariable String invoiceId) {
+        SellerEntity seller=currentSeller(authorization);
+        try {
+            byte[] pdf=invoiceService.renderInvoicePdf(invoiceId,seller.getSellerId());
+            return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
+                    .header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=kuraliupdates-"+invoiceId+".pdf")
+                    .body(pdf);
+        } catch(IllegalArgumentException ex) {
+            throw new ApiException(HttpStatus.NOT_FOUND,ex.getMessage());
+        }
     }
 
     @PostMapping("/admin/seller-billing/invoices/generate")
