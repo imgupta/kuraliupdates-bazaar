@@ -26,6 +26,9 @@ export const AdminSellerFinancialReconciliation: React.FC = () => {
   const [orderStatus, setOrderStatus] = useState('');
   const [paymentStatus, setPaymentStatus] = useState('');
   const [orders, setOrders] = useState<any[]>([]);
+  const [page, setPage] = useState(0);
+  const [totalOrders, setTotalOrders] = useState(0);
+  const [issuedInvoiceId, setIssuedInvoiceId] = useState('');
   const [expanded, setExpanded] = useState<Record<string, any>>({});
   const [preview, setPreview] = useState<any>(null);
   const [emailStatus, setEmailStatus] = useState<any>(null);
@@ -34,6 +37,15 @@ export const AdminSellerFinancialReconciliation: React.FC = () => {
   const [notice, setNotice] = useState('');
 
   const selectedSeller = useMemo(() => sellers.find(row => row.SELLER_ID === sellerId), [sellers, sellerId]);
+  const pageTotals = useMemo(() => orders.reduce((sum, row) => ({
+    productSales: sum.productSales + Number(row.PRODUCT_SUBTOTAL || 0),
+    productGst: sum.productGst + Number(row.PRODUCT_TAX_AMOUNT || 0),
+    delivery: sum.delivery + Number(row.BUYER_DELIVERY_FEE || 0),
+    buyerPlatform: sum.buyerPlatform + Number(row.BUYER_PLATFORM_FEE || 0),
+    serviceGst: sum.serviceGst + Number(row.BUYER_SERVICE_TAX_AMOUNT || 0),
+    commission: sum.commission + Number(row.COMMISSION_NET || 0),
+    sellerFees: sum.sellerFees + Number(row.SELLER_PLATFORM_CHARGES || 0),
+  }), { productSales: 0, productGst: 0, delivery: 0, buyerPlatform: 0, serviceGst: 0, commission: 0, sellerFees: 0 }), [orders]);
   const searchSellers = useCallback(async () => {
     setBusy('search'); setError('');
     try {
@@ -48,14 +60,15 @@ export const AdminSellerFinancialReconciliation: React.FC = () => {
     if (!from || !to || to < from) { setError('Select a valid reconciliation date range.'); return; }
     setBusy('orders'); setError(''); setNotice(''); setPreview(null); setExpanded({});
     try {
-      const params = new URLSearchParams({ from, to });
+      const params = new URLSearchParams({ from, to, page: String(page), size: '50' });
       if (orderStatus) params.set('orderStatus', orderStatus);
       if (paymentStatus) params.set('paymentStatus', paymentStatus);
       const result = await read(await fetch(API_BASE_URL + '/admin/seller-financial-reconciliation/sellers/' + encodeURIComponent(sellerId) + '/orders?' + params.toString(), { headers: auth(), cache: 'no-store' }));
-      setOrders(Array.isArray(result) ? result : []);
+      setOrders(Array.isArray(result.items) ? result.items : []);
+      setTotalOrders(Number(result.total || 0));
     } catch (e: any) { setError(e.message || 'Unable to load seller orders.'); }
     finally { setBusy(''); }
-  }, [sellerId, from, to, orderStatus, paymentStatus]);
+  }, [sellerId, from, to, orderStatus, paymentStatus, page]);
 
   const toggleDetail = async (orderId: string) => {
     if (expanded[orderId]) { setExpanded(v => { const next = { ...v }; delete next[orderId]; return next; }); return; }
@@ -86,10 +99,12 @@ export const AdminSellerFinancialReconciliation: React.FC = () => {
     setBusy('generate'); setError(''); setNotice('');
     try {
       const result = await read(await fetch(API_BASE_URL + '/admin/seller-billing/sellers/' + encodeURIComponent(sellerId) + '/invoices?periodStart=' + encodeURIComponent(periodStart), { method: 'POST', headers: auth() }));
+      const newInvoiceId = String(result.invoiceId || result.INVOICE_ID || '');
+      setIssuedInvoiceId(newInvoiceId);
       setPreview(null);
       await loadOrders();
-      setNotice('Commercial statement issued: ' + result.invoiceId + '. Email delivery is pending and has not been sent.');
-      const status = await read(await fetch(API_BASE_URL + '/admin/seller-billing/invoices/' + encodeURIComponent(result.invoiceId) + '/email-status', { headers: auth(), cache: 'no-store' }));
+      setNotice('Commercial statement issued: ' + newInvoiceId + '. Email delivery is pending and has not been sent.');
+      const status = await read(await fetch(API_BASE_URL + '/admin/seller-billing/invoices/' + encodeURIComponent(newInvoiceId) + '/email-status', { headers: auth(), cache: 'no-store' }));
       setEmailStatus(status);
     } catch (e: any) { setError(e.message || 'Invoice generation failed.'); }
     finally { setBusy(''); }
@@ -126,9 +141,9 @@ export const AdminSellerFinancialReconciliation: React.FC = () => {
       <label className="text-xs font-semibold">Payment status<select className={input} value={paymentStatus} onChange={e => setPaymentStatus(e.target.value)}><option value="">All</option><option value="PENDING">Pending</option><option value="PAID">Paid</option><option value="REFUNDED">Refunded</option></select></label>
     </div>
     <div className="flex flex-wrap gap-2"><button type="button" disabled={!sellerId || busy === 'orders'} onClick={() => void loadOrders()} className="min-h-10 rounded-lg bg-slate-900 px-4 text-xs font-bold text-white disabled:opacity-50">{busy === 'orders' ? 'Loading…' : 'Load reconciliation'}</button><button type="button" disabled={!sellerId || busy === 'preview'} onClick={() => void loadPreview()} className="min-h-10 rounded-lg border px-4 text-xs font-bold disabled:opacity-50">{busy === 'preview' ? 'Preparing…' : 'Preview monthly statement'}</button></div>
-    {orders.length > 0 && <div className="overflow-x-auto rounded-xl border"><table className="min-w-[1100px] w-full text-left text-xs"><thead className="bg-slate-50"><tr>{['Order / date','Order / payment','Product value','Product GST','Delivery','Buyer platform','Service GST','Commission net','Seller platform charges','Invoice','Snapshot'].map(label => <th key={label} className="p-2 font-bold">{label}</th>)}<th className="p-2">Details</th></tr></thead><tbody>{orders.map(row => <React.Fragment key={row.ORDER_ID}><tr className="border-t align-top"><td className="p-2"><strong>{row.ORDER_ID}</strong><div className="text-slate-500">{row.PLACED_AT ? new Date(row.PLACED_AT).toLocaleDateString('en-IN') : '—'}</div></td><td className="p-2">{row.ORDER_STATUS}<div className="text-slate-500">{row.PAYMENT_STATUS}</div></td><td className="p-2">{money(row.PRODUCT_SUBTOTAL)}</td><td className="p-2">{money(row.PRODUCT_TAX_AMOUNT)}</td><td className="p-2">{money(row.BUYER_DELIVERY_FEE)}</td><td className="p-2">{money(row.BUYER_PLATFORM_FEE)}</td><td className="p-2">{money(row.BUYER_SERVICE_TAX_AMOUNT)}</td><td className="p-2">{money(row.COMMISSION_NET)}</td><td className="p-2">{money(row.SELLER_PLATFORM_CHARGES)}</td><td className="p-2">{row.INVOICE_ID || 'Not invoiced'}</td><td className="p-2"><span title={row.SNAPSHOT_HASH || 'No snapshot'}>{row.TAX_STATUS || 'No snapshot'}</span></td><td className="p-2"><button type="button" disabled={busy === row.ORDER_ID} onClick={() => void toggleDetail(row.ORDER_ID)} className="font-bold underline">{expanded[row.ORDER_ID] ? 'Hide' : 'View'}</button></td></tr>{expanded[row.ORDER_ID] && <tr className="border-t bg-slate-50"><td colSpan={12} className="p-3"><pre className="max-h-72 overflow-auto whitespace-pre-wrap break-all text-[11px]">{JSON.stringify(expanded[row.ORDER_ID], null, 2)}</pre></td></tr>}</React.Fragment>)}</tbody></table></div>}
+    {orders.length > 0 && <><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-slate-600">Showing {orders.length} rows on page {page + 1} of {Math.max(1, Math.ceil(totalOrders / 50))} · {totalOrders} matching orders total. Summary cards below cover this page only.</p><div className="flex gap-2"><button type="button" disabled={page === 0 || busy === 'orders'} onClick={() => setPage(v => Math.max(0, v - 1))} className="min-h-9 rounded-lg border px-3 text-xs font-bold disabled:opacity-40">Previous</button><button type="button" disabled={(page + 1) * 50 >= totalOrders || busy === 'orders'} onClick={() => setPage(v => v + 1)} className="min-h-9 rounded-lg border px-3 text-xs font-bold disabled:opacity-40">Next</button></div></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">{[{label:'Product sales',value:pageTotals.productSales},{label:'Product GST',value:pageTotals.productGst},{label:'Delivery',value:pageTotals.delivery},{label:'Buyer platform',value:pageTotals.buyerPlatform},{label:'Service GST',value:pageTotals.serviceGst},{label:'Commission net',value:pageTotals.commission},{label:'Seller fees',value:pageTotals.sellerFees}].map(card => <div key={card.label} className="rounded-lg border bg-slate-50 p-2"><p className="text-[10px] text-slate-500">{card.label}</p><strong className="text-xs">{money(card.value)}</strong></div>)}</div><div className="overflow-x-auto rounded-xl border"><table className="min-w-[1100px] w-full text-left text-xs"><thead className="bg-slate-50"><tr>{['Order / date','Order / payment','Product value','Product GST','Delivery','Buyer platform','Service GST','Commission net','Seller platform charges','Invoice','Snapshot'].map(label => <th key={label} className="p-2 font-bold">{label}</th>)}<th className="p-2">Details</th></tr></thead><tbody>{orders.map(row => <React.Fragment key={row.ORDER_ID}><tr className="border-t align-top"><td className="p-2"><strong>{row.ORDER_ID}</strong><div className="text-slate-500">{row.PLACED_AT ? new Date(row.PLACED_AT).toLocaleDateString('en-IN') : '—'}</div></td><td className="p-2">{row.ORDER_STATUS}<div className="text-slate-500">{row.PAYMENT_STATUS}</div></td><td className="p-2">{money(row.PRODUCT_SUBTOTAL)}</td><td className="p-2">{money(row.PRODUCT_TAX_AMOUNT)}</td><td className="p-2">{money(row.BUYER_DELIVERY_FEE)}</td><td className="p-2">{money(row.BUYER_PLATFORM_FEE)}</td><td className="p-2">{money(row.BUYER_SERVICE_TAX_AMOUNT)}</td><td className="p-2">{money(row.COMMISSION_NET)}</td><td className="p-2">{money(row.SELLER_PLATFORM_CHARGES)}</td><td className="p-2">{row.INVOICE_ID || 'Not invoiced'}</td><td className="p-2"><span title={row.SNAPSHOT_HASH || 'No snapshot'}>{row.TAX_STATUS || 'No snapshot'}</span></td><td className="p-2"><button type="button" disabled={busy === row.ORDER_ID} onClick={() => void toggleDetail(row.ORDER_ID)} className="font-bold underline">{expanded[row.ORDER_ID] ? 'Hide' : 'View'}</button></td></tr>{expanded[row.ORDER_ID] && <tr className="border-t bg-slate-50"><td colSpan={12} className="p-3"><pre className="max-h-72 overflow-auto whitespace-pre-wrap break-all text-[11px]">{JSON.stringify(expanded[row.ORDER_ID], null, 2)}</pre></td></tr>}</React.Fragment>)}</tbody></table></div></>}
     {orders.length === 0 && sellerId && <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">No reconciliation rows loaded for this selection.</p>}
     {preview && <section className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/40 p-3"><div><h3 className="text-sm font-extrabold">Invoice preview · commercial statement only</h3><p className="mt-1 text-xs text-slate-600">{preview.storeName} · {preview.periodStart} to {preview.periodEnd} · {preview.lineCount} source lines</p></div><div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4"><div><p className="text-slate-500">Subtotal</p><strong>{money(preview.subtotal)}</strong></div><div><p className="text-slate-500">Tax</p><strong>{money(preview.taxAmount)}</strong></div><div><p className="text-slate-500">Total</p><strong>{money(preview.totalAmount)}</strong></div><div><p className="text-slate-500">Document</p><strong>Not a GST invoice</strong></div></div><div className="max-h-48 overflow-auto rounded-lg border bg-white"><table className="w-full text-left text-xs"><thead><tr><th className="p-2">Source</th><th className="p-2">Order</th><th className="p-2">Description</th><th className="p-2 text-right">Amount</th></tr></thead><tbody>{(preview.lines || []).map((line: any) => <tr key={line.SOURCE_TYPE + ':' + line.SOURCE_ID} className="border-t"><td className="p-2">{line.SOURCE_TYPE}</td><td className="p-2">{line.ORDER_ID || '—'}</td><td className="p-2">{line.DESCRIPTION}</td><td className="p-2 text-right">{money(line.LINE_AMOUNT)}</td></tr>)}</tbody></table></div>{preview.existingInvoice && <p className="text-xs text-amber-800">An invoice already exists for this seller and period: {preview.existingInvoice.INVOICE_ID}</p>}<p className="text-xs text-slate-600">Tax remains unconfigured/unapproved. This document is a commercial account statement, not a statutory tax invoice. No tax amount is inferred.</p><button type="button" disabled={!preview.canIssue || busy === 'generate'} onClick={() => void generateInvoice()} className="min-h-10 rounded-lg bg-indigo-700 px-4 text-xs font-bold text-white disabled:opacity-50">{busy === 'generate' ? 'Issuing…' : 'Issue selected seller statement'}</button></section>}
-    {emailStatus && <div className="rounded-lg border p-3 text-xs"><strong>Email delivery: {emailStatus.STATUS || emailStatus.status}</strong><p className="mt-1 text-slate-600">Delivery is not configured. A pending outbox record is not proof of email delivery; no message is reported as sent.</p></div>}
+    {emailStatus && <div className="rounded-lg border p-3 text-xs"><strong>Email delivery: {emailStatus.STATUS || emailStatus.status}</strong><p className="mt-1 text-slate-600">Delivery is not configured. A pending outbox record is not proof of email delivery; no message is reported as sent.</p>{issuedInvoiceId && <button type="button" disabled={busy === 'pdf'} onClick={() => void downloadPdf(issuedInvoiceId)} className="mt-2 min-h-9 rounded-lg border px-3 font-bold disabled:opacity-50">{busy === 'pdf' ? 'Preparing PDF…' : 'Download commercial statement PDF'}</button>}</div>}
   </section>;
 };
