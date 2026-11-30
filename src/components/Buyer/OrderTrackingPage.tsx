@@ -11,6 +11,7 @@ import { BuyerSellerPaymentPanel } from './BuyerSellerPaymentPanel';
 import { BuyerOrderIssuePanel } from './BuyerOrderIssuePanel';
 import { BuyerReturnPanel } from './BuyerReturnPanel';
 import { BuyerOrderAdjustmentPanel } from './BuyerOrderAdjustmentPanel';
+import { OrderFinancialBreakdown } from '../shared/OrderFinancialBreakdown';
 
 interface OrderTrackingPageProps {
   orderId: string;
@@ -393,7 +394,8 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
                 <div className="flex justify-between text-slate-600"><span>Delivery fee</span><span>{order.isFreeDelivery ? 'FREE' : `₹${order.deliveryFee}`}</span></div>
                 <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-black text-slate-900"><span>Total · {order.paymentMethod}</span><span>₹{order.totalAmount}</span></div>
               </div>
-              <div className="rounded-xl bg-slate-50 p-3"><p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400"><MapPin className="h-3 w-3" /> Delivery address</p><p className="mt-1 text-xs font-semibold leading-relaxed text-slate-700">{order.deliveryAddress || 'Address not available'}</p></div>
+              <OrderFinancialBreakdown orderId={trackingOrderId} view="buyer" />
+                <div className="rounded-xl bg-slate-50 p-3"><p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400"><MapPin className="h-3 w-3" /> Delivery address</p><p className="mt-1 text-xs font-semibold leading-relaxed text-slate-700">{order.deliveryAddress || 'Address not available'}</p></div>
             </div>}
           </section>
 

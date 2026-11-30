@@ -849,3 +849,46 @@ Approval received for the PR1 audit and proposed schema design. Implementation i
 
 No staging migration, production migration, tax activation, buyer fee activation or invoice issuance
 is authorized by this PR1 approval.
+
+
+---
+
+## PR2 implementation progress — Buyer checkout, order history and seller billing transparency
+
+### Implemented on `feature/pr2-buyer-seller-financial-transparency`
+
+- Added a read-only financial snapshot projection backed by PR1's immutable
+  `ORDER_FINANCIAL_SNAPSHOTS` and `ORDER_FINANCIAL_COMPONENTS` tables. Historical values are
+  read from the saved order snapshot; this API does not recalculate from current catalogue or
+  commercial rules.
+- Added buyer-owned `GET /buyers/orders/{orderId}/financial-summary` and seller-owned
+  `GET /sellers/me/orders/{orderId}/financial-summary` endpoints. Buyer access is scoped to the
+  authenticated buyer user ID and buyer session role. Seller access is scoped to the active
+  seller session and the seller profile resolved from the authenticated user.
+- Added the shared `OrderFinancialBreakdown` UI to buyer order details/order history and the
+  seller order workspace. It shows product value, discounts, product GST, delivery, buyer
+  platform fee, buyer service GST and buyer payable. Seller view additionally shows posted
+  commission/reversal/platform-fee ledger entries, the captured commission basis/rate state,
+  GST on KU commission and KU commission revenue treatment.
+- Checkout now explicitly discloses product GST, buyer platform fee and buyer-service GST as
+  `Not configured` while the corresponding approved rules remain disabled. No new fee or tax
+  is added to the checkout total by this PR.
+- Seller UI describes ledger charges as payable to KuraliUpdates separately from customer
+  payments to the seller; it does not imply automatic deduction from seller proceeds.
+- Legacy orders without a PR1 snapshot display a clear unavailable/legacy message rather than
+  reconstructing a historical bill using current rules.
+- Added service tests for buyer ownership scoping and persisted snapshot projection.
+
+### PR2 boundaries and remaining validation
+
+- GST rules and buyer platform-fee rules remain disabled; no rates, HSN/SAC legal treatment,
+  or tax supplier classification is activated. Product GST, commission GST and service GST
+  therefore remain unconfigured, not assumed to be zero-rated or exempt.
+- Commission tax-exclusive basis remains pending CA approval. The seller UI does not present
+  the unconfigured commission amount as KU net revenue excluding GST.
+- Admin seller/date reconciliation, invoice preview/issuance changes, email delivery and
+  tax-rule administration remain in the later PR3 scope. Refund/reversal adjustment records
+  and final accounting reports remain in PR4.
+- Isolated Oracle validation and current-head CI/E2E/security checks are required before this
+  PR is considered ready to merge. No staging or production migration/deployment is performed
+  by this branch.
