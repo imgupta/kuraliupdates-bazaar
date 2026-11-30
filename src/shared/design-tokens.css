@@ -6,8 +6,6 @@
  * portal screens. Consumers migrate incrementally by feature.
  */
 :root {
-  color-scheme: light;
-
   /* Surfaces and text */
   --ku-color-surface: #ffffff;
   --ku-color-surface-muted: #f8fafc;
