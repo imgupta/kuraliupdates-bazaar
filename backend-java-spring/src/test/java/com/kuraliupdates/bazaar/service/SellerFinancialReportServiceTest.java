@@ -58,7 +58,7 @@ class SellerFinancialReportServiceTest {
         assertEquals(new BigDecimal("7.00"), result.get("sellerPlatformFeeCharges"));
         assertEquals(new BigDecimal("25.00"), result.get("kuRevenueRecognizedFromSellerCharges"));
         assertEquals("UNRESOLVED_PENDING_SUPPLIER_AND_TAX_CLASSIFICATION", result.get("buyerPlatformFeeRecognition"));
-        assertEquals("NOT_ASSESSED_FOR_ONE_OR_MORE_ORDERS", result.get("taxAssessment"));
+        assertEquals("NOT_ASSESSED_FOR_ONE_OR_MORE_ORDERS_OR_COMPONENTS", result.get("taxAssessment"));
         assertEquals(1, result.get("legacyOrdersWithoutSnapshot"));
         assertEquals(false, result.get("sellerReportedRefundsAreIndependentlyVerified"));
         verify(jdbc, never()).update(anyString(), any(Object[].class));
