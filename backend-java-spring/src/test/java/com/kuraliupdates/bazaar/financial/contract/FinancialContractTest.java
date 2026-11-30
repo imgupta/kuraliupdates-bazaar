@@ -1,6 +1,7 @@
 package com.kuraliupdates.bazaar.financial.contract;
 
 import org.junit.jupiter.api.Test;
+import java.time.Instant;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FinancialContractTest {
@@ -12,6 +13,17 @@ class FinancialContractTest {
         assertEquals(4, policy.rateScale());
         assertEquals(FinancialContract.PaiseAllocationMethod.LARGEST_REMAINDER, policy.allocationMethod());
         assertEquals(FinancialContract.AllocationTieBreak.SOURCE_REFERENCE_ASC, policy.tieBreak());
+    }
+
+    @Test
+    void draftApprovalMetadataIsDisabledAndUnapproved() {
+        FinancialContract.ApprovalMetadata metadata = FinancialContract.ApprovalMetadata.draft(
+                "author", Instant.parse("2026-11-30T00:00:00Z"), "draft reason", "evidence-ref");
+        assertEquals(FinancialContract.RuleApprovalStatus.DRAFT, metadata.status());
+        assertFalse(metadata.enabled());
+        assertEquals("author", metadata.createdBy());
+        assertNull(metadata.approvedBy());
+        assertNull(metadata.approvedAt());
     }
 
     @Test

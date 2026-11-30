@@ -85,7 +85,13 @@ public final class FinancialContract {
     /** Actor values are server-derived and never accepted from authoring DTOs. */
     public record ApprovalMetadata(RuleApprovalStatus status, boolean enabled, String createdBy,
             Instant createdAt, String changeReason, String evidenceReference,
-            String approvedBy, Instant approvedAt) { }
+            String approvedBy, Instant approvedAt) {
+        public static ApprovalMetadata draft(String createdBy, Instant createdAt,
+                String changeReason, String evidenceReference) {
+            return new ApprovalMetadata(RuleApprovalStatus.DRAFT, false, createdBy, createdAt,
+                    changeReason, evidenceReference, null, null);
+        }
+    }
     /** Admin-visible feature state. All newly introduced financial features default OFF. */
     public record FinancialFeatureFlags(boolean buyerProductGstDisplay, boolean buyerPlatformFee,
             boolean buyerServiceGst, boolean commissionGst, boolean sellerPlatformFeeGst,
