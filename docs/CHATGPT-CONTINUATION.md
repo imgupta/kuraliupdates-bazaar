@@ -338,3 +338,11 @@ Still required: isolated Oracle V61 forward/rollback rehearsal; real buyer/selle
 ## 30 November 2026 — PR1 G1 financial contract checkpoint
 
 The approved workstream uses four PRs; PR1 covers G0–G3. G0 owner decisions are confirmed: current main `a5a39f4d0fe4a170e1564661286e3ea193c39668` is authoritative and post-order financial corrections are append-only linked adjustments/reversals/credits or correction documents. G1 contract and Java DTO/type drafts are documented in [Order Financial Contract](ORDER-FINANCIAL-CONTRACT.md). No runtime behavior, endpoint, migration or tax/fee activation is included. Stop after G1 verification and obtain approval before G2.
+
+## 30 November 2026 — financial billing continuation after PR #469
+
+- PR #469 financial contract merged as `b31e7b1eb4b03c6d093821743f6e93c0bb258d2f`; exact-head backend (505 tests), frontend, E2E/read-only smoke, security and Docker gates passed.
+- User confirmed PR1/PR2 buyer and seller implementation already exists; continue with PR3 (G6+G7), not a repeat of PR1/PR2.
+- Current PR3 branch: `feature/pr3-admin-reconciliation-invoice`. It adds admin-only seller/order reconciliation from immutable snapshot and ledger sources; selected-seller, selected-period read-only preview; seller-period idempotent statement issuance; PDF and outbox status endpoints; and an admin reconciliation workspace.
+- Critical limitations retained: PDF is a commercial account statement, not a GST/tax invoice; no tax is calculated or activated; outbox events remain PENDING because no verified email worker/provider configuration exists; PENDING is not delivery confirmation. No Oracle migration or staging/production deployment is part of this branch.
+- Verify all tests against the exact PR head. Keep tax and statutory invoice behavior disabled. Do not claim email delivery until a provider confirms success.

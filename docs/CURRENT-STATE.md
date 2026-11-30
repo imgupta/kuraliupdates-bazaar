@@ -500,3 +500,11 @@ A consolidated PR adds separate mobile camera capture and existing image/PDF sel
 - G1 defines component/charge vocabulary, owner/payer/supplier/collector/beneficiary roles, INR rounding/allocation, rule approval lifecycle, disabled feature flags, invoice document vocabulary and all twelve plan §4.2 CA/business decisions as named fields/open questions.
 - Java types and draft DTOs are additive contract artifacts only. No controller, endpoint, calculation, persistence, migration, checkout behavior, tax/fee activation or shared-environment change is included.
 - Canonical contract: [Order Financial Contract](ORDER-FINANCIAL-CONTRACT.md).
+
+## 30 November 2026 — PR #469 financial contract merged; PR3 reconciliation implementation
+
+- PR #469 merged to `main` as `b31e7b1eb4b03c6d093821743f6e93c0bb258d2f`. It adds the financial component/rule vocabulary, draft configuration DTOs, disabled feature flags and canonical contract documentation. Exact-head CI (505 backend tests), frontend checks/build, browser E2E/read-only smoke, security scans and Docker gate passed.
+- PR3 branch `feature/pr3-admin-reconciliation-invoice` is implementing G6/G7: admin seller search and order reconciliation over immutable snapshots/ledgers, source-level order detail, read-only selected-seller monthly statement preview, idempotent seller-specific statement issuance, and admin PDF/email-status access.
+- The existing PDF is still a commercial seller billing statement and expressly not a GST/tax invoice. No tax rates, legal supplier treatment, GST amounts or statutory invoice claims are activated.
+- Invoice issuance creates a durable outbox event, but repository audit found no configured email provider worker. Outbox status remains PENDING and UI/API state that delivery is not enabled/not sent. Do not treat PENDING as delivered.
+- No migration, Oracle operation, staging data mutation, Render deployment or Vercel production deployment is claimed. PR3 exact-head CI and review are pending.
