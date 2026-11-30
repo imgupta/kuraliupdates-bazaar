@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { API_BASE_URL } from '../../services/http/apiConfig';
+import { SellerBillingCompletionPanel } from './SellerBillingCompletionPanel';
 import {
   createSellerBillingActions,
   formatSellerBillingMoney,
@@ -200,6 +201,8 @@ export const SellerBillingWorkspace: React.FC = () => {
               </button>
             </form>
           </section>
+
+          <SellerBillingCompletionPanel topups={data.topups} onRefresh={refresh} />
 
           <section className="space-y-3" aria-labelledby="seller-charge-history">
             <div>

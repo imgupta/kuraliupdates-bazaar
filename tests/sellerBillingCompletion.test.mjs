@@ -33,3 +33,38 @@ test('billing outbox supports idempotency and retry state',()=>{
  assert.match(migration,/SELLER_BILLING_NOTICE_OUTBOX/); assert.match(migration,/UX_SELLER_BILLING_NOTICE_EVENT/);
  assert.match(migration,/NEXT_ATTEMPT_AT/); assert.match(migration,/ATTEMPTS NUMBER/);
 });
+
+const sellerPanel=read('../src/components/Seller/SellerBillingCompletionPanel.tsx');
+const adminPanel=read('../src/components/Admin/AdminSellerBillingControls.tsx');
+const proofController=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/AdminSellerBillingProofController.java');
+const sellerBillingUi=read('../src/components/Seller/SellerBillingWorkspace.tsx');
+const adminBillingUi=read('../src/components/Admin/AdminSellerBilling.tsx');
+
+test('seller billing UI displays verified company instructions and supports private proof upload',()=>{
+ assert.match(sellerPanel,/billing\/payment-instructions/);
+ assert.match(sellerPanel,/prepaid-topups/);
+ assert.match(sellerPanel,/contentBase64/);
+ assert.match(sellerPanel,/5 MiB/);
+ assert.match(sellerPanel,/does not verify the payment/);
+ assert.match(sellerBillingUi,/SellerBillingCompletionPanel/);
+});
+test('seller can only resubmit information when the review state requests it',()=>{
+ assert.match(sellerPanel,/REVIEW_STATE === 'INFO_REQUESTED'/);
+ assert.match(sellerPanel,/prepaid-topups/);
+ assert.match(sellerPanel,/resubmit/);
+});
+test('admin proof endpoints require admin role and return no-store private content',()=>{
+ assert.match(proofController,/ROLE_ADMIN/);
+ assert.match(proofController,/SELLER_PREPAID_TOPUP_PROOFS/);
+ assert.match(proofController,/CACHE_CONTROL/);
+ assert.match(adminPanel,/\/proofs/);
+ assert.match(adminPanel,/Download proof/);
+});
+test('admin UI exposes payment instructions, information requests, audited adjustments and credit notes',()=>{
+ assert.match(adminPanel,/payment-instructions/);
+ assert.match(adminPanel,/request-info/);
+ assert.match(adminPanel,/adjustments/);
+ assert.match(adminPanel,/credit-notes/);
+ assert.match(adminPanel,/Mandatory reason/);
+ assert.match(adminBillingUi,/AdminSellerBillingControls/);
+});
