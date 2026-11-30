@@ -72,11 +72,11 @@ public class SellerCommercialLedgerService {
         if(amount.signum()<=0) return;
         jdbc.update("""
             INSERT INTO SELLER_ORDER_CHARGES
-              (CHARGE_ID,SELLER_ID,ORDER_ID,CHARGE_TYPE,BASIS_AMOUNT,RATE,AMOUNT,DESCRIPTION,CREATED_AT)
-            SELECT ?,?,?, 'PLATFORM_FEE',?,?,?,?,?
+              (CHARGE_ID,SELLER_ID,ORDER_ID,CHARGE_TYPE,FEE_MODEL,BASIS_AMOUNT,RATE,AMOUNT,DESCRIPTION,CREATED_AT)
+            SELECT ?,?,?, 'PLATFORM_FEE',?,?,?,?,?,?
             FROM DUAL
             WHERE NOT EXISTS (SELECT 1 FROM SELLER_ORDER_CHARGES WHERE ORDER_ID=? AND CHARGE_TYPE='PLATFORM_FEE')
-            ""","chg-"+UUID.randomUUID(),sellerId,order.getOrderId(),basis,value,amount,
+            ""","chg-"+UUID.randomUUID(),sellerId,order.getOrderId(),model,basis,value,amount,
                 "Seller platform fee ("+model+") for order "+order.getOrderId(),occurredAt,order.getOrderId());
     }
 
