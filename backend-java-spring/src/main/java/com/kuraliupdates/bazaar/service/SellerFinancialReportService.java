@@ -62,7 +62,6 @@ public class SellerFinancialReportService {
         Map<String,Object> invoices = jdbc.queryForMap("""
             SELECT NVL(SUM(I.TOTAL_AMOUNT),0) INVOICED_GROSS,
                    NVL(SUM(I.PAID_AMOUNT),0) INVOICE_PAID,
-                   NVL(SUM(CN.CREDIT_AMOUNT),0) CREDIT_NOTES,
                    NVL(SUM(GREATEST(I.TOTAL_AMOUNT-I.PAID_AMOUNT-NVL(CN.CREDIT_AMOUNT,0),0)),0) OUTSTANDING,
                    COUNT(I.INVOICE_ID) INVOICE_COUNT
             FROM SELLER_BILLING_INVOICES I
@@ -70,6 +69,13 @@ public class SellerFinancialReportService {
                        FROM SELLER_BILLING_CREDIT_NOTES WHERE STATUS='ISSUED' GROUP BY INVOICE_ID) CN
               ON CN.INVOICE_ID=I.INVOICE_ID
             WHERE I.ISSUED_AT>=? AND I.ISSUED_AT<?
+            """, start, endExclusive);
+
+        Map<String,Object> creditNotes = jdbc.queryForMap("""
+            SELECT NVL(SUM(AMOUNT),0) CREDIT_NOTES_ISSUED,
+                   COUNT(*) CREDIT_NOTE_COUNT
+            FROM SELLER_BILLING_CREDIT_NOTES
+            WHERE STATUS='ISSUED' AND CREATED_AT>=? AND CREATED_AT<?
             """, start, endExclusive);
 
         Map<String,Object> prepaid = jdbc.queryForMap("""
@@ -125,7 +131,8 @@ public class SellerFinancialReportService {
         result.put("taxComponents", taxComponents);
         result.put("invoicesIssued", money(invoices.get("INVOICED_GROSS")));
         result.put("invoicePaidAmount", money(invoices.get("INVOICE_PAID")));
-        result.put("creditNotesIssued", money(invoices.get("CREDIT_NOTES")));
+        result.put("creditNotesIssued", money(creditNotes.get("CREDIT_NOTES_ISSUED")));
+        result.put("creditNoteCount", creditNotes.get("CREDIT_NOTE_COUNT"));
         result.put("invoiceOutstandingAfterCredits", money(invoices.get("OUTSTANDING")));
         result.put("invoiceCount", invoices.get("INVOICE_COUNT"));
         result.put("verifiedPrepaidReceipts", money(prepaid.get("VERIFIED_PREPAID_RECEIPTS")));
