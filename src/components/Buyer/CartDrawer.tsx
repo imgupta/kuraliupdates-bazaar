@@ -194,7 +194,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onProceedToCheckout }) =
                               onClick={() =>
                                 updateCartQuantity(item.product.id, item.quantity + 1)
                               }
-                              className="p-1 hover:bg-slate-200 text-slate-700 transition-colors"
+                              className="flex min-h-11 min-w-11 items-center justify-center hover:bg-slate-200 text-slate-700 transition-colors"
                             >
                               <Plus className="w-3 h-3" />
                             </button>
