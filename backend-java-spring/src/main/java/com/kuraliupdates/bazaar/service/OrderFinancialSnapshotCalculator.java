@@ -94,8 +94,10 @@ public final class OrderFinancialSnapshotCalculator {
             String productId = item.getProduct().getProductId();
             components.add(new Component(
                     "ITEM:" + item.getItemId(), "PRODUCT_LINE", "ORDER_ITEM", item.getItemId(),
-                    productId, item.getProduct() == null ? "Product" : item.getProduct().getTitle(),
-                    BigDecimal.valueOf(item.getQuantity()), money(item.getUnitPrice()), amount, amount,
+                    productId, item.getProduct().getHsnCode(), item.getProduct().getTaxCategoryCode(),
+                    item.getProduct().getTaxPriceMode() == null ? "UNCONFIGURED" : item.getProduct().getTaxPriceMode(),
+                    item.getProduct().getTitle(), BigDecimal.valueOf(item.getQuantity()),
+                    money(item.getUnitPrice()), amount, amount,
                     "UNCONFIGURED", position));
             position += 10;
         }
