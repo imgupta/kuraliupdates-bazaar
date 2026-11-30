@@ -1,0 +1,152 @@
+package com.kuraliupdates.bazaar.controller;
+
+import com.kuraliupdates.bazaar.entity.SellerEntity;
+import com.kuraliupdates.bazaar.entity.UserEntity;
+import com.kuraliupdates.bazaar.exception.ApiException;
+import com.kuraliupdates.bazaar.repository.SellerRepository;
+import com.kuraliupdates.bazaar.service.AuthService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.*;
+
+@RestController
+@RequiredArgsConstructor
+public class SellerBillingController {
+    private final AuthService authService;
+    private final SellerRepository sellers;
+    private final JdbcTemplate jdbc;
+
+    @GetMapping("/sellers/me/billing")
+    public Map<String,Object> sellerBilling(@RequestHeader(value="Authorization", required=false) String authorization) {
+        SellerEntity seller=currentSeller(authorization);
+        String id=seller.getSellerId();
+        BigDecimal prepaid=amount("SELECT NVL(SUM(CASE WHEN ENTRY_TYPE='CREDIT' THEN AMOUNT ELSE -AMOUNT END),0) FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=?",id);
+        BigDecimal commission=amount("SELECT NVL(SUM(AMOUNT),0) FROM SELLER_COMMISSION_LEDGER WHERE SELLER_ID=?",id);
+        BigDecimal subscription=amount("SELECT NVL(SUM(CASE WHEN STATUS='ISSUED' THEN AMOUNT ELSE 0 END),0) FROM SELLER_SUBSCRIPTION_INVOICES WHERE SELLER_ID=?",id);
+        BigDecimal outstanding=commission.add(subscription).subtract(prepaid).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
+        BigDecimal available=prepaid.subtract(commission.add(subscription)).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
+        List<Map<String,Object>> charges=jdbc.queryForList("""
+            SELECT L.LEDGER_ID,L.ORDER_ID,L.ENTRY_TYPE,L.BASIS_AMOUNT,L.RATE,L.AMOUNT,L.DESCRIPTION,L.CREATED_AT,
+                   O.SUBTOTAL,O.DELIVERY_FEE,O.TOTAL_AMOUNT,O.PAYMENT_STATUS
+            FROM SELLER_COMMISSION_LEDGER L LEFT JOIN ORDERS O ON O.ORDER_ID=L.ORDER_ID
+            WHERE L.SELLER_ID=? ORDER BY L.CREATED_AT DESC FETCH FIRST 100 ROWS ONLY
+            """,id);
+        List<Map<String,Object>> topups=jdbc.queryForList("""
+            SELECT TOPUP_ID,AMOUNT,PAYMENT_METHOD,PAYMENT_REFERENCE,STATUS,SELLER_NOTE,REVIEW_NOTE,SUBMITTED_AT,REVIEWED_AT
+            FROM SELLER_PREPAID_TOPUPS WHERE SELLER_ID=? ORDER BY SUBMITTED_AT DESC FETCH FIRST 30 ROWS ONLY
+            """,id);
+        List<Map<String,Object>> credits=jdbc.queryForList("""
+            SELECT ENTRY_ID,ENTRY_TYPE,AMOUNT,REFERENCE_ID,DESCRIPTION,CREATED_AT
+            FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=? ORDER BY CREATED_AT DESC FETCH FIRST 50 ROWS ONLY
+            """,id);
+        return Map.of("sellerId",id,"currency","INR","prepaidBalance",prepaid,"availableCredit",available,
+                "outstandingAmount",outstanding,"commissionNet",commission,"subscriptionOutstanding",subscription,
+                "orderCharges",charges,"topups",topups,"prepaidLedger",credits,
+                "platformFeeStatus","NOT_CONFIGURED",
+                "notice","Delivery fees shown on customer orders are not seller charges. Only verified seller commercial ledger entries are included.");
+    }
+
+    @PostMapping("/sellers/me/prepaid-topups")
+    @Transactional
+    public Map<String,Object> submitTopup(@RequestHeader(value="Authorization", required=false) String authorization,
+            @RequestBody TopupRequest request) {
+        SellerEntity seller=currentSeller(authorization);
+        if(request==null || request.amount()==null || request.amount().compareTo(new BigDecimal("1"))<0
+                || request.amount().compareTo(new BigDecimal("1000000"))>0
+                || request.method()==null || !Set.of("UPI","BANK_TRANSFER").contains(request.method().toUpperCase(Locale.ROOT))
+                || request.reference()==null || !request.reference().trim().matches("[A-Za-z0-9._/-]{6,100}"))
+            throw new ApiException(HttpStatus.BAD_REQUEST,"Enter an amount (₹1–₹10,00,000), payment method and valid UTR/transaction reference");
+        String id="topup-"+UUID.randomUUID();
+        try {
+            jdbc.update("""
+                INSERT INTO SELLER_PREPAID_TOPUPS
+                (TOPUP_ID,SELLER_ID,AMOUNT,PAYMENT_METHOD,PAYMENT_REFERENCE,STATUS,SELLER_NOTE,SUBMITTED_AT)
+                VALUES (?,?,?,?,?,'PENDING',?,?)
+                """,id,seller.getSellerId(),request.amount().setScale(2,java.math.RoundingMode.HALF_UP),
+                    request.method().toUpperCase(Locale.ROOT),request.reference().trim(),
+                    request.note()==null?null:request.note().trim(),LocalDateTime.now());
+        } catch(org.springframework.dao.DuplicateKeyException ex) {
+            throw new ApiException(HttpStatus.CONFLICT,"This transaction reference has already been submitted");
+        }
+        return Map.of("topupId",id,"status","PENDING","message","Top-up submitted for admin verification. It is not added to your prepaid balance until verified.");
+    }
+
+    @GetMapping("/admin/seller-billing/topups")
+    public List<Map<String,Object>> adminTopups(@RequestParam(required=false) String status, Authentication authentication) {
+        requireAdmin(authentication);
+        if(status==null || status.isBlank()) return jdbc.queryForList("""
+            SELECT T.TOPUP_ID,T.SELLER_ID,S.STORE_NAME,T.AMOUNT,T.PAYMENT_METHOD,T.PAYMENT_REFERENCE,
+                   T.STATUS,T.SELLER_NOTE,T.REVIEW_NOTE,T.SUBMITTED_AT
+            FROM SELLER_PREPAID_TOPUPS T JOIN SELLERS S ON S.SELLER_ID=T.SELLER_ID
+            ORDER BY CASE T.STATUS WHEN 'PENDING' THEN 0 ELSE 1 END,T.SUBMITTED_AT
+            """);
+        if(!Set.of("PENDING","VERIFIED","REJECTED").contains(status.toUpperCase(Locale.ROOT)))
+            throw new ApiException(HttpStatus.BAD_REQUEST,"Invalid top-up status");
+        return jdbc.queryForList("""
+            SELECT T.TOPUP_ID,T.SELLER_ID,S.STORE_NAME,T.AMOUNT,T.PAYMENT_METHOD,T.PAYMENT_REFERENCE,
+                   T.STATUS,T.SELLER_NOTE,T.REVIEW_NOTE,T.SUBMITTED_AT
+            FROM SELLER_PREPAID_TOPUPS T JOIN SELLERS S ON S.SELLER_ID=T.SELLER_ID
+            WHERE T.STATUS=? ORDER BY T.SUBMITTED_AT
+            """,status.toUpperCase(Locale.ROOT));
+    }
+
+    @PostMapping("/admin/seller-billing/topups/{topupId}/decision")
+    @Transactional
+    public Map<String,Object> decideTopup(@PathVariable String topupId,@RequestBody TopupDecision request,
+            Authentication authentication) {
+        requireAdmin(authentication);
+        if(request==null || request.decision()==null || !Set.of("VERIFY","REJECT").contains(request.decision().toUpperCase(Locale.ROOT)))
+            throw new ApiException(HttpStatus.BAD_REQUEST,"Choose VERIFY or REJECT");
+        Map<String,Object> row;
+        try { row=jdbc.queryForMap("SELECT TOPUP_ID,SELLER_ID,AMOUNT,STATUS FROM SELLER_PREPAID_TOPUPS WHERE TOPUP_ID=? FOR UPDATE",topupId); }
+        catch(org.springframework.dao.EmptyResultDataAccessException ex) { throw new ApiException(HttpStatus.NOT_FOUND,"Top-up not found"); }
+        if(!"PENDING".equals(String.valueOf(row.get("STATUS")))) throw new ApiException(HttpStatus.CONFLICT,"Only pending top-ups can be reviewed");
+        String decision=request.decision().toUpperCase(Locale.ROOT);
+        String note=request.note()==null?null:request.note().trim();
+        if("REJECT".equals(decision) && (note==null || note.isBlank()))
+            throw new ApiException(HttpStatus.BAD_REQUEST,"A rejection reason is required");
+        int changed=jdbc.update("""
+            UPDATE SELLER_PREPAID_TOPUPS SET STATUS=?,REVIEW_NOTE=?,REVIEWED_BY=?,REVIEWED_AT=?
+            WHERE TOPUP_ID=? AND STATUS='PENDING'
+            """,decision.equals("VERIFY")?"VERIFIED":"REJECTED",note,authentication.getName(),LocalDateTime.now(),topupId);
+        if(changed!=1) throw new ApiException(HttpStatus.CONFLICT,"Top-up was already reviewed");
+        if("VERIFY".equals(decision)) {
+            String reference="TOPUP:"+topupId;
+            jdbc.update("""
+                INSERT INTO SELLER_PREPAID_LEDGER
+                (ENTRY_ID,SELLER_ID,TOPUP_ID,ENTRY_TYPE,AMOUNT,REFERENCE_ID,DESCRIPTION,CREATED_AT,CREATED_BY)
+                VALUES (?,?,?,'CREDIT',?,?,?,?,?)
+                ""","pre-"+UUID.randomUUID(),row.get("SELLER_ID"),topupId,row.get("AMOUNT"),reference,
+                    "Admin-verified seller prepaid top-up "+topupId,LocalDateTime.now(),authentication.getName());
+        }
+        return Map.of("topupId",topupId,"status",decision.equals("VERIFY")?"VERIFIED":"REJECTED",
+                "prepaidCredited",decision.equals("VERIFY"),"reviewNote",note==null?"":note);
+    }
+
+    private BigDecimal amount(String sql,String sellerId) {
+        BigDecimal value=jdbc.queryForObject(sql,BigDecimal.class,sellerId);
+        return value==null?BigDecimal.ZERO:value.setScale(2,java.math.RoundingMode.HALF_UP);
+    }
+    private SellerEntity currentSeller(String authorization) {
+        String token=authorization!=null && authorization.startsWith("Bearer ")?authorization.substring(7).trim():null;
+        UserEntity user=authService.requireUser(token);
+        if(!"SELLER".equalsIgnoreCase(authService.requireSessionRole(token))) throw new ApiException(HttpStatus.FORBIDDEN,"An active seller session is required");
+        return sellers.findByUserId(user.getUserId()).orElseThrow(()->new ApiException(HttpStatus.FORBIDDEN,"Seller profile required"));
+    }
+    private void requireAdmin(Authentication authentication) {
+        if(authentication==null || !authentication.isAuthenticated()
+                || authentication.getAuthorities().stream().noneMatch(a->"ROLE_ADMIN".equals(a.getAuthority())))
+            throw new ApiException(HttpStatus.FORBIDDEN,"Administrator access is required");
+    }
+    public record TopupRequest(BigDecimal amount,String method,String reference,String note) {}
+    public record TopupDecision(String decision,String note) {}
+}
