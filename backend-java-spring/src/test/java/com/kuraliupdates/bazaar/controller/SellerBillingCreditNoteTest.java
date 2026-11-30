@@ -29,7 +29,7 @@ class SellerBillingCreditNoteTest {
 
     private void admin() {
         when(actor.isAuthenticated()).thenReturn(true);
-        when(actor.getAuthorities()).thenReturn(List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+        doReturn(List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))).when(actor).getAuthorities();
         when(actor.getName()).thenReturn("admin-1");
     }
 
