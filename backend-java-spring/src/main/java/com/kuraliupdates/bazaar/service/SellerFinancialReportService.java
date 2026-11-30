@@ -132,6 +132,7 @@ public class SellerFinancialReportService {
         result.put("sellerConfirmedReturnRefunds", money(refunds.get("SELLER_CONFIRMED_RETURN_REFUNDS")));
         result.put("sellerReportedAdjustmentRefunds", money(adjustmentRefunds.get("SELLER_REPORTED_ADJUSTMENT_REFUNDS")));
         result.put("sellerReportedRefundsAreIndependentlyVerified", false);
+        result.put("sellerConfirmedReturnRefundsAreIndependentlyVerified", false);
         result.put("deliveryUnresolvedOrders", orders.get("DELIVERY_UNRESOLVED_ORDERS"));
         result.put("notes", List.of(
             "Product GMV is snapshot-backed product value and is not KuraliUpdates revenue.",
@@ -141,7 +142,7 @@ public class SellerFinancialReportService {
             "Buyer platform fee and delivery amounts are shown separately and are not recognized as KU revenue while supplier classification is unresolved.",
             "Verified prepaid receipts are seller-to-KU payments; buyer-to-seller direct payments are excluded.",
             "Tax amounts are shown only for components explicitly marked CONFIGURED; unassessed amounts are not treated as zero-rated or exempt.",
-            "Seller-reported refund references are not independently verified by KuraliUpdates."
+            "Seller-confirmed return refunds and seller-reported adjustment refunds are external seller reports, not independently verified by KuraliUpdates."
         ));
         return result;
     }
