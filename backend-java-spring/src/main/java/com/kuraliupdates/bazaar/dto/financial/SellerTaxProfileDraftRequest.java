@@ -1,6 +1,7 @@
 package com.kuraliupdates.bazaar.dto.financial;
 
 import com.kuraliupdates.bazaar.financial.contract.FinancialContract;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
@@ -13,9 +14,8 @@ public record SellerTaxProfileDraftRequest(
         @Size(max = 500) String registeredAddress,
         @Size(max = 2) String stateCode,
         @Size(max = 80) String placeOfSupply,
-        @NotNull FinancialContract.RuleApprovalStatus verificationStatus,
         @NotNull LocalDate effectiveFrom,
         LocalDate effectiveTo,
-        @Size(max = 500) String changeReason,
-        @Size(max = 500) String evidenceReference
+        @NotBlank @Size(max = 500) String changeReason,
+        @NotBlank @Size(max = 500) String evidenceReference
 ) { }

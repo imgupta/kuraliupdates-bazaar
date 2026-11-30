@@ -1,6 +1,7 @@
 package com.kuraliupdates.bazaar.dto.financial;
 
 import com.kuraliupdates.bazaar.financial.contract.FinancialContract;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
@@ -16,7 +17,7 @@ public record BuyerPlatformFeeRuleDraftRequest(
         @Size(max = 80) String scopeReference,
         @NotNull FinancialContract.FeeModel feeModel,
         @DecimalMin("0.000") @Digits(integer = 9, fraction = 3) BigDecimal feeValue,
-        List<FeeTierDraft> tiers,
+        @Valid List<FeeTierDraft> tiers,
         @NotNull FinancialContract.FeeBasis basis,
         @Size(max = 40) String taxCategoryCode,
         @NotNull LocalDate effectiveFrom,
