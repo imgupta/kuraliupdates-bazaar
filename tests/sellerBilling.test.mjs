@@ -36,7 +36,7 @@ test('seller can see real commission charge basis and submit a top-up from mobil
  assert.match(sellerUi,/Charges by order/);
  assert.match(sellerUi,/Basis/);
  assert.match(sellerUi,/UTR \/ transaction reference/);
- assert.match(sellerUi,/Pending top-ups/);
+ assert.match(sellerUi,/Prepaid top-up history/);
  assert.match(sellerNav,/id: 'billing', label: 'Billing & prepaid'/);
  assert.match(sellerPortal,/SellerBillingWorkspace/);
 });
