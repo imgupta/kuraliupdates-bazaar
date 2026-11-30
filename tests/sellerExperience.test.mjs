@@ -214,7 +214,7 @@ test('seller payment records expose supported seller-funded refund controls', ()
 
 test('seller unavailable-item workflow is accepted-order-only, item-scoped and idempotent', () => {
   assert.match(orders, /ACCEPTED_BY_SELLER: 0/);
-  assert.match(orders, /Unavailable qty/);
+  assert.match(orders, /Unavailable quantity/);
   assert.match(orders, /Confirm unavailable items/);
   assert.match(adjustmentService, /ACCEPTED_BY_SELLER/);
   assert.match(adjustmentService, /FOR UPDATE/);
