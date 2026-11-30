@@ -262,3 +262,25 @@ This source audit is a discovery checkpoint, not proof that every checkout/fee c
 - No migration has been run against staging or production, no live charges have been activated, and no deployment has been performed.
 
 The pull request must remain draft until the remaining items are implemented, migrations and services are tested, CI is green, and tax/accounting treatment is reviewed.
+
+
+## 13. Follow-up implementation update (2026-11-30)
+
+Additional implementation on PR #458:
+- V58 adds effective-dated seller-side platform-fee rules and immutable order-level snapshots. No default rule is inserted; fees accrue only when an admin explicitly configures a seller's rule and an eligible paid/delivered order is processed.
+- Seller billing summary now reconciles commission/reversal, platform fee, subscription invoice, consolidated invoice outstanding, and remaining prepaid balance. Buyer delivery fee remains excluded.
+- Seller Orders workspace now fetches the authenticated billing summary and displays accrued commission/platform-fee entries on active order detail and completed order rows.
+- V59 adds consolidated monthly invoices and immutable source-linked invoice lines, plus prepaid allocation records.
+- Monthly invoice generation is admin-only and restricted to closed months. It consolidates unbilled commission, commission reversals and platform fees. Unbilled credits are carried forward until offset by a positive invoice.
+- Verified prepaid top-ups trigger oldest-due-first allocation, with partial invoice settlement and auditable debit/allocation rows.
+- Seller can view monthly invoice status and download a seller-scoped PDF accounting statement. PDF clearly states pre-tax / not a GST invoice.
+- Admin can trigger monthly invoice generation from the billing screen.
+- The full frontend checks and CI focused backend regressions passed on the tested commit; full backend build and E2E were still running at the latest check. Subsequent PDF changes require the current head's checks to finish.
+
+### Remaining scope / launch blockers
+- Tax/GST configuration and calculation require CA-approved tax treatment; current invoices are deliberately pre-tax with zero tax.
+- Invoice credit notes, void/correction workflow and immutable adjustment ledger are not yet implemented.
+- Top-up proof upload and request-more-information state, and admin-configurable UPI/bank instructions/QR are not yet implemented.
+- Seller campaign/offer system, zero-value promotional invoices, AI usage pricing, and billing notifications/reminders are not yet implemented.
+- Add Oracle-backed migration and transactional integration tests for top-up concurrency, invoice source uniqueness, partial allocation, reversal carry-forward and seller IDOR.
+- Run Oracle migration in staging only after explicit approval; no staging or production migration/deployment has been run.
