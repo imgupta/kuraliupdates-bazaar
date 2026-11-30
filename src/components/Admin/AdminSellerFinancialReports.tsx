@@ -55,7 +55,7 @@ export const AdminSellerFinancialReports: React.FC = () => {
       ['Admin refunds with unknown historical basis', report.adminRefundsWithUnknownCommissionBasis],
       ['Admin-recorded external refunds processed (not KU cash outflow)', report.processedAdminRefunds],
       ['Admin-recorded external refunds pending', report.pendingAdminRefunds], ['Admin commission refund basis', report.adminCommissionRefundBasis], ['Processed historical admin refunds with unknown basis', report.processedAdminRefundsWithUnknownBasis],
-      ['Tax assessment', report.taxAssessment], ['Delivery recognition', report.deliveryRevenueRecognition],
+      ['Tax assessment', report.taxAssessment], ['Unassessed tax components', report.unassessedTaxComponentCount], ['Not-applicable source tax components (not legal conclusion)', report.notApplicableTaxComponentCount], ['Delivery recognition', report.deliveryRevenueRecognition],
     ];
     const cell = (v: unknown) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
     const csv = [['Metric', 'Value'].map(cell).join(','), ...rows.map(row => row.map(cell).join(','))].join('\n');
@@ -104,7 +104,7 @@ export const AdminSellerFinancialReports: React.FC = () => {
         <tr><th className="p-2">Processed historical admin refunds with unknown commission basis</th><td className="p-2 text-right">{Number(report.processedAdminRefundsWithUnknownBasis || 0)}</td></tr>
       </tbody></table></div>
       <div className="rounded-lg border p-3 text-xs"><strong>Tax assessment: {report.taxAssessment}</strong><p className="mt-1 text-slate-600">Tax components are reported only where the source component is explicitly CONFIGURED. Unassessed tax is not presented as zero-rated or exempt.</p><p className="mt-1 text-slate-600">Buyer platform-fee and delivery revenue recognition remain unresolved until the supplier model and tax classification are approved.</p></div>
-      <div className="rounded-lg bg-slate-50 p-3 text-xs"><strong>Tax component breakdown</strong>{(report.taxComponents || []).length === 0 ? <p className="mt-1 text-slate-500">No configured tax component rows in this period.</p> : <ul className="mt-1 space-y-1">{report.taxComponents.map((row: any) => <li key={row.COMPONENT_TYPE}>{row.COMPONENT_TYPE}: configured tax {money(row.CONFIGURED_TAX_AMOUNT)} · unassessed components {row.UNASSESSED_COMPONENTS || 0}</li>)}</ul>}</div>
+      <div className="rounded-lg bg-slate-50 p-3 text-xs"><strong>Tax component breakdown</strong>{(report.taxComponents || []).length === 0 ? <p className="mt-1 text-slate-500">No configured tax component rows in this period.</p> : <ul className="mt-1 space-y-1">{report.taxComponents.map((row: any) => <li key={row.COMPONENT_TYPE}>{row.COMPONENT_TYPE}: configured tax {money(row.CONFIGURED_TAX_AMOUNT)} · unassessed {row.UNASSESSED_COMPONENTS || 0} · not applicable {row.NOT_APPLICABLE_COMPONENTS || 0}</li>)}</ul>}</div>
       <ul className="list-disc space-y-1 rounded-lg bg-slate-50 p-3 pl-7 text-[11px] text-slate-600">{(report.notes || []).map((note: string) => <li key={note}>{note}</li>)}</ul>
       <p className="text-[11px] text-slate-500">GMV/tax components use order placement date; commission and seller charges use posting date; invoices use issue date; credit notes use their own issue date; prepaid movements/refunds use ledger/completion timestamps. Recognized revenue is not the same as GMV, invoice billing or cash collection.</p>
     </>}
