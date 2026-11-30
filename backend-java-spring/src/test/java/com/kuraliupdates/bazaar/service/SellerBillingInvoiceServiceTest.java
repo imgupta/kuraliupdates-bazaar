@@ -44,7 +44,7 @@ class SellerBillingInvoiceServiceTest {
         assertEquals(new BigDecimal("1.00"), result.get("totalAmount"));
         assertEquals(true, result.get("canIssue"));
         verify(jdbc, never()).update(anyString(), any(Object[].class));
-        verify(jdbc, never()).queryForObject(anyString(), any(), any(Object[].class));
+        verify(jdbc, never()).queryForObject(anyString(), eq(String.class), any(Object[].class));
     }
 
     @Test
