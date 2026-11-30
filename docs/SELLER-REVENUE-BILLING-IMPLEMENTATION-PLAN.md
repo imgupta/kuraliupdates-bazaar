@@ -821,9 +821,10 @@ Approval received for the PR1 audit and proposed schema design. Implementation i
 - Tax status remains `UNCONFIGURED`. Product GST, commission GST, buyer platform-fee GST,
   seller platform-fee GST and delivery GST remain zero/unapplied until approved tax rules and
   legal supplier classifications are configured.
-- Existing seller commission and seller platform-fee ledgers remain untouched. Commission
-  basis/tax treatment must be reconciled with the CA-approved tax-exclusive basis before any
-  new tax accrual is activated.
+- Existing seller commission and seller platform-fee ledgers remain the source of ledger entries.
+  PR1 changes term selection to use the immutable order-time snapshot for new orders; legacy
+  orders retain the existing effective-date lookup. Commission basis remains marked
+  `UNCONFIGURED` for tax-exclusive treatment pending CA approval.
 - Existing seller-direct UPI/COD payment behavior is unchanged.
 - The immutable snapshot represents checkout-time buyer-facing financial values. Subsequent
   admin adjustments, returns, cancellations and refunds must be represented by linked
