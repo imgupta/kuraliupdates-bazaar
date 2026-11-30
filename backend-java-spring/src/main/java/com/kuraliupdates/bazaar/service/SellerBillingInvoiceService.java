@@ -82,7 +82,6 @@ public class SellerBillingInvoiceService {
         result.put("totalAmount", total);
         result.put("documentType", "COMMERCIAL_STATEMENT");
         result.put("statutoryTaxInvoice", false);
-        result.put("taxStatus", "NOT_ASSESSED_NOT_ZERO_RATED");
         result.put("emailDelivery", "NOT_ENABLED");
         result.put("existingInvoice", existing.isEmpty() ? null : existing.get(0));
         result.put("canIssue", existing.isEmpty() && !lines.isEmpty() && total.signum() > 0);
@@ -158,6 +157,7 @@ public class SellerBillingInvoiceService {
         result.put("periodEnd", periodEnd);
         result.put("subtotal", total);
         result.put("taxAmount", null);
+        result.put("taxStatus", "NOT_ASSESSED_NOT_ZERO_RATED");
         result.put("totalAmount", total);
         result.put("status", "ISSUED");
         result.put("created", true);
