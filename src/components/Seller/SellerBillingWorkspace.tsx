@@ -32,6 +32,7 @@ export const SellerBillingWorkspace: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
+  const [downloadRetryInvoiceId, setDownloadRetryInvoiceId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [amount, setAmount] = useState('');
@@ -58,6 +59,7 @@ export const SellerBillingWorkspace: React.FC = () => {
     setError('');
     try {
       const blob = await billingActions.downloadInvoice(invoice.INVOICE_ID);
+      setDownloadRetryInvoiceId(null);
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
@@ -67,6 +69,7 @@ export const SellerBillingWorkspace: React.FC = () => {
       anchor.remove();
       URL.revokeObjectURL(url);
     } catch (downloadError: unknown) {
+      setDownloadRetryInvoiceId(invoice.INVOICE_ID);
       setError(downloadError instanceof Error ? downloadError.message : 'Unable to download invoice PDF.');
     } finally {
       setDownloading(null);
@@ -120,8 +123,14 @@ export const SellerBillingWorkspace: React.FC = () => {
       {error && (
         <div role="alert" aria-live="assertive" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
           <span>{error}</span>
-          <button type="button" onClick={() => void refresh()} disabled={loading}
-            className="min-h-11 rounded-lg border border-rose-300 px-4 text-xs font-bold disabled:opacity-50">Try again</button>
+          <button type="button" onClick={() => {
+            const retryInvoice = downloadRetryInvoiceId ? data?.invoices.find(invoice => invoice.INVOICE_ID === downloadRetryInvoiceId) : undefined;
+            if (retryInvoice) void downloadInvoice(retryInvoice);
+            else void refresh();
+          }} disabled={loading || downloading !== null}
+            className="min-h-11 rounded-lg border border-rose-300 px-4 text-xs font-bold disabled:opacity-50">
+            {downloadRetryInvoiceId ? 'Retry PDF download' : 'Refresh data'}
+          </button>
         </div>
       )}
       {success && <p role="status" aria-live="polite" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{success}</p>}
