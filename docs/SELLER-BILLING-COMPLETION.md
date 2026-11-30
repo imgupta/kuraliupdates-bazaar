@@ -57,3 +57,9 @@ The statement preview and PDF report tax as **not assessed**, not as a zero tax 
 - Admin credit-note issuance requires an idempotency key. It restores only prepaid amounts previously allocated to that invoice, through linked append-only prepaid CREDIT entries. Invoice paid amount and outstanding are reconciled after restoration; issued credit notes are deducted from net outstanding and future prepaid allocation.
 - Seller-reported external refunds remain labelled as seller-reported, not independently verified. Buyer-to-seller payments remain direct.
 - No migration, Oracle schema change, tax activation or deployment-side database operation is included.
+
+
+### PR4 reversal timing and seller platform-fee boundary
+
+- For unavailable-item refunds completed before commission accrual, the first commission accrual subtracts the seller-reported removed product value from the captured net basis. If commission was already accrued, a linked proportional reversal is appended instead. This prevents both missed reversals and double reversal.
+- Percentage seller platform-fee basis is reduced for unavailable-item refunds completed before charge accrual. The existing V64 charge table only permits non-negative `PLATFORM_FEE` rows and has no reversal source. No post-accrual seller platform-fee reversal is inferred; that remains subject to an approved commercial policy and a future append-only schema design. Admin invoice credit notes remain the correction route for already-billed seller charges.
