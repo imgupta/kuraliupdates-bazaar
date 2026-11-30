@@ -51,11 +51,14 @@ public class SellerBillingController {
             SELECT ENTRY_ID,ENTRY_TYPE,AMOUNT,REFERENCE_ID,DESCRIPTION,CREATED_AT
             FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=? ORDER BY CREATED_AT DESC FETCH FIRST 50 ROWS ONLY
             """,id);
-        return Map.of("sellerId",id,"currency","INR","prepaidBalance",prepaid,"prepaidReceived",prepaidReceived,"prepaidConsumed",prepaidConsumed,"availableCredit",available,
-                "outstandingAmount",outstanding,"commissionNet",commission,"subscriptionOutstanding",subscription,
-                "orderCharges",charges,"topups",topups,"prepaidLedger",credits,
-                "platformFeeStatus","NOT_CONFIGURED",
-                "notice","Delivery fees shown on customer orders are not seller charges. Only verified seller commercial ledger entries are included.");
+        return Map.ofEntries(
+                Map.entry("sellerId",id),Map.entry("currency","INR"),Map.entry("prepaidBalance",prepaid),
+                Map.entry("prepaidReceived",prepaidReceived),Map.entry("prepaidConsumed",prepaidConsumed),
+                Map.entry("availableCredit",available),Map.entry("outstandingAmount",outstanding),
+                Map.entry("commissionNet",commission),Map.entry("subscriptionOutstanding",subscription),
+                Map.entry("orderCharges",charges),Map.entry("topups",topups),Map.entry("prepaidLedger",credits),
+                Map.entry("platformFeeStatus","NOT_CONFIGURED"),
+                Map.entry("notice","Delivery fees shown on customer orders are not seller charges. Only verified seller commercial ledger entries are included."));
     }
 
     @PostMapping("/sellers/me/prepaid-topups")
