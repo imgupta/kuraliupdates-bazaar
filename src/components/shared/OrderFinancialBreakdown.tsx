@@ -97,6 +97,7 @@ export const OrderFinancialBreakdown: React.FC<Props> = ({ orderId, view }) => {
               <div key={charge.chargeId || index} className="flex justify-between gap-3"><span className="text-slate-600">{charge.description || charge.chargeType.replaceAll('_', ' ')}</span><strong>{money(charge.amount)}</strong></div>
             ))}
             <div className="flex justify-between gap-3"><span className="text-slate-600">GST on KU commission</span><strong>Not configured</strong></div>
+            <div className="flex justify-between gap-3"><span className="text-slate-600">KU commission revenue excluding GST</span><strong>Pending approved tax basis</strong></div>
             <div className="flex justify-between gap-3"><span className="text-slate-600">Tax treatment</span><strong>{statusLabel(summary.commissionBasisStatus || summary.taxStatus)}</strong></div>
           </div>
         </div>
