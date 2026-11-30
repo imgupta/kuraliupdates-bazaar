@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -53,6 +54,12 @@ public class OrderFinancialReadService {
             """, orderId, sellerId);
         if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "Order financial summary not found");
         return build(rows.get(0), true, sellerId);
+    }
+
+    private BigDecimal decimal(Object value) {
+        if (value == null) return BigDecimal.ZERO;
+        if (value instanceof BigDecimal amount) return amount;
+        return new BigDecimal(value.toString());
     }
 
     private List<Map<String, Object>> normalizeRows(List<Map<String, Object>> rows) {
@@ -115,6 +122,10 @@ public class OrderFinancialReadService {
             result.put("sellerPlatformFeeModel", snapshot.get("SELLER_PLATFORM_FEE_MODEL"));
             result.put("sellerPlatformFeeValue", snapshot.get("SELLER_PLATFORM_FEE_VALUE"));
             result.put("sellerPlatformFeeActive", snapshot.get("SELLER_PLATFORM_FEE_ACTIVE"));
+            BigDecimal sellerProductSaleValue = decimal(snapshot.get("PRODUCT_SUBTOTAL"))
+                    .subtract(decimal(snapshot.get("BILL_DISCOUNT_AMOUNT")))
+                    .subtract(decimal(snapshot.get("COUPON_DISCOUNT_AMOUNT"))).max(BigDecimal.ZERO);
+            result.put("sellerProductSaleValue", sellerProductSaleValue);
             List<Map<String, Object>> charges = new ArrayList<>();
             charges.addAll(normalizeRows(jdbc.queryForList("""
                 SELECT LEDGER_ID AS CHARGE_ID,ENTRY_TYPE AS CHARGE_TYPE,BASIS_AMOUNT,RATE,
@@ -131,7 +142,11 @@ public class OrderFinancialReadService {
                 WHERE ORDER_ID=? AND SELLER_ID=?
                 ORDER BY CREATED_AT,CHARGE_ID
                 """, orderId, sellerId)));
+            BigDecimal sellerChargesTotal = charges.stream()
+                    .map(charge -> decimal(charge.get("amount")))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
             result.put("sellerCharges", charges);
+            result.put("sellerChargesTotal", sellerChargesTotal.setScale(2, java.math.RoundingMode.HALF_UP));
         }
         return result;
     }
