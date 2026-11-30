@@ -35,3 +35,20 @@ Update DTO validation, service/controller tests (including role and ownership bo
 ## Financial contract checkpoint — G1
 
 See [Order Financial Contract](ORDER-FINANCIAL-CONTRACT.md) for component/charge vocabulary, party roles, approval lifecycle, rounding and all twelve open CA/business decisions. G1 adds Java DTO drafts only; no new route/controller/request binding or runtime API behavior is introduced. Existing PR2 buyer/seller snapshot read endpoints remain unchanged.
+
+
+## PR3 admin seller financial reconciliation endpoints
+
+All routes below require an authenticated `ROLE_ADMIN` session:
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | `/admin/seller-financial-reconciliation/sellers?q=` | Search seller directory (maximum 50 results) |
+| GET | `/admin/seller-financial-reconciliation/sellers/{sellerId}/orders?from=&to=&page=&size=&orderStatus=&paymentStatus=` | Paginated seller order reconciliation (date range limited to six months; page size 1–100) |
+| GET | `/admin/seller-financial-reconciliation/sellers/{sellerId}/orders/{orderId}` | Snapshot components and seller ledger source inspection |
+| GET | `/admin/seller-billing/sellers/{sellerId}/invoices/preview?periodStart=` | Read-only preview for a closed seller billing month |
+| POST | `/admin/seller-billing/sellers/{sellerId}/invoices?periodStart=` | Idempotently issue selected seller's commercial statement |
+| GET | `/admin/seller-billing/invoices/{invoiceId}/pdf` | Protected commercial statement PDF |
+| GET | `/admin/seller-billing/invoices/{invoiceId}/email-status` | Outbox status; PENDING is not delivery confirmation |
+
+The PDF is a commercial billing statement, not a GST/tax invoice. Tax is reported as not assessed while configuration/CA approval is absent; it must not be interpreted as zero-rated or exempt. Invoice email events remain pending because no verified provider worker/configuration is present. Do not claim delivery until a provider confirms success.
