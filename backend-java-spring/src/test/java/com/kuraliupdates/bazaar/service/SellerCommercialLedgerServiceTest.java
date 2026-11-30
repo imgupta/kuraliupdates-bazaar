@@ -26,7 +26,7 @@ class SellerCommercialLedgerServiceTest {
                 "AMOUNT",new BigDecimal("0.90"),
                 "RATE",new BigDecimal("1.00"),
                 "ORDER_COMMISSION_BASIS",new BigDecimal("80.00"))));
-        when(jdbc.queryForObject(anyString(),eq(BigDecimal.class),any(Object[].class))).thenReturn(new BigDecimal("0.50"));
+        when(jdbc.queryForObject(anyString(),eq(BigDecimal.class),any(Object[].class))).thenReturn(new BigDecimal("80.00"),new BigDecimal("0.50"));
         when(jdbc.update(anyString(),any(Object[].class))).thenReturn(1);
 
         ledger.reverseCommission(Map.of("ORDER_ID","ORD-1","SELLER_ID","SELLER-1",
@@ -44,7 +44,7 @@ class SellerCommercialLedgerServiceTest {
                 "AMOUNT",new BigDecimal("0.90"),
                 "RATE",new BigDecimal("1.00"),
                 "ORDER_SUBTOTAL",new BigDecimal("100.00"))));
-        when(jdbc.queryForObject(anyString(),eq(BigDecimal.class),any(Object[].class))).thenReturn(new BigDecimal("0.90"));
+        when(jdbc.queryForObject(anyString(),eq(BigDecimal.class),any(Object[].class))).thenReturn(new BigDecimal("80.00"),new BigDecimal("0.90"));
 
         ledger.reverseCommission(Map.of("ORDER_ID","ORD-1","SELLER_ID","SELLER-1",
                 "RETURN_AMOUNT",new BigDecimal("50.00")),"RET-2");
