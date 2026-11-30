@@ -37,23 +37,23 @@ public class SellerBillingInvoiceService {
                        L.DESCRIPTION,L.BASIS_AMOUNT,L.RATE,L.AMOUNT LINE_AMOUNT,L.CREATED_AT
                 FROM SELLER_COMMISSION_LEDGER L
                 WHERE L.SELLER_ID=? AND L.ENTRY_TYPE='COMMISSION'
-                  AND L.CREATED_AT>=? AND L.CREATED_AT<?
+                  AND L.CREATED_AT<?
                   AND NOT EXISTS (SELECT 1 FROM SELLER_BILLING_INVOICE_LINES X WHERE X.SOURCE_TYPE='COMMISSION' AND X.SOURCE_ID=L.LEDGER_ID)
                 UNION ALL
                 SELECT 'COMMISSION_REVERSAL',L.LEDGER_ID,L.ORDER_ID,L.DESCRIPTION,L.BASIS_AMOUNT,L.RATE,L.AMOUNT,L.CREATED_AT
                 FROM SELLER_COMMISSION_LEDGER L
                 WHERE L.SELLER_ID=? AND L.ENTRY_TYPE='REVERSAL'
-                  AND L.CREATED_AT>=? AND L.CREATED_AT<?
+                  AND L.CREATED_AT<?
                   AND NOT EXISTS (SELECT 1 FROM SELLER_BILLING_INVOICE_LINES X WHERE X.SOURCE_TYPE='COMMISSION_REVERSAL' AND X.SOURCE_ID=L.LEDGER_ID)
                 UNION ALL
                 SELECT 'PLATFORM_FEE',C.CHARGE_ID,C.ORDER_ID,C.DESCRIPTION,C.BASIS_AMOUNT,C.RATE,C.AMOUNT,C.CREATED_AT
                 FROM SELLER_ORDER_CHARGES C
-                WHERE C.SELLER_ID=? AND C.CREATED_AT>=? AND C.CREATED_AT<?
+                WHERE C.SELLER_ID=? AND C.CREATED_AT<?
                   AND NOT EXISTS (SELECT 1 FROM SELLER_BILLING_INVOICE_LINES X WHERE X.SOURCE_TYPE='PLATFORM_FEE' AND X.SOURCE_ID=C.CHARGE_ID)
                 ORDER BY CREATED_AT
-                """,sellerId,Date.valueOf(periodStart),Date.valueOf(periodEnd.plusDays(1)),
-                    sellerId,Date.valueOf(periodStart),Date.valueOf(periodEnd.plusDays(1)),
-                    sellerId,Date.valueOf(periodStart),Date.valueOf(periodEnd.plusDays(1)));
+                """,sellerId,Date.valueOf(periodEnd.plusDays(1)),
+                    sellerId,Date.valueOf(periodEnd.plusDays(1)),
+                    sellerId,Date.valueOf(periodEnd.plusDays(1)));
             if(lines.isEmpty()) { skipped++; continue; }
             BigDecimal total=lines.stream().map(x->(BigDecimal)x.get("LINE_AMOUNT")).filter(Objects::nonNull)
                     .reduce(BigDecimal.ZERO,BigDecimal::add).setScale(2,RoundingMode.HALF_UP);
