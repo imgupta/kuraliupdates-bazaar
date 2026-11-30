@@ -222,7 +222,7 @@ public class AdminOrderController {
         UserEntity actor=requireRootAdmin(); OrderEntity order=ensureOrder(orderId);
         if(!"PAID".equalsIgnoreCase(safe(order.getPaymentStatus())))
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"Refund requests are only allowed for paid orders.");
-        BigDecimal amount; try{amount=new BigDecimal(value(body,"amount",""));}catch(Exception ex){throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Enter a valid refund amount.");}
+        BigDecimal amount; try{amount=new BigDecimal(value(body,"amount","")).setScale(2,java.math.RoundingMode.HALF_UP);}catch(Exception ex){throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Enter a valid refund amount.");}
         if(amount.signum()<=0 || amount.compareTo(order.getTotalAmount())>0) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Refund must be greater than zero and no more than the order total.");
         BigDecimal commissionRefundBasis=BigDecimal.ZERO;
         String commissionBasisText=value(body,"commissionRefundBasis","");
