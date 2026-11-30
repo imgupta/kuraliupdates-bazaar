@@ -29,6 +29,16 @@ public class SellerReturnService {
             throw new ApiException(HttpStatus.NOT_FOUND, "Order not found");
         if (!Set.of("DELIVERED","COMPLETED").contains(str(order,"STATUS").toUpperCase(Locale.ROOT)))
             throw new ApiException(HttpStatus.CONFLICT, "A return can only be requested for a delivered order");
+        Integer adminRefunds=jdbc.queryForObject(
+            "SELECT COUNT(*) FROM ADMIN_ORDER_REFUNDS WHERE ORDER_ID=? AND STATUS IN ('REQUESTED','PROCESSED')",
+            Integer.class,orderId);
+        if(adminRefunds!=null && adminRefunds>0)
+            throw new ApiException(HttpStatus.CONFLICT,"An administrator refund is already requested or processed for this order; contact support before opening a seller return.");
+        Integer legacyRefunds=jdbc.queryForObject(
+            "SELECT COUNT(*) FROM ORDER_SELLER_PAYMENTS WHERE ORDER_ID=? AND REFUND_STATUS IN ('REQUESTED','INITIATED_BY_SELLER','COMPLETED_BY_SELLER')",
+            Integer.class,orderId);
+        if(legacyRefunds!=null && legacyRefunds>0)
+            throw new ApiException(HttpStatus.CONFLICT,"A seller refund is already recorded for this order; contact support before opening another return.");
         Map<String,Object> item = one("SELECT I.ITEM_ID,I.QUANTITY,I.UNIT_PRICE,I.NEGOTIATED_PRICE,I.TOTAL_PRICE,P.PRODUCT_ID AS PRODUCT_ID,P.CATEGORY AS CATEGORY FROM ORDER_ITEMS I JOIN PRODUCTS P ON P.PRODUCT_ID=I.PRODUCT_ID WHERE I.ITEM_ID=? AND I.ORDER_ID=?", itemId, orderId);
         Object deliveredValue=order.get("DELIVERED_AT");
         LocalDateTime deliveredAt=deliveredValue instanceof java.sql.Timestamp ts?ts.toLocalDateTime():deliveredValue instanceof LocalDateTime dt?dt:null;
