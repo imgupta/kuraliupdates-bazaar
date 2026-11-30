@@ -86,6 +86,8 @@ jobs:
         run: node --import tsx --test tests/orderGrouping.test.ts
       - name: Buyer revenue UX presentation regression tests
         run: node --import tsx --test tests/buyerRevenueUx.test.ts
+      - name: Buyer seller-payment panel action regression tests
+        run: node --import tsx --test tests/buyerPaymentPanelActions.test.ts
       - name: Frontend module-boundary regression tests
         run: node --import tsx --test tests/moduleBoundaries.test.ts
       - name: Admin feature regression tests
