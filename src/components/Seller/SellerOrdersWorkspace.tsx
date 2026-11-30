@@ -47,16 +47,6 @@ type Props = {
 
 const money = (value: unknown) => '₹' + Number(value || 0).toFixed(2);
 const dateLabel = (value?: string) => value ? new Date(value).toLocaleString() : 'Date unavailable';
-const SellerOrderFinancialDetails: React.FC<{ orderId: string }> = ({ orderId }) => {
-  const [open, setOpen] = useState(false);
-  return (
-    <details className="text-xs" onToggle={event => setOpen(event.currentTarget.open)}>
-      <summary className="cursor-pointer font-bold text-indigo-700">Order financial breakdown</summary>
-      {open && <div className="mt-2 w-full min-w-0 max-w-full"><OrderFinancialBreakdown orderId={orderId} view="seller" /></div>}
-    </details>
-  );
-};
-
 
 export const SellerOrdersWorkspace: React.FC<Props> = ({
   incomingOrders, completedOrders, filteredOrders, sellerPayments,
