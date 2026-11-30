@@ -47,6 +47,9 @@ public final class OrderFinancialSnapshotCalculator {
 
     public static Snapshot calculate(OrderEntity order) {
         Objects.requireNonNull(order, "order is required");
+        if (order.getSubtotal() == null || order.getTotalAmount() == null) {
+            throw new IllegalStateException("Order subtotal and total are required for a financial snapshot");
+        }
         BigDecimal subtotal = money(order.getSubtotal());
         BigDecimal billDiscount = money(order.getBillDiscountAmount());
         BigDecimal couponDiscount = money(order.getCouponDiscountAmount());
@@ -70,14 +73,22 @@ public final class OrderFinancialSnapshotCalculator {
                 ? List.of() : order.getItems().stream()
                 .sorted(Comparator.comparing(item -> item.getItemId() == null ? "" : item.getItemId()))
                 .toList();
+        if (items.isEmpty()) {
+            throw new IllegalStateException("An order financial snapshot requires at least one product line");
+        }
         BigDecimal lineTotal = ZERO;
         for (OrderItemEntity item : items) {
-            BigDecimal amount = money(item.getTotalPrice());
-            if (amount.signum() < 0 || item.getQuantity() == null || item.getQuantity() <= 0) {
+            if (item.getItemId() == null || item.getItemId().isBlank() || item.getProduct() == null
+                    || item.getProduct().getProductId() == null || item.getQuantity() == null
+                    || item.getQuantity() <= 0 || item.getUnitPrice() == null || item.getTotalPrice() == null) {
                 throw new IllegalStateException("Order item financial data is incomplete");
             }
+            BigDecimal amount = money(item.getTotalPrice());
+            if (amount.signum() < 0) {
+                throw new IllegalStateException("Order item financial amount cannot be negative");
+            }
             lineTotal = lineTotal.add(amount);
-            String productId = item.getProduct() == null ? null : item.getProduct().getProductId();
+            String productId = item.getProduct().getProductId();
             components.add(new Component(
                     "ITEM:" + item.getItemId(), "PRODUCT_LINE", "ORDER_ITEM", item.getItemId(),
                     productId, item.getProduct() == null ? "Product" : item.getProduct().getTitle(),
@@ -85,7 +96,7 @@ public final class OrderFinancialSnapshotCalculator {
                     "UNCONFIGURED", position));
             position += 10;
         }
-        if (!items.isEmpty() && lineTotal.setScale(2, RoundingMode.HALF_UP).compareTo(subtotal) != 0) {
+        if (lineTotal.setScale(2, RoundingMode.HALF_UP).compareTo(subtotal) != 0) {
             throw new IllegalStateException("Order item lines do not reconcile to the persisted product subtotal");
         }
 
