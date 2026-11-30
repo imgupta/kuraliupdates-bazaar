@@ -20,12 +20,12 @@ class SellerCommercialLedgerServiceTest {
     @InjectMocks private SellerCommercialLedgerService ledger;
 
     @Test
-    void returnReversalUsesGrossOrderSubtotalAndReturnReferenceForIdempotency() {
+    void returnReversalUsesNetCommissionBasisAndReturnReferenceForIdempotency() {
         when(jdbc.queryForList(anyString(),any(Object[].class))).thenReturn(List.of(Map.of(
                 "BASIS_AMOUNT",new BigDecimal("90.00"),
                 "AMOUNT",new BigDecimal("0.90"),
                 "RATE",new BigDecimal("1.00"),
-                "ORDER_SUBTOTAL",new BigDecimal("100.00"))));
+                "ORDER_COMMISSION_BASIS",new BigDecimal("80.00"))));
         when(jdbc.queryForObject(anyString(),eq(BigDecimal.class),any(Object[].class))).thenReturn(new BigDecimal("0.50"));
         when(jdbc.update(anyString(),any(Object[].class))).thenReturn(1);
 
@@ -34,7 +34,7 @@ class SellerCommercialLedgerServiceTest {
 
         ArgumentCaptor<Object[]> args=ArgumentCaptor.forClass(Object[].class);
         verify(jdbc).update(contains("ENTRY_TYPE='REVERSAL'"),args.capture());
-        assertEquals(new BigDecimal("-0.23"),args.getValue()[5]);
+        assertEquals(new BigDecimal("-0.28"),args.getValue()[5]);
     }
 
     @Test
