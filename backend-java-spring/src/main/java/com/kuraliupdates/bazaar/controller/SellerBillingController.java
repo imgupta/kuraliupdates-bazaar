@@ -5,6 +5,7 @@ import com.kuraliupdates.bazaar.entity.UserEntity;
 import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.repository.SellerRepository;
 import com.kuraliupdates.bazaar.service.AuthService;
+import com.kuraliupdates.bazaar.service.SellerBillingInvoiceService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -24,6 +25,7 @@ public class SellerBillingController {
     private final AuthService authService;
     private final SellerRepository sellers;
     private final JdbcTemplate jdbc;
+    private final SellerBillingInvoiceService invoiceService;
 
     @GetMapping("/sellers/me/billing")
     public Map<String,Object> sellerBilling(@RequestHeader(value="Authorization", required=false) String authorization) {
@@ -142,11 +144,43 @@ public class SellerBillingController {
                 VALUES (?,?,?,'CREDIT',?,?,?,?,?)
                 ""","pre-"+UUID.randomUUID(),row.get("SELLER_ID"),topupId,row.get("AMOUNT"),reference,
                     "Admin-verified seller prepaid top-up "+topupId,LocalDateTime.now(),authentication.getName());
+            invoiceService.allocateSellerPrepaid(String.valueOf(row.get("SELLER_ID")));
         }
         return Map.of("topupId",topupId,"status",decision.equals("VERIFY")?"VERIFIED":"REJECTED",
                 "prepaidCredited",decision.equals("VERIFY"),"reviewNote",note==null?"":note);
     }
 
+
+
+    @GetMapping("/sellers/me/billing/invoices")
+    public List<Map<String,Object>> sellerInvoices(@RequestHeader(value="Authorization", required=false) String authorization) {
+        SellerEntity seller=currentSeller(authorization);
+        return invoiceService.sellerInvoices(seller.getSellerId());
+    }
+
+    @GetMapping("/sellers/me/billing/invoices/{invoiceId}")
+    public Map<String,Object> sellerInvoiceDetail(@RequestHeader(value="Authorization", required=false) String authorization,
+            @PathVariable String invoiceId) {
+        SellerEntity seller=currentSeller(authorization);
+        List<Map<String,Object>> lines=invoiceService.invoiceLines(invoiceId,seller.getSellerId());
+        if(lines.isEmpty()) {
+            Integer exists=jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_BILLING_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=?",Integer.class,invoiceId,seller.getSellerId());
+            if(exists==null || exists==0) throw new ApiException(HttpStatus.NOT_FOUND,"Invoice not found");
+        }
+        Map<String,Object> invoice=jdbc.queryForMap("""
+            SELECT INVOICE_ID,PERIOD_START,PERIOD_END,SUBTOTAL,TAX_AMOUNT,TOTAL_AMOUNT,PAID_AMOUNT,
+                   (TOTAL_AMOUNT-PAID_AMOUNT) OUTSTANDING_AMOUNT,STATUS,DUE_DATE,ISSUED_AT
+            FROM SELLER_BILLING_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=?
+            """,invoiceId,seller.getSellerId());
+        return Map.of("invoice",invoice,"lines",lines);
+    }
+
+    @PostMapping("/admin/seller-billing/invoices/generate")
+    public Map<String,Object> generateInvoices(@RequestParam LocalDate periodStart,Authentication authentication) {
+        requireAdmin(authentication);
+        try { return invoiceService.generateMonthly(periodStart); }
+        catch(IllegalArgumentException ex) { throw new ApiException(HttpStatus.BAD_REQUEST,ex.getMessage()); }
+    }
 
     @PutMapping("/admin/seller-billing/sellers/{sellerId}/platform-fee")
     public Map<String,Object> configurePlatformFee(@PathVariable String sellerId,
