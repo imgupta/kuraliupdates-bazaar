@@ -744,9 +744,11 @@ export const SellerDashboard: React.FC = () => {
               <SellerActionButton type="submit" pending={saving} pendingLabel="Saving product…" disabled={!isApproved} className="min-h-11 flex-1 rounded-xl bg-blue-700 px-4 py-3 font-bold text-white">
                 {editingId ? 'Save product changes' : 'Publish product'}
               </SellerActionButton>
-              <button type="button" onClick={() => { setEditingId(null); setForm(emptyForm); setActiveTab('inventory'); }} className="min-h-11 rounded-xl border border-slate-300 px-4 py-3 font-bold text-slate-800">
-                Cancel
-              </button>
+              {editingId && (
+                <button type="button" onClick={() => { setEditingId(null); setForm(emptyForm); setActiveTab('inventory'); }} className="min-h-11 rounded-xl border border-slate-300 px-4 py-3 font-bold text-slate-800">
+                  Cancel
+                </button>
+              )}
             </div>
           </form>
         </section>
