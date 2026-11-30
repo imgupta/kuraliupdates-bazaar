@@ -50,7 +50,8 @@ public class SellerFinancialReportService {
         List<Map<String,Object>> taxComponents = jdbc.queryForList("""
             SELECT C.COMPONENT_TYPE,
                    NVL(SUM(CASE WHEN C.TAX_STATUS='CONFIGURED' THEN C.TAX_AMOUNT ELSE 0 END),0) CONFIGURED_TAX_AMOUNT,
-                   SUM(CASE WHEN C.TAX_STATUS='CONFIGURED' THEN 0 ELSE 1 END) UNASSESSED_COMPONENTS
+                   SUM(CASE WHEN C.TAX_STATUS IN ('UNCONFIGURED','REVIEW_REQUIRED') THEN 1 ELSE 0 END) UNASSESSED_COMPONENTS,
+                   SUM(CASE WHEN C.TAX_STATUS='NOT_APPLICABLE' THEN 1 ELSE 0 END) NOT_APPLICABLE_COMPONENTS
             FROM ORDER_FINANCIAL_COMPONENTS C
             JOIN ORDERS O ON O.ORDER_ID=C.ORDER_ID
             WHERE O.PLACED_AT>=? AND O.PLACED_AT<?
@@ -113,6 +114,7 @@ public class SellerFinancialReportService {
             """, start, endExclusive);
 
         long unassessedTaxComponents = taxComponents.stream().mapToLong(row -> number(row.get("UNASSESSED_COMPONENTS"))).sum();
+        long notApplicableTaxComponents = taxComponents.stream().mapToLong(row -> number(row.get("NOT_APPLICABLE_COMPONENTS"))).sum();
         Map<String,Object> adminRefunds = jdbc.queryForMap("""
             SELECT NVL(SUM(CASE WHEN STATUS='PROCESSED' THEN AMOUNT ELSE 0 END),0) PROCESSED_ADMIN_REFUNDS,
                    NVL(SUM(CASE WHEN STATUS='REQUESTED' THEN AMOUNT ELSE 0 END),0) PENDING_ADMIN_REFUNDS,
@@ -147,8 +149,9 @@ public class SellerFinancialReportService {
         result.put("deliveryRevenueRecognition", "UNRESOLVED_PENDING_SIGNED_DELIVERY_MODEL");
         result.put("taxAssessment", number(orders.get("ORDER_COUNT")) == 0 ? "NO_ORDER_DATA"
                 : number(orders.get("TAX_UNASSESSED_ORDERS")) > 0 || unassessedTaxComponents > 0
-                ? "NOT_ASSESSED_FOR_ONE_OR_MORE_ORDERS_OR_COMPONENTS" : "CONFIGURED_FOR_ALL_INCLUDED_ORDERS");
+                ? "NOT_ASSESSED_FOR_ONE_OR_MORE_ORDERS_OR_COMPONENTS" : "NO_UNASSESSED_COMPONENTS_NOT_A_LEGAL_TAX_CONCLUSION");
         result.put("unassessedTaxComponentCount", unassessedTaxComponents);
+        result.put("notApplicableTaxComponentCount", notApplicableTaxComponents);
         result.put("taxComponents", taxComponents);
         result.put("invoicesIssued", money(invoices.get("INVOICED_GROSS")));
         result.put("invoicePaidAmount", money(invoices.get("INVOICE_PAID")));
@@ -183,6 +186,7 @@ public class SellerFinancialReportService {
             "Buyer platform fee and delivery amounts are shown separately and are not recognized as KU revenue while supplier classification is unresolved.",
             "Verified prepaid receipts are seller-to-KU payments; buyer-to-seller direct payments are excluded.",
             "Tax amounts are shown only for components explicitly marked CONFIGURED; unassessed amounts are not treated as zero-rated or exempt.",
+            "NOT_APPLICABLE source component status is counted separately and is not a legal exemption or zero-rating conclusion.",
             "Seller-confirmed return refunds and seller-reported adjustment refunds are external seller reports, not independently verified by KuraliUpdates.",
             "Historical admin refunds with a NULL product commission basis are unknown, not zero; reconcile their source evidence before further product refunds on the same order.",
             "Admin refund provider references are recorded by an administrator but are not independently verified by KuraliUpdates; these are external refund records, not evidence of KU cash outflow.",
