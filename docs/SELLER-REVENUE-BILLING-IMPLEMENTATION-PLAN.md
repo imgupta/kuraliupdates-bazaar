@@ -457,7 +457,7 @@ The PR4 implementation extends the existing ledgers and invoice/prepaid tables; 
 - Tax component amounts are reported only when component status is CONFIGURED. Unassessed tax is not presented as zero-rated/exempt. Legacy orders without a snapshot are counted separately and excluded from snapshot-backed GMV.
 
 **G9 — reversals and prepaid restoration**
-- Seller return refunds append proportional commission reversals against the net commission basis (snapshot basis, or legacy subtotal less order discounts). Cumulative reversal is capped at original commission and the return source reference is idempotent.
+- Seller return refunds append proportional commission reversals against the exact net `BASIS_AMOUNT` persisted on the original commission ledger entry (which already reflects the basis actually used at accrual, including any unavailable-item refunds completed before delivery). Cumulative reversal is capped at original commission and the return source reference is idempotent.
 - Seller-reported completion of unavailable-item refunds also appends a linked commission reversal. Only removed product value is used; delivery-fee refund is not treated as commission-bearing product value.
 - Admin credit-note issuance requires an idempotency key. Credit-note IDs are deterministic for invoice/admin/key, and replays return the prior note without a second restoration.
 - Only prepaid allocations already linked to the credited invoice are restored, in reverse allocation order, through append-only `SELLER_PREPAID_LEDGER` CREDIT entries with `CREDIT_NOTE:{creditNoteId}:{allocationId}` references. Original allocation/invoice rows remain unchanged.
