@@ -20,6 +20,7 @@ public class SellerOrderAdjustmentService {
     private final JdbcTemplate jdbc;
     private final SellerService sellerService;
     private final RefundDestinationCrypto destinationCrypto;
+    private final SellerCommercialLedgerService sellerCommercialLedgerService;
 
     @Transactional
     public Map<String,Object> create(String token, String orderId, List<?> requestedItems,
@@ -270,6 +271,16 @@ public class SellerOrderAdjustmentService {
                 ref, LocalDateTime.now(), LocalDateTime.now(), batchId);
         if (changed != 1) throw new ApiException(HttpStatus.CONFLICT, "Refund state changed. Refresh before retrying.");
         event(batchId, seller.getUserId(), "SELLER", "EXTERNAL_REFUND_REPORTED", status, "REFUND_REPORTED", "Seller-reported completion; not independently verified by KuraliUpdates");
+        // Reverse only the removed product value. Delivery-fee refund is a separate
+        // pass-through/service-policy amount and is not part of seller commission basis.
+        BigDecimal commissionRefundBasis = decimal(batch.get("ITEM_VALUE_REMOVED"));
+        if (commissionRefundBasis.signum() > 0) {
+            sellerCommercialLedgerService.reverseCommission(Map.of(
+                "ORDER_ID", str(batch, "ORDER_ID"),
+                "SELLER_ID", seller.getSellerId(),
+                "RETURN_AMOUNT", commissionRefundBasis
+            ), batchId);
+        }
         Map<String,Object> buyerContact = one("SELECT BUYER_EMAIL,BUYER_PHONE FROM ORDERS WHERE ORDER_ID=?", str(batch,"ORDER_ID"));
         queueBuyerNotice(str(batch,"ORDER_ID"), str(buyerContact,"BUYER_EMAIL"), str(buyerContact,"BUYER_PHONE"), "SELLER_REFUND_REPORTED",
                 "The seller has reported a refund for order " + str(batch,"ORDER_ID") + ". Reference: " + ref);
