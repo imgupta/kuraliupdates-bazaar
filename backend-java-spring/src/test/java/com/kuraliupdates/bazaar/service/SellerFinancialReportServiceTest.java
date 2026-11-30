@@ -45,7 +45,8 @@ class SellerFinancialReportServiceTest {
                 "PROCESSED_ADMIN_REFUNDS", new BigDecimal("12.00"),
                 "PENDING_ADMIN_REFUNDS", new BigDecimal("4.00"),
                 "ADMIN_COMMISSION_REFUND_BASIS", new BigDecimal("10.00"),
-                "PROCESSED_ADMIN_REFUND_COUNT", 1, "PENDING_ADMIN_REFUND_COUNT", 1);
+                "PROCESSED_ADMIN_REFUND_COUNT", 1, "PENDING_ADMIN_REFUND_COUNT", 1,
+                "PROCESSED_ADMIN_REFUNDS_WITH_UNKNOWN_BASIS", 1);
             if (sql.contains("FROM SELLER_RETURN_CASES")) return Map.of(
                 "SELLER_CONFIRMED_RETURN_REFUNDS", new BigDecimal("4.00"), "CONFIRMED_RETURN_COUNT", 1);
             if (sql.contains("FROM SELLER_ORDER_ADJUSTMENT_BATCHES")) return Map.of(
@@ -71,6 +72,7 @@ class SellerFinancialReportServiceTest {
         assertEquals(new BigDecimal("12.00"), result.get("processedAdminRefunds"));
         assertEquals(new BigDecimal("4.00"), result.get("pendingAdminRefunds"));
         assertEquals(false, result.get("adminRefundProviderReferencesAreIndependentlyVerified"));
+        assertEquals(1, result.get("processedAdminRefundsWithUnknownBasis"));
         verify(jdbc, never()).update(anyString(), any(Object[].class));
     }
 
