@@ -124,6 +124,15 @@ public class SellerCommercialLedgerService {
         }
         String model=String.valueOf(rules.get(0).get("model"));
         BigDecimal value=(BigDecimal)rules.get(0).get("value");
+        if("PERCENTAGE".equals(model)) {
+            BigDecimal unavailableItemRefunds=jdbc.queryForObject("""
+                SELECT NVL(SUM(ITEM_VALUE_REMOVED),0)
+                FROM SELLER_ORDER_ADJUSTMENT_BATCHES
+                WHERE ORDER_ID=? AND SELLER_ID=? AND STATUS='REFUND_REPORTED'
+                """,BigDecimal.class,order.getOrderId(),sellerId);
+            if(unavailableItemRefunds!=null && unavailableItemRefunds.signum()>0)
+                basis=basis.subtract(unavailableItemRefunds).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
+        }
         BigDecimal amount="FIXED".equals(model)?value.setScale(2,java.math.RoundingMode.HALF_UP)
             :basis.multiply(value).divide(BigDecimal.valueOf(100),2,java.math.RoundingMode.HALF_UP);
         if(amount.signum()<=0) return;
