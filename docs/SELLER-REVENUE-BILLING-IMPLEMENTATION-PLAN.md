@@ -1,4 +1,7 @@
 # KuraliUpdates — Order Financial Transparency, GST & Seller Billing
+
+**Document role:** Maintained financial-domain implementation and operational reference. PR1–PR4 are complete and merged; remaining work is release validation and explicitly gated accounting/provider decisions, not reimplementation of those PRs.
+
 **Document status:** Authoritative implementation specification  
 **Baseline audited:** `main` at merged PR #461 commit `6b3321a0345d2b57ec3bef26f356bdb6865e7960`  
 **Audit date:** 30 November 2026  
