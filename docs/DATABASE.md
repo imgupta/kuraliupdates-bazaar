@@ -31,3 +31,10 @@ Use stable IDs and explicit PK/FK/UNIQUE/CHECK constraints; index real query pre
 ## Financial contract checkpoint — G1
 
 See [Order Financial Contract](ORDER-FINANCIAL-CONTRACT.md). G1 makes no DDL changes and does not edit applied migrations. Source already contains V66/V67 financial foundations. G2 must compare exact source and isolated-schema DDL and extend only proven gaps. V67 buyer platform-fee schema currently supports FIXED/PERCENTAGE only and lacks scope, basis, tiers and tax-category fields; TIERED is contract vocabulary only until an explicit tested forward migration.
+
+
+## PR3 invoice and reconciliation data usage
+
+PR3 adds no migration or DDL. Admin reconciliation reads the existing V67 immutable order snapshot/component tables, seller commission ledger, seller order charges and V65 invoice/line tables. Seller-specific invoice issuance reuses the existing unique `(SELLER_ID, PERIOD_START)` constraint and V66 `SELLER_BILLING_NOTICE_OUTBOX`; no parallel ledger, invoice header or outbox is created.
+
+The outbox event remains `PENDING` because no verified email worker/provider is available in the repository. The status must not be advanced to SENT without provider confirmation. The invoice header's legacy `TAX_AMOUNT` storage default of zero is not evidence that tax is zero-rated/exempt: the PR3 preview/PDF explicitly label tax as not assessed until approved configuration exists.
