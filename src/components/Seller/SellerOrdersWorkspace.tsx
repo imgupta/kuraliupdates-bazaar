@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ShoppingBag } from 'lucide-react';
 import { SellerActionButton as ActionButton } from './SellerActionButton';
 import { API_BASE_URL } from '../../services/http/apiConfig';
+import { OrderFinancialBreakdown } from '../shared/OrderFinancialBreakdown';
 
 type SellerOrder = {
   orderId: string | number;
@@ -151,7 +152,7 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
                   <p className="mt-1 text-[11px] text-slate-500">{order.paymentMethod || 'Payment method unavailable'} · {dateLabel(order.placedAt)}</p>
                 </div>
                 <div className="flex items-center justify-between gap-3 md:justify-end">
-                  <div className="flex items-center gap-3"><span className="whitespace-nowrap text-sm font-black tabular-nums">{money(order.totalAmount)}</span><details className="text-xs"><summary className="cursor-pointer font-bold text-indigo-700">Seller charges</summary><div className="mt-2 min-w-56 rounded-lg border bg-indigo-50 p-3">{(orderCharges[String(order.orderId)]||[]).length===0?<p className="text-slate-600">No seller charges recorded.</p>:(orderCharges[String(order.orderId)]||[]).map((charge:any)=><p key={charge.LEDGER_ID} className="flex justify-between gap-3 py-1"><span>{charge.ENTRY_TYPE}</span><strong>{money(charge.AMOUNT)}</strong></p>)}</div></details></div>
+                  <div className="flex items-center gap-3"><span className="whitespace-nowrap text-sm font-black tabular-nums">{money(order.totalAmount)}</span><details className="text-xs"><summary className="cursor-pointer font-bold text-indigo-700">Seller charges</summary><div className="mt-2 min-w-56 rounded-lg border bg-indigo-50 p-3">{(orderCharges[String(order.orderId)]||[]).length===0?<p className="text-slate-600">No seller charges recorded.</p>:(orderCharges[String(order.orderId)]||[]).map((charge:any)=><p key={charge.LEDGER_ID} className="flex justify-between gap-3 py-1"><span>{charge.ENTRY_TYPE}</span><strong>{money(charge.AMOUNT)}</strong></p>)}</div></details><details className="text-xs"><summary className="cursor-pointer font-bold text-indigo-700">Order financial breakdown</summary><div className="mt-2 min-w-64"><OrderFinancialBreakdown orderId={String(order.orderId)} view="seller" /></div></details></div>
                   {next && <ActionButton type="button" onClick={() => onAdvanceOrder(order)} pending={orderActionBusy === String(order.orderId)} disabled={!!orderActionBusy} pendingLabel="Updating order…" className="min-h-10 rounded-xl bg-blue-700 px-3 py-2 text-xs font-bold text-white">{next}</ActionButton>}
                 </div>
               </div>
