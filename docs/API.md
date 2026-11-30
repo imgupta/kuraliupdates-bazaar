@@ -57,3 +57,8 @@ The PDF is a commercial billing statement, not a GST/tax invoice. Tax is reporte
 ## PR4 admin financial report
 
 `GET /admin/seller-financial-reports/summary?from=YYYY-MM-DD&to=YYYY-MM-DD` requires `ROLE_ADMIN` and accepts a maximum twelve-month range. It returns snapshot-backed product GMV, commission accrual/reversals, seller platform fee charges, invoice billed/paid/credit-note/outstanding totals, verified seller prepaid receipts, invoice allocations/restorations and seller-reported refund totals as separate fields. Buyer platform fee and delivery recognition remain explicitly unresolved. The endpoint is read-only.
+
+
+## PR4 invoice credit note request
+
+`POST /admin/seller-billing/invoices/{invoiceId}/credit-notes` requires `ROLE_ADMIN` and a JSON body containing `amount`, `reason`, and a 16–100 character `idempotencyKey`. Repeating the same request with the same key returns the existing credit note and does not restore prepaid twice. A changed amount/reason with the same key is rejected. The response includes the amount of invoice-allocated prepaid restored and net invoice outstanding after issued credit notes.
