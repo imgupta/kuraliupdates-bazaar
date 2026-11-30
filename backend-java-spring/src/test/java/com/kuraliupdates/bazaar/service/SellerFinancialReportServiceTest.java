@@ -35,7 +35,9 @@ class SellerFinancialReportServiceTest {
                 "SELLER_PLATFORM_FEE_CHARGES", new BigDecimal("7.00"), "SELLER_PLATFORM_FEE_ROWS", 1);
             if (sql.contains("FROM SELLER_BILLING_INVOICES")) return Map.of(
                 "INVOICED_GROSS", new BigDecimal("25.00"), "INVOICE_PAID", new BigDecimal("10.00"),
-                "CREDIT_NOTES", new BigDecimal("5.00"), "OUTSTANDING", new BigDecimal("10.00"), "INVOICE_COUNT", 1);
+                "OUTSTANDING", new BigDecimal("10.00"), "INVOICE_COUNT", 1);
+            if (sql.contains("FROM SELLER_BILLING_CREDIT_NOTES")) return Map.of(
+                "CREDIT_NOTES_ISSUED", new BigDecimal("5.00"), "CREDIT_NOTE_COUNT", 1);
             if (sql.contains("FROM DUAL")) return Map.of(
                 "VERIFIED_PREPAID_RECEIPTS", new BigDecimal("10.00"),
                 "PREPAID_ALLOCATED", new BigDecimal("8.00"), "PREPAID_RESTORED", new BigDecimal("2.00"));
