@@ -1,9 +1,9 @@
 # Seller Portal Source Inventory
 
-**Scope:** source-backed W0 inventory for seller web changes in PR #450.
-**Inspected branch:** `main` after PR #450 merge.
-**Baseline:** `main` at `4e2275b83ead897ef614eaa6a4fbedee26e742dd`.
-**Status:** partial source audit refreshed after PRs #450 and #451; targeted service-level ownership tests are merged. Not a complete authorization/security sign-off.
+**Scope:** source-backed seller web inventory, current Orders workspace and remaining ownership/security audit.
+**Inspected branch:** `main`, including PR #472 seller order-card changes.
+**Latest UI baseline:** PR #472 merge `d248645a5f96978933ae6c0d6507ca30961f359c`.
+**Status:** partial source audit; targeted service-level ownership tests are merged. Not a complete authorization/security sign-off.
 
 ## 1. Entry point and presentation ownership
 
@@ -13,7 +13,7 @@
 | Seller orchestration | `src/features/seller/SellerPortal.tsx` | Loads seller profile, products, orders, discounts, documents, onboarding and seller payments; owns active workspace and store/account actions |
 | Workspace navigation | `src/components/Seller/SellerWorkspaceNavigation.tsx` | Home, Orders, Products, Returns, Complaints, Purchase bills, Bargaining, Add/Edit Product, Discounts and Payments |
 | Home | `src/components/Seller/SellerOverviewWorkspace.tsx` | Task-first order and inventory attention |
-| Orders | `src/components/Seller/SellerOrdersWorkspace.tsx` | Search/filter, order queues and existing seller order/payment actions |
+| Orders | `src/components/Seller/SellerOrdersWorkspace.tsx` | Search/filter, single visible order cards with products/quantities, seller charges, financial breakdown, UPI decisions, COD collection guidance and unavailable-item actions (PR #472) |
 | Products | `src/components/Seller/SellerInventoryWorkspace.tsx` | Catalogue search, stock filters and product actions |
 | Returns | `src/components/Seller/SellerReturnsWorkspace.tsx` | Return decision, receipt and seller-recorded refund workflow |
 | Complaints | `src/components/Seller/SellerComplaintsWorkspace.tsx` | Complaint list and seller response |
@@ -220,3 +220,11 @@ Source presence does not prove migration execution, Oracle behavior, CI success 
 - Existing visible labels in order search/status filters, unavailable-item quantities/reasons, refund references/failure reasons, return handling, complaint responses, UPI destination, address editor and inventory filters remain in place.
 - Automated seller experience regression assertions cover these labels and stock guidance. Human screen-reader, keyboard, viewport and device checks remain separate release gates.
 - Scope is frontend-only: no API/DTO/schema/migration/auth/payment/hosting/runtime change and no stock transaction semantics change.
+
+
+## 1 December 2026 — unified seller order card (PR #472)
+
+- `src/components/Seller/SellerOrdersWorkspace.tsx` now renders products/quantities, order total, seller charges, snapshot-backed financial breakdown and payment state inline rather than behind collapsible sections.
+- Seller-direct UPI confirmation/rejection actions remain attached to the relevant payment record. COD instructions are informational and tell the seller to collect at handover; no COD confirmation endpoint/state transition was added.
+- Seller order acceptance/ready-for-pickup and unavailable-item reporting remain in the same order workflow. No backend/API/DTO/schema/migration/auth/payment semantics changed.
+- Exact-head browser E2E and frontend checks passed on PR #472. Manual responsive/accessibility/device validation remains open.
