@@ -103,8 +103,14 @@ public class SellerBillingInvoiceService {
             sellerId, Date.valueOf(periodStart));
         if (!existing.isEmpty()) {
             Map<String,Object> prior = new LinkedHashMap<>(existing.get(0));
+            prior.put("invoiceId", prior.get("INVOICE_ID"));
+            prior.put("status", prior.get("STATUS"));
+            prior.put("totalAmount", prior.get("TOTAL_AMOUNT"));
             prior.put("created", false);
             prior.put("idempotentReplay", true);
+            prior.put("documentType", "COMMERCIAL_STATEMENT");
+            prior.put("statutoryTaxInvoice", false);
+            prior.put("emailDelivery", "PENDING_NOT_SENT_PROVIDER_NOT_CONFIGURED");
             return prior;
         }
         Map<String,Object> preview = previewSellerMonthly(sellerId, periodStart);
