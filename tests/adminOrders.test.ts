@@ -71,7 +71,8 @@ test('empty note still fetches and alerts; non-empty note is trimmed before fetc
 });
 test('empty refund amount aborts; missing reason defaults and success includes refundId',async()=>{
   const empty=harness();empty.prompts.push('');await empty.actions.requestRefund({orderId:'o1'});assert.equal(empty.calls.length,0);
-  const h=harness();h.prompts.push('50',null);await h.actions.requestRefund({orderId:'o1'});assert.deepEqual(h.calls.find(c=>c.name==='requestAdminOrderRefund')?.args,['o1','50','Admin refund']);assert.match(h.uiCalls.at(-1).args[0],/refund-123/);
+  const h=harness();h.prompts.push('50','20',null);await h.actions.requestRefund({orderId:'o1'});assert.deepEqual(h.calls.find(c=>c.name==='requestAdminOrderRefund')?.args,['o1','50','Admin refund','20']);assert.match(h.uiCalls.at(-1).args[0],/refund-123/);
+  const delivery=harness();delivery.prompts.push('25','0','Delivery refund');await delivery.actions.requestRefund({orderId:'o1'});assert.deepEqual(delivery.calls.find(c=>c.name==='requestAdminOrderRefund')?.args,['o1','25','Delivery refund','0']);
 });
 test('refund processing uses first REQUESTED refund only and ignores blank provider reference',async()=>{
   const rows=[{REFUND_ID:'first',STATUS:'REQUESTED'},{REFUND_ID:'second',STATUS:'REQUESTED'}];
