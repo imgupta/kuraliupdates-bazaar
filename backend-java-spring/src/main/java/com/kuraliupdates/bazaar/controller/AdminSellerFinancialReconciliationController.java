@@ -44,12 +44,30 @@ public class AdminSellerFinancialReconciliationController {
     }
 
     @GetMapping("/admin/seller-financial-reconciliation/sellers/{sellerId}/orders")
-    public List<Map<String,Object>> orders(@PathVariable String sellerId,
+    public Map<String,Object> orders(@PathVariable String sellerId,
             @RequestParam LocalDate from, @RequestParam LocalDate to,
             @RequestParam(required=false) String orderStatus,
-            @RequestParam(required=false) String paymentStatus, Authentication actor) {
+            @RequestParam(required=false) String paymentStatus,
+            @RequestParam(defaultValue="0") int page,
+            @RequestParam(defaultValue="50") int size, Authentication actor) {
         requireAdmin(actor);
         validateRange(from, to);
+        if (page < 0 || page > 1000 || size < 1 || size > 100)
+            throw bad("Page must be 0–1000 and page size 1–100");
+        StringBuilder where = new StringBuilder(
+            " WHERE O.SELLER_ID=? AND O.PLACED_AT>=? AND O.PLACED_AT<?");
+        List<Object> args = new ArrayList<>(List.of(sellerId, java.sql.Date.valueOf(from),
+            java.sql.Date.valueOf(to.plusDays(1))));
+        if (orderStatus != null && !orderStatus.isBlank()) {
+            where.append(" AND UPPER(O.STATUS)=?");
+            args.add(orderStatus.trim().toUpperCase(Locale.ROOT));
+        }
+        if (paymentStatus != null && !paymentStatus.isBlank()) {
+            where.append(" AND UPPER(O.PAYMENT_STATUS)=?");
+            args.add(paymentStatus.trim().toUpperCase(Locale.ROOT));
+        }
+        Integer total = jdbc.queryForObject(
+            "SELECT COUNT(*) FROM ORDERS O" + where, Integer.class, args.toArray());
         StringBuilder sql = new StringBuilder("""
             SELECT O.ORDER_ID,O.PLACED_AT,O.STATUS ORDER_STATUS,O.PAYMENT_STATUS,
                    O.SUBTOTAL LEGACY_SUBTOTAL,O.TOTAL_AMOUNT LEGACY_TOTAL,
@@ -68,20 +86,17 @@ public class AdminSellerFinancialReconciliationController {
                     WHERE IL.ORDER_ID=O.ORDER_ID AND I.SELLER_ID=O.SELLER_ID) INVOICE_ID
             FROM ORDERS O
             LEFT JOIN ORDER_FINANCIAL_SNAPSHOTS F ON F.ORDER_ID=O.ORDER_ID
-            WHERE O.SELLER_ID=? AND O.PLACED_AT>=? AND O.PLACED_AT<?
             """);
-        List<Object> args = new ArrayList<>(List.of(sellerId, java.sql.Date.valueOf(from),
-            java.sql.Date.valueOf(to.plusDays(1))));
-        if (orderStatus != null && !orderStatus.isBlank()) {
-            sql.append(" AND UPPER(O.STATUS)=?");
-            args.add(orderStatus.trim().toUpperCase(Locale.ROOT));
-        }
-        if (paymentStatus != null && !paymentStatus.isBlank()) {
-            sql.append(" AND UPPER(O.PAYMENT_STATUS)=?");
-            args.add(paymentStatus.trim().toUpperCase(Locale.ROOT));
-        }
-        sql.append(" ORDER BY O.PLACED_AT DESC,O.ORDER_ID FETCH FIRST 500 ROWS ONLY");
-        return jdbc.queryForList(sql.toString(), args.toArray());
+        sql.append(where).append(" ORDER BY O.PLACED_AT DESC,O.ORDER_ID OFFSET ? ROWS FETCH NEXT ? ROWS ONLY");
+        List<Object> pageArgs = new ArrayList<>(args);
+        pageArgs.add(page * size);
+        pageArgs.add(size);
+        Map<String,Object> result = new LinkedHashMap<>();
+        result.put("items", jdbc.queryForList(sql.toString(), pageArgs.toArray()));
+        result.put("total", total == null ? 0 : total);
+        result.put("page", page);
+        result.put("size", size);
+        return result;
     }
 
     @GetMapping("/admin/seller-financial-reconciliation/sellers/{sellerId}/orders/{orderId}")
