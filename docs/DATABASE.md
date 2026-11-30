@@ -189,13 +189,13 @@ This register was compiled from the SQL migration source files. Each row lists e
 | V68 | — | ADMIN_ORDER_REFUNDS adds nullable COMMISSION_REFUND_BASIS NUMBER(10,2) | Non-negative, <= refund amount when set; order/status index |
 
 ### Migration source coverage and baseline limitations
-- SQL source files in the current tree cover V22_1, V23–V40, V42–V46 and V48–V68. V14–V22, V41, V47 and V48 are Java migration classes under src/main/java/db/migration, not SQL resource files.
-- V5 and V10–V13 were not found as SQL resources at the expected path. Do not invent DDL or conclude a full from-zero schema path. Confirm Flyway naming/location and historical baseline artifacts with repository source and the target environment's flyway_schema_history.
+- SQL source files in the current tree cover V22_1, V23–V40, V42–V46 and V49–V68. V14–V22, V41, V47 and V48 are Java migration classes under src/main/java/db/migration, not SQL resource files.
+- V5 and V10–V13 were not found as SQL or Java migration files in the current recursive source tree. Do not invent DDL or describe V13 as an executable migration based on old documentation. Confirm any historical baseline or out-of-tree migration artifact through release records and the target environment's flyway_schema_history.
 - V13 is a destructive staging/test-data reset; inspect its actual Java implementation and verify target DB identity before any execution.
 - V67/V68 source presence does not prove application to staging or production.
 
 ## Entity-level mapping boundary
-There are 22 JPA entity classes in the current source tree. The table inventory above is only the first half of the schema catalogue: a fully exhaustive field-by-field dictionary still requires each entity's @Column/@JoinColumn/@Id declarations and reconciliation to migration DDL. JDBC-only tables listed in migrations also require SQL call-site mapping. No JPA-only assumption is used to infer foreign keys or cascade behavior.
+There are 22 JPA entity classes in the current source tree. The entity property-to-column table below records the declared @Column/@JoinColumn/@Id mappings for all 22 classes; it must be reconciled against the actual migration-defined columns. JDBC-only tables listed in migrations also require SQL call-site mapping. No JPA-only assumption is used to infer foreign keys or cascade behavior.
 
 ## JPA entity property-to-column catalogue (22 entity classes)
 

@@ -365,24 +365,7 @@ The following examples are deliberately limited to endpoints whose method body h
 
 **Auth:** ADMIN. Body is a map of allowed configuration keys to nonblank string values. The allow-list and validation are in `PrivacyComplianceController`; unsupported keys, invalid booleans, invalid age and attempts to enable minor registration are rejected. Response: `success`, `settings`.
 
-## DTO and error contract completion register
-
-The controller inventory is broad, but a fully field-by-field request/response catalogue for every endpoint requires extracting every DTO field, Bean Validation annotation, service-level check, exception mapping and test assertion. The following are not yet represented as complete typed contracts in this document and must not be treated as complete:
-- Auth OTP, profile and address DTOs.
-- Buyer order, multi-seller checkout, payment, issue and refund-destination payloads.
-- Seller product, discount, unavailable-item and refund lifecycle payloads.
-- Delivery claim, location and OTP payloads.
-- Daily Help booking, slot, professional status/start/complete payloads.
-- Negotiation message/offer payloads.
-- Seller application, document upload/review and draft payloads.
-- Admin order update/item edit/note/refund payloads other than the refund basis described above.
-- Seller purchase-invoice OCR/review/inventory DTOs.
-- Billing/top-up/proof/payment-instruction DTOs.
-- E2E fixture and cleanup contracts.
-
-For these endpoints, exact examples must be added from the DTO and controller/service tests in the same change that exposes or changes the contract. No guessed sample JSON is included here.
-
-## Source files to inspect for each contract
+## DTO coverage status\n\nAll 48 DTO Java files present in the source tree are catalogued in the typed DTO field catalogue below. This does not mean all 48 are bound to active HTTP endpoints: the financial draft/read models explicitly identify models that are not wired in G1. Map/JDBC response contracts remain dynamic and are documented only for the controller methods whose SQL and method bodies were inspected.\n\n## Source files to inspect for each contract
 
 - Controllers: `backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller`
 - DTOs: `backend-java-spring/src/main/java/com/kuraliupdates/bazaar/dto`
