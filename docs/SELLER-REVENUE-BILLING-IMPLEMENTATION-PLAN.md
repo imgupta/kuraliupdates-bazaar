@@ -446,6 +446,26 @@ The current approved master brief overrides the historical one-consolidated-PR w
 | PR3 | G6 + G7 | Admin seller reconciliation, invoice preview/generation, tax-aware invoice document contract/PDF, email outbox and delivery verification | Seller-specific idempotent generation and reconciliation; statutory invoices remain disabled without CA approval; email only marked sent after provider confirmation |
 | PR4 | G8 + G9 | Reports, refund/cancellation reversals, final verification and handoff | Revenue/cash/tax reports reconcile; reversals and prepaid restoration are idempotent; full acceptance and deployment checklist completed |
 
+### PR4 implementation checkpoint — G8/G9
+
+The PR4 implementation extends the existing ledgers and invoice/prepaid tables; it adds no DDL or migration.
+
+**G8 — reporting**
+- Read-only admin report uses immutable V67 snapshots/components, commission ledger, seller charges, invoice/credit-note records, verified top-up ledger, allocation records and refund/adjustment records.
+- Reports product GMV separately from KU revenue. KU revenue shown is net commission ledger plus seller platform charges; buyer platform fee and delivery remain separate and unrecognized until supplier/tax classification is approved.
+- Invoice billed, paid, credit notes and outstanding-after-credits are separate. Verified seller top-up receipts, prepaid allocations and prepaid restorations are separate; buyer-to-seller direct payments are excluded from KU cash receipts.
+- Tax component amounts are reported only when component status is CONFIGURED. Unassessed tax is not presented as zero-rated/exempt. Legacy orders without a snapshot are counted separately and excluded from snapshot-backed GMV.
+
+**G9 — reversals and prepaid restoration**
+- Seller return refunds append proportional commission reversals against the net commission basis (snapshot basis, or legacy subtotal less order discounts). Cumulative reversal is capped at original commission and the return source reference is idempotent.
+- Seller-reported completion of unavailable-item refunds also appends a linked commission reversal. Only removed product value is used; delivery-fee refund is not treated as commission-bearing product value.
+- Admin credit-note issuance requires an idempotency key. Credit-note IDs are deterministic for invoice/admin/key, and replays return the prior note without a second restoration.
+- Only prepaid allocations already linked to the credited invoice are restored, in reverse allocation order, through append-only `SELLER_PREPAID_LEDGER` CREDIT entries with `CREDIT_NOTE:{creditNoteId}:{allocationId}` references. Original allocation/invoice rows remain unchanged.
+- Invoice paid amount is reduced only by restored prepaid. Issued credit notes are separately deducted from net outstanding and from future prepaid allocation capacity. Seller invoice detail, PDF, seller billing summary and admin report show net outstanding after credit notes.
+- Seller-reported external refunds are not independently verified by KU. Buyer payments remain seller-direct. No tax activation, statutory tax invoice, buyer-fee activation, delivery classification, Oracle operation or staging migration is included.
+
+**PR4 acceptance still required:** exact-head backend tests, frontend checks/build, browser E2E/read-only smoke, CodeQL, dependency scan, ZAP, Docker security, source/complexity audit and post-merge Render live-deployment verification.
+
 Dependencies flow forward only. A PR must remain independently deployable with all new flags OFF. No later PR may leave an earlier PR half-wired. All schema design for the workstream is coordinated in PR1; a later migration requires a newly discovered, documented justification. No staging migration occurs without explicit owner approval after isolated Oracle validation.
 
 Recommended conventional commit boundaries remain small and reviewable:
