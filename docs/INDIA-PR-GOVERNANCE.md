@@ -8,7 +8,7 @@
 ## 1. Non-negotiable PR rule
 
 Every PR must complete the applicable sections of this standard. A PR must not be raised as review-ready until the author has:
-- Read `AGENTS.md`, the Engineering Operating Standard, this document, [Current State](CURRENT-STATE.md), [Continuation](CHATGPT-CONTINUATION.md), and relevant domain/security/data/legal documents.
+- Read `AGENTS.md`, the Engineering Operating Standard, this document, [Current State](CURRENT-STATE.md), and relevant domain/security/data/legal documents.
 - Identified the exact base/head commit and inspected the actual diff and impacted user journeys.
 - Assessed India central, state, local and regulator requirements relevant to the change; separated in-force requirements from notified future commencement, draft/proposed and announced changes.
 - Assessed personal/business data lifecycle and hosting/vendor implications.
@@ -22,7 +22,7 @@ A reviewer should return a PR for completion if material applicable sections are
 
 **Production target: India.** Production application compute, primary databases and production data storage must be hosted in India before launch, subject to provider capabilities, contractual terms, legal review and verified configuration. **Development/staging may continue using the currently configured regions** (including Singapore) when clearly identified, access-controlled, documented and populated only with synthetic/minimized or otherwise specifically approved data.
 
-This is a target decision, not evidence of current residency. Read-only Render service inspection on 3 Nov 2026 verified the backend web service region as **Singapore**. The frontend is a Render static site served through a CDN; its service details expose no single deployment region, so treat delivery as globally distributed and verify cache/data-flow behavior. Oracle database, replicas, backups and other vendors remain **unknown/unverified**. The current backend is therefore not India-hosted. Never claim that staging, current production, backups, logs, object storage, email/SMS vendors, support tooling, telemetry or disaster-recovery copies are India-hosted based only on an account setting or marketing statement.
+This is a target decision, not evidence of current residency. Current provider regions for backend compute, frontend/CDN, Oracle, replicas, backups, logs, email/SMS and support access must be checked in the provider accounts before launch. Do not infer data residency from repository configuration or provider marketing.Never claim that staging, current production, backups, logs, object storage, email/SMS vendors, support tooling, telemetry or disaster-recovery copies are India-hosted based only on an account setting or marketing statement.
 
 For every environment and vendor, record:
 - Provider, service, account/project, environment and resource.

@@ -9,7 +9,7 @@ Apply the breadth and rigor expected of a highly experienced multidisciplinary t
 
 ## Before coding — mandatory
 
-1. Read this standard, [AGENTS.md](../AGENTS.md), [CHATGPT-CONTINUATION.md](CHATGPT-CONTINUATION.md), [CURRENT-STATE.md](CURRENT-STATE.md), [INDIA-PR-GOVERNANCE.md](INDIA-PR-GOVERNANCE.md) and relevant architecture/domain/legal documents.
+1. Read this standard, [AGENTS.md](../AGENTS.md), [CURRENT-STATE.md](CURRENT-STATE.md), [INDIA-PR-GOVERNANCE.md](INDIA-PR-GOVERNANCE.md) and relevant architecture/domain/legal documents.
 2. Confirm branch, exact base SHA, open PRs, current source and relevant CI status.
 3. Inspect real implementation and tests; do not rely on class names, old notes or assumptions.
 4. Trace the complete user journey, actors, routes, APIs, data writes, integrations and failure paths.
@@ -20,7 +20,7 @@ Apply the breadth and rigor expected of a highly experienced multidisciplinary t
 ## Architecture and implementation
 
 - Prefer simple, explicit, maintainable solutions; avoid premature services, abstraction and bulk rewrites.
-- Preserve the approved target: five frontend portals; one Spring Boot JVM with five enforced backend domain modules initially.
+- Preserve the current topology: shared React web application with role-specific portal experiences/builds and one Spring Boot modular-monolith backend.
 - Do not change runtime topology, database, hosting, payment/refund semantics or authentication without explicit approval.
 - Enforce domain ownership. No cross-domain repository/entity writes.
 - Preserve API contracts and existing customer journeys unless a versioned change is approved.

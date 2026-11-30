@@ -1,41 +1,54 @@
-# Backend deployment and verification
+# Backend runtime and deployment
 
 ## Render service
+
 - Service: `kuraliupdates-bazaar`
 - Branch: `main`
-- Root: `backend-java-spring/`
+- Root directory: `backend-java-spring/`
 - Runtime: Docker
-- API base: `https://kuraliupdates-bazaar.onrender.com/api/v1`
+- Public API base: `https://kuraliupdates-bazaar.onrender.com/api/v1`
+- Application context path: `/api/v1`
+- Listener: `0.0.0.0:$PORT` (default 8080 for local execution)
+
+## Oracle connectivity
+
+The current runtime configuration uses walletless Oracle JDBC Thin TCPS with OCI TLS authentication. Render secrets provide:
+
+- `ORACLE_JDBC_URL`: TLS-authentication JDBC connection descriptor from OCI.
+- `ORACLE_USERNAME`
+- `ORACLE_PASSWORD`
+
+Do not configure Oracle wallet directories, TNS aliases, wallet files or OraclePKI dependencies for this runtime path. Keep credentials in Render secret settings only.
+
+Hibernate DDL generation is disabled. Flyway owns schema evolution. Source migration presence is not proof that a migration has been applied to the connected database; verify sanitized Render startup logs and, when authorized, the target database's Flyway history.
+
+## Startup and health
+
+- `GET /api/v1/health/live`: process liveness only.
+- `GET /api/v1/health/ready`: Flyway and Oracle readiness.
+- `GET /api/v1/health`: readiness alias.
+- Business routes remain unavailable until migrations and datasource checks complete.
+
+The application may bind its HTTP listener while Oracle is temporarily unavailable; that does not make business routes ready. Keep liveness and readiness distinct.
+
+## Provider integrations
+
+Provider keys are supplied through Render environment/secrets:
+
+- Email OTP: `RESEND_API_KEY`, `OTP_EMAIL_FROM`.
+- SMS OTP: `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID`, optional `MSG91_COUNTRY_CODE`.
+- Optional seller invoice OCR: `APP_SELLER_INVOICE_VISION_API_KEY` (legacy alias `SELLER_INVOICE_VISION_API_KEY`).
+- Malware scanning: `CLAMAV_HOST`, `CLAMAV_PORT`, `CLAMAV_TIMEOUT_MS`.
+
+Do not expose provider keys to Vercel/browser variables. OCR is optional; ClamAV scanning fails closed when unavailable.
 
 ## Release verification
-After a merge, compare Render deployment SHA with intended main SHA. Require image build success, rollout LIVE, application listener bound, readiness and successful Flyway outcome. A build success or open port alone is not a completed deployment.
 
-- `/health/live` is process liveness only and must not acquire a database connection.
-- `/health/ready` (also exposed as `/health`) is migration plus Oracle database readiness. It must remain HTTP 503 until Flyway succeeds and the datasource connection validates.
-- Application routes return HTTP 503 while database migration is pending or failed.
-- See [Render port binding and Oracle startup readiness](RENDER-PORT-BINDING.md) for startup order, failure behavior and rollout evidence.
+After a backend change:
+1. Verify Render image build and rollout reaches LIVE.
+2. Compare deployed backend SHA with the intended backend source SHA.
+3. Check liveness and readiness endpoints.
+4. Inspect sanitized startup logs for Oracle connectivity and Flyway outcome.
+5. Verify external provider configuration separately when testing the related flow.
 
-The owner-designated environment is one shared staging environment. Independently verify Oracle target/schema before write-heavy tests. Do not change environment variables or trigger manual deployment just to refresh status.
-
-## 22 November 2026 — latest staging migration evidence
-
-Render deployment `dep-dc1ba0e417fc73bc5kf0` is LIVE on merge SHA `65918519b5a17c51299e80545a77351216a5fdce`. Render application logs explicitly record V43, V44, V45 and V46 applied to Oracle schema ADMIN, followed by: `Successfully applied 4 migrations ... now at version v46`.
-
-This proves these four migrations executed on the observed staging schema. It does not prove a full database backup/restore, fresh-schema bootstrap, every constraint/index/trigger, or the failed Oracle concurrency/rollback rehearsal. The Oracle recovery workflow timed out while issuing a synthetic seller session before it reached cleanup/replay and checkout rollback checks. See [Security release checkpoint](../docs/SECURITY-RELEASE-2026-11-22.md).
-
-## Migrations
-Flyway is authoritative and remains enabled with `baseline-on-migrate: true` at baseline version 13. The latest verified staging migration checkpoint is schema version v46; Render logs confirm V43–V46 applied. Always verify current source and sanitized runtime logs for later versions; source presence alone does not prove application. V13 is destructive staging/test-data cleanup and must not be rerun routinely. Never edit applied migrations.
-
-Do not run `schema-oracle.sql` against an existing database; it is a schema rebuild script. Do not use legacy runtime SQL as a substitute for Flyway migrations.
-
-## Seller document security
-The seller document API has a limited file allowlist, size cap and content/signature checks. Confirm seller ownership for upload/list and admin-only access for verification/download. Encryption at rest and TLS do not provide application-layer encryption or malware scanning; both remain hardening items unless separately implemented and tested.
-
-## Bargaining
-Negotiation chat is persisted in Oracle and accessed through authenticated APIs. Checkout must validate accepted offer ID and price server-side. Negotiated price must not mutate the catalogue base price.
-
-## Safety
-Never print credentials, wallet contents, OTPs, bearer tokens, private documents or unnecessary personal data.
-
-## Oracle wallet and credentials
-Follow [Oracle wallet and credential remediation](ORACLE-WALLET-REMEDIATION.md) for the required Render Secret Files, environment variables, fail-closed startup checks, readiness verification, credential rotation sequence and rollback constraints. The wallet must not be placed in the repository or Docker image. Provision the six required files and credentials on the existing shared staging service only through an approved owner-controlled change; this repository change does not configure Render.
+A Docker build or Render LIVE state alone does not prove Oracle readiness or end-to-end behavior. The owner-designated hosted environment is shared staging; verify the target database before write-heavy tests.

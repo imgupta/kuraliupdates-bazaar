@@ -1,59 +1,245 @@
-# Database and migration operations
+# Database and schema reference
 
-Oracle is the system of record. Flyway owns schema creation and migration history.
+**Source baseline:** `main` at `d6b65c10dff1f91e79b96e69812b1a2229a490e4` (1 December 2026).  
+**Database engine:** Oracle. **Migration authority:** Flyway SQL/Java migrations under `backend-java-spring/src/main/resources/db/migration`.  
+**Important:** this document describes source-controlled schema intent. It is not a live Oracle catalogue and does not prove which migrations are applied to any shared environment.
 
-## Current migration facts
+## Schema interpretation rules
+
+1. Applied migrations are immutable. Correct schema through a new forward migration.
+2. Migration file presence is not proof of application. Confirm target database identity and `flyway_schema_history` using approved read-only access.
+3. JPA annotations are not a complete Oracle schema definition. SQL migrations may create tables/columns not represented by entities; JDBC SQL may access tables without JPA entities.
+4. A migration may use conditional DDL or dynamic SQL. Review the complete SQL/Java migration before asserting final column types, defaults, indexes, constraints or FK behavior.
+5. NULL on historical financial/refund data can mean unknown/not recorded; do not normalize it to zero without explicit migration semantics.
+6. Do not run destructive V13 against an unverified database. It is a one-time staging/test-data reset, not a schema repair.
+
+## Source entity inventory
+
+The following entity-to-table mappings were confirmed from explicit `@Table` declarations in the Java entity source during the earlier source inventory. Ownership is a proposed domain boundary, not proof that all reads/writes are isolated.
+
+| Entity | Table | Functional area |
+|---|---|---|
+| AuthOtpEntity | `AUTH_OTPS` | Identity / OTP |
+| UserEntity | `USERS` | Identity / account |
+| UserSessionEntity | `USER_SESSIONS` | Identity / sessions |
+| UserAddressEntity | `USER_ADDRESSES` | Identity / buyer profile |
+| SellerEntity | `SELLERS` | Marketplace / seller |
+| SellerDocumentEntity | `SELLER_DOCUMENTS` | Seller compliance documents |
+| SellerRegistrationDraftEntity | `SELLER_REGISTRATION_DRAFTS` | Seller onboarding |
+| SellerServiceAreaConfigEntity | `SELLER_SERVICE_AREA_CONFIG` | Seller service area |
+| SellerServiceAreaConfigHistoryEntity | `SELLER_SERVICE_AREA_CONFIG_HISTORY` | Seller service area history |
+| ProductEntity | `PRODUCTS` | Catalogue / inventory |
+| BillDiscountEntity | `BILL_DISCOUNTS` | Seller discounts |
+| OrderEntity | `ORDERS` | Order lifecycle |
+| OrderItemEntity | `ORDER_ITEMS` | Order line items |
+| DeliveryAgentEntity | `DELIVERY_AGENTS` | Delivery profile |
+| DailyHelpServiceEntity | `DAILY_HELP_SERVICES` | Daily Help catalogue |
+| DailyHelpProfessionalEntity | `DAILY_HELP_PROFESSIONALS` | Daily Help provider |
+| DailyHelpProfessionalSlotEntity | `DAILY_HELP_PROFESSIONAL_SLOTS` | Provider availability |
+| DailyHelpBookingEntity | `DAILY_HELP_BOOKINGS` | Daily Help booking |
+| SearchTrendEntity | `SEARCH_TRENDS` | Search analytics |
+
+The repository also contains financial, billing, refund, privacy, audit and onboarding tables accessed through JDBC. These must be inventoried from migration DDL and SQL call sites; they are not necessarily JPA entities.
+
+## Migration inventory and chronology
+
+The current tree contains 56 migration source files: 44 SQL resource migrations and 12 Java migrations. The exact paths are in the recursive Git tree under backend-java-spring/src/main/resources/db/migration and backend-java-spring/src/main/java/db/migration.
+`backend-java-spring/src/main/resources/db/migration/`.
+
+Important source milestones in the files actually present in the current tree (Java migration versions are summarized in the Java migration catalogue below):
 - V5: application schema rebuild baseline.
 - V10–V12: Daily Help slots/workflow extensions and saved-address restoration.
-- V13: destructive staging/test-data reset; not a routine migration to rerun.
-- V14: `V14__seller_compliance_and_documents.sql`; seller compliance fields and private seller-document BLOB table.
+- V13: destructive staging/test-data reset; never treat as a routine migration.
+- V14: seller compliance/document support.
+- V22_1–V30: seller compliance/service-area/registration-draft/quarantine/onboarding-lead/OTP configuration evolution.
+- V36: serialized E2E cleanup transactions.
+- V37–V38: shared seller applications and linking seller users to applications.
+- V39: admin order operations.
+- V40: privacy/compliance controls.
+- V42: Daily Help turnaround configuration.
+- V43: hash session tokens at rest.
+- V44: admin security audit events.
+- V45: admin TOTP MFA.
+- V46: session idle timeout and rotation.
+- V49: seller-direct payment lifecycle.
+- V50: seller UPI payment status extension.
+- V51–V53: seller item returns, agent pickup and configurable returnability.
+- V54–V56: seller invoice/commercial plans, subscription billing/ledger reversals and effective-dated commercial terms.
+- V57: configurable seller document malware scanning.
+- V58–V60: order complaint workflow, seller suspension and SLA reminder idempotency.
+- V61–V62: seller item unavailability/refunds and configurable complaint suspension threshold.
+- V63: seller prepaid wallet/ledger.
+- V64: seller platform fee rules and order snapshots.
+- V65–V66: seller billing invoices/allocations and billing completion.
+- V67: immutable order financial snapshot foundation.
+- V68: admin refund commission-basis tracking.
 
-The ordered migration files under `backend-java-spring/src/main/resources/db/migration/` are authoritative. Applied migrations are immutable.
+This is a milestone index, not a substitute for the exact ordered migration filenames or their DDL. Version gaps are intentional/legacy and must not be filled by guessing.
 
-## V14 seller documents
-Seller document metadata and binary content are stored in Oracle BLOB storage. API access is intended to enforce seller ownership for upload/list and admin authorization for review/download/verification. Verify deployed schema and endpoint behavior before relying on this operationally.
+## Financial schema: current documented source contract
+
+### V64 — seller platform fee rules and order snapshots
+Introduces effective-dated seller platform-fee configuration and order-time fee snapshot support. Seller platform-fee settings are stored as effective-dated terms; the admin UI reuses the seller directory and existing fee-save operation. Do not create a duplicate seller directory or duplicate fee table. Inspect V64 SQL for exact key, precision, uniqueness, effective interval and default rules before altering.
+
+### V65–V66 — seller billing
+Seller billing invoice headers/lines, allocations and notice outbox are source-controlled. Seller invoice/statement generation reuses the existing unique seller-period identity and outbox. Outbox PENDING means queued, not delivered; no provider worker/configuration was verified in the source baseline. Commercial statements are not GST/tax invoices.
+
+### V67 — immutable order financial snapshot foundation
+Adds order-time financial snapshot/component storage and frozen commercial terms, deterministic calculation/reconciliation support and immutability guards. Buyer/seller financial-summary APIs are read-only and snapshot-backed. Legacy orders without snapshots are not reconstructed from mutable current settings. Commission basis remains UNCONFIGURED until owner/CA-approved configuration is present. Do not activate tax/fee defaults from the schema alone.
+
+### V68 — admin refund commission basis
+Adds nullable `ADMIN_ORDER_REFUNDS.COMMISSION_REFUND_BASIS`, constrained to non-negative values and not greater than refund amount when present, plus an `(ORDER_ID, STATUS)` lookup index. New admin refund requests explicitly persist product-only refund basis excluding GST and delivery. Historical NULL means unknown/not recorded, not zero. The current docs previously contained conflicting NUMBER(10,2) and NUMBER(12,2) descriptions; the actual V68 migration file is authoritative and must be read before relying on precision. V68 source presence does not prove application to staging/production.
+
+## Source-confirmed relationship hints
+
+These are entity/JPA relationship observations, not a complete Oracle FK inventory:
+- `ORDERS` references `SELLERS` and `DELIVERY_AGENTS`; child `ORDER_ITEMS` references `PRODUCTS`.
+- `DAILY_HELP_BOOKINGS` references `DAILY_HELP_SERVICES` and `DAILY_HELP_PROFESSIONALS`; professional slots reference professionals.
+- `BILL_DISCOUNTS` and `PRODUCTS` reference `SELLERS`.
+
+Oracle FK actions, cascade behavior, triggers, check constraints, unique constraints and indexes must be taken from migration DDL/live metadata, not inferred from these hints.
+
+## Domain ownership and persistence coupling
+
+Current source observations identify cross-domain repository coupling:
+- OrderService uses SellerRepository and ProductRepository while creating orders.
+- SellerService uses OrderRepository.
+- DeliveryService uses OrderRepository.
+- AuthService uses SellerRepository, DeliveryAgentRepository and DailyHelpProfessionalRepository.
+- AdminController spans repositories across identity, marketplace, orders, delivery, analytics and Daily Help, plus JdbcTemplate.
+
+These are modular-monolith coupling observations. They do not prove data ownership has been fully separated. Keep the database a shared Oracle schema until an approved migration strategy says otherwise; do not imply independent microservice databases.
+
+## Required exhaustive catalogue — completion gate
+
+The entity property map covers all 22 JPA entities. The SQL register summarizes every source SQL migration's created/altered tables, but it does not duplicate every JDBC-only table's full column declaration. The migration source remains authoritative for those exact DDL definitions; a live Oracle parity check is still required before claiming environment completeness.
+- Parse every SQL migration and Java migration in version order, including conditional DDL and dynamic SQL.
+- Build a table-by-table, column-by-column dictionary: exact name, Oracle type/precision/scale, nullability, default, generated/identity behavior, PK, FK target and delete/update behavior, unique/check constraints, indexes and comments.
+- Include tables created or altered through JDBC/Java migrations and direct SQL that have no JPA entity.
+- Map every entity field and JPA annotation to the final migration-defined column; flag mismatches.
+- Map every repository/JdbcTemplate/EntityManager read/write to table and owning workflow.
+- Resolve migration version gaps and duplicate-version caveats from actual filenames and Flyway naming rules; do not invent missing migrations.
+- Compare to approved read-only Oracle metadata and Flyway history before claiming deployed schema parity.
+- Attach tests proving key constraints, uniqueness, immutability and transactional behavior.
 
 ## Safe migration procedure
-1. Verify Render service and independently confirm Oracle database/schema identity.
-2. Review migration SQL for destructive statements, locks, indexes, constraints and recovery implications.
-3. Confirm backup/recovery plan.
-4. Deploy and inspect sanitized Flyway startup logs.
-5. Verify expected schema version and successful migration.
-6. Run read-only schema/API checks.
-7. Run synthetic tests only after isolation and scoped cleanup are proven.
 
-## V13 warning
-V13 clears staging/test business data and reseeds selected catalogue data. It is a one-time destructive operation. Never run against an unverified target, never rerun to fix application defects, and never edit the applied migration.
+1. Record exact target service, environment designation and Oracle database/schema identity.
+2. Review full migration source for DDL, data movement, locks, backfills, destructive statements and rollback/recovery limitations.
+3. Confirm a tested backup/restore or approved recovery plan.
+4. Validate against an isolated Oracle schema matching the expected baseline.
+5. Deploy only through the approved release process and inspect sanitized Flyway logs.
+6. Verify exact Flyway history and resulting metadata using read-only access.
+7. Run read-only API/schema checks and synthetic tests only after isolation/cleanup are proven.
+8. Record exact code SHA, migration versions, target identity evidence and test run IDs.
 
-## Design/security rules
-Use stable IDs and explicit PK/FK/UNIQUE/CHECK constraints; index real query predicates; avoid duplicate representations; do not store unnecessary sensitive data. Never log OTPs, tokens, document bytes, credentials or wallet material. Prefer forward corrective migrations over rewriting history.
+## Update rule
 
-## Financial contract checkpoint — G1
+Any entity, repository SQL, JdbcTemplate statement or Flyway change must update this document in the same PR. Never mark a migration as applied solely because it is merged or present in source.
 
-See [Order Financial Contract](ORDER-FINANCIAL-CONTRACT.md). G1 makes no DDL changes and does not edit applied migrations. Source already contains V66/V67 financial foundations. G2 must compare exact source and isolated-schema DDL and extend only proven gaps. V67 buyer platform-fee schema currently supports FIXED/PERCENTAGE only and lacks scope, basis, tiers and tax-category fields; TIERED is contract vocabulary only until an explicit tested forward migration.
+## Full SQL migration DDL catalogue (V22_1 through V68)
 
+This register was compiled from the SQL migration source files. Each row lists every created table and altered/backfilled table; exact columns, Oracle types, precision, defaults, nullability, constraints and indexes remain in the named migration and are not overridden by this summary.
 
-## PR3 invoice and reconciliation data usage
+| Version | Tables created | Tables altered/backfilled | Key controls |
+|---|---|---|---|
+| V22_1 | SELLER_DOCUMENTS | SELLERS adds business identity/address, GST/FSSAI verification, operating hours, preparation and agreement fields | Document seller FK cascade; type/status checks; seller/type index |
+| V23 | SELLER_SERVICE_AREA_CONFIG | Seeds SELLER_REGISTRATION center/radius/enabled config | Radius and boolean checks |
+| V24 | SELLER_SERVICE_AREA_CONFIG_HISTORY | Backfills initial config history | Config FK; unique config/version |
+| V25 | SELLER_REGISTRATION_DRAFTS | — | User PK; step 1–5 |
+| V26 | — | SELLER_DOCUMENTS adds scan fields; legacy files quarantined | Scan status check |
+| V27 | SELLER_ONBOARDING_LEADS, SELLER_ONBOARDING_LEAD_NOTES, SELLER_ONBOARDING_LEAD_AUDIT | — | Status check; status/contact/note/audit indexes |
+| V28 | SELLER_REGISTRATION_OTP_CONFIG | SELLER_ONBOARDING_LEADS adds required/skipped OTP flags; seeds disabled GLOBAL config | Boolean checks |
+| V29 | SELLER_REGISTRATION_OTP_CONFIG_AUDIT | — | Boolean checks; changed-at index |
+| V30 | — | Replaces AUTH_OTPS OTP_TYPE check | Dynamic PL/SQL constraint discovery |
+| V31 | AUTH_PORTAL_HANDOFFS | — | Hash PK; role check; expiry index |
+| V32 | — | PRODUCTS, SELLERS, DAILY_HELP_SERVICES, DAILY_HELP_PROFESSIONAL_SLOTS add E2E_RUN_ID | Run-id indexes |
+| V33 | API_RATE_LIMIT_BUCKETS | — | Composite bucket/window PK; expiry index |
+| V34 | — | USER_ADDRESSES duplicate-default cleanup and conditional unique index | One default per user |
+| V35 | — | USER_SESSIONS adds ACTIVE_ROLE | — |
+| V36 | E2E_CLEANUP_MUTEX | Seeds GLOBAL mutex | PK |
+| V37 | SELLER_APPLICATIONS, SELLER_APPLICATION_DOCUMENTS, SELLER_APPLICATION_AUDIT | — | Application/document state checks; status/contact/document/audit indexes |
+| V38 | — | SELLER_APPLICATIONS adds SELLER_USER_ID | Unique seller-user index |
+| V39 | ADMIN_ORDER_EVENTS, ADMIN_ORDER_NOTES, ADMIN_ORDER_REFUNDS, ADMIN_ORDER_NOTICE_OUTBOX | — | Refund and notice checks; order/time/status indexes |
+| V40 | KU_PRIVACY_REQUESTS, KU_PRIVACY_NOTICE_ACKS, KU_COMPLIANCE_CONFIG, KU_SECURITY_AUDIT_EVENTS | Seeds policy values including minimum age 18, minor registration false and notice version | Request type/status; unique notice ack; audit indexes |
+| V42 | — | Seeds DAILY_HELP_TURNAROUND_MINUTES=15 in KU_COMPLIANCE_CONFIG | — |
+| V43 | — | Hashes legacy USER_SESSIONS/AUTH_PORTAL_HANDOFFS tokens; caps legacy sessions at 12h | Data backfill |
+| V44 | SECURITY_AUDIT_EVENTS | — | Outcome check; actor/target/time indexes |
+| V45 | ADMIN_MFA_FACTORS, ADMIN_MFA_RECOVERY_CODES | — | Enabled boolean; recovery user/used index |
+| V46 | — | USER_SESSIONS adds/backfills ABSOLUTE_EXPIRES_AT and caps idle expiry | Not-null and index |
+| V49 | SELLER_PAYMENT_DESTINATIONS, ORDER_SELLER_PAYMENTS, SELLER_PAYMENT_AUDIT, ORDER_ISSUES, BUYER_CHECKOUT_IDEMPOTENCY | ORDERS adds BUYER_USER_ID and safe email backfill; SELLERS adds COD_ENABLED | Payment/issue status, UPI, idempotency and unique reference checks/indexes |
+| V50 | — | Replaces ORDERS.PAYMENT_STATUS check | Finds prior check by column |
+| V51 | SELLER_RETURN_CASES, SELLER_RETURN_EVENTS | — | Return quantity/amount checks; order/item/seller/agent FKs |
+| V52 | KU_RETURN_POLICIES, KU_RETURN_POLICY_EVENTS | ORDERS adds DELIVERED_AT with historical approximation; return cases add accepted quantity, seller condition/note | Return flag/window checks |
+| V53 | — | Wildcard return fallback changed to non-returnable/zero-day | Explicit category rules preserved |
+| V54 | SELLER_PURCHASE_INVOICES, SELLER_PURCHASE_INVOICE_ITEMS, SELLER_COMMERCIAL_TERMS, SELLER_COMMISSION_LEDGER | — | OCR/review, dedupe, commercial model/rate/fee and ledger uniqueness |
+| V55 | SELLER_SUBSCRIPTION_INVOICES | Changes ledger uniqueness for commission/references | Seller/period/payment-reference uniqueness |
+| V56 | — | SELLER_COMMERCIAL_TERMS adds TERM_ID, populates and makes PK | Unique seller/effective date |
+| V57 | — | Seeds malware scan settings; SELLER_PURCHASE_INVOICES adds scan state/time; backfills LEGACY_UNKNOWN | — |
+| V58 | ORDER_ISSUE_MESSAGES, ORDER_ISSUE_AUDIT | ORDER_ISSUES adds priority, resolution, seller response and SLA/escalation fields | Role/internal checks; SLA/message/audit indexes |
+| V59 | — | SELLERS adds complaint suspension fields | Escalation index |
+| V60 | — | ORDER_ISSUES adds first response reminder timestamp | Reminder index |
+| V61 | SELLER_ORDER_ADJUSTMENT_BATCHES, SELLER_ORDER_ADJUSTMENT_ITEMS, SELLER_ORDER_ADJUSTMENT_EVENTS | — | Status/amount/quantity/idempotency/reference checks |
+| V62 | SELLER_COMPLAINT_POLICY_AUDIT | Seeds threshold 5 and reconciles existing suspension state | Threshold 1–50; audit index |
+| V63 | SELLER_PREPAID_TOPUPS, SELLER_PREPAID_LEDGER | — | Payment/status, unique references, positive amounts |
+| V64 | SELLER_PLATFORM_FEE_RULES, SELLER_ORDER_CHARGES | — | Fee model/value; unique seller/effective date and order/charge |
+| V65 | SELLER_BILLING_INVOICES, SELLER_BILLING_INVOICE_LINES, SELLER_BILLING_ALLOCATIONS | — | Seller/period, source and prepaid allocation uniqueness |
+| V66 | SELLER_PREPAID_TOPUP_PROOFS, SELLER_BILLING_PAYMENT_INSTRUCTIONS, SELLER_BILLING_ADJUSTMENTS, SELLER_BILLING_CREDIT_NOTES, SELLER_BILLING_TAX_PROFILES, SELLER_BILLING_CAMPAIGNS, SELLER_AI_USAGE_LEDGER, SELLER_BILLING_NOTICE_OUTBOX | SELLER_PREPAID_TOPUPS adds review/info-request/resubmit fields and trigger sync | Proof file checks; payment method; adjustment/tax/campaign/AI/outbox constraints |
+| V67 | GST_TAX_RULES, KU_FINANCIAL_TAX_PROFILE, BUYER_PLATFORM_FEE_RULES, DELIVERY_FINANCIAL_CLASSIFICATION, ORDER_FINANCIAL_SNAPSHOTS, ORDER_FINANCIAL_COMPONENTS | PRODUCTS adds HSN/tax category/price mode | Approval/effective dates/amount checks, unique rules/components and immutable triggers |
+| V68 | — | ADMIN_ORDER_REFUNDS adds nullable COMMISSION_REFUND_BASIS NUMBER(10,2) | Non-negative, <= refund amount when set; order/status index |
 
-PR3 adds no migration or DDL. Admin reconciliation reads the existing V67 immutable order snapshot/component tables, seller commission ledger, seller order charges and V65 invoice/line tables. Seller-specific invoice issuance reuses the existing unique `(SELLER_ID, PERIOD_START)` constraint and V66 `SELLER_BILLING_NOTICE_OUTBOX`; no parallel ledger, invoice header or outbox is created.
+### Migration source coverage and baseline limitations
+- SQL source files in the current tree cover V22_1, V23–V40, V42–V46 and V49–V68. V14–V22, V41, V47 and V48 are Java migration classes under src/main/java/db/migration, not SQL resource files.
+- V5 and V10–V13 were not found as SQL or Java migration files in the current recursive source tree. Do not invent DDL or describe V13 as an executable migration based on old documentation. Confirm any historical baseline or out-of-tree migration artifact through release records and the target environment's flyway_schema_history.
+- V13 is a destructive staging/test-data reset; inspect its actual Java implementation and verify target DB identity before any execution.
+- V67/V68 source presence does not prove application to staging or production.
 
-The outbox event remains `PENDING` because no verified email worker/provider is available in the repository. The status must not be advanced to SENT without provider confirmation. The invoice header's legacy `TAX_AMOUNT` storage default of zero is not evidence that tax is zero-rated/exempt: the PR3 preview/PDF explicitly label tax as not assessed until approved configuration exists.
+## Entity-level mapping boundary
+There are 22 JPA entity classes in the current source tree. The entity property-to-column table below records the declared @Column/@JoinColumn/@Id mappings for all 22 classes; it must be reconciled against the actual migration-defined columns. JDBC-only tables listed in migrations also require SQL call-site mapping. No JPA-only assumption is used to infer foreign keys or cascade behavior.
 
+## JPA entity property-to-column catalogue (22 entity classes)
 
-## PR4 reporting and reversal usage
+These are the exact declared entity fields and @Column/@JoinColumn mappings read from the 22 entity source files. This catalogue describes ORM mappings, not a substitute for migration DDL. Where JPA does not declare an FK constraint, do not infer one. Types below are Java property types; Oracle storage type is governed by migration DDL.
 
-PR4 adds one additive Flyway migration, V68, for admin order refund commission-basis tracking. Reports otherwise read the existing immutable V67 order snapshots/components, seller commission ledger, seller order charges, V55/V61 return and adjustment records, V63 verified top-up/prepaid ledger, and V65/V66 invoices, allocations and credit notes.
+| Entity / table | Property-to-column map (Java property = Oracle column) |
+|---|---|
+| UserEntity / USERS | userId=USER_ID; email=EMAIL; phone=PHONE; name=NAME; role=ROLE; locality=LOCALITY; address=ADDRESS; addressLine1=ADDRESS_LINE1; landmark=LANDMARK; formattedAddress=FORMATTED_ADDRESS; placeId=PLACE_ID; latitude=LATITUDE; longitude=LONGITUDE; isVerified=IS_VERIFIED; isAdmin=IS_ADMIN; accountStatus=ACCOUNT_STATUS; accountStatusReason=ACCOUNT_STATUS_REASON; accountStatusUpdatedAt=ACCOUNT_STATUS_UPDATED_AT; accountSuspendedUntil=ACCOUNT_SUSPENDED_UNTIL; avatarUrl=AVATAR_URL; createdAt=CREATED_AT; lastLogin=LAST_LOGIN. |
+| UserSessionEntity / USER_SESSIONS | sessionToken=SESSION_TOKEN; userId=USER_ID; createdAt=CREATED_AT; expiresAt=EXPIRES_AT; absoluteExpiresAt=ABSOLUTE_EXPIRES_AT; e2eRunId=E2E_RUN_ID; activeRole=ACTIVE_ROLE. |
+| UserAddressEntity / USER_ADDRESSES | addressId=ADDRESS_ID; userId=USER_ID; label=LABEL; addressLine1=ADDRESS_LINE1; landmark=LANDMARK; formattedAddress=FORMATTED_ADDRESS; placeId=PLACE_ID; latitude=LATITUDE; longitude=LONGITUDE; isDefault=IS_DEFAULT; createdAt=CREATED_AT; updatedAt=UPDATED_AT. |
+| SellerEntity / SELLERS | sellerId=SELLER_ID; userId=USER_ID; storeName=STORE_NAME; ownerName=OWNER_NAME; email=EMAIL; phone=PHONE; avatarUrl=AVATAR_URL; category=CATEGORY; address=ADDRESS; locality=LOCALITY; distanceKm=DISTANCE_KM; latitude=LATITUDE; longitude=LONGITUDE; locationVerified=LOCATION_VERIFIED; rating=RATING; reviewCount=REVIEW_COUNT; status=STATUS; storeOpen=STORE_OPEN; complaintSuspended=COMPLAINT_SUSPENDED; complaintSuspendedAt=COMPLAINT_SUSPENDED_AT; complaintSuspensionReason=COMPLAINT_SUSPENSION_REASON; codEnabled=COD_ENABLED; gstNumber=GST_NUMBER; fssaiNumber=FSSAI_NUMBER; minOrderForFreeDelivery=MIN_ORDER_FREE_DELIVERY; baseDeliveryFee=BASE_DELIVERY_FEE; description=DESCRIPTION; registeredAt=REGISTERED_AT; approvedAt=APPROVED_AT; businessType=BUSINESS_TYPE; registeredBusinessName=REGISTERED_BUSINESS_NAME; shopNumber=SHOP_NUMBER; wardNumber=WARD_NUMBER; streetLocality=STREET_LOCALITY; pinCode=PIN_CODE; landmark=LANDMARK; gstVerificationStatus=GST_VERIFICATION_STATUS; fssaiVerificationStatus=FSSAI_VERIFICATION_STATUS; fssaiLicenseType=FSSAI_LICENSE_TYPE; fssaiExpiryDate=FSSAI_EXPIRY_DATE; openingTime=OPENING_TIME; closingTime=CLOSING_TIME; weeklyClosedDay=WEEKLY_CLOSED_DAY; preparationMinutes=PREPARATION_MINUTES; agreementVersion=AGREEMENT_VERSION; agreementAcceptedAt=AGREEMENT_ACCEPTED_AT; agreementAcceptedIp=AGREEMENT_ACCEPTED_IP; e2eRunId=E2E_RUN_ID. |
+| ProductEntity / PRODUCTS | productId=PRODUCT_ID; seller=SELLER_ID (ManyToOne); title=TITLE; category=CATEGORY; description=DESCRIPTION; imageUrl=IMAGE_URL; mrp=MRP; sellerPrice=SELLER_PRICE; additionalDiscountPercent=ADDITIONAL_DISCOUNT_PCT; hsnCode=HSN_CODE; taxCategoryCode=TAX_CATEGORY_CODE; taxPriceMode=TAX_PRICE_MODE; effectivePrice=EFFECTIVE_PRICE (read-only); stock=STOCK; unit=UNIT; tags=TAGS; isFeatured=IS_FEATURED; createdAt=CREATED_AT; updatedAt=UPDATED_AT; e2eRunId=E2E_RUN_ID. |
+| OrderEntity / ORDERS | orderId=ORDER_ID; buyerName=BUYER_NAME; buyerPhone=BUYER_PHONE; buyerEmail=BUYER_EMAIL; buyerUserId=BUYER_USER_ID; deliveryAddress=DELIVERY_ADDRESS; deliveryLocality=DELIVERY_LOCALITY; deliveryLatitude=DELIVERY_LATITUDE; deliveryLongitude=DELIVERY_LONGITUDE; deliveryPlaceId=DELIVERY_PLACE_ID; seller=SELLER_ID (ManyToOne); checkoutGroupId=CHECKOUT_GROUP_ID; fulfilmentStatus=FULFILMENT_STATUS; fulfilmentMode=FULFILMENT_MODE; riderPayoutSnapshot=RIDER_PAYOUT_SNAPSHOT; riderPayoutSnapshottedAt=RIDER_PAYOUT_SNAPSHOTTED_AT; combinedDeliveryBatchId=COMBINED_DELIVERY_BATCH_ID; subtotal=SUBTOTAL; billDiscountAmount=BILL_DISCOUNT_AMOUNT; couponDiscountAmount=COUPON_DISCOUNT_AMOUNT; couponCode=COUPON_CODE; deliveryFee=DELIVERY_FEE; isFreeDelivery=IS_FREE_DELIVERY; totalAmount=TOTAL_AMOUNT; paymentMethod=PAYMENT_METHOD; paymentStatus=PAYMENT_STATUS; status=STATUS; deliveryAgent=DELIVERY_AGENT_ID (ManyToOne); deliveryOtp=DELIVERY_OTP; distanceKm=DISTANCE_KM; estimatedDeliveryMins=ESTIMATED_DELIVERY_MINS; e2eRunId=E2E_RUN_ID; placedAt=PLACED_AT; deliveredAt=DELIVERED_AT; updatedAt=UPDATED_AT; items=OneToMany ORDER_ITEMS. |
+| OrderItemEntity / ORDER_ITEMS | itemId=ITEM_ID; order=ORDER_ID (ManyToOne); product=PRODUCT_ID (ManyToOne); quantity=QUANTITY; unitPrice=UNIT_PRICE; negotiatedPrice=NEGOTIATED_PRICE; totalPrice=TOTAL_PRICE. |
+| DeliveryAgentEntity / DELIVERY_AGENTS | agentId=AGENT_ID; userId=USER_ID; fullName=FULL_NAME; phone=PHONE; email=EMAIL; avatarUrl=AVATAR_URL; vehicleType=VEHICLE_TYPE; vehicleNumber=VEHICLE_NUMBER; licenseNumber=LICENSE_NUMBER; status=STATUS; availableForJobs=AVAILABLE_FOR_JOBS; rating=RATING; totalTrips=TOTAL_TRIPS; todayEarnings=TODAY_EARNINGS; totalEarnings=TOTAL_EARNINGS; currentLocality=CURRENT_LOCALITY; wardNumber=WARD_NUMBER; currentLatitude=CURRENT_LATITUDE; currentLongitude=CURRENT_LONGITUDE; locationUpdatedAt=LOCATION_UPDATED_AT; registeredAt=REGISTERED_AT. |
+| DailyHelpServiceEntity / DAILY_HELP_SERVICES | serviceId=SERVICE_ID; category=CATEGORY; name=NAME; description=DESCRIPTION; pricingUnit=PRICING_UNIT; pricePerHour=PRICE_PER_HOUR; minHours=MIN_HOURS; imageUrl=IMAGE_URL; active=ACTIVE; createdAt=CREATED_AT; updatedAt=UPDATED_AT; e2eRunId=E2E_RUN_ID. |
+| DailyHelpProfessionalEntity / DAILY_HELP_PROFESSIONALS | professionalId=PROFESSIONAL_ID; userId=USER_ID; fullName=FULL_NAME; phone=PHONE; rating=RATING; reviewCount=REVIEW_COUNT; currentLocality=CURRENT_LOCALITY; wardNumber=WARD_NUMBER; status=STATUS; verified=VERIFIED; currentLatitude=CURRENT_LATITUDE; currentLongitude=CURRENT_LONGITUDE; registeredAt=REGISTERED_AT; updatedAt=UPDATED_AT. |
+| DailyHelpProfessionalSlotEntity / DAILY_HELP_PROFESSIONAL_SLOTS | slotId=SLOT_ID; professional=PROFESSIONAL_ID (ManyToOne); slotDate=SLOT_DATE; startTime=START_TIME; endTime=END_TIME; status=STATUS; bookingId=BOOKING_ID; createdAt=CREATED_AT; updatedAt=UPDATED_AT; e2eRunId=E2E_RUN_ID. |
+| DailyHelpBookingEntity / DAILY_HELP_BOOKINGS | bookingId=BOOKING_ID; service=SERVICE_ID (ManyToOne); professional=PROFESSIONAL_ID (ManyToOne); buyerName=BUYER_NAME; buyerPhone=BUYER_PHONE; address=ADDRESS; locality=LOCALITY; scheduledStart=SCHEDULED_START; requestedHours=REQUESTED_HOURS; hourlyRate=HOURLY_RATE; estimatedTotal=ESTIMATED_TOTAL; status=STATUS; startOtp=START_OTP; otpExpiresAt=OTP_EXPIRES_AT; otpAttempts=OTP_ATTEMPTS; otpVerifiedAt=OTP_VERIFIED_AT; serviceStartedAt=SERVICE_STARTED_AT; serviceCompletedAt=SERVICE_COMPLETED_AT; completionOtp=COMPLETION_OTP; completionOtpAttempts=COMPLETION_OTP_ATTEMPTS; completionOtpVerifiedAt=COMPLETION_OTP_VERIFIED_AT; completionOverrideReason=COMPLETION_OVERRIDE_REASON; completionOverrideBy=COMPLETION_OVERRIDE_BY; completionOverrideAt=COMPLETION_OVERRIDE_AT; e2eRunId=E2E_RUN_ID; createdAt=CREATED_AT; updatedAt=UPDATED_AT. |
+| AuthOtpEntity / AUTH_OTPS | otpId=OTP_ID; identifier=IDENTIFIER; otpCode=OTP_CODE; otpType=OTP_TYPE; isUsed=IS_USED; attempts=ATTEMPTS; expiresAt=EXPIRES_AT; createdAt=CREATED_AT. |
+| BillDiscountEntity / BILL_DISCOUNTS | ruleId=RULE_ID; seller=SELLER_ID (ManyToOne); minBillAmount=MIN_BILL_AMOUNT; discountPercentage=DISCOUNT_PCT; flatDiscount=FLAT_DISCOUNT; description=DESCRIPTION; createdAt=CREATED_AT. |
+| PortalHandoffEntity / AUTH_PORTAL_HANDOFFS | codeHash=CODE_HASH; sessionToken=SESSION_TOKEN; role=TARGET_ROLE; createdAt=CREATED_AT; expiresAt=EXPIRES_AT; consumedAt=CONSUMED_AT. |
+| SearchTrendEntity / SEARCH_TRENDS | searchId=SEARCH_ID; queryText=QUERY_TEXT; normalizedQuery=NORMALIZED_QUERY; userId=USER_ID; createdAt=CREATED_AT. |
+| SellerDocumentEntity / SELLER_DOCUMENTS | documentId=DOCUMENT_ID; sellerId=SELLER_ID; documentType=DOCUMENT_TYPE; fileName=FILE_NAME; contentType=CONTENT_TYPE; fileSize=FILE_SIZE; documentData=DOCUMENT_DATA (lazy BLOB); verificationStatus=VERIFICATION_STATUS; scanStatus=SCAN_STATUS; scanResult=SCAN_RESULT; scannedAt=SCANNED_AT; scannerVersion=SCANNER_VERSION; verifiedBy=VERIFIED_BY; verifiedAt=VERIFIED_AT; rejectionReason=REJECTION_REASON; uploadedAt=UPLOADED_AT. |
+| SellerRegistrationDraftEntity / SELLER_REGISTRATION_DRAFTS | userId=USER_ID; draftJson=DRAFT_JSON (CLOB); currentStep=CURRENT_STEP; updatedAt=UPDATED_AT. |
+| SellerServiceAreaConfigEntity / SELLER_SERVICE_AREA_CONFIG | configKey=CONFIG_KEY; centerLatitude=CENTER_LATITUDE; centerLongitude=CENTER_LONGITUDE; radiusKm=RADIUS_KM; enabled=ENABLED; configVersion=CONFIG_VERSION; updatedBy=UPDATED_BY; updatedAt=UPDATED_AT. |
+| SellerServiceAreaConfigHistoryEntity / SELLER_SERVICE_AREA_CONFIG_HISTORY | historyId=HISTORY_ID; configKey=CONFIG_KEY; centerLatitude=CENTER_LATITUDE; centerLongitude=CENTER_LONGITUDE; radiusKm=RADIUS_KM; enabled=ENABLED; configVersion=CONFIG_VERSION; updatedBy=UPDATED_BY; updatedAt=UPDATED_AT. |
+| AdminMfaFactorEntity / ADMIN_MFA_FACTORS | userId=USER_ID; encryptedSecret=ENCRYPTED_SECRET; enabled=ENABLED; stepUpTokenHash=STEP_UP_TOKEN_HASH; stepUpSessionHash=STEP_UP_SESSION_HASH; stepUpExpiresAt=STEP_UP_EXPIRES_AT; lastTotpCounter=LAST_TOTP_COUNTER; createdAt=CREATED_AT; updatedAt=UPDATED_AT. |
+| AdminMfaRecoveryCodeEntity / ADMIN_MFA_RECOVERY_CODES | codeHash=CODE_HASH; userId=USER_ID; usedAt=USED_AT; createdAt=CREATED_AT. |
 
-Credit-note prepaid restoration is append-only: a credit note references its invoice; restored prepaid is a new `CREDIT` entry in `SELLER_PREPAID_LEDGER` with a unique `CREDIT_NOTE:{creditNoteId}:{allocationId}` reference. Original allocation rows and invoices remain unchanged. Invoice balances subtract issued credit notes; prepaid allocation logic excludes amounts already covered by credit notes. V68 adds nullable `ADMIN_ORDER_REFUNDS.COMMISSION_REFUND_BASIS NUMBER(10,2)`, a non-negative check and an `(ORDER_ID, STATUS)` index. New admin refund requests persist the admin-entered product-only basis (excluding GST and delivery); `0` is used for delivery/other-only refunds. Historical rows remain NULL to mean the basis was not recorded, not zero. The migration is included in the PR but has not been applied to staging or production; apply only after merge and explicit owner approval.
+### Java migration catalogue (source read)
 
+- V14 NegotiationChatSchema: creates NEGOTIATION_CHATS (CHAT_ID, PRODUCT_ID, SELLER_ID, BUYER_NAME, BUYER_EMAIL, CURRENT_AGREED_PRICE, LAST_UPDATED) and CHAT_MESSAGES (MESSAGE_ID, CHAT_ID, SENDER_ROLE, SENDER_NAME, MESSAGE_TEXT, OFFER_PRICE, OFFER_STATUS, CREATED_AT); creates seller/product/buyer/chat/time indexes; idempotently tolerates existing tables/indexes.
+- V15 E2eRunScopedCleanup: adds E2E_RUN_ID to ORDERS, DAILY_HELP_BOOKINGS, NEGOTIATION_CHATS and USER_SESSIONS; adds indexes.
+- V16 Link_role_profiles_to_users: adds USER_ID to SELLERS, DELIVERY_AGENTS and DAILY_HELP_PROFESSIONALS; links only uniquely matched normalized email/phone; adds indexes and FKs to USERS.
+- V17 Admin_account_permissions_control: adds USERS.ACCOUNT_STATUS, ACCOUNT_STATUS_REASON, ACCOUNT_STATUS_UPDATED_AT, ACCOUNT_SUSPENDED_UNTIL; creates ADMIN_ACCOUNT_AUDIT with actor/target/action/status/reason/time and actor/target indexes.
+- V18 Seller_and_rider_availability: adds SELLERS.STORE_OPEN and DELIVERY_AGENTS.AVAILABLE_FOR_JOBS.
+- V19 Multi_seller_delivery_foundation: adds seller latitude/longitude/location verified and order checkout group/fulfilment status; creates DELIVERY_CONFIGURATION with radius, seller cap, route, customer fee, rider payout, wait and fallback/pickup flags; seeds config ID 1.
+- V20 Pickup_fulfilment_and_rider_payout_snapshots: adds ORDERS.FULFILMENT_MODE, RIDER_PAYOUT_SNAPSHOT, RIDER_PAYOUT_SNAPSHOTTED_AT, COMBINED_DELIVERY_BATCH_ID; backfills fulfilment mode DELIVERY.
+- V21 Configurable_otp_resend_timeout: adds DELIVERY_CONFIGURATION.OTP_RESEND_TIMEOUT_SECONDS default 20; normalizes values outside 5–300 to 20.
+- V22 BargainLifecycleAndNotifications: adds NEGOTIATION_CHATS.BARGAIN_STATUS, EXPIRES_AT, CLOSED_AT; backfills status/expiry; creates BARGAIN_NOTIFICATIONS (notification, chat, recipient, role, event, message, read state/timestamps) and indexes.
+- V41 Partner_ward_numbers: adds DELIVERY_AGENTS.WARD_NUMBER and DAILY_HELP_PROFESSIONALS.WARD_NUMBER.
+- V47 DailyHelpCompletionOtpAndOverride: adds DAILY_HELP_BOOKINGS.COMPLETION_OTP, COMPLETION_OTP_ATTEMPTS, COMPLETION_OTP_VERIFIED_AT, COMPLETION_OVERRIDE_REASON, COMPLETION_OVERRIDE_BY, COMPLETION_OVERRIDE_AT.
+- V48 is a Java migration and adds DELIVERY_CONFIGURATION.ESTIMATED_DELIVERY_MINS NUMBER(3). The Java migration inventory covers V14–V22, V41, V47 and V48; the other source files are SQL resources.
 
-## V68 admin refund commission basis
-
-V68 adds nullable `ADMIN_ORDER_REFUNDS.COMMISSION_REFUND_BASIS NUMBER(12,2)`, constrained to non-negative values and not greater than the total refund amount when present, plus an `(ORDER_ID, STATUS)` index. New refund requests require and explicitly persist the product refund basis used for seller commission reconciliation; it excludes delivery and GST. The server validates it against the refund amount and remaining captured commission basis, and blocks overlapping seller/admin refund workflows. Historical rows remain NULL because their product/delivery/tax split cannot be inferred safely. NULL must not be interpreted as a zero product refund. The migration is additive and included in PR4, but has not been applied to staging or production.
-
-
-
-## Financial UI follow-up — no schema change
-
-The December 1 responsive seller/admin UI commits do not add or modify database tables, columns, indexes, constraints or Flyway migrations. Seller selection reuses the existing admin seller directory query over `SELLERS`; it does not persist a new seller-name field or introduce a duplicate seller lookup table. Effective-dated platform-fee persistence remains governed by the existing V64 schema and backend service. The financial snapshot/report/refund schema remains as documented for V67/V68; merge status is not evidence that either migration has been applied to a shared Oracle database.
-
+### Remaining schema parity checks
+The JPA field map now covers all 22 entity classes. It does not imply every entity field has a corresponding migration in this repository: some initial tables are baseline schema objects. The exhaustive final parity step is to compare this source catalogue against approved read-only Oracle USER_TAB_COLUMNS, USER_CONSTRAINTS, USER_CONS_COLUMNS, USER_INDEXES and Flyway schema history for the named environment. No environment database was queried in this documentation PR.

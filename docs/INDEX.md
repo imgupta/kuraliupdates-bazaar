@@ -1,29 +1,31 @@
 # Documentation index
 
-Start with these maintained sources:
+These documents describe current functionality and current technical contracts. They are maintained in place; do not create date-stamped implementation reports or duplicate feature plans.
 
 | Document | Purpose |
 |---|---|
-| [README](../README.md) | Product, stack, repository map and local setup |
-| [Architecture](../ARCHITECTURE.md) | Runtime, boundaries, invariants and security principles |
-| [Current state](CURRENT-STATE.md) | Latest implementation status, release caveats and prioritized backlog |
-| [Buyer and Daily Help](BUYER-AND-DAILY-HELP.md) | Buyer portal, catalogue, tracking, seller-direct payments, Daily Help discovery, booking, provider lifecycle and launch boundaries |
-| [Seller operations](SELLER-OPERATIONS.md) | Seller onboarding, CRM, business management, portal workflows and source inventory |
-| [Financial and order commerce](FINANCIAL-AND-ORDER-COMMERCE.md) | Immutable order financial contract, seller statements, reconciliation, credit notes, refunds and order lifecycle |
-| [Security and compliance](SECURITY-AND-COMPLIANCE.md) | Data ownership, authorization, DPDP, India marketplace obligations and security hardening |
-| [Testing and release](TESTING-AND-RELEASE.md) | Staging regression, E2E fixtures, variables and release evidence requirements |
-| [API](API.md) | Domain API index and contract maintenance |
-| [Database](DATABASE.md) | Flyway migration facts and Oracle operational safety |
-| [Engineering handoff](CHATGPT-CONTINUATION.md) | Current continuation notes and next engineering actions |
-| [Implementation baseline](IMPLEMENTATION-BASELINE-2026-11.md) | Consolidated November 2026 baseline |
-| [Deployment](../DEPLOYMENT.md) | Vercel/Render release, environment and rollback gates |
-| [Development](DEVELOPMENT.md) | Coding practices |
-| [E2E testing](../E2E_TESTING.md) | Test modes and safety boundaries |
+| [README](../README.md) | Product summary, stack and repository map |
+| [Architecture](../ARCHITECTURE.md) | System boundaries, hosting, modules and invariants |
+| [All flows end-to-end](ALL-FLOWS-END-TO-END.md) | Deployment, authentication, OTP, OCR, marketplace, delivery, Daily Help and admin diagrams |
+| [Portal-wise functional reference](PORTAL-FUNCTIONAL-REFERENCE.md) | Current role routes, portal capabilities and frontend/backend client map |
+| [Current state](CURRENT-STATE.md) | Concise current product and integration state |
+| [Buyer and Daily Help](BUYER-AND-DAILY-HELP.md) | Current buyer journeys, checkout, tracking, returns and Daily Help |
+| [Seller operations](SELLER-OPERATIONS.md) | Current seller onboarding, CRM, OCR, catalogue, orders, complaints and returns |
+| [Financial and order commerce](FINANCIAL-AND-ORDER-COMMERCE.md) | Current money flow, immutable snapshots, billing, refunds and tax boundaries |
+| [API](API.md) | Backend routes, DTOs, auth and request/response contracts |
+| [Database](DATABASE.md) | Oracle entities, Flyway schema and migration safety |
+| [Security and compliance](SECURITY-AND-COMPLIANCE.md) | Current security controls, privacy boundaries and compliance dependencies |
+| [Testing and release](TESTING-AND-RELEASE.md) | Current test strategy, staging safety and deployment verification |
+| [Maps cost controls](MAPS_API_COST_OPTIMIZATION.md) | Current map loading, routing and usage-cost controls |
+| [Tracking sponsor](TRACKING-SPONSOR-SETUP.md) | Optional Buyer order-tracking sponsorship configuration |
+| [Development](DEVELOPMENT.md) | Local development and coding workflow |
+| [E2E testing](../E2E_TESTING.md) | Test harness operation and safety |
 
-## Maintenance rules
-- Keep one canonical document per functional domain; update it rather than creating another overlapping plan.
-- Keep CURRENT-STATE and CHATGPT-CONTINUATION dated and evidence-based.
-- Mark historical checkpoints as historical; never present old CI/deployment status as current.
-- Keep API and database reference documents focused on their respective contracts.
-- Do not duplicate endpoint inventories or long logs across documents.
-- Remove or correct superseded statements when source implementation changes.
+## Documentation rules
+
+- Describe only behavior present in current source or clearly label configuration-dependent behavior.
+- Do not include PR numbers, commit dates, historical implementation timelines or old test/deployment results in functional references.
+- Keep one canonical reference per domain; update it when code changes.
+- Keep API and database docs technical; keep product docs focused on what each role can do.
+- Remove obsolete flows and superseded designs rather than preserving them as active functionality.
+- Separate source implementation, automated test evidence, hosted runtime evidence and legal/provider approval.
