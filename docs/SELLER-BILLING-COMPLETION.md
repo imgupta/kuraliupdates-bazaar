@@ -23,7 +23,7 @@
 - Tax profile, campaign and AI usage tables are foundations, not end-to-end monetization features.
 
 ## Migration and rollout
-- Additive Flyway migration V62.
-- Do not apply V62 to shared staging or production without explicit repository-owner approval.
+- Additive Flyway migration V66.
+- Do not apply V66 to shared staging or production without explicit repository-owner approval.
 - Validate Oracle DDL, BLOB round trips, locking, duplicate requests and transaction rollback on an isolated schema first.
 - Existing V57–V59 behavior is unchanged.
