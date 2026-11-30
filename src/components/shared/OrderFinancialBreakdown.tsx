@@ -81,34 +81,34 @@ export const OrderFinancialBreakdown: React.FC<Props> = ({ orderId, view }) => {
   const sellerCharges = summary.sellerCharges || [];
 
   return (
-    <section aria-label="Order financial breakdown" className="rounded-xl border border-slate-200 bg-white p-3 text-xs">
+    <section aria-label="Order financial breakdown" className="w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-slate-200 bg-white p-3 text-xs">
       <h3 className="font-extrabold text-slate-900">{view === 'buyer' ? 'Order price & tax breakdown' : 'Sales & KuraliUpdates charges'}</h3>
       <p className="mt-1 text-[11px] text-slate-500">Saved at order placement · Snapshot v{summary.snapshotVersion ?? '—'}</p>
       <div className="mt-3 space-y-2">
-        <div className="flex justify-between gap-3"><span className="text-slate-600">Product value</span><strong>{money(summary.productSubtotal)}</strong></div>
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3"><span className="min-w-0 break-words text-slate-600">Product value</span><strong className="max-w-full text-right tabular-nums"> {money(summary.productSubtotal)}</strong></div>
         {Number(summary.billDiscount || 0) > 0 && <div className="flex justify-between gap-3 text-emerald-700"><span>Store discount</span><strong>−{money(summary.billDiscount)}</strong></div>}
         {Number(summary.couponDiscount || 0) > 0 && <div className="flex justify-between gap-3 text-emerald-700"><span>Coupon discount</span><strong>−{money(summary.couponDiscount)}</strong></div>}
-        <div className="flex justify-between gap-3"><span className="text-slate-600">Product GST</span><span className="text-right"><strong>{taxConfigured ? money(summary.productGst) : 'Not configured'}</strong><span className="block text-[10px] text-slate-500">Seller product supply</span></span></div>
-        <div className="flex justify-between gap-3"><span className="text-slate-600">Delivery fee</span><strong>{money(summary.deliveryFee)}</strong></div>
-        <div className="flex justify-between gap-3"><span className="text-slate-600">Buyer platform fee</span><strong>{Number(summary.buyerPlatformFee || 0) === 0 && !taxConfigured ? '₹0.00 · Not configured' : money(summary.buyerPlatformFee)}</strong></div>
-        <div className="flex justify-between gap-3"><span className="text-slate-600">GST on buyer services</span><strong>{taxConfigured ? money(summary.buyerServiceGst) : 'Not configured'}</strong></div>
-        <div className="flex justify-between gap-3 border-t border-slate-200 pt-2 text-sm font-black text-slate-950"><span>{view === 'seller' ? 'Customer order total (incl. delivery)' : 'Buyer payable'}</span><strong>{money(summary.buyerPayable)}</strong></div>
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3"><span className="min-w-0 break-words text-slate-600">Product GST</span><span className="text-right"><strong>{taxConfigured ? money(summary.productGst) : 'Not configured'}</strong><span className="block text-[10px] text-slate-500">Seller product supply</span></span></div>
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3"><span className="min-w-0 break-words text-slate-600">Delivery fee</span><strong className="max-w-full text-right tabular-nums"> {money(summary.deliveryFee)}</strong></div>
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3"><span className="min-w-0 break-words text-slate-600">Buyer platform fee</span><strong>{Number(summary.buyerPlatformFee || 0) === 0 && !taxConfigured ? '₹0.00 · Not configured' : money(summary.buyerPlatformFee)}</strong></div>
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3"><span className="min-w-0 break-words text-slate-600">GST on buyer services</span><strong>{taxConfigured ? money(summary.buyerServiceGst) : 'Not configured'}</strong></div>
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-t border-slate-200 pt-2 text-sm font-black text-slate-950"><span>{view === 'seller' ? 'Customer order total (incl. delivery)' : 'Buyer payable'}</span><strong className="max-w-full text-right tabular-nums"> {money(summary.buyerPayable)}</strong></div>
       </div>
       {view === 'seller' && (
         <div className="mt-3 border-t border-slate-200 pt-3">
           <h4 className="font-extrabold text-slate-900">Payable to KuraliUpdates</h4>
           <p className="mt-1 text-[10px] leading-relaxed text-slate-500">Customer product payments remain seller-direct. These are separate seller-side charges, not deductions from customer payments. Payment and settlement status is shown in Billing & prepaid.</p>
           <div className="mt-2 space-y-2">
-            <div className="flex justify-between gap-3"><span className="text-slate-600">Product sales after discounts (before product GST)</span><strong>{money(summary.sellerProductSaleValue)}</strong></div>
-            <div className="flex justify-between gap-3"><span className="text-slate-600">Commission basis</span><strong>{summary.commissionBasisStatus === 'TAX_EXCLUSIVE' ? money(summary.commissionBasisAmount) : 'Pending approved tax basis'}</strong></div>
-            <div className="flex justify-between gap-3"><span className="text-slate-600">Commission rate captured</span><strong>{summary.commissionRate == null ? 'Not available' : String(summary.commissionRate) + '%'}</strong></div>
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3"><span className="min-w-0 break-words text-slate-600">Product sales after discounts (before product GST)</span><strong className="max-w-full text-right tabular-nums"> {money(summary.sellerProductSaleValue)}</strong></div>
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3"><span className="min-w-0 break-words text-slate-600">Commission basis</span><strong>{summary.commissionBasisStatus === 'TAX_EXCLUSIVE' ? money(summary.commissionBasisAmount) : 'Pending approved tax basis'}</strong></div>
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3"><span className="min-w-0 break-words text-slate-600">Commission rate captured</span><strong>{summary.commissionRate == null ? 'Not available' : String(summary.commissionRate) + '%'}</strong></div>
             {sellerCharges.length === 0 ? <p className="text-slate-500">No commission or seller platform-fee ledger entry has been posted for this order yet.</p> : sellerCharges.map((charge, index) => (
-              <div key={charge.chargeId || index} className="flex justify-between gap-3"><span className="text-slate-600">{charge.description || charge.chargeType.replaceAll('_', ' ')}</span><strong>{money(charge.amount)}</strong></div>
+              <div key={charge.chargeId || index} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3"><span className="min-w-0 break-words text-slate-600">{charge.description || charge.chargeType.replaceAll('_', ' ')}</span><strong className="max-w-full text-right tabular-nums"> {money(charge.amount)}</strong></div>
             ))}
-            <div className="flex justify-between gap-3"><span className="text-slate-600">GST on KU commission</span><strong>Not configured</strong></div>
-            <div className="flex justify-between gap-3"><span className="text-slate-600">KU commission revenue excluding GST</span><strong>Pending approved tax basis</strong></div>
-            <div className="flex justify-between gap-3 border-t border-slate-200 pt-2"><span className="font-bold text-slate-700">Total charges posted to KuraliUpdates</span><strong>{money(summary.sellerChargesTotal)}</strong></div>
-            <div className="flex justify-between gap-3"><span className="text-slate-600">Tax treatment</span><strong>{statusLabel(summary.commissionBasisStatus || summary.taxStatus)}</strong></div>
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3"><span className="min-w-0 break-words text-slate-600">GST on KU commission</span><strong>Not configured</strong></div>
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3"><span className="min-w-0 break-words text-slate-600">KU commission revenue excluding GST</span><strong>Pending approved tax basis</strong></div>
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-t border-slate-200 pt-2"><span className="font-bold text-slate-700">Total charges posted to KuraliUpdates</span><strong className="max-w-full text-right tabular-nums"> {money(summary.sellerChargesTotal)}</strong></div>
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-3"><span className="min-w-0 break-words text-slate-600">Tax treatment</span><strong>{statusLabel(summary.commissionBasisStatus || summary.taxStatus)}</strong></div>
           </div>
         </div>
       )}
