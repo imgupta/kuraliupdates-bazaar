@@ -213,7 +213,7 @@ public class AdminOrderController {
     @Transactional(readOnly=true)
     public List<Map<String,Object>> refunds(@PathVariable String orderId) {
         requireRootAdmin(); ensureOrder(orderId);
-        return jdbc.queryForList("SELECT REFUND_ID,AMOUNT,STATUS,REASON,TRANSACTION_REFERENCE,REQUESTED_BY,REQUESTED_AT,PROCESSED_BY,PROCESSED_AT FROM ADMIN_ORDER_REFUNDS WHERE ORDER_ID=? ORDER BY REQUESTED_AT DESC",orderId);
+        return jdbc.queryForList("SELECT REFUND_ID,AMOUNT,COMMISSION_REFUND_BASIS,STATUS,REASON,TRANSACTION_REFERENCE,REQUESTED_BY,REQUESTED_AT,PROCESSED_BY,PROCESSED_AT FROM ADMIN_ORDER_REFUNDS WHERE ORDER_ID=? ORDER BY REQUESTED_AT DESC",orderId);
     }
 
     @PostMapping("/{orderId}/refunds")
@@ -227,7 +227,7 @@ public class AdminOrderController {
         BigDecimal commissionRefundBasis=BigDecimal.ZERO;
         String commissionBasisText=value(body,"commissionRefundBasis","");
         if(!commissionBasisText.isBlank()) {
-            try { commissionRefundBasis=new BigDecimal(commissionBasisText).setScale(2,java.math.RoundingMode.HALF_UP); }
+            try { BigDecimal rawBasis=new BigDecimal(commissionBasisText); if(rawBasis.signum()<0) throw new NumberFormatException(); commissionRefundBasis=rawBasis.setScale(2,java.math.RoundingMode.HALF_UP); }
             catch(Exception ex) { throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Enter a valid product refund basis excluding GST and delivery."); }
         }
         if(commissionRefundBasis.signum()<0 || commissionRefundBasis.compareTo(amount)>0)
@@ -238,7 +238,7 @@ public class AdminOrderController {
         jdbc.update("INSERT INTO ADMIN_ORDER_REFUNDS (REFUND_ID,ORDER_ID,AMOUNT,COMMISSION_REFUND_BASIS,STATUS,REASON,REQUESTED_BY,REQUESTED_AT) VALUES (?,?,?,?,'REQUESTED',?,?,?)",id,orderId,amount,commissionRefundBasis,reason,actor.getEmail(),LocalDateTime.now());
         recordEvent(order,actor,"REFUND_REQUESTED","Refund request ₹"+amount+": "+reason);
         queueCustomerNotice(order,"REFUND_REQUESTED","A refund of ₹"+amount+" has been requested for order "+orderId+". Processing is subject to payment-provider confirmation.");
-        return Map.of("refundId",id,"amount",amount,"status","REQUESTED");
+        return Map.of("refundId",id,"amount",amount,"commissionRefundBasis",commissionRefundBasis,"status","REQUESTED");
     }
 
     @PostMapping("/{orderId}/refunds/{refundId}/processed")
