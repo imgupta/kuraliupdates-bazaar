@@ -56,7 +56,7 @@ The statement preview and PDF report tax as **not assessed**, not as a zero tax 
 - Confirmed seller return refunds append commission reversal rows. Unavailable-item refund completion also appends a proportional commission reversal using only the removed product value; delivery-fee refund is excluded from commission basis. Reversal references are idempotent and cumulative reversal is capped at original commission.
 - Admin credit-note issuance requires an idempotency key. It restores only prepaid amounts previously allocated to that invoice, through linked append-only prepaid CREDIT entries. Invoice paid amount and outstanding are reconciled after restoration; issued credit notes are deducted from net outstanding and future prepaid allocation.
 - Seller-reported external refunds remain labelled as seller-reported, not independently verified. Buyer-to-seller payments remain direct.
-- No migration, Oracle schema change, tax activation or deployment-side database operation is included.
+- V68 is included as an additive migration for nullable admin-refund product commission basis. It has not been applied to staging/production; no tax activation or deployment-side database operation is included.
 
 
 ### PR4 reversal timing and seller platform-fee boundary
