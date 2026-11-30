@@ -36,9 +36,12 @@ KuraliUpdates is a Kurali, Punjab hyperlocal marketplace with two customer journ
 - `DEPLOYMENT.md` — shared-environment release and rollback gates
 - `docs/CURRENT-STATE.md` — historical implementation evidence and remaining work
 - `docs/IMPLEMENTATION-BASELINE-2026-11.md` — consolidated November 2026 product, security, privacy, deployment and verification baseline
-- `docs/BUYER-PORTAL-EXPERIENCE.md` — maintained buyer portal UX and interaction specification
-- `docs/BUYER-PORTAL-PAYMENT-LIFECYCLE.md` — seller-direct payment, confirmation, expiry and refund contract
-- `docs/SELLER-ONBOARDING.md` — seller registration, CRM, documents and review lifecycle
+- `docs/BUYER-AND-DAILY-HELP.md` — consolidated buyer portal, payment, tracking and Daily Help workflows
+- `docs/SELLER-OPERATIONS.md` — consolidated seller onboarding, CRM and portal operations
+- `docs/FINANCIAL-AND-ORDER-COMMERCE.md` — consolidated financial contracts, billing and order lifecycle
+- `docs/SECURITY-AND-COMPLIANCE.md` — consolidated security, privacy and India compliance references
+- `docs/TESTING-AND-RELEASE.md` — consolidated staging, E2E and release acceptance guidance
+- `docs/INDEX.md` — canonical documentation index
 
 ## Local quality gates
 
@@ -70,6 +73,6 @@ mvn clean verify
 
 ## Financial implementation and mobile UI checkpoint — 1 December 2026
 
-The four financial workstream PRs (#463, #467, #470, #471) are merged. They implement immutable order-time financial snapshots, buyer/seller financial summaries, admin seller reconciliation and commercial statements, financial reporting, commission reversals, invoice credit notes and prepaid restoration. See [Seller revenue and billing implementation](docs/SELLER-REVENUE-BILLING-IMPLEMENTATION-PLAN.md) and [all product flows end-to-end](docs/ALL-FLOWS-END-TO-END.md).
+The four financial workstream PRs (#463, #467, #470, #471) are merged. They implement immutable order-time financial snapshots, buyer/seller financial summaries, admin seller reconciliation and commercial statements, financial reporting, commission reversals, invoice credit notes and prepaid restoration. See [Financial and order commerce](docs/FINANCIAL-AND-ORDER-COMMERCE.md) and [Buyer and Daily Help](docs/BUYER-AND-DAILY-HELP.md).
 
 Responsive follow-up commits update Seller Orders, shared order financial breakdown and Admin seller billing. Admin fee configuration now searches and selects a seller and displays the selected seller's directory details rather than accepting an unvalidated free-text ID. These UI commits are on `main`, but the reported six Vercel deployment contexts failed due to `build-rate-limit`; no successful build/deployment or real-device mobile rendering is claimed. V67/V68 Oracle migration application is also not established by merge. See [Current state](docs/CURRENT-STATE.md).
