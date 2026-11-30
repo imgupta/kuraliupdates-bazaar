@@ -805,7 +805,8 @@ Approval received for the PR1 audit and proposed schema design. Implementation i
   classifications are seeded.
 - Added one immutable financial snapshot per order and append-only component rows with
   product tax metadata, seller/KU tax-profile state, delivery supplier classification,
-  unique order/component keys, reconciliation fields and a SHA-256 snapshot hash.
+  unique order/component keys, reconciliation fields and a SHA-256 snapshot hash. Oracle
+  triggers reject UPDATE/DELETE on snapshots and financial components.
 - Added a deterministic BigDecimal calculator that validates persisted order totals and
   product-line totals before snapshot persistence.
 - Added checkout integration: single-seller snapshots are captured in the order transaction;
