@@ -115,7 +115,7 @@ public class SellerBillingController {
         requireAdmin(authentication);
         if(status==null || status.isBlank()) return jdbc.queryForList("""
             SELECT T.TOPUP_ID,T.SELLER_ID,S.STORE_NAME,T.AMOUNT,T.PAYMENT_METHOD,T.PAYMENT_REFERENCE,
-                   T.STATUS,T.SELLER_NOTE,T.REVIEW_NOTE,T.SUBMITTED_AT
+                   T.STATUS,T.SELLER_NOTE,T.REVIEW_NOTE,T.REVIEW_STATE,T.INFO_REQUEST_NOTE,T.SUBMITTED_AT
             FROM SELLER_PREPAID_TOPUPS T JOIN SELLERS S ON S.SELLER_ID=T.SELLER_ID
             ORDER BY CASE T.STATUS WHEN 'PENDING' THEN 0 ELSE 1 END,T.SUBMITTED_AT
             """);
@@ -123,7 +123,7 @@ public class SellerBillingController {
             throw new ApiException(HttpStatus.BAD_REQUEST,"Invalid top-up status");
         return jdbc.queryForList("""
             SELECT T.TOPUP_ID,T.SELLER_ID,S.STORE_NAME,T.AMOUNT,T.PAYMENT_METHOD,T.PAYMENT_REFERENCE,
-                   T.STATUS,T.SELLER_NOTE,T.REVIEW_NOTE,T.SUBMITTED_AT
+                   T.STATUS,T.SELLER_NOTE,T.REVIEW_NOTE,T.REVIEW_STATE,T.INFO_REQUEST_NOTE,T.SUBMITTED_AT
             FROM SELLER_PREPAID_TOPUPS T JOIN SELLERS S ON S.SELLER_ID=T.SELLER_ID
             WHERE T.STATUS=? ORDER BY T.SUBMITTED_AT
             """,status.toUpperCase(Locale.ROOT));
