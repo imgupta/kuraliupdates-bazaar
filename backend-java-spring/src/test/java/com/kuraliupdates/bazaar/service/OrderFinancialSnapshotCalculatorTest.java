@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class OrderFinancialSnapshotCalculatorTest {
     @Test
     void calculatesDeterministicUnconfiguredTaxSnapshotAndComponents() {
-        ProductEntity product = ProductEntity.builder().productId("P-1").title("Rice").build();
+        ProductEntity product = ProductEntity.builder().productId("P-1").title("Rice").hsnCode("1006").taxCategoryCode("GROCERY").taxPriceMode("INCLUSIVE").build();
         OrderItemEntity item = OrderItemEntity.builder().itemId("I-1").product(product)
                 .quantity(2).unitPrice(new BigDecimal("50.00")).totalPrice(new BigDecimal("100.00")).build();
         OrderEntity order = OrderEntity.builder().orderId("O-1").subtotal(new BigDecimal("100.00"))
@@ -30,6 +30,9 @@ class OrderFinancialSnapshotCalculatorTest {
         assertEquals(new BigDecimal("0.00"), snapshot.buyerServiceTax());
         assertEquals(new BigDecimal("115.00"), snapshot.orderTotal());
         assertEquals("UNCONFIGURED", snapshot.taxStatus());
+        assertEquals("1006", snapshot.components().get(0).hsnCode());
+        assertEquals("GROCERY", snapshot.components().get(0).taxCategoryCode());
+        assertEquals("INCLUSIVE", snapshot.components().get(0).taxPriceMode());
         assertEquals(List.of("ITEM:I-1", "BILL_DISCOUNT", "BUYER_DELIVERY_FEE", "ORDER_TOTAL"),
                 snapshot.components().stream().map(OrderFinancialSnapshotCalculator.Component::key).toList());
     }
