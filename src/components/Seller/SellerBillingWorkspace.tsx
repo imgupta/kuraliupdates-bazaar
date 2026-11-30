@@ -1,7 +1,7 @@
 import React,{useCallback,useEffect,useState} from 'react';
 import { API_BASE_URL } from '../../services/http/apiConfig';
 
-type BillingData={prepaidBalance:number;availableCredit:number;outstandingAmount:number;commissionNet:number;subscriptionOutstanding:number;orderCharges:any[];topups:any[];prepaidLedger:any[];platformFeeStatus:string;notice:string};
+type BillingData={prepaidBalance:number;prepaidReceived:number;prepaidConsumed:number;availableCredit:number;outstandingAmount:number;commissionNet:number;subscriptionOutstanding:number;orderCharges:any[];topups:any[];prepaidLedger:any[];platformFeeStatus:string;notice:string};
 const money=(value:any)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(Number(value||0));
 const auth=()=>{const token=localStorage.getItem('kurali_auth_token');if(!token)throw new Error('Your seller session has expired. Sign in again.');return {Authorization:'Bearer '+token};};
 async function read(response:Response){const raw=await response.text();let data:any={};try{data=raw?JSON.parse(raw):{};}catch{}if(!response.ok)throw new Error(data.message||data.detail||'Request failed ('+response.status+')');return data;}
@@ -18,7 +18,7 @@ export const SellerBillingWorkspace:React.FC=()=>{
   {success&&<p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{success}</p>}
   {data&&<>
    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-    {[['Prepaid received',data.prepaidBalance],['Available after dues',data.availableCredit],['Outstanding to KuraliUpdates',data.outstandingAmount],['Net commission ledger',data.commissionNet]].map(([label,value])=><article key={String(label)} className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-semibold text-slate-500">{label}</p><p className="mt-2 text-xl font-black tabular-nums text-slate-950">{money(value)}</p></article>)}
+    {[['Prepaid received',data.prepaidReceived],['Prepaid consumed',data.prepaidConsumed],['Prepaid balance',data.prepaidBalance],['Outstanding to KuraliUpdates',data.outstandingAmount],['Net commission ledger',data.commissionNet]].map(([label,value])=><article key={String(label)} className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs font-semibold text-slate-500">{label}</p><p className="mt-2 text-xl font-black tabular-nums text-slate-950">{money(value)}</p></article>)}
    </div>
    <p className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">{data.notice} Prepaid submissions remain pending until an administrator verifies the UTR. No automatic bank debit occurs.</p>
    <section className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="text-sm font-extrabold">Add prepaid balance</h3><p className="mt-1 text-xs text-slate-500">Pay KuraliUpdates separately using the approved UPI/bank details shared by the administrator, then submit your transaction reference.</p>
