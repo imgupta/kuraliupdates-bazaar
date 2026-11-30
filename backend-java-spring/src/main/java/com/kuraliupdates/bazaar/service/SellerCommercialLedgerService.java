@@ -163,19 +163,13 @@ public class SellerCommercialLedgerService {
         BigDecimal basis=(BigDecimal)original.get("BASIS_AMOUNT");
         BigDecimal commission=(BigDecimal)original.get("AMOUNT");
         BigDecimal rate=(BigDecimal)original.get("RATE");
-        BigDecimal orderCommissionBasis=jdbc.queryForObject("""
-            SELECT NVL(F.COMMISSION_BASIS_AMOUNT,
-                       GREATEST(O.SUBTOTAL-NVL(O.BILL_DISCOUNT_AMOUNT,0)-NVL(O.COUPON_DISCOUNT_AMOUNT,0),0))
-            FROM ORDERS O LEFT JOIN ORDER_FINANCIAL_SNAPSHOTS F ON F.ORDER_ID=O.ORDER_ID
-            WHERE O.ORDER_ID=?
-            """,BigDecimal.class,orderId);
-        if(basis==null || basis.signum()<=0 || orderCommissionBasis==null || orderCommissionBasis.signum()<=0
-                || commission==null || commission.signum()<=0) return;
-        // RETURN_AMOUNT is the accepted item refund after the same order-wide
-        // discount allocation used for the captured net commission basis.
-        // Prorate against that basis, not gross subtotal, and cap cumulative
-        // reversals at original commission. The row lock serializes returns.
-        BigDecimal ratio=refundAmount.divide(orderCommissionBasis,8,java.math.RoundingMode.HALF_UP).min(BigDecimal.ONE);
+        if(basis==null || basis.signum()<=0 || commission==null || commission.signum()<=0) return;
+        // BASIS_AMOUNT on the original commission row is the exact net basis
+        // actually used at accrual time, including any unavailable-item refunds
+        // completed before delivery. Use it rather than the order snapshot's
+        // pre-adjustment basis so later refunds reverse the correct proportion.
+        // The row lock serializes multiple return cases for this order.
+        BigDecimal ratio=refundAmount.divide(basis,8,java.math.RoundingMode.HALF_UP).min(BigDecimal.ONE);
         BigDecimal requestedReversal=commission.multiply(ratio).setScale(2,java.math.RoundingMode.HALF_UP);
         BigDecimal alreadyReversed=jdbc.queryForObject("""
             SELECT NVL(SUM(-AMOUNT),0) FROM SELLER_COMMISSION_LEDGER
