@@ -64,16 +64,18 @@ public class OrderFinancialSnapshotService {
             SELECT PROFILE_ID, REGISTRATION_STATUS, GSTIN, LEGAL_ENTITY_NAME, PLACE_OF_SUPPLY, APPROVED
             FROM KU_FINANCIAL_TAX_PROFILE
             WHERE PROFILE_KEY='KU' AND EFFECTIVE_FROM<=?
+              AND (EFFECTIVE_TO IS NULL OR EFFECTIVE_TO>=?)
             ORDER BY EFFECTIVE_FROM DESC FETCH FIRST 1 ROW ONLY
-            """, effectiveDate);
+            """, effectiveDate, effectiveDate);
         Map<String, Object> kuTax = kuTaxRows.isEmpty() ? Map.of() : kuTaxRows.get(0);
 
         List<Map<String, Object>> deliveryRows = jdbc.queryForList("""
             SELECT CLASSIFICATION_ID, SUPPLIER_MODEL, APPROVED
             FROM DELIVERY_FINANCIAL_CLASSIFICATION
             WHERE CLASSIFICATION_KEY='KU_DELIVERY' AND EFFECTIVE_FROM<=?
+              AND (EFFECTIVE_TO IS NULL OR EFFECTIVE_TO>=?)
             ORDER BY EFFECTIVE_FROM DESC FETCH FIRST 1 ROW ONLY
-            """, effectiveDate);
+            """, effectiveDate, effectiveDate);
         Map<String, Object> delivery = deliveryRows.isEmpty() ? Map.of() : deliveryRows.get(0);
 
         BigDecimal commissionBasis = snapshot.productSubtotal()
