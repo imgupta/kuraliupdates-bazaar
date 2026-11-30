@@ -80,6 +80,19 @@ class AdminOrderRefundCommissionBasisTest {
     }
 
     @Test
+    void adminRefundRequestRejectsExistingSellerReturnCase() {
+        adminContext();
+        when(orders.findById("order-1")).thenReturn(Optional.of(order()));
+        when(jdbc.queryForObject(contains("SELLER_RETURN_CASES"),eq(Integer.class),any(Object[].class))).thenReturn(1);
+
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+            () -> controller.requestRefund("order-1",Map.of(
+                "amount","50.00","commissionRefundBasis","30.00","reason","Duplicate path")));
+
+        verify(jdbc,never()).update(contains("INSERT INTO ADMIN_ORDER_REFUNDS"),any(Object[].class));
+    }
+
+    @Test
     void refundRequestCannotReserveMoreThanRemainingOrderCommissionBasis() {
         adminContext();
         when(orders.findById("order-1")).thenReturn(Optional.of(order()));
