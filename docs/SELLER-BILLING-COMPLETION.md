@@ -55,7 +55,8 @@ The statement preview and PDF report tax as **not assessed**, not as a zero tax 
 - Product GST remains seller tax and is excluded from KU revenue. Buyer platform-fee and delivery revenue recognition remain unresolved pending approved supplier/tax classification. Unassessed tax is never reported as zero-rated/exempt.
 - Confirmed seller return refunds append commission reversal rows. Unavailable-item refund completion also appends a proportional commission reversal using only the removed product value; delivery-fee refund is excluded from commission basis. Reversal references are idempotent and cumulative reversal is capped at original commission.
 - Admin credit-note issuance requires an idempotency key. It restores only prepaid amounts previously allocated to that invoice, through linked append-only prepaid CREDIT entries. Invoice paid amount and outstanding are reconciled after restoration; issued credit notes are deducted from net outstanding and future prepaid allocation.
-- Seller-reported external refunds remain labelled as seller-reported, not independently verified. Buyer-to-seller payments remain direct.
+- Seller-reported external refunds remain labelled as seller-reported, not independently verified. Admin-recorded provider references are also not independently verified by KU and are not KU cash outflow. Buyer-to-seller payments remain direct.
+- Admin refunds require an explicit product-only commission basis (enter zero only for delivery/other-only refunds), bounded by the order's captured commission basis. Historical admin refunds with NULL basis remain unknown and block further product refund requests until reconciled. Admin and seller refund workflows lock the order and reject overlapping open/recorded refund paths.
 - V68 is included as an additive migration for nullable admin-refund product commission basis. It has not been applied to staging/production; no tax activation or deployment-side database operation is included.
 
 
