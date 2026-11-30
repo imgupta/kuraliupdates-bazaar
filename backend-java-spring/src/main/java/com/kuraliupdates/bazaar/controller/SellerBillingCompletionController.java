@@ -144,7 +144,7 @@ public class SellerBillingCompletionController {
         String id;
         try {
             byte[] digest=MessageDigest.getInstance("SHA-256").digest(canonical.getBytes(StandardCharsets.UTF_8));
-            id="cn-"+HexFormat.of().formatHex(digest).substring(0,48);
+            id="cn-"+HexFormat.of().formatHex(digest).substring(0,40);
         } catch(Exception ex) { throw new IllegalStateException("Unable to create credit note idempotency key",ex); }
         List<Map<String,Object>> replay=jdbc.queryForList(
             "SELECT CREDIT_NOTE_ID,INVOICE_ID,AMOUNT,REASON,STATUS FROM SELLER_BILLING_CREDIT_NOTES WHERE CREDIT_NOTE_ID=?",id);
