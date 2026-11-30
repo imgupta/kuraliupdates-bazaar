@@ -303,7 +303,11 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 **HealthController**
 - GET `/health/live` (other health/readiness endpoints may be mapped by configuration or separate health mechanisms; verify source before use).
 
-### Health probes\n\n**HealthController** exposes GET `/health/live` (process liveness only; does not inspect the database) and GET `/health` plus `/health/ready` (migration/database readiness; returns 503 when migrations are not ready or DB connectivity is unavailable). The readiness response includes service, commit, timestamp, migration state, status and a redacted database state. It does not disclose database identity.\n\n### Staging-only test support
+### Health probes
+
+**HealthController** exposes GET `/health/live` (process liveness only; does not inspect the database) and GET `/health` plus `/health/ready` (migration/database readiness; returns 503 when migrations are not ready or DB connectivity is unavailable). The readiness response includes service, commit, timestamp, migration state, status and a redacted database state. It does not disclose database identity.
+
+### Staging-only test support
 
 Controllers present in source include `E2eAuthController`, `E2eFixtureController`, `E2eOtpController` and `E2eRunCleanupController`. These are not customer API contracts. Their shared-token, environment, fixture isolation and cleanup safeguards must be checked before any use. Never invoke destructive E2E cleanup against an unverified database target.
 
@@ -365,7 +369,11 @@ The following examples are deliberately limited to endpoints whose method body h
 
 **Auth:** ADMIN. Body is a map of allowed configuration keys to nonblank string values. The allow-list and validation are in `PrivacyComplianceController`; unsupported keys, invalid booleans, invalid age and attempts to enable minor registration are rejected. Response: `success`, `settings`.
 
-## DTO coverage status\n\nAll 48 DTO Java files present in the source tree are catalogued in the typed DTO field catalogue below. This does not mean all 48 are bound to active HTTP endpoints: the financial draft/read models explicitly identify models that are not wired in G1. Map/JDBC response contracts remain dynamic and are documented only for the controller methods whose SQL and method bodies were inspected.\n\n## Source files to inspect for each contract
+## DTO coverage status
+
+The source tree contains 48 DTO Java files. This reference lists fields for DTOs expanded during the audit; it is not an exhaustive field-level inventory of every DTO. The DTOs named below are source-derived. Unlisted DTOs must not be assumed absent. Map/JDBC response contracts remain dynamic and are documented only where controller SQL and method bodies were inspected.
+
+## Source files to inspect for each contract
 
 - Controllers: `backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller`
 - DTOs: `backend-java-spring/src/main/java/com/kuraliupdates/bazaar/dto`
@@ -436,7 +444,7 @@ These models do not mean a tax/fee rule is approved, active or applied to checko
 - FinancialComponentResponse: componentKey, componentType, chargeCode, owner, payer, supplierModel, collector, beneficiary, sourceType, sourceId, taxCategoryCode, classificationCode, taxApplicability, taxComponent, basisAmount, rate, taxAmount, signedAmount, ruleId, ruleStatus, displayOrder. Source says draft normalized read shape; no endpoint wired in G1.
 - FinancialConfigurationStatusResponse: configurationId, configurationType, status, enabled, createdBy, createdAt, changeReason, evidenceReference, approvedBy, approvedAt, effectiveFrom, effectiveTo. Sensitive tax identity fields intentionally omitted.
 
-### DTO contract coverage\n\nThe source tree contains 48 DTO Java files. The record components for all 48 DTOs present on the baseline are enumerated in the identity/address, order/product, delivery, Daily Help, financial configuration and admin sections above. This coverage is limited to the DTO package; controller methods that return Map/JDBC rows remain dynamic contracts and are documented by their SQL keys only where inspected.\n\n### DTO contract maintenance
+### DTO contract maintenance
 For every controller-bound DTO, include source path and all record fields. Map/JDBC results require the SQL-selected keys and null behavior. Record-component or validation changes require same-PR API documentation and tests.
 
 ## Additional controller routes verified from source
