@@ -42,3 +42,8 @@ See [Order Financial Contract](ORDER-FINANCIAL-CONTRACT.md) for charge separatio
 - The PDF remains explicitly a **commercial seller billing statement, not a GST/tax invoice**. No GST rate, taxability, statutory invoice status or new charge is inferred. Seller-direct customer payment is unchanged.
 - Invoice issuance writes an idempotent `SELLER_INVOICE_ISSUED` outbox event. Repository audit found no email provider worker or verified provider configuration; the event therefore remains `PENDING`, and the API/UI explicitly report that email has **not** been sent. No delivery success is claimed.
 - No new migration, Oracle operation, staging mutation or deployment is included. Tax activation and statutory invoice issuance remain disabled pending CA/legal approval.
+
+
+### PR3 tax and delivery clarification
+
+The statement preview and PDF report tax as **not assessed**, not as a zero tax rate or exemption. The legacy invoice header stores a numeric `TAX_AMOUNT` field, but its default zero is not a legal/tax determination. The commercial statement is pre-tax and must not be represented as a statutory GST invoice. The invoice outbox event remains pending; no email has been sent or verified.
