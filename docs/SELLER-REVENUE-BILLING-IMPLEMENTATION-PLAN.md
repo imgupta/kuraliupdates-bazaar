@@ -241,3 +241,24 @@ The initial source inspection confirms:
 - Until that mapping is proven, per-order seller statement must expose only amounts supported by persisted ledger/configuration; a new platform fee can be enabled only after an Admin-configured rule and immutable order-level snapshot are added and its payer/accounting semantics are approved.
 
 This source audit is a discovery checkpoint, not proof that every checkout/fee code path has been exhaustively reviewed.
+
+## 12. Implementation progress (2026-11-30)
+
+### Implemented on feature branch
+- Added Oracle migration V57 for seller prepaid top-up submissions and an append-only prepaid credit ledger, with unique transaction-reference and top-up idempotency constraints.
+- Added seller-scoped billing summary and top-up submission APIs. Pending submissions do not enter the prepaid ledger.
+- Added root-admin-only top-up queue and verify/reject API. Verification adds one prepaid credit ledger entry; rejection requires a reason.
+- Added a mobile-responsive Seller "Billing & prepaid" workspace showing commission ledger rows with basis/rate, prepaid received/consumed/balance, outstanding platform ledger amount, and top-up history.
+- Added an Admin "Seller billing & prepaid verification" screen.
+- Added a dedicated regression test file and registered it in CI.
+- Preserved the existing seller-direct buyer payment flow. Buyer delivery fees are explicitly excluded from seller payable calculations.
+
+### Not yet complete — do not treat this PR as production-ready
+- The repository has no existing persisted seller-side platform fee. V57 does not invent one. Admin-configurable platform fee rules and immutable per-order snapshots still need implementation.
+- Per-order commission visibility is currently in the billing ledger; the Seller order-detail card has not yet been integrated.
+- Prepaid credit is recorded and reconciled, but invoice allocation/consumption (oldest due first, partial allocation, reversal restoration) is not yet implemented. The displayed consumed amount remains zero until that workflow exists.
+- Consolidated monthly invoices across commission, platform fee, subscription and other charge types, invoice PDFs/receipts, invoice corrections/credit notes, and invoice-to-prepaid allocation remain outstanding.
+- Campaigns, zero-value promotional invoices, AI usage pricing, tax configuration, UPI/bank instructions management, proof upload, request-more-information status, manual adjustments, and notification/reminder delivery remain outstanding.
+- No migration has been run against staging or production, no live charges have been activated, and no deployment has been performed.
+
+The pull request must remain draft until the remaining items are implemented, migrations and services are tested, CI is green, and tax/accounting treatment is reviewed.
