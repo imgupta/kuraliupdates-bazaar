@@ -69,6 +69,22 @@ class AdminOrderRefundCommissionBasisTest {
     }
 
     @Test
+    void refundRequestDoesNotInferCommissionBasisWhenSnapshotHasNoConfiguredBasis() {
+        adminContext();
+        when(orders.findById("order-1")).thenReturn(Optional.of(order()));
+        Map<String,Object> snapshot=new java.util.HashMap<>();
+        snapshot.put("COMMISSION_BASIS_AMOUNT",null);
+        when(jdbc.queryForList(contains("COMMISSION_BASIS_AMOUNT"),any(Object[].class)))
+            .thenReturn(List.of(snapshot));
+
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+            () -> controller.requestRefund("order-1",Map.of(
+                "amount","50.00","commissionRefundBasis","10.00","reason","Unconfigured basis")));
+
+        verify(jdbc,never()).update(contains("INSERT INTO ADMIN_ORDER_REFUNDS"),any(Object[].class));
+    }
+
+    @Test
     void refundRequestRequiresExplicitProductBasisEvenForDeliveryOnlyRefunds() {
         adminContext();
         when(orders.findById("order-1")).thenReturn(Optional.of(order()));
