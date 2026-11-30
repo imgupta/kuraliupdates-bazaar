@@ -228,3 +228,16 @@ All seller IDs must be resolved from authenticated identity. All admin mutations
 - Seller cannot access another seller's billing data or proof documents.
 - All billing and admin actions are auditable.
 - CI passes; isolated Oracle migration/recovery and staging verification are completed before enabling real seller billing.
+
+
+## 14. Initial source audit findings (30 November 2026)
+
+The initial source inspection confirms:
+- `SellerCommercialLedgerService` currently accrues a commission ledger entry for eligible delivered/paid orders and creates proportional reversal entries for confirmed seller-recorded refunds.
+- `SELLER_COMMISSION_LEDGER` is currently the source for the seller's commission/subscription activity display. The current seller purchase-invoice workspace shows plan terms, subscription invoice rows and recent ledger entries; it does not yet present a per-order charge statement or prepaid account.
+- The existing `SELLER_SUBSCRIPTION_INVOICES` flow issues monthly subscription invoices and lets Admin record an externally received payment reference. This is not yet a general seller prepaid wallet/top-up workflow.
+- The architecture and end-to-end flow documentation describe platform commission/platform fee accounting, but the initial source search did not establish a separate persisted seller-side per-order platform-fee amount or a dedicated platform-fee ledger entry.
+- Therefore, do not assume the buyer-facing checkout platform/delivery fee is the seller's platform fee. The implementation audit must inspect checkout calculations, order schema/DTOs, seller agreement and admin fee configuration to map each amount and its payer. Existing commission must not be duplicated under a second platform-fee label.
+- Until that mapping is proven, per-order seller statement must expose only amounts supported by persisted ledger/configuration; a new platform fee can be enabled only after an Admin-configured rule and immutable order-level snapshot are added and its payer/accounting semantics are approved.
+
+This source audit is a discovery checkpoint, not proof that every checkout/fee code path has been exhaustively reviewed.
