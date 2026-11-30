@@ -66,3 +66,10 @@ mvn clean verify
 - Website: https://www.kuraliupdates.com
 - API base: https://kuraliupdates-bazaar.onrender.com/api/v1
 - Repository: https://github.com/imgupta/kuraliupdates-bazaar
+
+
+## Financial implementation and mobile UI checkpoint — 1 December 2026
+
+The four financial workstream PRs (#463, #467, #470, #471) are merged. They implement immutable order-time financial snapshots, buyer/seller financial summaries, admin seller reconciliation and commercial statements, financial reporting, commission reversals, invoice credit notes and prepaid restoration. See [Seller revenue and billing implementation](docs/SELLER-REVENUE-BILLING-IMPLEMENTATION-PLAN.md) and [all product flows end-to-end](docs/ALL-FLOWS-END-TO-END.md).
+
+Responsive follow-up commits update Seller Orders, shared order financial breakdown and Admin seller billing. Admin fee configuration now searches and selects a seller and displays the selected seller's directory details rather than accepting an unvalidated free-text ID. These UI commits are on `main`, but the reported six Vercel deployment contexts failed due to `build-rate-limit`; no successful build/deployment or real-device mobile rendering is claimed. V67/V68 Oracle migration application is also not established by merge. See [Current state](docs/CURRENT-STATE.md).
