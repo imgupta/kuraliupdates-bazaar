@@ -164,9 +164,9 @@ export const AdminSellerBillingControls: React.FC = () => {
         <button className={button} disabled={busy === 'adjustment'}>{busy === 'adjustment' ? 'Recording…' : 'Record adjustment'}</button>
       </form>
       <form onSubmit={submitCreditNote} className="space-y-3 rounded-2xl border bg-white p-4"><h4 className="text-sm font-extrabold">Issue invoice credit note</h4><p className="text-xs text-slate-600">A retry reuses the same idempotency key. Any prepaid amount already allocated to this invoice is restored through a linked ledger credit.</p>
-        <label className="block text-xs font-semibold">Invoice ID<input required className={input} value={invoiceId} onChange={e => setInvoiceId(e.target.value)} /></label>
-        <label className="block text-xs font-semibold">Amount (₹)<input required type="number" min="0.01" step="0.01" className={input} value={creditAmount} onChange={e => setCreditAmount(e.target.value)} /></label>
-        <label className="block text-xs font-semibold">Mandatory reason<textarea required minLength={3} maxLength={500} rows={2} className={input} value={creditReason} onChange={e => setCreditReason(e.target.value)} /></label>
+        <label className="block text-xs font-semibold">Invoice ID<input required className={input} value={invoiceId} onChange={e => { setInvoiceId(e.target.value); setCreditNoteKey(''); }} /></label>
+        <label className="block text-xs font-semibold">Amount (₹)<input required type="number" min="0.01" step="0.01" className={input} value={creditAmount} onChange={e => { setCreditAmount(e.target.value); setCreditNoteKey(''); }} /></label>
+        <label className="block text-xs font-semibold">Mandatory reason<textarea required minLength={3} maxLength={500} rows={2} className={input} value={creditReason} onChange={e => { setCreditReason(e.target.value); setCreditNoteKey(''); }} /></label>
         <button className={button} disabled={busy === 'credit-note'}>{busy === 'credit-note' ? 'Issuing…' : 'Issue separate credit note'}</button>
       </form>
     </section>
