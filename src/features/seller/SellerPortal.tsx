@@ -22,7 +22,7 @@ import { filterSellerOrders, filterSellerProducts, sellerOrderBuckets, sellerSto
 
 
 const SELLER_WORKSPACE_SESSION_KEY = 'kuraliupdates:seller-workspace:v1';
-const SELLER_WORKSPACE_TABS = ['overview', 'inventory', 'orders', 'add', 'discounts', 'chats', 'payments', 'returns', 'complaints', 'purchase', 'settings'] as const;
+const SELLER_WORKSPACE_TABS = ['overview', 'inventory', 'orders', 'add', 'discounts', 'chats', 'payments', 'returns', 'complaints', 'purchase', 'billing', 'settings'] as const;
 type SellerWorkspaceTab = typeof SELLER_WORKSPACE_TABS[number];
 
 const getInitialSellerWorkspaceTab = (): SellerWorkspaceTab => {
