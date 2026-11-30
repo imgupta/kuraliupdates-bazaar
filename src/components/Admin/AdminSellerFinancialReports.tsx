@@ -50,8 +50,8 @@ export const AdminSellerFinancialReports: React.FC = () => {
       ['Verified prepaid receipts', report.verifiedPrepaidReceipts], ['Prepaid allocated', report.prepaidAllocated],
       ['Prepaid restored', report.prepaidRestored], ['Seller-confirmed return refunds (not independently verified)', report.sellerConfirmedReturnRefunds],
       ['Seller-reported adjustment refunds (not independently verified)', report.sellerReportedAdjustmentRefunds],
-      ['Admin refunds processed (provider reference not independently verified)', report.processedAdminRefunds],
-      ['Admin refunds pending', report.pendingAdminRefunds], ['Admin commission refund basis', report.adminCommissionRefundBasis],
+      ['Admin-recorded external refunds processed (not KU cash outflow)', report.processedAdminRefunds],
+      ['Admin-recorded external refunds pending', report.pendingAdminRefunds], ['Admin commission refund basis', report.adminCommissionRefundBasis],
       ['Tax assessment', report.taxAssessment], ['Delivery recognition', report.deliveryRevenueRecognition],
     ];
     const cell = (v: unknown) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
