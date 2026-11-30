@@ -52,3 +52,8 @@ All routes below require an authenticated `ROLE_ADMIN` session:
 | GET | `/admin/seller-billing/invoices/{invoiceId}/email-status` | Outbox status; PENDING is not delivery confirmation |
 
 The PDF is a commercial billing statement, not a GST/tax invoice. Tax is reported as not assessed while configuration/CA approval is absent; it must not be interpreted as zero-rated or exempt. Invoice email events remain pending because no verified provider worker/configuration is present. Do not claim delivery until a provider confirms success.
+
+
+## PR4 admin financial report
+
+`GET /admin/seller-financial-reports/summary?from=YYYY-MM-DD&to=YYYY-MM-DD` requires `ROLE_ADMIN` and accepts a maximum twelve-month range. It returns snapshot-backed product GMV, commission accrual/reversals, seller platform fee charges, invoice billed/paid/credit-note/outstanding totals, verified seller prepaid receipts, invoice allocations/restorations and seller-reported refund totals as separate fields. Buyer platform fee and delivery recognition remain explicitly unresolved. The endpoint is read-only.
