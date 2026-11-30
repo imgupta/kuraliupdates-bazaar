@@ -140,6 +140,17 @@ public class E2eRunCleanupService {
                   AND EXISTS (SELECT 1 FROM ORDER_ITEMS oi JOIN ORDERS o ON o.ORDER_ID = oi.ORDER_ID
                               WHERE o.E2E_RUN_ID = ? AND oi.PRODUCT_ID = p.PRODUCT_ID)
                 """, runId, runId, runId);
+        // Financial snapshots/components are immutable for real orders. The
+        // database trigger permits deletion only while the owning order is explicitly
+        // tagged to this already-validated synthetic E2E run.
+        jdbc.update("""
+                DELETE /*+ NO_PARALLEL */ FROM ORDER_FINANCIAL_COMPONENTS
+                WHERE ORDER_ID IN (SELECT ORDER_ID FROM ORDERS WHERE E2E_RUN_ID = ?)
+                """, runId);
+        jdbc.update("""
+                DELETE /*+ NO_PARALLEL */ FROM ORDER_FINANCIAL_SNAPSHOTS
+                WHERE ORDER_ID IN (SELECT ORDER_ID FROM ORDERS WHERE E2E_RUN_ID = ?)
+                """, runId);
         int orderItems = jdbc.update("""
                 DELETE /*+ NO_PARALLEL */ FROM ORDER_ITEMS
                 WHERE ORDER_ID IN (SELECT ORDER_ID FROM ORDERS WHERE E2E_RUN_ID = ?)
