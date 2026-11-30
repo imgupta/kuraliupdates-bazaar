@@ -360,3 +360,15 @@ The approved workstream uses four PRs; PR1 covers G0–G3. G0 owner decisions ar
 
 
 - PR4 adds V68 (additive, not applied to staging) to persist product-only commission refund basis for admin refunds. Processing a refund reverses already-accrued commission; processing before commission accrual reduces the later first accrual. Admin UI asks for product refund basis excluding GST/delivery; delivery/other-only refunds use zero.
+
+
+
+## 1 December 2026 — financial PR1–PR4 and mobile UI documentation handoff
+
+- Financial PRs are merged: #463 (V67 immutable snapshot foundation), #467 (buyer/seller financial summaries), #470 (admin reconciliation and seller commercial statement lifecycle), #471 (reports, refund commission reversals, credit notes/prepaid restoration). Merge SHAs are recorded in `docs/CURRENT-STATE.md`; that dated entry is the concise current checkpoint.
+- V67/V68 source migrations are not proof of staging/production application. Verify isolated Oracle migration execution and sanitized deployed Flyway schema history before any migration claim.
+- Seller Orders and shared financial breakdown responsive changes are in direct-main commits `ce56b30`, `77947f3`, `b735a80`. Admin seller-fee form seller-search/select/name population and mobile panel sizing are in `1b94925`, `0e4a143`. These were not PR merges.
+- Admin fee form now searches the existing `GET /admin/seller-financial-reconciliation/sellers?q=` endpoint (admin-only, max 50 results), selects a returned seller, and displays the selected row's `STORE_NAME`, `OWNER_NAME`, `EMAIL`, and `SELLER_ID`. Fee submission remains tied to the selected seller ID. No backend endpoint/schema change was introduced for this UI work.
+- Latest reported GitHub commit statuses for Vercel's six frontend projects failed with `build-rate-limit`. No successful Vercel deployment or real-device mobile verification is established. Resolve Vercel build quota, run lint/build and browser tests, then verify iOS Safari/Android at 320, 375, 390 and 430 CSS px.
+- Preserve financial restrictions: buyer-to-seller product payment is direct; product GST is seller supply tax; KU commission and seller platform fees are separate; buyer platform fee/delivery revenue classification is unresolved; no tax/fee defaults activated; seller statement is not a GST invoice; invoice email outbox PENDING is not delivery.
+- Next engineering action: resolve the Vercel rate limit, run exact-main frontend CI, test seller selection + fee save against staging admin API, then inspect Render/Vercel deployment by exact commit. Do not run V67/V68 on shared staging without explicit migration approval and backup/recovery verification.
