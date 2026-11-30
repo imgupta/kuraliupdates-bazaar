@@ -48,6 +48,7 @@ public class AdminSellerFinancialReconciliationController {
             @RequestParam LocalDate from, @RequestParam LocalDate to,
             @RequestParam(required=false) String orderStatus,
             @RequestParam(required=false) String paymentStatus,
+            @RequestParam(required=false) String invoiceStatus,
             @RequestParam(defaultValue="0") int page,
             @RequestParam(defaultValue="50") int size, Authentication actor) {
         requireAdmin(actor);
@@ -66,6 +67,17 @@ public class AdminSellerFinancialReconciliationController {
             where.append(" AND UPPER(O.PAYMENT_STATUS)=?");
             args.add(paymentStatus.trim().toUpperCase(Locale.ROOT));
         }
+        if (invoiceStatus != null && !invoiceStatus.isBlank()) {
+            String invoiceFilter = invoiceStatus.trim().toUpperCase(Locale.ROOT);
+            if ("NOT_INVOICED".equals(invoiceFilter)) {
+                where.append(" AND NOT EXISTS (SELECT 1 FROM SELLER_BILLING_INVOICE_LINES IL JOIN SELLER_BILLING_INVOICES I ON I.INVOICE_ID=IL.INVOICE_ID WHERE IL.ORDER_ID=O.ORDER_ID AND I.SELLER_ID=O.SELLER_ID)");
+            } else if (Set.of("ISSUED","PARTIALLY_PAID","PAID","VOID").contains(invoiceFilter)) {
+                where.append(" AND EXISTS (SELECT 1 FROM SELLER_BILLING_INVOICE_LINES IL JOIN SELLER_BILLING_INVOICES I ON I.INVOICE_ID=IL.INVOICE_ID WHERE IL.ORDER_ID=O.ORDER_ID AND I.SELLER_ID=O.SELLER_ID AND I.STATUS=?)");
+                args.add(invoiceFilter);
+            } else {
+                throw bad("Unsupported invoice status filter");
+            }
+        }
         Integer total = jdbc.queryForObject(
             "SELECT COUNT(*) FROM ORDERS O" + where, Integer.class, args.toArray());
         StringBuilder sql = new StringBuilder("""
@@ -83,7 +95,10 @@ public class AdminSellerFinancialReconciliationController {
                         WHERE C.ORDER_ID=O.ORDER_ID AND C.SELLER_ID=O.SELLER_ID),0) SELLER_PLATFORM_CHARGES,
                    (SELECT MAX(I.INVOICE_ID) FROM SELLER_BILLING_INVOICE_LINES IL
                     JOIN SELLER_BILLING_INVOICES I ON I.INVOICE_ID=IL.INVOICE_ID
-                    WHERE IL.ORDER_ID=O.ORDER_ID AND I.SELLER_ID=O.SELLER_ID) INVOICE_ID
+                    WHERE IL.ORDER_ID=O.ORDER_ID AND I.SELLER_ID=O.SELLER_ID) INVOICE_ID,
+                   (SELECT MAX(I.STATUS) FROM SELLER_BILLING_INVOICE_LINES IL
+                    JOIN SELLER_BILLING_INVOICES I ON I.INVOICE_ID=IL.INVOICE_ID
+                    WHERE IL.ORDER_ID=O.ORDER_ID AND I.SELLER_ID=O.SELLER_ID) INVOICE_STATUS
             FROM ORDERS O
             LEFT JOIN ORDER_FINANCIAL_SNAPSHOTS F ON F.ORDER_ID=O.ORDER_ID
             """);
