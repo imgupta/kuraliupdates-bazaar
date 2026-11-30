@@ -3,6 +3,7 @@ package com.kuraliupdates.bazaar.service;
 import com.kuraliupdates.bazaar.entity.OrderEntity;
 import com.kuraliupdates.bazaar.entity.OrderItemEntity;
 import com.kuraliupdates.bazaar.entity.ProductEntity;
+import com.kuraliupdates.bazaar.entity.SellerEntity;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -24,7 +25,8 @@ class OrderFinancialSnapshotServiceTest {
         var product = ProductEntity.builder().productId("P-1").title("Rice").build();
         var item = OrderItemEntity.builder().itemId("I-1").product(product).quantity(2)
                 .unitPrice(new BigDecimal("50.00")).totalPrice(new BigDecimal("100.00")).build();
-        var order = OrderEntity.builder().orderId("O-1").subtotal(new BigDecimal("100.00"))
+        var seller = SellerEntity.builder().sellerId("SELLER-1").build();
+        var order = OrderEntity.builder().orderId("O-1").seller(seller).placedAt(java.time.LocalDateTime.parse("2026-11-30T10:00:00")).subtotal(new BigDecimal("100.00"))
                 .billDiscountAmount(new BigDecimal("5.00")).couponDiscountAmount(BigDecimal.ZERO)
                 .deliveryFee(new BigDecimal("20.00")).totalAmount(new BigDecimal("115.00"))
                 .items(List.of(item)).build();
