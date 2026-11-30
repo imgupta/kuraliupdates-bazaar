@@ -609,7 +609,7 @@ class OrderServiceTest {
 
         assertEquals("ORD-REPLAY", result.order().orderId());
         verify(orderRepository).findLockedByOrderId("ORD-REPLAY");
-        verifyNoInteractions(productRepository, sellerRepository);
+        verifyNoInteractions(productRepository, sellerRepository, orderFinancialSnapshotService);
     }
 
     @Test
