@@ -57,6 +57,18 @@ public class SellerCommercialLedgerService {
             if(order.getCouponDiscountAmount()!=null) basis=basis.subtract(order.getCouponDiscountAmount());
             basis=basis.max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
         }
+        // A seller may report an unavailable-item refund before the remaining
+        // order is delivered and commission is accrued. In that case there is no
+        // original commission row to reverse yet, so reduce the first accrual by
+        // the already-refunded product value. If commission already exists, the
+        // refund completion path appends a proportional reversal instead.
+        BigDecimal unavailableItemRefunds=jdbc.queryForObject("""
+            SELECT NVL(SUM(ITEM_VALUE_REMOVED),0)
+            FROM SELLER_ORDER_ADJUSTMENT_BATCHES
+            WHERE ORDER_ID=? AND SELLER_ID=? AND STATUS='REFUND_REPORTED'
+            """,BigDecimal.class,order.getOrderId(),sellerId);
+        if(unavailableItemRefunds!=null && unavailableItemRefunds.signum()>0)
+            basis=basis.subtract(unavailableItemRefunds).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
         BigDecimal amount=basis.multiply(rate).divide(BigDecimal.valueOf(100),2,java.math.RoundingMode.HALF_UP);
         if(amount.signum()<=0) return;
         jdbc.update("""
