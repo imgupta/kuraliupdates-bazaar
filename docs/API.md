@@ -62,3 +62,8 @@ The PDF is a commercial billing statement, not a GST/tax invoice. Tax is reporte
 ## PR4 invoice credit note request
 
 `POST /admin/seller-billing/invoices/{invoiceId}/credit-notes` requires `ROLE_ADMIN` and a JSON body containing `amount`, `reason`, and a 16–100 character `idempotencyKey`. Repeating the same request with the same key returns the existing credit note and does not restore prepaid twice. A changed amount/reason with the same key is rejected. The response includes the amount of invoice-allocated prepaid restored and net invoice outstanding after issued credit notes.
+
+
+## PR4 admin order refund commission basis
+
+`POST /admin/orders/{orderId}/refunds` accepts `amount`, `reason`, and optional `commissionRefundBasis`. The latter is the product-only refund basis excluding GST and delivery; send `0` for delivery/other-only refunds. It is persisted with the refund request. When the admin records the provider transaction reference and marks the refund processed, the system appends a commission reversal if commission was already accrued; if it was not yet accrued, the next commission accrual subtracts the processed product refund basis. Refund amount and commission basis are distinct.
