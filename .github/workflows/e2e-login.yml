@@ -90,6 +90,8 @@ jobs:
         run: node --import tsx --test tests/buyerPaymentPanelActions.test.ts
       - name: Seller billing UX action regression tests
         run: node --import tsx --test tests/sellerBillingUx.test.ts
+      - name: Seller billing completion regression tests
+        run: node --test tests/sellerBillingCompletion.test.mjs
       - name: Seller product form UX regression tests
         run: node --import tsx --test tests/sellerProductFormUx.test.ts
       - name: Daily Help revenue UX regression tests
