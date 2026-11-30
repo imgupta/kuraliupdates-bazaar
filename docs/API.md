@@ -31,3 +31,7 @@ Seller-owned upload/list operations are implemented under `/sellers/me/documents
 
 ## Contract change checklist
 Update DTO validation, service/controller tests (including role and ownership boundaries), frontend domain client and contract tests. Update this index only for externally observable contract/security changes.
+
+## Financial contract checkpoint — G1
+
+See [Order Financial Contract](ORDER-FINANCIAL-CONTRACT.md) for component/charge vocabulary, party roles, approval lifecycle, rounding and all twelve open CA/business decisions. G1 adds Java DTO drafts only; no new route/controller/request binding or runtime API behavior is introduced. Existing PR2 buyer/seller snapshot read endpoints remain unchanged.

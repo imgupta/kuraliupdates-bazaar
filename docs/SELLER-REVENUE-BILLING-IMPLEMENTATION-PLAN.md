@@ -2,7 +2,7 @@
 **Document status:** Authoritative implementation specification  
 **Baseline audited:** `main` at merged PR #461 commit `6b3321a0345d2b57ec3bef26f356bdb6865e7960`  
 **Audit date:** 30 November 2026  
-**Implementation mode:** One consolidated feature PR, delivered in reviewable commits  
+**Implementation mode:** Four PR workstream — PR1 (G0–G3), PR2 (G4–G5), PR3 (G6–G7), PR4 (G8–G9), delivered in reviewable commits  
 **Deployment constraint:** No unvalidated Oracle migration or live tax/fee activation
 
 > This section supersedes earlier planning statements in this file wherever they conflict. The historical implementation notes are retained below for traceability. The code audit is source-level; it is not an Oracle runtime migration validation, CA opinion, or production deployment verification.
@@ -435,24 +435,20 @@ Reports must label GMV, invoiced charges, recognised revenue, GST liability and 
 - Isolated Oracle validation, security tests, CI and staging smoke checks pass.
 - No unvalidated migration or production tax/fee activation.
 
-## 14. Consolidated PR implementation sequence
+## 14. Four-PR implementation sequence
 
-Deliver as one PR with small commits and independently testable phases:
+The current approved master brief overrides the historical one-consolidated-PR wording. Deliver the workstream in at most four independently mergeable PRs, with one full gate run and documentation update per PR:
 
-| Group | Implementation tasks | Exit criteria |
-|---|---|---|
-| G0 — Baseline | Confirm latest main SHA; inspect all migrations, order DTOs, pricing, tax/product metadata, delivery configuration, seller commercial terms, refund paths, notifications and invoice service; record schema/API mapping | Audited field-to-source map and migration version plan |
-| G1 — Contract & rules | Agree financial component names, tax-inclusive/exclusive convention, commission base, delivery supplier model, legal invoice types; implement config model behind disabled/unapproved flags | No guessed rates; CA decisions represented in config |
-| G2 — Persistence | Add order financial snapshot/components and missing fee/tax rule structures; constraints, indexes and audit | Isolated Oracle migration passes |
-| G3 — Calculation | Server-side calculation service; deterministic discounts/tax/commission; snapshot persisted in order transaction | Unit and Oracle integration tests pass |
-| G4 — Buyer | Extend checkout/order response and buyer checkout/history/receipt UI | Buyer total matches persisted snapshot |
-| G5 — Seller | Normalize seller billing API; order-wise seller financial breakdown; dashboard and invoice links | Seller sees commission + GST and KU payable per order |
-| G6 — Admin | Seller selector, date/status filters, order-wise reconciliation, tax/fee controls and seller-specific invoice preview/generation | Admin can reconcile one selected seller |
-| G7 — Invoice/email | Extend invoice header/lines/tax details, PDF, credit/debit note linkage, email outbox worker/provider and retries | Invoice reconciles; email provider confirms delivery |
-| G8 — Reports/refunds | Revenue/GST reports, cancellation/refund reversals, prepaid restoration and reconciliation | Financial invariants hold for lifecycle changes |
-| G9 — Verification | Full unit/integration/E2E/security/Oracle validation, documentation and deployment checklist | CI green and explicit staging approval |
+| PR | Groups | Theme | Exit gate |
+|---|---|---|---|
+| PR1 | G0 + G1 + G2 + G3 | Foundation: baseline audit, financial contract, schema, server calculation and immutable snapshot persisted with order creation | G0 accepted; G1 contract approved; isolated Oracle migration validation; calculation/invariant tests; flags OFF |
+| PR2 | G4 + G5 | Buyer and Seller experience: quote/order/receipt DTOs, buyer breakdown, normalized seller billing API and seller statements | Buyer totals match server quote/snapshot; seller statement/IDOR tests pass |
+| PR3 | G6 + G7 | Admin seller reconciliation, invoice preview/generation, tax-aware invoice document contract/PDF, email outbox and delivery verification | Seller-specific idempotent generation and reconciliation; statutory invoices remain disabled without CA approval; email only marked sent after provider confirmation |
+| PR4 | G8 + G9 | Reports, refund/cancellation reversals, final verification and handoff | Revenue/cash/tax reports reconcile; reversals and prepaid restoration are idempotent; full acceptance and deployment checklist completed |
 
-Recommended commit boundaries inside the one PR:
+Dependencies flow forward only. A PR must remain independently deployable with all new flags OFF. No later PR may leave an earlier PR half-wired. All schema design for the workstream is coordinated in PR1; a later migration requires a newly discovered, documented justification. No staging migration occurs without explicit owner approval after isolated Oracle validation.
+
+Recommended conventional commit boundaries remain small and reviewable:
 1. `docs: define audited order financial and GST contract`
 2. `backend: add immutable order financial snapshot and rule model`
 3. `backend: calculate order taxes and KU charges server-side`
@@ -892,3 +888,7 @@ is authorized by this PR1 approval.
 - Isolated Oracle validation and current-head CI/E2E/security checks are required before this
   PR is considered ready to merge. No staging or production migration/deployment is performed
   by this branch.
+
+## G1 implementation checkpoint — 30 November 2026
+
+The G1 contract is maintained in [Order Financial Contract](ORDER-FINANCIAL-CONTRACT.md). It formalizes component/charge vocabulary, party roles, rounding/allocation, approval lifecycle, disabled feature flags and all twelve §4.2 CA/business decisions. Current source already has V66/V67 financial foundations; G2 must extend those objects rather than create duplicate snapshot, GST-rule, buyer-fee, KU-profile or delivery-classification tables. V67 buyer platform-fee schema supports only FIXED/PERCENTAGE and lacks scope/basis/tier/tax-category fields; tier support requires an explicit forward migration. No rate, legal classification or production default is approved by G1.

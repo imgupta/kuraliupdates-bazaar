@@ -493,3 +493,10 @@ A single follow-up PR is in progress to make all seller form fields visibly labe
 
 ## 30 November 2026 — purchase bill OCR accuracy work
 A consolidated PR adds separate mobile camera capture and existing image/PDF selection, conservative table-row OCR parsing, restaurant/POS receipt classification, exclusion of business/tax/total metadata from inventory candidates, and readable seller-side API errors. The sample receipt is represented by synthetic OCR text tests only; the original uploaded image is not committed. OCR suggestions still require seller confirmation. Exact-head CI and staging verification remain pending.
+
+## 30 November 2026 — PR1 G1 financial contract baseline
+
+- G0 owner decisions are confirmed: current `main` at `a5a39f4d0fe4a170e1564661286e3ea193c39668` is authoritative; post-order corrections preserve the immutable original snapshot and use linked append-only adjustments/reversals/credits or correction documents.
+- G1 defines component/charge vocabulary, owner/payer/supplier/collector/beneficiary roles, INR rounding/allocation, rule approval lifecycle, disabled feature flags, invoice document vocabulary and all twelve plan §4.2 CA/business decisions as named fields/open questions.
+- Java types and draft DTOs are additive contract artifacts only. No controller, endpoint, calculation, persistence, migration, checkout behavior, tax/fee activation or shared-environment change is included.
+- Canonical contract: [Order Financial Contract](ORDER-FINANCIAL-CONTRACT.md).

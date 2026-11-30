@@ -27,3 +27,7 @@ V13 clears staging/test business data and reseeds selected catalogue data. It is
 
 ## Design/security rules
 Use stable IDs and explicit PK/FK/UNIQUE/CHECK constraints; index real query predicates; avoid duplicate representations; do not store unnecessary sensitive data. Never log OTPs, tokens, document bytes, credentials or wallet material. Prefer forward corrective migrations over rewriting history.
+
+## Financial contract checkpoint — G1
+
+See [Order Financial Contract](ORDER-FINANCIAL-CONTRACT.md). G1 makes no DDL changes and does not edit applied migrations. Source already contains V66/V67 financial foundations. G2 must compare exact source and isolated-schema DDL and extend only proven gaps. V67 buyer platform-fee schema currently supports FIXED/PERCENTAGE only and lacks scope, basis, tiers and tax-category fields; TIERED is contract vocabulary only until an explicit tested forward migration.

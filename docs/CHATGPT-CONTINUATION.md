@@ -334,3 +334,7 @@ Still required: isolated Oracle V61 forward/rollback rehearsal; real buyer/selle
 - The sample sales receipt is covered through synthetic OCR text tests only; the original image is not committed.
 - Seller API error handling parses common Spring error shapes and provides actionable fallback guidance, especially after server errors where save/post status must be checked before retrying.
 - No database migration or live database operation is intended. Exact-head CI and manual staging validation remain pending.
+
+## 30 November 2026 — PR1 G1 financial contract checkpoint
+
+The approved workstream uses four PRs; PR1 covers G0–G3. G0 owner decisions are confirmed: current main `a5a39f4d0fe4a170e1564661286e3ea193c39668` is authoritative and post-order financial corrections are append-only linked adjustments/reversals/credits or correction documents. G1 contract and Java DTO/type drafts are documented in [Order Financial Contract](ORDER-FINANCIAL-CONTRACT.md). No runtime behavior, endpoint, migration or tax/fee activation is included. Stop after G1 verification and obtain approval before G2.
