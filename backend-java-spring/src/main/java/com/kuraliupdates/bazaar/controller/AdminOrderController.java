@@ -220,6 +220,7 @@ public class AdminOrderController {
     @Transactional
     public Map<String,Object> requestRefund(@PathVariable String orderId,@RequestBody Map<String,String> body) {
         UserEntity actor=requireRootAdmin(); OrderEntity order=ensureOrder(orderId);
+        jdbc.queryForObject("SELECT ORDER_ID FROM ORDERS WHERE ORDER_ID=? FOR UPDATE",String.class,orderId);
         if(!"PAID".equalsIgnoreCase(safe(order.getPaymentStatus())))
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"Refund requests are only allowed for paid orders.");
         BigDecimal amount; try{amount=new BigDecimal(value(body,"amount","")).setScale(2,java.math.RoundingMode.HALF_UP);}catch(Exception ex){throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Enter a valid refund amount.");}
