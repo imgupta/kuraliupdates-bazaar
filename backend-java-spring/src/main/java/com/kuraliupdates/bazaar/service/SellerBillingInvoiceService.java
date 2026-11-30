@@ -225,8 +225,8 @@ public class SellerBillingInvoiceService {
             if(available.signum()<=0) break;
             BigDecimal total=(BigDecimal)invoice.get("TOTAL_AMOUNT");
             BigDecimal paid=(BigDecimal)invoice.get("PAID_AMOUNT");
-            BigDecimal credits=(BigDecimal)invoice.get("CREDIT_NOTE_AMOUNT");
-            BigDecimal due=total.subtract(paid).subtract(credits).max(BigDecimal.ZERO).setScale(2,RoundingMode.HALF_UP);
+            BigDecimal creditNoteAmount=(BigDecimal)invoice.get("CREDIT_NOTE_AMOUNT");
+            BigDecimal due=total.subtract(paid).subtract(creditNoteAmount).max(BigDecimal.ZERO).setScale(2,RoundingMode.HALF_UP);
             BigDecimal allocation=available.min(due).setScale(2,RoundingMode.HALF_UP);
             if(allocation.signum()<=0) continue;
             String invoiceId=String.valueOf(invoice.get("INVOICE_ID"));
@@ -243,7 +243,7 @@ public class SellerBillingInvoiceService {
                 VALUES (?,?,?,?,?,?)
                 ""","sba-"+UUID.randomUUID(),invoiceId,sellerId,entryId,allocation,LocalDateTime.now());
             BigDecimal paidAfter=paid.add(allocation).setScale(2,RoundingMode.HALF_UP);
-            String status=paidAfter.add(credits).compareTo(total)>=0?"PAID":"PARTIALLY_PAID";
+            String status=paidAfter.add(creditNoteAmount).compareTo(total)>=0?"PAID":"PARTIALLY_PAID";
             jdbc.update("UPDATE SELLER_BILLING_INVOICES SET PAID_AMOUNT=?,STATUS=? WHERE INVOICE_ID=?",paidAfter,status,invoiceId);
             available=available.subtract(allocation);
         }
