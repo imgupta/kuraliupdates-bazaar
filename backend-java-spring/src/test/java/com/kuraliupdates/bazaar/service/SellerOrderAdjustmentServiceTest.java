@@ -23,6 +23,7 @@ class SellerOrderAdjustmentServiceTest {
     @Mock JdbcTemplate jdbc;
     @Mock SellerService sellerService;
     @Mock RefundDestinationCrypto destinationCrypto;
+    @Mock SellerCommercialLedgerService sellerCommercialLedgerService;
     @InjectMocks SellerOrderAdjustmentService service;
 
     private SellerEntity seller(String status) {
@@ -154,6 +155,38 @@ class SellerOrderAdjustmentServiceTest {
         when(sellerService.getCurrentSeller("token")).thenReturn(seller("APPROVED"));
         assertThrows(ApiException.class, () -> service.completeRefund("token", "batch-1", " "));
         verifyNoInteractions(jdbc);
+    }
+
+    @Test
+    void completedUnavailableItemRefundCreatesLinkedCommissionReversal() {
+        when(sellerService.getCurrentSeller("token")).thenReturn(seller("APPROVED"));
+        Map<String,Object> batch = new HashMap<>();
+        batch.put("STATUS", "REFUND_PENDING");
+        batch.put("ORDER_ID", "order-1");
+        batch.put("SELLER_ID", "seller-1");
+        batch.put("ITEM_VALUE_REMOVED", new java.math.BigDecimal("80.00"));
+        batch.put("REFUND_AMOUNT", new java.math.BigDecimal("90.00"));
+        when(jdbc.queryForMap(contains("SELECT * FROM SELLER_ORDER_ADJUSTMENT_BATCHES"), any(Object[].class))
+                .thenReturn(batch);
+        when(jdbc.queryForObject(contains("COUNT(*)"), eq(Integer.class), any(Object[].class))).thenReturn(0);
+        when(jdbc.update(anyString(), any(Object[].class))).thenReturn(1);
+        when(jdbc.queryForMap(contains("SELECT BUYER_EMAIL"), any(Object[].class)))
+                .thenReturn(Map.of("BUYER_EMAIL", "buyer@example.test", "BUYER_PHONE", "9999999999"));
+        Map<String,Object> sellerView = new HashMap<>();
+        sellerView.put("batchId", "batch-1");
+        sellerView.put("status", "REFUND_REPORTED");
+        sellerView.put("destinationCiphertext", null);
+        sellerView.put("updatedAt", java.sql.Timestamp.valueOf("2026-11-29 12:00:00"));
+        when(jdbc.queryForMap(contains("SELECT BATCH_ID AS"), any(Object[].class))).thenReturn(sellerView);
+        when(jdbc.queryForList(contains("FROM SELLER_ORDER_ADJUSTMENT_ITEMS"), any(Object[].class)))
+                .thenReturn(List.of());
+
+        service.completeRefund("token", "batch-1", "REFUND-123456");
+
+        verify(sellerCommercialLedgerService).reverseCommission(argThat(row ->
+                "order-1".equals(row.get("ORDER_ID"))
+                && "seller-1".equals(row.get("SELLER_ID"))
+                && new java.math.BigDecimal("80.00").equals(row.get("RETURN_AMOUNT"))), eq("batch-1"));
     }
 
     @Test
