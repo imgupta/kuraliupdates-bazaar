@@ -1,4 +1,6 @@
-# Buyer Portal Experience — Source Specification
+# Buyer Portal Experience — Maintained Functional Specification
+
+**Documentation status (1 December 2026):** This is the maintained buyer UX/interaction reference, not an implementation branch status report. For merged-code and release evidence, use [Current State](CURRENT-STATE.md); API and persistence contracts are in [API](API.md) and [Database](DATABASE.md).
 
 - Repository: `imgupta/kuraliupdates-bazaar`
 - Branch: `feat/buyer-experience-complete-refresh`
