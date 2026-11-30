@@ -36,11 +36,21 @@ public class SellerBillingController {
         BigDecimal prepaid=prepaidReceived.subtract(prepaidConsumed).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
         BigDecimal commission=amount("SELECT NVL(SUM(AMOUNT),0) FROM SELLER_COMMISSION_LEDGER WHERE SELLER_ID=? AND ENTRY_TYPE IN ('COMMISSION','REVERSAL')",id);
         BigDecimal subscription=amount("SELECT NVL(SUM(CASE WHEN STATUS='ISSUED' THEN AMOUNT ELSE 0 END),0) FROM SELLER_SUBSCRIPTION_INVOICES WHERE SELLER_ID=?",id);
-        BigDecimal platformLedger=amount("SELECT NVL(SUM(AMOUNT),0) FROM SELLER_COMMISSION_LEDGER WHERE SELLER_ID=?",id);
-        BigDecimal platformFees=amount("SELECT NVL(SUM(AMOUNT),0) FROM SELLER_ORDER_CHARGES WHERE SELLER_ID=?",id);
-        BigDecimal grossDue=platformLedger.add(platformFees).add(subscription).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
+        BigDecimal platformLedger=amount("""
+            SELECT NVL(SUM(L.AMOUNT),0) FROM SELLER_COMMISSION_LEDGER L
+            WHERE L.SELLER_ID=? AND NOT EXISTS (
+              SELECT 1 FROM SELLER_BILLING_INVOICE_LINES X
+              WHERE X.SOURCE_ID=L.LEDGER_ID AND X.SOURCE_TYPE=CASE L.ENTRY_TYPE WHEN 'REVERSAL' THEN 'COMMISSION_REVERSAL' ELSE 'COMMISSION' END)
+            """,id);
+        BigDecimal platformFees=amount("""
+            SELECT NVL(SUM(C.AMOUNT),0) FROM SELLER_ORDER_CHARGES C
+            WHERE C.SELLER_ID=? AND NOT EXISTS (
+              SELECT 1 FROM SELLER_BILLING_INVOICE_LINES X WHERE X.SOURCE_TYPE='PLATFORM_FEE' AND X.SOURCE_ID=C.CHARGE_ID)
+            """,id);
+        BigDecimal invoiceDue=amount("SELECT NVL(SUM(TOTAL_AMOUNT-PAID_AMOUNT),0) FROM SELLER_BILLING_INVOICES WHERE SELLER_ID=? AND STATUS IN ('ISSUED','PARTIALLY_PAID')",id);
+        BigDecimal grossDue=platformLedger.add(platformFees).add(subscription).add(invoiceDue).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
         BigDecimal outstanding=grossDue.subtract(prepaid).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
-        BigDecimal available=prepaid.subtract(grossDue).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
+        BigDecimal available=prepaid.subtract(platformLedger.add(platformFees)).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
         List<Map<String,Object>> charges=jdbc.queryForList("""
             SELECT L.LEDGER_ID,L.ORDER_ID,L.ENTRY_TYPE,L.BASIS_AMOUNT,L.RATE,L.AMOUNT,L.DESCRIPTION,L.CREATED_AT,
                    O.SUBTOTAL,O.DELIVERY_FEE,O.TOTAL_AMOUNT,O.PAYMENT_STATUS
@@ -67,7 +77,7 @@ public class SellerBillingController {
                 Map.entry("prepaidReceived",prepaidReceived),Map.entry("prepaidConsumed",prepaidConsumed),
                 Map.entry("availableCredit",available),Map.entry("outstandingAmount",outstanding),
                 Map.entry("commissionNet",commission),Map.entry("subscriptionOutstanding",subscription),Map.entry("grossDue",grossDue),
-                Map.entry("orderCharges",charges),Map.entry("topups",topups),Map.entry("prepaidLedger",credits),
+                Map.entry("orderCharges",charges),Map.entry("topups",topups),Map.entry("prepaidLedger",credits),Map.entry("invoices",invoiceService.sellerInvoices(id)),
                 Map.entry("platformFeeStatus",jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_PLATFORM_FEE_RULES WHERE SELLER_ID=? AND ACTIVE=1 AND EFFECTIVE_FROM<=?",Integer.class,id,java.sql.Date.valueOf(LocalDate.now(ZoneId.of("Asia/Kolkata"))))>0?"CONFIGURED":"NOT_CONFIGURED"),
                 Map.entry("notice","Delivery fees shown on customer orders are not seller charges. Only verified seller commercial ledger entries are included."));
     }
