@@ -112,6 +112,7 @@ Regression coverage is in `tests/sharedFormatters.test.ts`.
 - Canonical route reference: `docs/PORTAL-FUNCTIONAL-REFERENCE.md`.
 - Public-launch disposition and external evidence gates: `docs/BUYER-LAUNCH-READINESS-AUDIT.md`.
 - Buyer current behavior: `docs/BUYER-AND-DAILY-HELP.md`.
+- Daily Help buyer experience: `docs/DAILY-HELP-BUYER-EXPERIENCE.md`.
 - Seller current behavior: `docs/SELLER-OPERATIONS.md`.
 - End-to-end architecture and flows: `docs/ALL-FLOWS-END-TO-END.md`.
 - Financial authority and fund flow: `docs/FINANCIAL-AND-ORDER-COMMERCE.md`.
