@@ -29,5 +29,7 @@ test('Daily Help booking controls have mobile touch targets and retry/loading st
   assert.match(source, /min-h-11 w-full rounded-2xl bg-amber-600/);
   assert.match(source, /Checking local availability/);
   assert.match(source, /Couldn’t check availability/);
+  assert.match(source, /Retry services/);
+  assert.match(source, /setCatalogRetry\(value => value \+ 1\)/);
   assert.match(source, /Retry by selecting the date again/);
 });
