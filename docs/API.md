@@ -179,7 +179,7 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 - GET `/admin/seller-registration/otp-settings/history`
 - PUT `/admin/seller-registration/otp-settings`
 
-**SellerServiceAreaController** exposes the `/seller-service-area` resource; inspect its method-level mappings before integration. **SellerRegistrationDraftController** exposes `/sellers/me/draft`; its exact verb/path mappings and DTOs must be read from that controller.
+**SellerServiceAreaController**: GET and PUT `/seller-service-area`. GET returns the configured service-area view; PUT is ADMIN-only and accepts `UpdateServiceAreaRequest(centerLatitude, centerLongitude, radiusKm, enabled)`. **SellerRegistrationDraftController**: GET, PUT and DELETE `/sellers/me/draft`; all operations resolve the user from the explicit bearer token. PUT accepts a non-empty JSON object and delegates the draft shape to `SellerRegistrationDraftService`; exact draft fields are service-defined.
 
 ### Delivery and tracking
 
@@ -303,7 +303,7 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 **HealthController**
 - GET `/health/live` (other health/readiness endpoints may be mapped by configuration or separate health mechanisms; verify source before use).
 
-### Staging-only test support
+### Health probes\n\n**HealthController** exposes GET `/health/live` (process liveness only; does not inspect the database) and GET `/health` plus `/health/ready` (migration/database readiness; returns 503 when migrations are not ready or DB connectivity is unavailable). The readiness response includes service, commit, timestamp, migration state, status and a redacted database state. It does not disclose database identity.\n\n### Staging-only test support
 
 Controllers present in source include `E2eAuthController`, `E2eFixtureController`, `E2eOtpController` and `E2eRunCleanupController`. These are not customer API contracts. Their shared-token, environment, fixture isolation and cleanup safeguards must be checked before any use. Never invoke destructive E2E cleanup against an unverified database target.
 
