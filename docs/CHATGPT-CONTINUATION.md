@@ -1,5 +1,16 @@
 # Engineering handoff — KuraliUpdates
 
+## Latest handoff — 1 December 2026 (financial PR1–PR4 and seller order UI PR #472 merged)
+
+- Main includes PR #463 (V67 immutable financial foundation), #467 (buyer/seller financial transparency), #470 (admin reconciliation and seller commercial statements), #471 (financial reports/refund reversals/credit notes/prepaid restoration) and #472 (single visible seller order card workflow).
+- Latest merge SHA: PR #472 `d248645a5f96978933ae6c0d6507ca30961f359c`. Exact-head CI passed backend, frontend, build, browser E2E/read-only smoke, CodeQL Java/JS, dependency, ZAP, Docker and source/complexity checks. SonarCloud and private report publication skipped.
+- PR #472 is UI-only: no backend/API/database/payment semantics changed. Seller order cards show products, charges, financial breakdown and payment state inline; UPI actions and COD collection instructions are visible.
+- Read [Current State](CURRENT-STATE.md) for the authoritative release caveats and [Seller revenue/billing reference](SELLER-REVENUE-BILLING-IMPLEMENTATION-PLAN.md) for the completed PR1–PR4 design and operational boundaries.
+- **Do not claim deployment or migration from merge/CI:** verify Render/Vercel exact deployed SHA; V67/V68 are source migrations and their Oracle application/isolated validation remain unverified. No real-device acceptance or email provider delivery is claimed.
+- Keep buyer-to-seller direct payments. Product GST remains seller-side supply tax. No tax/fee defaults are activated; buyer platform fee/delivery classification awaits CA decisions. Seller PDF is a commercial statement, not a GST invoice; PENDING outbox is not email delivery.
+- Next: validate V67/V68 against isolated Oracle and recovery procedures; verify deployed SHA; test admin seller selection/fee save and seller invoice/refund workflows using approved synthetic staging data; complete accessibility/device and two-seller authorization review.
+
+
 ## Latest handoff — 29 November 2026 (seller PRs #450 and #451 merged)
 
 - PR #450 seller workspace redesign merged to `main`: `4e2275b83ead897ef614eaa6a4fbedee26e742dd`.
