@@ -263,6 +263,12 @@ public class AdminOrderController {
         }
         if(orderCommissionBasis==null)
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"The order product commission basis is unavailable; request a manual financial review.");
+        Integer unknownPriorBasis=jdbc.queryForObject(
+            "SELECT COUNT(*) FROM ADMIN_ORDER_REFUNDS WHERE ORDER_ID=? AND STATUS IN ('REQUESTED','PROCESSED') AND COMMISSION_REFUND_BASIS IS NULL",
+            Integer.class,orderId);
+        if(unknownPriorBasis!=null && unknownPriorBasis>0)
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
+                "An earlier admin refund has no recorded product commission basis; reconcile that refund before requesting another product refund.");
         BigDecimal alreadyCommissionBasis=jdbc.queryForObject(
             "SELECT NVL(SUM(COMMISSION_REFUND_BASIS),0) FROM ADMIN_ORDER_REFUNDS WHERE ORDER_ID=? AND STATUS IN ('REQUESTED','PROCESSED')",
             BigDecimal.class,orderId);
