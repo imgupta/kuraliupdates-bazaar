@@ -54,7 +54,7 @@ try {
   copy('src/components/Seller/SellerBillingWorkspace.tsx');
   mutate(
     'src/features/seller/sellerBillingActions.ts',
-    "    if (!response.ok) throw new Error(responseErrorMessage(body, 'Request failed (' + response.status + ')'));",
+    "  if (!response.ok) throw new Error(responseErrorMessage(body, 'Request failed (' + response.status + ')'));",
     '    // mutation: HTTP error response guard removed',
   );
   expectNamedTestToFail(
