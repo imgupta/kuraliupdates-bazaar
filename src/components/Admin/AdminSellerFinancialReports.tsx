@@ -50,6 +50,8 @@ export const AdminSellerFinancialReports: React.FC = () => {
       ['Verified prepaid receipts', report.verifiedPrepaidReceipts], ['Prepaid allocated', report.prepaidAllocated],
       ['Prepaid restored', report.prepaidRestored], ['Seller-confirmed return refunds (not independently verified)', report.sellerConfirmedReturnRefunds],
       ['Seller-reported adjustment refunds (not independently verified)', report.sellerReportedAdjustmentRefunds],
+      ['Admin refunds processed (provider reference not independently verified)', report.processedAdminRefunds],
+      ['Admin refunds pending', report.pendingAdminRefunds], ['Admin commission refund basis', report.adminCommissionRefundBasis],
       ['Tax assessment', report.taxAssessment], ['Delivery recognition', report.deliveryRevenueRecognition],
     ];
     const cell = (v: unknown) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
@@ -90,6 +92,9 @@ export const AdminSellerFinancialReports: React.FC = () => {
         <tr className="border-b"><th className="p-2">Prepaid allocated / restored</th><td className="p-2 text-right">{money(report.prepaidAllocated)} / {money(report.prepaidRestored)}</td></tr>
         <tr className="border-b"><th className="p-2">Seller-confirmed return refunds</th><td className="p-2 text-right">{money(report.sellerConfirmedReturnRefunds)}</td></tr>
         <tr><th className="p-2">Seller-reported adjustment refunds (not independently verified)</th><td className="p-2 text-right">{money(report.sellerReportedAdjustmentRefunds)}</td></tr>
+        <tr className="border-b"><th className="p-2">Admin refunds processed (provider reference not independently verified)</th><td className="p-2 text-right">{money(report.processedAdminRefunds)}</td></tr>
+        <tr className="border-b"><th className="p-2">Admin refunds pending</th><td className="p-2 text-right">{money(report.pendingAdminRefunds)}</td></tr>
+        <tr><th className="p-2">Admin commission refund basis</th><td className="p-2 text-right">{money(report.adminCommissionRefundBasis)}</td></tr>
       </tbody></table></div>
       <div className="rounded-lg border p-3 text-xs"><strong>Tax assessment: {report.taxAssessment}</strong><p className="mt-1 text-slate-600">Tax components are reported only where the source component is explicitly CONFIGURED. Unassessed tax is not presented as zero-rated or exempt.</p><p className="mt-1 text-slate-600">Buyer platform-fee and delivery revenue recognition remain unresolved until the supplier model and tax classification are approved.</p></div>
       <div className="rounded-lg bg-slate-50 p-3 text-xs"><strong>Tax component breakdown</strong>{(report.taxComponents || []).length === 0 ? <p className="mt-1 text-slate-500">No configured tax component rows in this period.</p> : <ul className="mt-1 space-y-1">{report.taxComponents.map((row: any) => <li key={row.COMPONENT_TYPE}>{row.COMPONENT_TYPE}: configured tax {money(row.CONFIGURED_TAX_AMOUNT)} · unassessed components {row.UNASSESSED_COMPONENTS || 0}</li>)}</ul>}</div>
