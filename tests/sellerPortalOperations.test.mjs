@@ -6,7 +6,7 @@ const read = p => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
 const portal = read('../src/features/seller/SellerPortal.tsx');
 const returnsUi = read('../src/components/Seller/SellerReturnsWorkspace.tsx');
 const returnsApi = read('../src/services/domains/sellerReturnsApi.ts');
-const buyerReturnsUi = read('../src/components/Buyer/BuyerReturnPanel.tsx');
+const buyerReturnsUi = read('../src/features/buyer-orders/ui/BuyerReturnPanel.tsx');
 const deliveryReturnsUi = read('../src/components/Delivery/DeliveryReturnsWorkspace.tsx');
 const tracking = read('../src/features/buyer-orders/ui/OrderTrackingPage.tsx');
 const deliveryPortal = read('../src/features/delivery/DeliveryPortal.tsx');
