@@ -60,3 +60,8 @@ See [PR1 shared UI foundation and multi-order audit](PR1-FOUNDATION-AND-MULTI-OR
 ## Buyer UI consolidation (plan PR3 + PR4)
 
 The Buyer experience now exposes Shop, Daily Help, Orders, Account and Help through a mobile-first navigation surface. Catalogue, cart/checkout, order and account modules have public bounded-context entry points. Buyer order history uses a shared grouped-order view model that preserves seller-specific status and payment state within a multi-seller checkout. The implementation is presentation-only: no payment/refund, auth/session/OTP, fee/tax, seller billing or backend API semantics are changed. See [UI refactor parity matrix](UI-REFACTOR-PARITY-MATRIX.md).
+
+
+## Seller workspace implementation (PR5 + PR6)
+
+Seller workspaces for overview, orders, inventory, payments, returns, complaints, purchase invoices and billing are split into on-demand chunks. A shared accessible loading state is shown while a selected workspace loads. This is a frontend loading optimization only; existing seller workflows and server-owned business rules remain unchanged. The combined PR5/PR6 work is still in progress and is not a claim of complete parity or release readiness.
