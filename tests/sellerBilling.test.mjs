@@ -88,3 +88,16 @@ test('seller order workspace renders ledger-backed commission and platform fee d
  assert.match(orders,/orderCharges/);
  assert.match(orders,/Customer delivery fees and buyer-paid amounts are not seller charges/);
 });
+
+test('seller billing balances and invoice detail include linked debit notes without changing the original statement',()=>{
+ const debitService=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerBillingDebitNoteService.java');
+ const invoiceService=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerBillingInvoiceService.java');
+ assert.match(api,/DEBIT_AMOUNT/);
+ assert.match(api,/DEBIT_NOTE_AMOUNT/);
+ assert.match(api,/I\.DOCUMENT_TYPE,I\.TAX_STATUS,I\.STATUTORY_ENABLED,I\.ISSUER_TYPE/);
+ assert.match(api,/SELLER_BILLING_DEBIT_NOTES/);
+ assert.match(debitService,/UX_SELLER_BILLING_DEBIT_IDEM|IDEMPOTENCY_KEY/);
+ assert.match(debitService,/SET STATUS=\?/);
+ assert.match(invoiceService,/DEBIT_NOTE_AMOUNT/);
+ assert.match(invoiceService,/L\.CGST_AMOUNT/);
+});
