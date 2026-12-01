@@ -1,7 +1,7 @@
 import React from 'react';
 import { MapPin } from 'lucide-react';
 import type { Order } from '../../../types';
-import { canCancelBuyerOrderGroup, type BuyerOrderGroupViewModel } from '../model/orderGroupViewModel';
+import type { BuyerOrderGroupViewModel } from '../model/orderGroupViewModel';
 import { formatINR } from '../../../shared/formatters/money';
 import { Badge, Button } from '../../../shared/ui';
 
@@ -13,7 +13,7 @@ export const BuyerOrderGroupCard: React.FC<{
   onCancel: (order: Order) => void;
 }> = ({group,current,cancellingOrderId,onTrack,onCancel}) => {
   const sourceOrder = group.sourceOrder;
-  const cancellableOrder = canCancelBuyerOrderGroup(group)
+  const cancellableOrder = group.cancellationEligible
     ? group.sellerOrders.find(item => item.status.toLowerCase() !== 'cancelled')?.sourceOrder
     : undefined;
   return <article className="space-y-3 rounded-2xl border border-slate-200 p-4">
@@ -24,6 +24,6 @@ export const BuyerOrderGroupCard: React.FC<{
     <div className="flex flex-wrap items-center justify-between gap-2 border-y border-slate-100 py-2 text-xs"><span className="text-slate-600">{group.itemCount} item(s) · {group.sellerOrders.length} seller order(s)</span><strong className="text-sm tabular-nums text-slate-950">{formatINR(group.totalAmount)}</strong></div>
     <div className="space-y-2">{group.sellerOrders.map(item=><div key={item.orderId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2.5"><div className="min-w-0"><p className="truncate text-xs font-bold text-slate-800">{item.sellerName}</p><p className="mt-0.5 text-[10px] text-slate-500">Order #{item.orderId} · {item.itemCount} item(s) · Payment {item.paymentStatus.replace(/_/g,' ')}</p></div><Badge tone={item.status.toLowerCase() === 'cancelled' ? 'danger' : item.status.toLowerCase() === 'delivered' ? 'success' : 'neutral'}>{item.status.replace(/_/g, ' ')}</Badge></div>)}</div>
     <div className="flex flex-wrap gap-2">{current&&<Button type="button" onClick={()=>onTrack(group.id)} className="min-h-11 gap-1.5 rounded-xl bg-slate-950 px-3 py-2 text-[11px] font-black text-white"><MapPin className="h-3.5 w-3.5"/>Track order</Button>}{cancellableOrder&&<Button type="button" variant="danger" onClick={()=>onCancel(cancellableOrder)} disabled={cancellingOrderId!==null} className="min-h-11 gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-2 text-[11px] font-black text-rose-700 hover:bg-rose-50">{cancellingOrderId===cancellableOrder.id?'Cancelling…':group.checkoutGroupId ? 'Cancel all eligible orders' : 'Cancel order'}</Button>}</div>
-    {group.isMultiSeller && !cancellableOrder && group.sellerOrders.some(item => item.status.toLowerCase() !== 'cancelled') && <p className="text-[11px] leading-relaxed text-slate-500">Checkout cancellation is unavailable because at least one remaining seller order has started fulfilment, has confirmed payment, or has a delivery assignment. Check the seller-order statuses above.</p>}
+    {group.checkoutGroupId && !cancellableOrder && group.sellerOrders.some(item => item.status.toLowerCase() !== 'cancelled') && <p className="text-[11px] leading-relaxed text-slate-500">Checkout cancellation is unavailable because at least one remaining seller order has started fulfilment, has confirmed payment, or has a delivery assignment. Check the seller-order statuses above.</p>}
   </article>;
 };
