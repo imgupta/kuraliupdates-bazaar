@@ -11,7 +11,7 @@ test('buyer launch audit separates deployed source from launch approval', () => 
 
 test('buyer launch audit retains critical technical gates', () => {
   for (const phrase of [
-    'V48/V49/V50',
+    'complete migration chain through V69',
     'Oracle multi-session checkout/idempotency/stock rollback',
     'Full endpoint × role × owner IDOR matrix',
     'Trusted proxy chain/IP rate limiting',
