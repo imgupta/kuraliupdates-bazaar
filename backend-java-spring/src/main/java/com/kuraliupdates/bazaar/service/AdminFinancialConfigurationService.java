@@ -85,7 +85,6 @@ public class AdminFinancialConfigurationService {
     @Transactional
     public Map<String,Object> createSellerPlatformFeeRule(String sellerId, String model, BigDecimal value,
             LocalDate effectiveFrom, String changeReason, String evidenceReference, Authentication actor) {
-        requireAdmin(actor);
         String normalizedModel = model == null ? "" : model.trim().toUpperCase(Locale.ROOT);
         if (!Set.of("FIXED","PERCENTAGE").contains(normalizedModel) || value == null
                 || value.signum() < 0 || value.compareTo(new BigDecimal("1000000")) > 0
@@ -134,7 +133,6 @@ public class AdminFinancialConfigurationService {
     @Transactional
     public Map<String,Object> createSellerTaxProfileDraft(AdminSellerTaxProfileDraftRequest request,
             Authentication actor) {
-        requireAdmin(actor);
         validateDates(request.effectiveFrom(), request.effectiveTo());
         if (request.taxRegime() == FinancialContract.SellerTaxRegime.UNCONFIGURED) {
             throw bad("Choose GST_REGISTERED or NON_GST for the seller profile draft");
