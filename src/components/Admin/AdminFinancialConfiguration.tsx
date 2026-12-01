@@ -5,6 +5,7 @@ type Configuration = {
   taxRules: any[];
   buyerPlatformFeeRules: any[];
   sellerPlatformFeeRules: any[];
+  sellerTaxProfiles: any[];
   kuTaxProfiles: any[];
   deliveryClassifications: any[];
   audit: any[];
@@ -35,6 +36,13 @@ const initialDraft: Record<string, string> = {
   feeValue: '',
   feeBasis: 'CONTRACT_DEFINED',
   feeTaxCategoryCode: '',
+  sellerId: '',
+  sellerTaxRegime: 'UNCONFIGURED',
+  sellerGstin: '',
+  sellerLegalName: '',
+  sellerRegisteredAddress: '',
+  sellerStateCode: '',
+  sellerPlaceOfSupply: '',
   legalEntityName: 'Kura Ventures Private Limited',
   registrationStatus: 'PENDING',
   gstin: '',
@@ -129,6 +137,14 @@ export const AdminFinancialConfiguration: React.FC = () => {
         feeModel: draft.feeModel, feeValue: Number(draft.feeValue),
         basis: draft.feeBasis, taxCategoryCode: draft.feeTaxCategoryCode || null,
       };
+    } else if (kind === 'seller-tax-profile') {
+      path = '/seller-tax-profiles';
+      body = {
+        ...common, sellerId: draft.sellerId.trim(), taxRegime: draft.sellerTaxRegime,
+        gstin: draft.sellerGstin || null, legalName: draft.sellerLegalName || null,
+        registeredAddress: draft.sellerRegisteredAddress || null,
+        stateCode: draft.sellerStateCode || null, placeOfSupply: draft.sellerPlaceOfSupply || null,
+      };
     } else if (kind === 'ku-profile') {
       path = '/ku-tax-profiles';
       body = {
@@ -208,6 +224,7 @@ export const AdminFinancialConfiguration: React.FC = () => {
     { type: 'TAX_RULE', title: 'GST tax rules', rows: config?.taxRules || [], id: 'TAX_RULE_ID' },
     { type: 'BUYER_PLATFORM_FEE', title: 'Buyer platform fee rules', rows: config?.buyerPlatformFeeRules || [], id: 'RULE_ID' },
     { type: 'SELLER_PLATFORM_FEE', title: 'Seller platform fee rules', rows: config?.sellerPlatformFeeRules || [], id: 'RULE_ID' },
+    { type: 'SELLER_TAX_PROFILE', title: 'Seller tax-profile versions', rows: config?.sellerTaxProfiles || [], id: 'PROFILE_VERSION_ID' },
     { type: 'KU_TAX_PROFILE', title: 'KU legal / tax profiles', rows: config?.kuTaxProfiles || [], id: 'PROFILE_ID' },
     { type: 'DELIVERY_CLASSIFICATION', title: 'Delivery classifications', rows: config?.deliveryClassifications || [], id: 'CLASSIFICATION_ID' },
   ];
@@ -225,6 +242,7 @@ export const AdminFinancialConfiguration: React.FC = () => {
     <div className="flex flex-wrap gap-2">
       <button type="button" onClick={() => setKind('tax')} className={'min-h-9 rounded-lg px-3 text-xs font-bold ' + (kind === 'tax' ? 'bg-slate-900 text-white' : 'border')}>GST tax rule</button>
       <button type="button" onClick={() => setKind('buyer-fee')} className={'min-h-9 rounded-lg px-3 text-xs font-bold ' + (kind === 'buyer-fee' ? 'bg-slate-900 text-white' : 'border')}>Buyer platform fee</button>
+      <button type="button" onClick={() => setKind('seller-tax-profile')} className={'min-h-9 rounded-lg px-3 text-xs font-bold ' + (kind === 'seller-tax-profile' ? 'bg-slate-900 text-white' : 'border')}>Seller tax profile</button>
       <button type="button" onClick={() => setKind('ku-profile')} className={'min-h-9 rounded-lg px-3 text-xs font-bold ' + (kind === 'ku-profile' ? 'bg-slate-900 text-white' : 'border')}>KU legal / tax profile</button>
       <button type="button" onClick={() => setKind('delivery')} className={'min-h-9 rounded-lg px-3 text-xs font-bold ' + (kind === 'delivery' ? 'bg-slate-900 text-white' : 'border')}>Delivery classification</button>
     </div>
@@ -250,6 +268,15 @@ export const AdminFinancialConfiguration: React.FC = () => {
         {field('feeValue', 'Proposed fee value', true, 'number')}
         {select('feeBasis', 'Fee basis', ['CONTRACT_DEFINED','PRODUCT_TAXABLE_VALUE','PRODUCT_GROSS_VALUE','ORDER_PAYABLE','FIXED_PER_ORDER'])}
         {field('feeTaxCategoryCode', 'Tax category code (optional)', false, 'text', 40)}
+      </>}
+      {kind === 'seller-tax-profile' && <>
+        {field('sellerId', 'Seller ID', true, 'text', 64)}
+        {select('sellerTaxRegime', 'Seller tax regime', ['UNCONFIGURED','GST_REGISTERED','NON_GST'])}
+        {field('sellerGstin', 'Seller GSTIN (required when GST registered)', false, 'text', 15)}
+        {field('sellerLegalName', 'Seller legal name', false, 'text', 180)}
+        {field('sellerRegisteredAddress', 'Seller registered address', false, 'text', 500)}
+        {field('sellerStateCode', 'Seller state code', false, 'text', 2)}
+        {field('sellerPlaceOfSupply', 'Seller place of supply', false, 'text', 80)}
       </>}
       {kind === 'ku-profile' && <>
         {field('legalEntityName', 'Legal entity name', true)}
@@ -293,7 +320,7 @@ export const AdminFinancialConfiguration: React.FC = () => {
         {group.rows.length === 0 ? <p className="text-xs text-slate-500">No records.</p> : group.rows.map((row: any) => {
           const id = String(row[group.id]);
           const status = String(row.REVIEW_STATUS || (Number(row.APPROVED) === 1 ? 'APPROVED' : 'DRAFT'));
-          const description = row.TAX_CATEGORY_CODE || row.SCOPE || row.LEGAL_ENTITY_NAME || row.SUPPLIER_MODEL
+          const description = row.TAX_CATEGORY_CODE || row.SCOPE || row.LEGAL_ENTITY_NAME || row.TAX_REGIME || row.SUPPLIER_MODEL
               || (row.SELLER_ID ? row.SELLER_ID + ' · ' + row.FEE_MODEL + ' ' + row.FEE_VALUE : id);
           return <article key={id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3">
             <div className="min-w-0"><p className="break-all text-xs font-bold">{description} · {id}</p><p className="mt-1 text-[11px] text-slate-600">{status} · {row.EFFECTIVE_FROM || '—'} · {Number(row.ACTIVE) === 1 ? 'ACTIVE' : 'INACTIVE'}</p><p className="mt-1 text-[11px] text-slate-500">{row.CHANGE_REASON || 'No reason recorded'} {row.EVIDENCE_REFERENCE ? '· ' + row.EVIDENCE_REFERENCE : ''}</p></div>
