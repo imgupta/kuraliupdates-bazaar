@@ -1,6 +1,6 @@
 # Buyer and Seller UI refactor parity matrix
 
-Baseline: `main` at `2a2c802756dfad201c33d4fd831ddbfb9dde20eb` (1 December 2026). This inventory maps current components and public workflows. Catalogue and cart/checkout implementations now live under `features/buyer-catalogue/ui` and `features/buyer-cart-checkout/ui`; old `components/Buyer` paths are compatibility re-exports. “Existing” means source is present; hosted/runtime verification is tracked separately.
+Baseline: `main` at `2a2c802756dfad201c33d4fd831ddbfb9dde20eb` (1 December 2026). This inventory maps current components and public workflows. Catalogue, cart/checkout and checkout orchestration now live under `features/buyer-catalogue`, `features/buyer-cart-checkout/ui` and `features/buyer-cart-checkout/hooks`; old `components/Buyer` and context paths are compatibility re-exports. “Existing” means source is present; hosted/runtime verification is tracked separately.
 
 ## Buyer portal
 
