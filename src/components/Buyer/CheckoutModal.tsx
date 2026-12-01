@@ -19,7 +19,7 @@ import confetti from 'canvas-confetti';
 import { useApp } from '../../context/AppContext';
 import { bazaarApi } from '../../services/api';
 import { buyerPaymentsApi } from '../../services/domains/buyerPaymentsApi';
-import type { CartItem } from '../../types';
+import type { CartItem, Order } from '../../types';
 import { getCheckoutDeliveryLocation } from '../../entities/checkoutDeliveryLocation';
 import { buyNowDeliveryFee, checkoutItemSubtotal, checkoutPickupTotal, checkoutReferenceSavings, checkoutSellerIds, checkoutUnitPrice } from '../../entities/checkoutPricing';
 import { Button } from '../../shared/ui';
@@ -27,9 +27,10 @@ import { Button } from '../../shared/ui';
 interface CheckoutModalProps {
   onClose: () => void;
   items?: CartItem[];
+  onOrderPlaced?: (order: Order) => void;
 }
 
-export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items }) => {
+export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, onOrderPlaced }) => {
   const { cart, cartCalculations, createOrder, user, updateCartQuantity } = useApp();
   const checkoutItems = items ?? cart;
   const isolatedBuyNow = items !== undefined;
@@ -128,6 +129,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items }) 
       if (created) {
         confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
         onClose();
+        onOrderPlaced?.(created);
       }
     } finally {
       setIsProcessing(false);
