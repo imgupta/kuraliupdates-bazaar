@@ -93,6 +93,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
   const codAvailable = checkoutSellerIdList.length > 0 && !paymentOptionsLoading && checkoutSellerIdList.every(id => paymentOptions[id]?.codEnabled);
   const upiAvailable = checkoutSellerIdList.length > 0 && !paymentOptionsLoading && checkoutSellerIdList.every(id => paymentOptions[id]?.upiEnabled);
   const [isProcessing, setIsProcessing] = useState(false);
+  const submitInFlightRef = useRef(false);
   const [checkoutStep, setCheckoutStep] = useState<'review' | 'payment'>('review');
   const [fulfilmentMode, setFulfilmentMode] = useState<'DELIVERY' | 'STORE_PICKUP'>('DELIVERY');
   const displayedDeliveryFee = fulfilmentMode === 'STORE_PICKUP' ? 0 : isolatedBuyNow ? buyNowFee : cartCalculations.deliveryFee;
@@ -103,9 +104,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (checkoutItems.length === 0 || isProcessing) return;
+    if (checkoutItems.length === 0 || isProcessing || submitInFlightRef.current) return;
     if (checkoutStep === 'review') { setCheckoutStep('payment'); return; }
 
+    submitInFlightRef.current = true;
     setIsProcessing(true);
     try {
       if (fulfilmentMode === 'DELIVERY' && !selectedAddress) {
@@ -133,6 +135,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
         onOrderPlaced?.(created);
       }
     } finally {
+      submitInFlightRef.current = false;
       setIsProcessing(false);
     }
   };
@@ -152,6 +155,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
             </div>
           </div>
           <button
+            type="button"
+            disabled={isProcessing}
             onClick={onClose}
             className="flex min-h-11 min-w-11 items-center justify-center rounded-full hover:bg-white/20 text-white transition-colors"
           >
