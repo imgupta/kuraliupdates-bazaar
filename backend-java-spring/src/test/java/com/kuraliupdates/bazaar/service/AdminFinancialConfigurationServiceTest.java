@@ -1,6 +1,7 @@
 package com.kuraliupdates.bazaar.service;
 
 import com.kuraliupdates.bazaar.dto.financial.BuyerPlatformFeeRuleDraftRequest;
+import com.kuraliupdates.bazaar.dto.financial.AdminSellerTaxProfileDraftRequest;
 import com.kuraliupdates.bazaar.dto.financial.FinancialRuleApprovalRequest;
 import com.kuraliupdates.bazaar.dto.financial.KuLegalTaxProfileDraftRequest;
 import com.kuraliupdates.bazaar.exception.ApiException;
@@ -34,6 +35,35 @@ class AdminFinancialConfigurationServiceTest {
     void authenticateAdminActor() {
         when(actor.isAuthenticated()).thenReturn(true);
         doReturn(List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))).when(actor).getAuthorities();
+    }
+
+    @Test
+    void sellerTaxProfileVersionIsSavedAsAnInactiveDraftWithoutChangingLegacyProjection() {
+        when(actor.getName()).thenReturn("admin-test");
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), eq("seller-1"))).thenReturn(1);
+        AdminSellerTaxProfileDraftRequest request = new AdminSellerTaxProfileDraftRequest(
+            "seller-1", FinancialContract.SellerTaxRegime.GST_REGISTERED, "03ABCDE1234F1Z5",
+            "Seller Legal Name", "Registered office", "03", "Kurali, Punjab",
+            LocalDate.of(2026, 12, 1), null, "Seller profile review", "SELLER-GST-REF-001");
+
+        Map<String,Object> result = service.createSellerTaxProfileDraft(request, actor);
+
+        assertEquals("DRAFT", result.get("reviewStatus"));
+        assertEquals(false, result.get("approved"));
+        assertEquals(false, result.get("active"));
+        verify(jdbc).update(contains("INSERT INTO SELLER_TAX_PROFILE_VERSIONS"), any(Object[].class));
+        verify(jdbc).update(contains("INSERT INTO FINANCIAL_CONFIGURATION_AUDIT"), any(Object[].class));
+    }
+
+    @Test
+    void sellerTaxProfileRequiresGstinForRegisteredRegime() {
+        AdminSellerTaxProfileDraftRequest request = new AdminSellerTaxProfileDraftRequest(
+            "seller-1", FinancialContract.SellerTaxRegime.GST_REGISTERED, null,
+            "Seller Legal Name", null, "03", "Kurali, Punjab",
+            LocalDate.of(2026, 12, 1), null, "Seller profile review", "SELLER-GST-REF-001");
+
+        assertThrows(ApiException.class, () -> service.createSellerTaxProfileDraft(request, actor));
+        verifyNoInteractions(jdbc);
     }
 
     @Test
