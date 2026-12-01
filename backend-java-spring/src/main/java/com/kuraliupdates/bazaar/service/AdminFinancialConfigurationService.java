@@ -150,6 +150,8 @@ public class AdminFinancialConfigurationService {
         Integer exists = jdbc.queryForObject("SELECT COUNT(*) FROM SELLERS WHERE SELLER_ID=?",
                 Integer.class, request.sellerId());
         if (exists == null || exists == 0) throw new ApiException(HttpStatus.NOT_FOUND, "Seller not found");
+        jdbc.queryForObject("SELECT SELLER_ID FROM SELLERS WHERE SELLER_ID=? FOR UPDATE",
+                String.class, request.sellerId());
         String overlapSql = request.effectiveTo() == null
                 ? "SELECT COUNT(*) FROM SELLER_TAX_PROFILE_VERSIONS WHERE SELLER_ID=? AND ((EFFECTIVE_TO IS NULL OR EFFECTIVE_TO>=?) OR EFFECTIVE_FROM>=?)"
                 : "SELECT COUNT(*) FROM SELLER_TAX_PROFILE_VERSIONS WHERE SELLER_ID=? AND (EFFECTIVE_TO IS NULL OR EFFECTIVE_TO>=?) AND EFFECTIVE_FROM<=?";
