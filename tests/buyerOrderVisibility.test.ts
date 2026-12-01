@@ -62,3 +62,11 @@ test('buyer order list refresh is automatic and stale sync preserves confirmed c
   assert.match(placement, /independentPickupCheckout = isStorePickupCheckout && confirmedOrders\.length > 1/);
   assert.match(placement, /ordersForContext = independentPickupCheckout \? groupedBuyerOrders : \[buyerOrder\]/);
 });
+
+test('stale order-list sync preserves each store-pickup seller order sharing a checkout reference',()=>{
+ const now=2_000_000;
+ const first=order({id:'PICKUP-1',checkoutGroupId:'CHK-PICKUP',fulfilmentMode:'STORE_PICKUP',placedAt:new Date(now-30_000).toISOString()});
+ const second=order({id:'PICKUP-2',checkoutGroupId:'CHK-PICKUP',fulfilmentMode:'STORE_PICKUP',placedAt:new Date(now-20_000).toISOString()});
+ const merged=mergeBuyerOrderSnapshots([first],[second],{email:'buyer@example.com'},now);
+ assert.deepEqual(merged.map(item=>item.id),['PICKUP-2','PICKUP-1']);
+});
