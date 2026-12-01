@@ -16,6 +16,7 @@ type SellerOrder = {
   totalAmount?: number | string;
   paymentStatus?: string;
   fulfilmentMode?: string;
+  deliveryAgentId?: string;
   items?: Array<{ itemId?: string; productId?: string; title?: string; quantity?: number; unitPrice?: number | string; totalPrice?: number | string }>;
 };
 
