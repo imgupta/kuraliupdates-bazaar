@@ -7,10 +7,10 @@ import { useApp } from '../../../context/AppContext';
 import { buyerApi } from '../../../services/domains/buyerApi';
 import { API_BASE_URL } from '../../../services/http/apiConfig';
 import { LiveOrderMap } from '../../../components/shared/LiveOrderMap';
-import { BuyerSellerPaymentPanel } from '../../../components/Buyer/BuyerSellerPaymentPanel';
-import { BuyerOrderIssuePanel } from '../../../components/Buyer/BuyerOrderIssuePanel';
-import { BuyerReturnPanel } from '../../../components/Buyer/BuyerReturnPanel';
-import { BuyerOrderAdjustmentPanel } from '../../../components/Buyer/BuyerOrderAdjustmentPanel';
+import { BuyerSellerPaymentPanel } from './BuyerSellerPaymentPanel';
+import { BuyerOrderIssuePanel } from './BuyerOrderIssuePanel';
+import { BuyerReturnPanel } from './BuyerReturnPanel';
+import { BuyerOrderAdjustmentPanel } from './BuyerOrderAdjustmentPanel';
 import { OrderFinancialBreakdown } from '../../../components/shared/OrderFinancialBreakdown';
 import { toBuyerOrderGroupViewModels } from '../model/orderGroupViewModel';
 
