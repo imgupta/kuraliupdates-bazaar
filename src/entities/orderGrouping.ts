@@ -21,6 +21,8 @@ export const groupCheckoutOrders = (orders: Order[]): Order[] => {
   const grouped: Order[] = [...groups.entries()].map(([checkoutGroupId, children]) => {
     const sorted = [...children].sort((a,b) => new Date(a.placedAt || 0).getTime() - new Date(b.placedAt || 0).getTime() || a.id.localeCompare(b.id));
     const first = sorted[0];
+    const { deliveryOtp: _firstDeliveryOtp, ...firstWithoutDeliveryOtp } = first;
+    const safeChildren = sorted.map(({ deliveryOtp: _deliveryOtp, ...child }) => child as Order);
     // A seller can cancel one suborder independently. Do not hide the entire
     // checkout while other seller orders are still active; only mark the group
     // cancelled when every child order is cancelled.
@@ -33,12 +35,12 @@ export const groupCheckoutOrders = (orders: Order[]): Order[] => {
     const sellerIds = [...new Set(sorted.map(order => order.sellerId).filter(Boolean))];
     const sellerNames = [...new Set(sorted.map(order => order.sellerName).filter(Boolean))];
     return {
-      ...first,
+      ...firstWithoutDeliveryOtp,
       id: checkoutGroupId,
       trackingOrderId: first.trackingOrderId || first.id,
       checkoutGroupId,
       checkoutGroupOrderIds: sorted.map(order => order.id),
-      checkoutGroupOrders: sorted,
+      checkoutGroupOrders: safeChildren,
       sellerIds,
       sellerNames,
       sellerName: sellerNames.join(', ') || (sorted.length + ' stores'),
@@ -53,7 +55,6 @@ export const groupCheckoutOrders = (orders: Order[]): Order[] => {
       isFreeDelivery: sorted.every(order => order.isFreeDelivery),
       status,
       deliveryAgentId: sorted.find(order => order.deliveryAgentId)?.deliveryAgentId,
-      deliveryOtp: sorted.find(order => order.deliveryOtp)?.deliveryOtp || '',
       distanceKm: sorted.reduce((sum, order) => sum + Number(order.distanceKm || 0), 0),
       fulfilmentMode: 'DELIVERY',
     };

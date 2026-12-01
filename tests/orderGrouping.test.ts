@@ -1,52 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { groupCheckoutOrders } from '../src/entities/orderGrouping.ts';
-import type { Order } from '../src/types/index.ts';
-
-const order = (id: string, status: Order['status']): Order => ({
-  id,
-  buyerName: 'Synthetic Buyer',
-  buyerPhone: '0000000000',
-  buyerEmail: 'buyer@example.test',
-  deliveryAddress: 'Synthetic address',
-  deliveryLocality: 'Kurali',
-  items: [],
-  checkoutGroupId: 'CHK-SYNTHETIC',
-  sellerId: `SELLER-${id}`,
-  sellerName: `Store ${id}`,
-  sellerLocality: 'Kurali',
-  subtotal: 100,
-  billDiscountAmount: 0,
-  couponDiscountAmount: 0,
-  deliveryFee: 0,
-  isFreeDelivery: true,
-  totalAmount: 100,
-  paymentMethod: 'COD',
-  paymentStatus: status === 'cancelled' ? 'pending_cod' : 'pending_cod',
-  status,
-  placedAt: '2026-11-07T10:00:00',
-  deliveryOtp: '',
-  distanceKm: 0,
-  statusUpdates: [],
-});
-
-test('keeps a mixed checkout active while any seller suborder remains active', () => {
-  const grouped = groupCheckoutOrders([
-    order('1', 'cancelled'),
-    order('2', 'placed'),
-  ]);
-
-  assert.equal(grouped.length, 1);
-  assert.equal(grouped[0].status, 'placed');
-  assert.deepEqual(grouped[0].checkoutGroupOrderIds, ['1', '2']);
-});
-
-test('marks a checkout cancelled only when every seller suborder is cancelled', () => {
-  const grouped = groupCheckoutOrders([
-    order('1', 'cancelled'),
-    order('2', 'cancelled'),
-  ]);
-
-  assert.equal(grouped.length, 1);
-  assert.equal(grouped[0].status, 'cancelled');
-});
+import type { Order, OrderStatus } from '../src/types/index.ts';
+const ACTIVE: OrderStatus[]=['placed','accepted_by_seller','ready_for_pickup','assigned_to_delivery','picked_up','out_for_delivery','delivered'];
+const RANK: Record<OrderStatus,number>={placed:0,accepted_by_seller:1,ready_for_pickup:2,assigned_to_delivery:3,picked_up:4,out_for_delivery:5,delivered:6,cancelled:-1};
+const make=(id:string,status:OrderStatus,overrides:Partial<Order>={}):Order=>({id,buyerName:'Synthetic Buyer',buyerPhone:'0000000000',buyerEmail:'buyer@example.test',deliveryAddress:'Synthetic address',deliveryLocality:'Kurali',items:[{productId:'P-'+id,title:'Item '+id,quantity:1,unitPrice:100,totalPrice:100}],checkoutGroupId:'CHK-SYNTHETIC',sellerId:'SELLER-'+id,sellerName:'Store '+id,sellerLocality:'Kurali',subtotal:100,itemSubtotal:100,billDiscountAmount:5,couponDiscountAmount:2,deliveryFee:10,isFreeDelivery:false,totalAmount:103,paymentMethod:'COD',paymentStatus:'pending_cod',status,placedAt:'2026-11-07T10:00:00',deliveryOtp:'',distanceKm:1,statusUpdates:[],...overrides});
+test('keeps a mixed checkout active while any seller suborder remains active',()=>{const g=groupCheckoutOrders([make('1','cancelled'),make('2','placed')]);assert.equal(g.length,1);assert.equal(g[0].status,'placed');assert.deepEqual(g[0].checkoutGroupOrderIds,['1','2']);});
+test('marks a checkout cancelled only when every seller suborder is cancelled',()=>{assert.equal(groupCheckoutOrders([make('1','cancelled'),make('2','cancelled')])[0].status,'cancelled');});
+test('uses least-progressed active status for every pair of fulfilment states',()=>{for(const a of ACTIVE)for(const b of ACTIVE){const expected=RANK[a]<=RANK[b]?a:b;for(const input of [[make('A',a),make('B',b)],[make('B',b),make('A',a)]])assert.equal(groupCheckoutOrders(input)[0].status,expected,a+' + '+b);}});
+test('cancelled children do not downgrade an active child status',()=>{assert.equal(groupCheckoutOrders([make('A','cancelled'),make('B','out_for_delivery'),make('C','picked_up')])[0].status,'picked_up');});
+test('store-pickup and ungrouped orders remain standalone',()=>{const p=make('P','ready_for_pickup',{fulfilmentMode:'STORE_PICKUP'});const u=make('U','placed',{checkoutGroupId:undefined});const d=make('D','placed');const g=groupCheckoutOrders([d,p,u]);assert.equal(g.length,3);assert.equal(g.find(x=>x.id==='P')?.fulfilmentMode,'STORE_PICKUP');assert.equal(g.find(x=>x.id==='U')?.checkoutGroupId,undefined);assert.equal(g.find(x=>x.id==='CHK-SYNTHETIC')?.checkoutGroupOrderIds?.length,1);});
+test('aggregates seller snapshots and preserves child identity',()=>{const a=make('B','placed',{items:[{productId:'P-B',title:'B',quantity:2,unitPrice:50,totalPrice:100}],subtotal:100,itemSubtotal:90,billDiscountAmount:5,couponDiscountAmount:3,deliveryFee:6,totalAmount:98,distanceKm:2});const b=make('A','accepted_by_seller',{items:[{productId:'P-A',title:'A',quantity:1,unitPrice:40,totalPrice:40}],subtotal:40,itemSubtotal:40,billDiscountAmount:2,couponDiscountAmount:1,deliveryFee:4,totalAmount:41,distanceKm:3,isFreeDelivery:true});const g=groupCheckoutOrders([a,b])[0];assert.deepEqual(g.checkoutGroupOrderIds,['A','B']);assert.deepEqual(g.items.map(x=>x.productId),['P-A','P-B']);assert.equal(g.subtotal,140);assert.equal(g.itemSubtotal,130);assert.equal(g.billDiscountAmount,7);assert.equal(g.couponDiscountAmount,4);assert.equal(g.deliveryFee,10);assert.equal(g.totalAmount,139);assert.equal(g.distanceKm,5);assert.equal(g.isFreeDelivery,false);});
+test('never copies delivery OTP into grouped order or nested child snapshots',()=>{const g=groupCheckoutOrders([make('A','picked_up',{deliveryOtp:'4821'}),make('B','picked_up',{deliveryOtp:'1937'})])[0];assert.equal('deliveryOtp' in g,false);assert.equal(g.checkoutGroupOrders?.some(x=>'deliveryOtp' in x),false);});

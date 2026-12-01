@@ -63,7 +63,7 @@ public class OrderService {
             if (groupId == null) throw new ApiException(HttpStatus.CONFLICT, "Checkout idempotency record is incomplete; retry with the same key");
             List<OrderEntity> existing = orderRepository.findLockedByCheckoutGroupId(groupId);
             return new com.kuraliupdates.bazaar.dto.order.MultiSellerOrderPlacementResponse(groupId,
-                    existing.stream().map(o -> new OrderPlacementResponse(OrderResponse.from(o), o.getDeliveryOtp())).toList());
+                    existing.stream().map(o -> new OrderPlacementResponse(OrderResponse.from(o))).toList());
         }
         if (request == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Checkout request is required");
@@ -193,11 +193,9 @@ public class OrderService {
             // Capture only after combined delivery allocation and final checkout totals are persisted.
             orderFinancialSnapshotService.capture(saved);
         }
-        List<OrderPlacementResponse> originalPlacements = new ArrayList<>(placed);
         placed.clear();
-        for (int i = 0; i < savedOrders.size(); i++) {
-            placed.add(new OrderPlacementResponse(OrderResponse.from(savedOrders.get(i)),
-                    originalPlacements.get(i).deliveryOtp()));
+        for (OrderEntity saved : savedOrders) {
+            placed.add(new OrderPlacementResponse(OrderResponse.from(saved)));
         }
         storeCheckoutRequest(idempotencyKey, buyer.getUserId(), requestHash, null, checkoutGroupId);
         return new com.kuraliupdates.bazaar.dto.order.MultiSellerOrderPlacementResponse(checkoutGroupId, List.copyOf(placed));
@@ -401,7 +399,7 @@ public class OrderService {
                     Timestamp.valueOf(now), Timestamp.valueOf(now), accepted.getKey(),
                     buyer.getEmail() == null ? "" : buyer.getEmail().trim().toLowerCase(Locale.ROOT), accepted.getValue());
         }
-        return new OrderPlacementResponse(OrderResponse.from(saved), saved.getDeliveryOtp());
+        return new OrderPlacementResponse(OrderResponse.from(saved));
     }
 
     /** Cancels every seller order in the buyer's checkout group as one inventory transaction. */

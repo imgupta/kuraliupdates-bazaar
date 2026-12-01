@@ -1,6 +1,4 @@
 package com.kuraliupdates.bazaar.dto.order;
 
-public record OrderPlacementResponse(
-        OrderResponse order,
-        String deliveryOtp
-) {}
+/** Checkout confirmation contains the order only; delivery OTP is withheld until handover tracking. */
+public record OrderPlacementResponse(OrderResponse order) {}

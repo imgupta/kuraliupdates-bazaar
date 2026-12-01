@@ -113,6 +113,30 @@ class DeliveryTrackingServiceTest {
     }
 
     @Test
+    void buyerCannotReadDeliveryOtpBeforeHandoverStage() {
+        UserSessionEntity s=session("buyer-id"); s.setActiveRole("BUYER");
+        when(sessionRepository.findBySessionToken(AuthService.hashSessionToken("buyer-stage-token"))).thenReturn(Optional.of(s));
+        when(userRepository.findById("buyer-id")).thenReturn(Optional.of(UserEntity.builder().userId("buyer-id").email("buyer@example.com").build()));
+        for(String status:java.util.List.of("PLACED","ACCEPTED_BY_SELLER","READY_FOR_PICKUP","ASSIGNED_TO_DELIVERY")){
+            String id="ORD-"+status;
+            when(orderRepository.findById(id)).thenReturn(Optional.of(OrderEntity.builder().orderId(id).buyerEmail("buyer@example.com").deliveryOtp("4821").status(status).build()));
+            assertFalse(trackingService.getOrderTracking(id,"buyer-stage-token").containsKey("deliveryOtp"),"OTP hidden during "+status);
+        }
+    }
+
+    @Test
+    void buyerReceivesDeliveryOtpOnlyAtPickupAndOnTheWayStages() {
+        UserSessionEntity s=session("buyer-id"); s.setActiveRole("BUYER");
+        when(sessionRepository.findBySessionToken(AuthService.hashSessionToken("buyer-handover-token"))).thenReturn(Optional.of(s));
+        when(userRepository.findById("buyer-id")).thenReturn(Optional.of(UserEntity.builder().userId("buyer-id").email("buyer@example.com").build()));
+        for(String status:java.util.List.of("PICKED_UP","OUT_FOR_DELIVERY")){
+            String id="ORD-"+status;
+            when(orderRepository.findById(id)).thenReturn(Optional.of(OrderEntity.builder().orderId(id).buyerEmail("buyer@example.com").deliveryOtp("4821").status(status).build()));
+            assertEquals("4821",trackingService.getOrderTracking(id,"buyer-handover-token").get("deliveryOtp"));
+        }
+    }
+
+    @Test
     void sellerScopedSessionCannotReadBuyerOrderOrDeliveryOtp() {
         UserSessionEntity sellerSession = session("buyer-id");
         sellerSession.setActiveRole("SELLER");
