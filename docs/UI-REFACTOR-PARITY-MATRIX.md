@@ -1,12 +1,12 @@
 # Buyer and Seller UI refactor parity matrix
 
-Baseline: `main` at `2a2c802756dfad201c33d4fd831ddbfb9dde20eb` (1 December 2026). This inventory maps current components and public workflows. “Existing” means source is present; hosted/runtime verification is tracked separately.
+Baseline: `main` at `2a2c802756dfad201c33d4fd831ddbfb9dde20eb` (1 December 2026). This inventory maps current components and public workflows. Catalogue and cart/checkout implementations now live under `features/buyer-catalogue/ui` and `features/buyer-cart-checkout/ui`; old `components/Buyer` paths are compatibility re-exports. “Existing” means source is present; hosted/runtime verification is tracked separately.
 
 ## Buyer portal
 
 | Area | Screen / capability | Current component / boundary | State and action coverage | PR3/4 |
 |---|---|---|---|---|
-| Navigation | Shop, Daily Help, Orders, Account, Help | `features/buyer/BuyerPortal.tsx`, `components/Buyer/BuyerHome.tsx` | Active tab, safe-area bottom navigation; account subsections retained | Implemented |
+| Navigation | Shop, Daily Help, Orders, Account, Help | `features/buyer/BuyerPortal.tsx`, `features/buyer-catalogue/ui/BuyerHome.tsx` | Active tab, safe-area bottom navigation; account subsections retained | Implemented |
 | Discovery | Catalogue home, categories, locality, search suggestions | `features/buyer-catalogue/ui/OnlineShopHome.tsx`, `BuyerHome.tsx`, `shared/ui` | Empty catalogue, no matches, filters, search, buy-again; shared INR formatting and cart/order dock actions | Partially implemented |
 | Product | Product card, details, related products | `features/buyer-catalogue/ui/ProductCard.tsx`, `ProductDetailsModal.tsx`, `shared/ui` | Stock, price, unit, seller, add, buy now; shared INR formatter and shared action buttons in cards/details | Partially implemented |
 | Compare | Comparable seller offers | `features/buyer-catalogue/ui/CompareSellersModal.tsx`, `components/Buyer/comparableProducts.ts`, `shared/ui` | Strict comparable product/pack matching; shared action buttons and INR formatting | Partially implemented |
