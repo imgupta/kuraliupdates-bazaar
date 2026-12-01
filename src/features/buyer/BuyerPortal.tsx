@@ -66,10 +66,20 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
       {!trackingOrderId && !orderConfirmation && activeTab === 'account' && <BuyerAccountPage key="account" initialSection="overview" onTrackingChange={setIsAccountTracking} />}
       {!trackingOrderId && !orderConfirmation && activeTab === 'help' && <BuyerAccountPage key="help" initialSection="help" onTrackingChange={setIsAccountTracking} />}
       {!trackingOrderId && !orderConfirmation && activeTab === 'shop' && <CartDrawer onProceedToCheckout={openBasketCheckout} />}
-      {!trackingOrderId && activeTab === 'shop' && isCheckoutOpen && (
-        <CheckoutModal items={buyNowItems ?? undefined} onClose={() => { setIsCheckoutOpen(false); setBuyNowItems(null); }} />
+      {!trackingOrderId && !orderConfirmation && activeTab === 'shop' && isCheckoutOpen && (
+        <CheckoutModal
+          items={buyNowItems ?? undefined}
+          onClose={() => { setIsCheckoutOpen(false); setBuyNowItems(null); }}
+          onOrderPlaced={order => { setTrackingOrderId(null); setOrderConfirmation(order); }}
+        />
       )}
-      {!trackingOrderId && orderConfirmation && (\n        <BuyerOrderConfirmation\n          order={orderConfirmation}\n          onTrack={orderId => { setOrderConfirmation(null); setTrackingOrderId(orderId); }}\n          onContinue={() => { setOrderConfirmation(null); setActiveTab('shop'); }}\n        />\n      )}\n      {trackingOrderId && (
+      {!trackingOrderId && orderConfirmation && (
+        <BuyerOrderConfirmation
+          order={orderConfirmation}
+          onTrack={orderId => { setOrderConfirmation(null); setTrackingOrderId(orderId); }}
+          onContinue={() => { setOrderConfirmation(null); setActiveTab('shop'); }}
+        />
+      )}\n      {trackingOrderId && (
         <OrderTrackingPage
           orderId={trackingOrderId}
           onClose={() => setTrackingOrderId(null)}
