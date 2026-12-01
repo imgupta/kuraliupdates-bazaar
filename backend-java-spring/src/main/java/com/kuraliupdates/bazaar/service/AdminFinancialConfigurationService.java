@@ -10,8 +10,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.*;
 
 /**
@@ -67,6 +70,54 @@ public class AdminFinancialConfigurationService {
         result.put("activationEnabled", false);
         result.put("notice", "Approval records professional review only. Rules remain inactive; no checkout or invoice tax behavior is enabled.");
         return result;
+    }
+
+    @Transactional
+    public Map<String,Object> createSellerPlatformFeeRule(String sellerId, String model, BigDecimal value,
+            LocalDate effectiveFrom, String changeReason, String evidenceReference, Authentication actor) {
+        String normalizedModel = model == null ? "" : model.trim().toUpperCase(Locale.ROOT);
+        if (!Set.of("FIXED","PERCENTAGE").contains(normalizedModel) || value == null
+                || value.signum() < 0 || value.compareTo(new BigDecimal("1000000")) > 0
+                || ("PERCENTAGE".equals(normalizedModel) && value.compareTo(new BigDecimal("100")) > 0)
+                || changeReason == null || changeReason.isBlank()
+                || evidenceReference == null || evidenceReference.isBlank()) {
+            throw bad("Provide a valid seller fee proposal, change reason and evidence reference");
+        }
+        BigDecimal normalizedValue;
+        try {
+            normalizedValue = value.setScale(3, RoundingMode.UNNECESSARY);
+        } catch (ArithmeticException ex) {
+            throw bad("Seller platform-fee value supports at most three decimal places");
+        }
+        Integer exists = jdbc.queryForObject("SELECT COUNT(*) FROM SELLERS WHERE SELLER_ID=?",
+                Integer.class, sellerId);
+        if (exists == null || exists == 0) throw new ApiException(HttpStatus.NOT_FOUND, "Seller not found");
+        LocalDate effective = effectiveFrom == null
+                ? LocalDate.now(ZoneId.of("Asia/Kolkata")) : effectiveFrom;
+        Integer duplicate = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM SELLER_PLATFORM_FEE_RULES WHERE SELLER_ID=? AND EFFECTIVE_FROM=?",
+                Integer.class, sellerId, java.sql.Date.valueOf(effective));
+        if (duplicate != null && duplicate > 0) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "A seller platform-fee rule already exists for this effective date; create a new effective-dated draft");
+        }
+        String ruleId = "fee-" + UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        jdbc.update("""
+            INSERT INTO SELLER_PLATFORM_FEE_RULES
+            (RULE_ID,SELLER_ID,FEE_MODEL,FEE_VALUE,EFFECTIVE_FROM,ACTIVE,UPDATED_BY,UPDATED_AT,
+             APPROVED,REVIEW_STATUS,CHANGE_REASON,EVIDENCE_REFERENCE)
+            VALUES (?,?,?,?,?,0,?,?,0,'DRAFT',?,?)
+            """, ruleId, sellerId, normalizedModel, normalizedValue, java.sql.Date.valueOf(effective),
+                actor.getName(), now, changeReason.trim(), evidenceReference.trim());
+        audit("SELLER_PLATFORM_FEE", ruleId, "DRAFT_CREATED", actor, changeReason, evidenceReference,
+                "{\"sellerId\":\"" + json(sellerId) + "\",\"feeModel\":\"" + normalizedModel
+                    + "\",\"feeValue\":\"" + normalizedValue.toPlainString()
+                    + "\",\"effectiveFrom\":\"" + effective + "\",\"active\":false}");
+        return Map.of("sellerId", sellerId, "ruleId", ruleId, "model", normalizedModel,
+                "value", normalizedValue, "effectiveFrom", effective, "reviewStatus", "DRAFT",
+                "approved", false, "active", false,
+                "notice", "Seller platform-fee draft saved. It remains inactive until separately reviewed.");
     }
 
     @Transactional
