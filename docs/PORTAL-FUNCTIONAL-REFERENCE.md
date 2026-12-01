@@ -36,6 +36,12 @@ Frontend auth client: `src/services/domains/authApi.ts`. Backend auth/session ro
 
 Frontend clients include `buyerApi.ts`, `catalogApi.ts`, `buyerOrdersApi.ts`, `buyerPaymentsApi.ts`, `buyerReturnsApi.ts`, `trackingApi.ts` and `negotiationChatApi.ts`.
 
+### Buyer UI navigation and grouped order presentation
+
+The Buyer portal has primary Shop, Daily Help, Orders, Account and Help destinations. Order history and tracking retain per-seller suborder status within a buyer-facing checkout group. Account sub-sections continue to provide profile, saved addresses, current/history orders, Daily Help history and support. No payment, refund, authentication, OTP or backend API semantics are changed by the presentation layer.
+
+See [UI refactor parity matrix](UI-REFACTOR-PARITY-MATRIX.md) for the screen-to-component inventory.
+
 ## Seller
 
 - Registration, draft continuation, business profile and applicable document upload.
