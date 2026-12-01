@@ -38,6 +38,12 @@ public class AdminFinancialConfigurationService {
                    EVIDENCE_REFERENCE,APPROVED_BY,APPROVED_AT,UPDATED_BY,UPDATED_AT
             FROM BUYER_PLATFORM_FEE_RULES ORDER BY UPDATED_AT DESC FETCH FIRST 100 ROWS ONLY
             """));
+        result.put("sellerPlatformFeeRules", jdbc.queryForList("""
+            SELECT RULE_ID,SELLER_ID,FEE_MODEL,FEE_VALUE,EFFECTIVE_FROM,ACTIVE,APPROVED,
+                   REVIEW_STATUS,CHANGE_REASON,EVIDENCE_REFERENCE,APPROVED_BY,APPROVED_AT,
+                   UPDATED_BY,UPDATED_AT
+            FROM SELLER_PLATFORM_FEE_RULES ORDER BY UPDATED_AT DESC FETCH FIRST 100 ROWS ONLY
+            """));
         result.put("kuTaxProfiles", jdbc.queryForList("""
             SELECT PROFILE_ID,PROFILE_KEY,EFFECTIVE_FROM,EFFECTIVE_TO,LEGAL_ENTITY_NAME,
                    REGISTRATION_STATUS,PLACE_OF_SUPPLY,STATE_CODE,INVOICE_SERIES_PREFIX,
@@ -283,6 +289,7 @@ public class AdminFinancialConfigurationService {
             return switch (type.trim().toUpperCase(Locale.ROOT)) {
                 case "TAX_RULE" -> new ConfigTable("GST_TAX_RULES", "TAX_RULE_ID", "TAX_RULE");
                 case "BUYER_PLATFORM_FEE" -> new ConfigTable("BUYER_PLATFORM_FEE_RULES", "RULE_ID", "BUYER_PLATFORM_FEE");
+                case "SELLER_PLATFORM_FEE" -> new ConfigTable("SELLER_PLATFORM_FEE_RULES", "RULE_ID", "SELLER_PLATFORM_FEE");
                 case "KU_TAX_PROFILE" -> new ConfigTable("KU_FINANCIAL_TAX_PROFILE", "PROFILE_ID", "KU_TAX_PROFILE");
                 case "DELIVERY_CLASSIFICATION" -> new ConfigTable("DELIVERY_FINANCIAL_CLASSIFICATION", "CLASSIFICATION_ID", "DELIVERY_CLASSIFICATION");
                 default -> throw new ApiException(HttpStatus.BAD_REQUEST, "Unsupported financial configuration type");
