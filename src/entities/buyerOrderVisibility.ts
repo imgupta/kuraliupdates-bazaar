@@ -23,6 +23,16 @@ export const isActiveBuyerOrder = (order: Pick<Order, 'status'>): boolean => {
   return !TERMINAL_ORDER_STATUSES.has(status);
 };
 
+/** Keep cancelled seller rows visible while a sibling in the same delivery checkout remains active. Store Pickup orders stay independent. */
+export const retainActiveBuyerCheckoutSiblings = (orders: Order[]): Order[] => {
+  const activeCheckoutGroupIds = new Set(orders
+    .filter(order => order.checkoutGroupId && order.fulfilmentMode !== 'STORE_PICKUP' && isActiveBuyerOrder(order))
+    .map(order => order.checkoutGroupId as string));
+  return orders.filter(order => isActiveBuyerOrder(order)
+    || Boolean(order.checkoutGroupId && order.fulfilmentMode !== 'STORE_PICKUP'
+      && activeCheckoutGroupIds.has(order.checkoutGroupId)));
+};
+
 /**
  * A confirmed checkout response is inserted optimistically before the list API
  * necessarily observes the transaction. Preserve only this buyer's recent,
