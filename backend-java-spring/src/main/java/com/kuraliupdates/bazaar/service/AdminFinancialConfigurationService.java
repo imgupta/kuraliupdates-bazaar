@@ -47,6 +47,16 @@ public class AdminFinancialConfigurationService {
                    UPDATED_BY,UPDATED_AT
             FROM SELLER_PLATFORM_FEE_RULES ORDER BY UPDATED_AT DESC FETCH FIRST 100 ROWS ONLY
             """));
+        result.put("sellerTaxProfiles", jdbc.queryForList("""
+            SELECT V.PROFILE_VERSION_ID,V.SELLER_ID,S.STORE_NAME,V.TAX_REGIME,V.LEGAL_NAME,
+                   V.STATE_CODE,V.PLACE_OF_SUPPLY,V.EFFECTIVE_FROM,V.EFFECTIVE_TO,
+                   V.APPROVED,V.ACTIVE,V.REVIEW_STATUS,V.CHANGE_REASON,V.EVIDENCE_REFERENCE,
+                   V.CREATED_BY,V.CREATED_AT,V.APPROVED_BY,V.APPROVED_AT
+            FROM SELLER_TAX_PROFILE_VERSIONS V
+            JOIN SELLERS S ON S.SELLER_ID=V.SELLER_ID
+            ORDER BY V.CREATED_AT DESC,V.PROFILE_VERSION_ID DESC
+            FETCH FIRST 100 ROWS ONLY
+            """));
         result.put("kuTaxProfiles", jdbc.queryForList("""
             SELECT PROFILE_ID,PROFILE_KEY,EFFECTIVE_FROM,EFFECTIVE_TO,LEGAL_ENTITY_NAME,
                    REGISTRATION_STATUS,PLACE_OF_SUPPLY,STATE_CODE,INVOICE_SERIES_PREFIX,
@@ -119,6 +129,49 @@ public class AdminFinancialConfigurationService {
                 "value", normalizedValue, "effectiveFrom", effective, "reviewStatus", "DRAFT",
                 "approved", false, "active", false,
                 "notice", "Seller platform-fee draft saved. It remains inactive until separately reviewed.");
+    }
+
+    @Transactional
+    public Map<String,Object> createSellerTaxProfileDraft(AdminSellerTaxProfileDraftRequest request,
+            Authentication actor) {
+        validateDates(request.effectiveFrom(), request.effectiveTo());
+        if (request.taxRegime() == FinancialContract.SellerTaxRegime.UNCONFIGURED) {
+            throw bad("Choose GST_REGISTERED or NON_GST for the seller profile draft");
+        }
+        if (request.taxRegime() == FinancialContract.SellerTaxRegime.GST_REGISTERED
+                && (request.gstin() == null || !request.gstin().trim().toUpperCase(Locale.ROOT).matches("[0-9A-Z]{15}"))) {
+            throw bad("GST-registered seller profiles require a 15-character GSTIN value");
+        }
+        if (request.taxRegime() == FinancialContract.SellerTaxRegime.NON_GST
+                && request.gstin() != null && !request.gstin().isBlank()) {
+            throw bad("A non-GST seller profile must not include a GSTIN");
+        }
+        Integer exists = jdbc.queryForObject("SELECT COUNT(*) FROM SELLERS WHERE SELLER_ID=?",
+                Integer.class, request.sellerId());
+        if (exists == null || exists == 0) throw new ApiException(HttpStatus.NOT_FOUND, "Seller not found");
+        String id = "stpv-" + UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        jdbc.update("""
+            INSERT INTO SELLER_TAX_PROFILE_VERSIONS
+            (PROFILE_VERSION_ID,SELLER_ID,TAX_REGIME,GSTIN,LEGAL_NAME,REGISTERED_ADDRESS,
+             STATE_CODE,PLACE_OF_SUPPLY,EFFECTIVE_FROM,EFFECTIVE_TO,APPROVED,APPROVED_BY,
+             APPROVED_AT,ACTIVE,REVIEW_STATUS,CHANGE_REASON,EVIDENCE_REFERENCE,CREATED_BY,CREATED_AT)
+            VALUES (?,?,?,?,?,?,?,?,?,?,0,NULL,NULL,0,'DRAFT',?,?,?,?)
+            """, id, request.sellerId(), request.taxRegime().name(), blankToNull(request.gstin()),
+                blankToNull(request.legalName()), blankToNull(request.registeredAddress()),
+                blankToNull(request.stateCode()), blankToNull(request.placeOfSupply()),
+                java.sql.Date.valueOf(request.effectiveFrom()), sqlDate(request.effectiveTo()),
+                request.changeReason().trim(), request.evidenceReference().trim(), actor.getName(), now);
+        audit("SELLER_TAX_PROFILE", id, "DRAFT_CREATED", actor, request.changeReason(),
+                request.evidenceReference(),
+                "{\"sellerId\":\"" + json(request.sellerId()) + "\",\"taxRegime\":\"" + request.taxRegime().name()
+                    + "\",\"legalName\":\"" + json(request.legalName()) + "\",\"stateCode\":\"" + json(request.stateCode())
+                    + "\",\"placeOfSupply\":\"" + json(request.placeOfSupply()) + "\",\"effectiveFrom\":\"" + request.effectiveFrom()
+                    + "\",\"active\":false}");
+        return Map.of("profileVersionId", id, "sellerId", request.sellerId(),
+                "taxRegime", request.taxRegime().name(), "reviewStatus", "DRAFT",
+                "approved", false, "active", false,
+                "notice", "Seller tax-profile version saved as an inactive draft; no tax treatment is activated.");
     }
 
     @Transactional
@@ -342,6 +395,7 @@ public class AdminFinancialConfigurationService {
                 case "TAX_RULE" -> new ConfigTable("GST_TAX_RULES", "TAX_RULE_ID", "TAX_RULE");
                 case "BUYER_PLATFORM_FEE" -> new ConfigTable("BUYER_PLATFORM_FEE_RULES", "RULE_ID", "BUYER_PLATFORM_FEE");
                 case "SELLER_PLATFORM_FEE" -> new ConfigTable("SELLER_PLATFORM_FEE_RULES", "RULE_ID", "SELLER_PLATFORM_FEE");
+                case "SELLER_TAX_PROFILE" -> new ConfigTable("SELLER_TAX_PROFILE_VERSIONS", "PROFILE_VERSION_ID", "SELLER_TAX_PROFILE");
                 case "KU_TAX_PROFILE" -> new ConfigTable("KU_FINANCIAL_TAX_PROFILE", "PROFILE_ID", "KU_TAX_PROFILE");
                 case "DELIVERY_CLASSIFICATION" -> new ConfigTable("DELIVERY_FINANCIAL_CLASSIFICATION", "CLASSIFICATION_ID", "DELIVERY_CLASSIFICATION");
                 default -> throw new ApiException(HttpStatus.BAD_REQUEST, "Unsupported financial configuration type");
