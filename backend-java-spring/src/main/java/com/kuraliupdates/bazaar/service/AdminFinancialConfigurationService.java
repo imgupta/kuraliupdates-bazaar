@@ -134,6 +134,7 @@ public class AdminFinancialConfigurationService {
     @Transactional
     public Map<String,Object> createSellerTaxProfileDraft(AdminSellerTaxProfileDraftRequest request,
             Authentication actor) {
+        requireAdmin(actor);
         validateDates(request.effectiveFrom(), request.effectiveTo());
         if (request.taxRegime() == FinancialContract.SellerTaxRegime.UNCONFIGURED) {
             throw bad("Choose GST_REGISTERED or NON_GST for the seller profile draft");
