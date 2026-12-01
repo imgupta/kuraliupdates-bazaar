@@ -13,6 +13,7 @@ export interface BuyerSellerOrderViewModel {
 }
 export interface BuyerOrderGroupViewModel {
   id: string;
+  sourceOrder: Order;
   checkoutGroupId?: string;
   status: string;
   paymentStatus: string;
@@ -41,6 +42,7 @@ export const toBuyerOrderGroupViewModels = (orders: Order[]): BuyerOrderGroupVie
     const paymentStates = new Set(sellerOrders.map(item => item.paymentStatus));
     return {
       id: group.id,
+      sourceOrder: group,
       checkoutGroupId: group.checkoutGroupId,
       status: String(group.status || 'placed'),
       paymentStatus: paymentStates.size > 1 ? 'mixed' : sellerOrders[0]?.paymentStatus || 'pending',
