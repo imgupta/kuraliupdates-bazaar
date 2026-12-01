@@ -44,3 +44,13 @@ test('blocks checkout-wide cancellation when any remaining seller order is fulfi
  assert.equal(canCancelBuyerOrderGroup(paid),false);
  assert.equal(canCancelBuyerOrderGroup(cancelledSibling),false);
 });
+
+test('multi-store pickup checkout keeps every seller order independently visible',()=>{
+ const groups=toBuyerOrderGroupViewModels([
+  makeOrder('P1','ready_for_pickup',{checkoutGroupId:'CHK-PICKUP',fulfilmentMode:'STORE_PICKUP',totalAmount:90}),
+  makeOrder('P2','placed',{checkoutGroupId:'CHK-PICKUP',fulfilmentMode:'STORE_PICKUP',totalAmount:110}),
+ ]);
+ assert.equal(groups.length,2);
+ assert.deepEqual(groups.map(group=>group.sellerOrders[0].orderId),['P1','P2']);
+ assert.equal(groups.reduce((sum,group)=>sum+group.totalAmount,0),200);
+});
