@@ -3,12 +3,12 @@ import { Home, Package, ShoppingBag, UserRound, Headset } from 'lucide-react';
 import { BuyerHome } from '../buyer-catalogue';
 import { useApp } from '../../context/AppContext';
 import { CartDrawer, CheckoutModal } from '../buyer-cart-checkout';
-import { OrderTrackingPage } from '../buyer-orders';
+import { BuyerOrderConfirmation, OrderTrackingPage } from '../buyer-orders';
 import { BuyerAccountPage } from '../buyer-account';
 import { Badge } from '../../shared/ui';
 import { formatINR } from '../../shared/formatters/money';
 import { NegotiationChatModal } from '../../components/Buyer/NegotiationChatModal';
-import type { CartItem, Product } from '../../types';
+import type { CartItem, Order, Product } from '../../types';
 
 export type BuyerPortalProps = {
   searchQuery: string;
@@ -34,6 +34,7 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
   const [isAccountTracking, setIsAccountTracking] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [buyNowItems, setBuyNowItems] = useState<CartItem[] | null>(null);
+  const [orderConfirmation, setOrderConfirmation] = useState<Order | null>(null);
   const selectTab = (tab: typeof activeTab) => {
     setActiveTab(tab);
     setIsCartOpen(false);
@@ -50,7 +51,7 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
 
   return (
     <>
-      {!trackingOrderId && (activeTab === 'shop' || activeTab === 'daily-help') && <BuyerHome
+      {!trackingOrderId && !orderConfirmation && (activeTab === 'shop' || activeTab === 'daily-help') && <BuyerHome
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         selectedCategory={selectedCategory}
@@ -61,22 +62,22 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
         initialMode={activeTab === 'daily-help' ? 'daily-help' : 'shop'}
         onModeChange={mode => setActiveTab(mode)}
       />}
-      {!trackingOrderId && activeTab === 'orders' && <BuyerAccountPage key="orders" initialSection="orders" onTrackingChange={setIsAccountTracking} />}
-      {!trackingOrderId && activeTab === 'account' && <BuyerAccountPage key="account" initialSection="overview" onTrackingChange={setIsAccountTracking} />}
-      {!trackingOrderId && activeTab === 'help' && <BuyerAccountPage key="help" initialSection="help" onTrackingChange={setIsAccountTracking} />}
-      {!trackingOrderId && activeTab === 'shop' && <CartDrawer onProceedToCheckout={openBasketCheckout} />}
+      {!trackingOrderId && !orderConfirmation && activeTab === 'orders' && <BuyerAccountPage key="orders" initialSection="orders" onTrackingChange={setIsAccountTracking} />}
+      {!trackingOrderId && !orderConfirmation && activeTab === 'account' && <BuyerAccountPage key="account" initialSection="overview" onTrackingChange={setIsAccountTracking} />}
+      {!trackingOrderId && !orderConfirmation && activeTab === 'help' && <BuyerAccountPage key="help" initialSection="help" onTrackingChange={setIsAccountTracking} />}
+      {!trackingOrderId && !orderConfirmation && activeTab === 'shop' && <CartDrawer onProceedToCheckout={openBasketCheckout} />}
       {!trackingOrderId && activeTab === 'shop' && isCheckoutOpen && (
         <CheckoutModal items={buyNowItems ?? undefined} onClose={() => { setIsCheckoutOpen(false); setBuyNowItems(null); }} />
       )}
-      {trackingOrderId && (
+      {!trackingOrderId && orderConfirmation && (\n        <BuyerOrderConfirmation\n          order={orderConfirmation}\n          onTrack={orderId => { setOrderConfirmation(null); setTrackingOrderId(orderId); }}\n          onContinue={() => { setOrderConfirmation(null); setActiveTab('shop'); }}\n        />\n      )}\n      {trackingOrderId && (
         <OrderTrackingPage
           orderId={trackingOrderId}
           onClose={() => setTrackingOrderId(null)}
           onSwitchOrder={setTrackingOrderId}
         />
       )}
-      {!trackingOrderId && <NegotiationChatModal />}
-      {!trackingOrderId && !isAccountTracking && !isCheckoutOpen && !isCartOpen && (
+      {!trackingOrderId && !orderConfirmation && <NegotiationChatModal />}
+      {!trackingOrderId && !orderConfirmation && !isAccountTracking && !isCheckoutOpen && !isCartOpen && (
         <nav aria-label="Buyer navigation" className="fixed inset-x-0 bottom-0 z-[80] border-t border-slate-200 bg-white/95 px-2 pb-[calc(env(safe-area-inset-bottom)+6px)] pt-2 shadow-[0_-6px_24px_rgba(15,23,42,0.08)] backdrop-blur-md">
           <div className="mx-auto grid max-w-xl grid-cols-5 gap-1">
             {([
