@@ -162,6 +162,9 @@ public class AdminFinancialConfigurationController {
     public Map<String,Object> createDeliveryClassification(@Valid @RequestBody DeliveryFinancialClassificationDraftRequest request, Authentication actor) {
         requireAdmin(actor);
         validateDates(request.effectiveFrom(), request.effectiveTo());
+        if (request.changeReason().isBlank() || request.evidenceReference().isBlank()) {
+            throw bad("Change reason and evidence reference are required");
+        }
         if (request.supplierModel() == FinancialContract.SupplierModel.SELLER_SUPPLIED) {
             throw bad("SELLER_SUPPLIED is not supported by the current V67 supplier-model constraint; no classification was saved");
         }
@@ -236,6 +239,11 @@ public class AdminFinancialConfigurationController {
         if (split.cgstRate() == null || split.sgstRate() == null
                 || split.igstRate() == null || split.cessRate() == null) {
             throw bad("Provide all four tax split rates or leave the split unconfigured");
+        }
+        for (java.math.BigDecimal rate : List.of(split.cgstRate(), split.sgstRate(), split.igstRate(), split.cessRate())) {
+            if (rate.signum() < 0 || rate.compareTo(new java.math.BigDecimal("100")) > 0) {
+                throw bad("Tax component split rates must be between 0 and 100");
+            }
         }
     }
     private void validateDates(LocalDate from, LocalDate to) {
