@@ -14,13 +14,13 @@ const returns = read('../src/components/Seller/SellerReturnsWorkspace.tsx');
 const payments = read('../src/components/Seller/SellerPaymentWorkspace.tsx');
 const invoices = read('../src/components/Seller/SellerPurchaseInvoiceWorkspace.tsx');
 const sellerStyles = read('../src/index.css');
-const buyerAdjustments = read('../src/components/Buyer/BuyerOrderAdjustmentPanel.tsx');
+const buyerAdjustments = read('../src/features/buyer-orders/ui/BuyerOrderAdjustmentPanel.tsx');
 const adjustmentService = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerOrderAdjustmentService.java');
 const destinationCrypto = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/RefundDestinationCrypto.java');
 const adjustmentMigration = read('../backend-java-spring/src/main/resources/db/migration/V61__seller_order_item_unavailability_and_refunds.sql');
 const sellerDirectPayments = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerDirectPaymentService.java');
 const sellerReturnService = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerReturnService.java');
-const buyerReturnPanel = read('../src/components/Buyer/BuyerReturnPanel.tsx');
+const buyerReturnPanel = read('../src/features/buyer-orders/ui/BuyerReturnPanel.tsx');
 
 test('seller action button exposes pending, live and reduced-motion states', () => {
   assert.match(actionButton, /aria-busy=\{pending \|\| undefined\}/);
