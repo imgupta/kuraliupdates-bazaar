@@ -14,6 +14,8 @@ import {
   BadgePercent,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { Button } from '../../shared/ui';
+import { formatINR } from '../../shared/formatters/money';
 
 interface CartDrawerProps {
   onProceedToCheckout: () => void;
@@ -244,7 +246,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onProceedToCheckout }) =
                           {appliedCoupon.code}
                         </span>
                         <span className="ml-2 text-emerald-700 text-[11px]">
-                          (-₹{cartCalculations.couponDiscount})
+                          (−{formatINR(cartCalculations.couponDiscount)})
                         </span>
                       </div>
                       <button
@@ -307,19 +309,19 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onProceedToCheckout }) =
               <div className="min-w-0 space-y-1.5 text-xs">
                 <div className="flex justify-between text-slate-600">
                   <span>Items total <span className="text-[10px] text-slate-400">(after product prices)</span></span>
-                  <span className="shrink-0">₹{cartCalculations.itemSubtotal.toFixed(2)}</span>
+                  <span className="shrink-0">{formatINR(cartCalculations.itemSubtotal)}</span>
                 </div>
                 {productSavings > 0 && (
                   <div className="flex justify-between text-emerald-700">
                     <span>Product savings <span className="text-[10px]">(already included above)</span></span>
-                    <span>−₹{productSavings.toFixed(2)}</span>
+                    <span>−{formatINR(productSavings)}</span>
                   </div>
                 )}
 
                 {cartCalculations.billDiscount > 0 && (
                   <div className="flex justify-between text-emerald-600 font-medium">
                     <span>Store Bill Discount</span>
-                    <span>-₹{cartCalculations.billDiscount}</span>
+                    <span>−{formatINR(cartCalculations.billDiscount)}</span>
                   </div>
                 )}
 
@@ -336,7 +338,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onProceedToCheckout }) =
                     {cartCalculations.isFreeDelivery ? (
                       <strong className="text-emerald-600 uppercase">FREE</strong>
                     ) : (
-                      `₹${cartCalculations.deliveryFee}`
+                      formatINR(cartCalculations.deliveryFee)
                     )}
                   </span>
                 </div>
@@ -344,33 +346,34 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onProceedToCheckout }) =
                 {totalSavings > 0 && (
                   <div className="flex items-center justify-between rounded-lg bg-emerald-50 px-2.5 py-2 text-[11px] font-bold text-emerald-800">
                     <span className="flex items-center gap-1.5"><BadgePercent className="h-3.5 w-3.5" /> Total savings</span>
-                    <span>₹{totalSavings.toFixed(2)}</span>
+                    <span>{formatINR(totalSavings)}</span>
                   </div>
                 )}
                 <div className="pt-2 border-t border-slate-200 flex justify-between items-baseline font-extrabold text-sm text-slate-900">
                   <span>Final Payable</span>
                   <span className="text-lg text-amber-600 font-black">
-                    ₹{cartCalculations.finalTotal}
+                    {formatINR(cartCalculations.finalTotal)}
                   </span>
                 </div>
               </div>
 
               {cartCalculations.freeDeliveryThreshold > 0 && (
                 <p className="text-[11px] leading-relaxed text-slate-500">
-                  Free delivery threshold: ₹{cartCalculations.freeDeliveryThreshold}. The delivery fee for this basket is shown in the total above.
+                  Free delivery threshold: {formatINR(cartCalculations.freeDeliveryThreshold)}. The delivery fee for this basket is shown in the total above.
                 </p>
               )}
 
-              <button
+              <Button
+                type="button"
                 onClick={() => {
                   setIsCartOpen(false);
                   onProceedToCheckout();
                 }}
-                className="w-full py-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-xl font-extrabold text-sm shadow-md hover:shadow-lg flex items-center justify-center gap-2 transition-all cursor-pointer"
+                className="w-full min-h-12 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 py-3 text-sm font-extrabold text-white shadow-md transition-all hover:from-amber-600 hover:to-orange-600 hover:shadow-lg"
               >
                 <span>Proceed to Checkout</span>
                 <ArrowRight className="w-4 h-4" />
-              </button>
+              </Button>
             </div>
           )}
         </div>
