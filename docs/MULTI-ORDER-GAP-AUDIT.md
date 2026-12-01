@@ -107,7 +107,7 @@ Existing backend regression evidence:
 | Delivery OTP split-job behavior | Source behavior observed; business intent unconfirmed | Test combined and individually claimed children, including post-claim cancellation and OTP rotation policy. |
 | Real provider and Oracle integration | Not verified by this source audit | Use isolated staging fixtures only; no production/shared business writes. |
 
-## 5. Business decisions required before changing money or delivery semantics
+## 5. Business decisions and approved Buyer payable presentation
 
 1. **Partial seller cancellation and Buyer totals — decision recorded:** Buyer revised payable is the sum of non-cancelled seller-order persisted totals. Cancelled seller-order totals are shown separately as excluded, alongside the original checkout total. Each remaining seller order keeps its own persisted delivery-fee snapshot; cancelled fees are not redistributed. This is a display-only projection and is not a refund amount, payment adjustment, or ledger mutation.
 2. **Buyer cancellation scope:** A standalone order can be cancelled individually; a multi-seller checkout cancellation cancels all remaining eligible children. There is no Buyer API to cancel one seller child within a multi-seller group. Confirm whether group-wide cancellation is the intended contract or whether a new server-side per-seller cancellation operation is required.
