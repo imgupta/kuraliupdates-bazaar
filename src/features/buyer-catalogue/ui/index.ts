@@ -4,3 +4,4 @@ export { ProductCard } from './ProductCard';
 export { ProductDetailsModal } from './ProductDetailsModal';
 export { CompareSellersModal } from './CompareSellersModal';
 export { NegotiationChatModal } from './NegotiationChatModal';
+export { BuyerSavedListsPanel } from './BuyerSavedListsPanel';
