@@ -6,7 +6,7 @@ import { BuyerHelpSupport } from './BuyerHelpSupport';
 import { buyerOrdersApi } from '../../../services/domains/buyerOrdersApi';
 import { buyerApi } from '../../../services/domains/buyerApi';
 import type { DailyHelpBooking } from '../../../types';
-import { isActiveBuyerOrder, matchesBuyerOrderIdentity } from '../../../entities/buyerOrderVisibility';
+import { matchesBuyerOrderIdentity, retainActiveBuyerCheckoutSiblings } from '../../../entities/buyerOrderVisibility';
 import { OrderTrackingPage, useBuyerOrderGroups, BuyerOrderGroupCard } from '../../buyer-orders';
 import { Badge, Button, EmptyState, Input, PageHeader } from '../../../shared/ui';
 
@@ -47,7 +47,7 @@ export const BuyerAccountPage: React.FC<{ initialSection?: BuyerAccountSection; 
   const addresses = user.savedAddresses || [];
   const openTracking = (orderId: string) => { setTrackingOrderId(orderId); onTrackingChange?.(true); };
   const buyerOrders = useMemo(() => orders.filter(order => matchesBuyerOrderIdentity(order, user)), [orders, user.email, user.phone]);
-  const currentOrders = buyerOrders.filter(isActiveBuyerOrder);
+  const currentOrders = useMemo(() => retainActiveBuyerCheckoutSiblings(buyerOrders), [buyerOrders]);
 
   // Revalidate when the buyer opens either order list; the current context snapshot
   // remains visible immediately while the authenticated list request completes.
