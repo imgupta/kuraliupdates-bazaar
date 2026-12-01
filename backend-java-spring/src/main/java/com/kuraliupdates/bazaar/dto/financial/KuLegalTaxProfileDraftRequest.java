@@ -13,6 +13,7 @@ public record KuLegalTaxProfileDraftRequest(
         @Size(max = 15) String gstin,
         @Size(max = 500) String registeredAddress,
         @Size(max = 2) String stateCode,
+    @Size(max = 80) String placeOfSupply,
         @Size(max = 24) String invoiceSeriesPrefix,
         @Size(max = 20) String commissionSacCode,
         @Size(max = 20) String buyerPlatformFeeSacCode,
