@@ -215,10 +215,19 @@ public class AdminFinancialConfigurationController {
         requireAdmin(actor);
         ConfigTable table = ConfigTable.from(configurationType);
         List<Map<String,Object>> existing = jdbc.queryForList(
-                "SELECT " + table.idColumn + " FROM " + table.table + " WHERE " + table.idColumn + "=?",
-                configurationId);
+                "SELECT " + table.idColumn + ",REVIEW_STATUS FROM " + table.table
+                        + " WHERE " + table.idColumn + "=? FOR UPDATE", configurationId);
         if (existing.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "Financial configuration draft not found");
         String action = request.decision() == FinancialContract.ApprovalDecision.APPROVE ? "APPROVED" : "REJECTED";
+        String currentStatus = String.valueOf(existing.get(0).get("REVIEW_STATUS"));
+        if (action.equals(currentStatus)) {
+            return Map.of("configurationId", configurationId, "configurationType", table.auditType,
+                    "reviewStatus", action, "approved", "APPROVED".equals(action), "active", false,
+                    "idempotentReplay", true);
+        }
+        if (!"DRAFT".equals(currentStatus) && !"PENDING_APPROVAL".equals(currentStatus)) {
+            throw new ApiException(HttpStatus.CONFLICT, "A reviewed configuration cannot be changed; create a new effective-dated draft");
+        }
         if ("APPROVED".equals(action)) {
             jdbc.update("UPDATE " + table.table + " SET APPROVED=1,ACTIVE=0,APPROVED_BY=?,APPROVED_AT=?,REVIEW_STATUS='APPROVED' WHERE " + table.idColumn + "=?",
                     actor.getName(), LocalDateTime.now(), configurationId);
