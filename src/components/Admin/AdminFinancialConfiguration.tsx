@@ -320,8 +320,8 @@ export const AdminFinancialConfiguration: React.FC = () => {
         {group.rows.length === 0 ? <p className="text-xs text-slate-500">No records.</p> : group.rows.map((row: any) => {
           const id = String(row[group.id]);
           const status = String(row.REVIEW_STATUS || (Number(row.APPROVED) === 1 ? 'APPROVED' : 'DRAFT'));
-          const description = row.TAX_CATEGORY_CODE || row.SCOPE || row.LEGAL_ENTITY_NAME || row.TAX_REGIME || row.SUPPLIER_MODEL
-              || (row.SELLER_ID ? row.SELLER_ID + ' · ' + row.FEE_MODEL + ' ' + row.FEE_VALUE : id);
+          const description = row.TAX_CATEGORY_CODE || row.SCOPE || row.LEGAL_ENTITY_NAME || row.SUPPLIER_MODEL
+              || (row.SELLER_ID ? (row.STORE_NAME || row.LEGAL_NAME || row.SELLER_ID) + ' · ' + (row.TAX_REGIME || row.FEE_MODEL || '') + (row.FEE_VALUE ? ' ' + row.FEE_VALUE : '') : row.TAX_REGIME || id);
           return <article key={id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3">
             <div className="min-w-0"><p className="break-all text-xs font-bold">{description} · {id}</p><p className="mt-1 text-[11px] text-slate-600">{status} · {row.EFFECTIVE_FROM || '—'} · {Number(row.ACTIVE) === 1 ? 'ACTIVE' : 'INACTIVE'}</p><p className="mt-1 text-[11px] text-slate-500">{row.CHANGE_REASON || 'No reason recorded'} {row.EVIDENCE_REFERENCE ? '· ' + row.EVIDENCE_REFERENCE : ''}</p></div>
             {(status === 'DRAFT' || status === 'PENDING_APPROVAL') && <div className="flex gap-2"><button type="button" disabled={!!busy} onClick={() => void decide(group.type, id, 'APPROVE')} className="min-h-9 rounded-lg bg-emerald-700 px-3 text-[11px] font-bold text-white disabled:opacity-50">Approve</button><button type="button" disabled={!!busy} onClick={() => void decide(group.type, id, 'REJECT')} className="min-h-9 rounded-lg border border-rose-300 px-3 text-[11px] font-bold text-rose-700 disabled:opacity-50">Reject</button></div>}
