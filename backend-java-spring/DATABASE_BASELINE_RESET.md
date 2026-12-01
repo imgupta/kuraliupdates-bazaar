@@ -2,62 +2,82 @@
 
 ## Decision
 
-- Treat the current main application code as the functional baseline.
-- The target is the disposable staging Oracle schema only.
-- Preserve Flyway as the forward schema-change mechanism. Replace the historical migration chain with a fresh, reviewed baseline only after that baseline has been proven against an empty Oracle schema.
-- Do not use Hibernate schema auto-create/update as the schema-management mechanism.
-- No reset is performed by this document. Reset execution requires a verified staging connection, an export/backup, and a successful rehearsal.
+Treat the current main application code as the functional baseline. The target is the dedicated disposable staging Oracle schema only. Preserve Flyway for future schema changes, but replace the historical migration chain with a fresh, reviewed baseline after it is proven against an empty schema.
 
-## Repository facts audited
+## One-time code-driven reset
 
-At the baseline commit reviewed for this work:
+Script: `scripts/OracleStagingReset.java`
 
-- 45 SQL migrations are under src/main/resources/db/migration (versions V22.1 and V23–V40, V42–V46, V49–V69).
-- 12 Java migrations are under src/main/java/db/migration (V14–V22, V41, V47–V48).
-- The current backend contains 22 JPA entity classes.
-- application.yml has Hibernate DDL generation disabled, Flyway enabled, baseline-on-migrate enabled, baseline version 13, and ignores missing migrations.
-- Flyway is wired into a custom asynchronous startup migration and readiness gate. This behavior must be deliberately simplified or retained; it must not be accidentally orphaned.
-- schema-oracle.sql is a legacy bootstrap script. Its opening section drops a limited list of old tables and its table definitions do not represent the complete current application schema. It is not an acceptable reset or current baseline.
-- data-oracle.sql contains historical demo records and must not be run automatically as part of a clean reset.
+The script:
+- Connects using `ORACLE_JDBC_URL`, `ORACLE_USERNAME` and `ORACLE_PASSWORD`.
+- Requires the exact confirmation token `KU_STAGING_RESET_CONFIRM=DROP_ALL_TABLES_IN_STAGING`.
+- Requires independently supplied expected schema, database name and service name.
+- Verifies all three values against the live Oracle connection before executing DDL.
+- Drops every table owned by that schema using `DROP TABLE ... CASCADE CONSTRAINTS PURGE`.
+- Verifies that `USER_TABLES` is empty afterward.
+- Stops at the first error and reports the failed table.
 
-## Why the old migration files cannot simply be deleted
+It does not drop the Oracle user/database, standalone sequences, standalone views, packages, procedures, functions or other non-table objects. The Flyway history table is a table and will be dropped with the rest.
 
-The migration chain starts from an assumed pre-existing schema at version 13. The repository does not contain a complete, authoritative V1–V13 migration chain. The older schema-oracle.sql is not sufficient to reconstruct the current schema by itself. Later SQL and Java migrations add business-critical features, including seller onboarding/compliance, sessions and portal handoffs, multi-seller fulfilment, complaints/suspension, returns/refunds, seller billing, wallets, financial snapshots, invoice tax components, admin security and Daily Help OTP behavior.
+**Oracle DDL implicitly commits.** A failed run can leave a partially emptied schema; it cannot be rolled back as one transaction.
 
-A new baseline must therefore be generated from a reconciled current schema—not guessed from the legacy bootstrap file.
+## Required precautions
 
-## Safe execution sequence
+1. Pause the Render backend before running this script. The currently deployed application has Flyway startup migration enabled and may attempt to initialize the empty schema using the historical chain.
+2. Confirm the connected target is the dedicated disposable staging schema, not production or a shared schema.
+3. Take a restorable schema backup first if recovery may be required.
+4. Obtain exact DB_NAME and SERVICE_NAME from the Oracle identity query while connected to staging. Do not guess these values.
+5. Do not place database passwords, wallet contents or credentials in Git or chat.
+6. Run from a controlled machine with Java 25 and backend Maven dependencies available.
 
-1. **Freeze the baseline commit.** Record the exact main commit SHA and do not mix unrelated feature changes into the baseline.
-2. **Inventory staging.** Run scripts/oracle-staging-schema-inventory.sql as the application schema owner. Save all result sets, including Flyway history.
-3. **Back up staging.** Take an Oracle Data Pump schema export (or an equivalent restorable Oracle backup) and verify the export completed. Keep the backup outside the schema being reset.
-4. **Reconcile.** Compare inventory with all current JPA entities, repository/native SQL usage, SQL migrations and Java migrations. Resolve every table, column, index, constraint, sequence, trigger and required reference-data dependency.
-5. **Build the clean baseline.** Produce a single ordered Oracle DDL baseline plus separately reviewed reference-data seeds. Do not include customer/order/OTP/demo records.
-6. **Rehearse on an empty disposable schema.** Create a fresh schema, apply the baseline, start the exact baseline application commit, and verify Flyway history, Hibernate validation/startup, repositories and application readiness.
-7. **Reset staging.** Only after rehearsal and backup verification, reset the staging schema objects and apply the same baseline. Do not drop the Autonomous Database instance or alter unrelated schemas.
-8. **Verify application behavior.** Run backend tests and staging smoke/E2E for admin, buyer, seller, delivery, Daily Help, OTP, order lifecycle, returns/refunds, seller billing, invoices/tax and financial reconciliation.
-9. **Retire historical migrations.** Remove/archive the old migration chain in the same reviewed code change that installs the new baseline. Keep a copy/tag of the pre-baseline migration history for audit and rollback reference.
-10. **Document recovery.** Record the baseline version, schema owner, backup identifier, application commit, deployment and verification results.
+## Run
 
-## Explicit safety boundaries
+From repository root:
 
-- The reset target must be the dedicated staging schema owner, not a production schema or a shared Oracle account.
-- No database credentials, wallet contents, OTPs, tokens or customer data belong in Git.
-- No DROP USER CASCADE, database deletion, wallet rotation, or changes to unrelated schemas.
-- Do not execute a reset if the backup cannot be restored or the schema owner cannot be positively identified.
-- Staging test accounts and fixtures must be recreated through the approved staging fixture workflow after the baseline is installed.
+```bash
+cd backend-java-spring
+mvn -q -DincludeScope=runtime dependency:build-classpath -Dmdep.outputFile=/tmp/ku-oracle-classpath.txt
 
-## Current execution status
+export ORACLE_JDBC_URL='jdbc:oracle:thin:@<staging-connect-descriptor>'
+export ORACLE_USERNAME='<staging-schema-owner>'
+export ORACLE_PASSWORD='<staging-schema-password>'
+export KU_STAGING_EXPECTED_SCHEMA='<exact-staging-schema-owner>'
+export KU_STAGING_EXPECTED_DB_NAME='<exact-staging-db-name>'
+export KU_STAGING_EXPECTED_SERVICE='<exact-staging-service-name>'
+export KU_STAGING_RESET_CONFIRM='DROP_ALL_TABLES_IN_STAGING'
+
+java --class-path "$(cat /tmp/ku-oracle-classpath.txt)" scripts/OracleStagingReset.java
+```
+
+Use the actual staging connection descriptor from Oracle Autonomous Database connection details. Do not paste credentials into chat or commit environment files.
+
+## Repository audit
+
+- 45 SQL migrations under src/main/resources/db/migration.
+- 12 Java migrations under src/main/java/db/migration.
+- 22 JPA entity classes.
+- Hibernate ddl-auto is none; Flyway is enabled with baseline-on-migrate and baseline version 13.
+- Legacy schema-oracle.sql does not represent the complete current schema and is not a valid baseline.
+- data-oracle.sql contains historical demo records and must not be run automatically.
+
+## After reset
+
+1. Reconcile current application code, SQL/Java migrations, JPA entities, repositories and native SQL.
+2. Generate complete baseline DDL and separately reviewed synthetic/reference-data seeds.
+3. Rehearse the baseline against a separate empty disposable schema.
+4. Replace the old migration chain with the new baseline and simplify Flyway startup/readiness integration.
+5. Deploy the baseline application while Render remains paused until the code is ready.
+6. Verify Flyway initialization, Oracle readiness and all staging portal workflows.
+
+## Execution status
 
 - [x] Repository migration inventory
-- [x] Entity inventory
-- [x] Legacy schema script assessed as incomplete/unsafe for this reset
-- [x] Read-only Oracle inventory script prepared
-- [ ] Execute inventory against the actual staging Oracle schema
-- [ ] Verify and retain a restorable schema backup
-- [ ] Reconcile and generate the complete baseline DDL
-- [ ] Rehearse baseline against an empty schema
-- [ ] Reset staging schema and apply baseline
-- [ ] Run full staging regression and readiness checks
+- [x] Guarded one-time table-reset utility added
+- [x] Reset runbook added
+- [ ] Pause Render backend
+- [ ] Execute against verified staging target
+- [ ] Verify zero remaining tables
+- [ ] Generate and rehearse new baseline
+- [ ] Deploy and verify staging
 
-The Oracle inventory script is intentionally read-only. The repository integration available for this task does not expose direct Oracle SQL execution or Data Pump export, so the actual database inventory/reset cannot be truthfully marked complete until run through an Oracle-authorized connection.
+The utility has not been executed by the repository integration; no Oracle tables have been deleted.
