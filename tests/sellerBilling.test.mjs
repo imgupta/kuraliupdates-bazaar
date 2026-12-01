@@ -101,3 +101,12 @@ test('seller billing balances and invoice detail include linked debit notes with
  assert.match(invoiceService,/DEBIT_NOTE_AMOUNT/);
  assert.match(invoiceService,/L\.CGST_AMOUNT/);
 });
+
+test('seller invoice history distinguishes commercial statements from statutory tax invoices',()=>{
+ const invoiceService=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerBillingInvoiceService.java');
+ const sellerTypes=read('../src/features/seller/sellerBillingActions.ts');
+ assert.match(invoiceService,/I\.DOCUMENT_TYPE,I\.TAX_STATUS,I\.STATUTORY_ENABLED,I\.ISSUER_TYPE/);
+ assert.match(sellerTypes,/DOCUMENT_TYPE\?/);
+ assert.match(sellerUi,/Monthly KuraliUpdates commercial statements/);
+ assert.match(sellerUi,/Commercial statement · Not a GST\/tax invoice/);
+});
