@@ -113,7 +113,10 @@ kurali:
       scheme: ${KU_UPI_INTENT_SCHEME:upi}
 
 springdoc:
+  # API documentation is disabled by default on hosted environments. Enable explicitly for a controlled dev session.
   api-docs:
+    enabled: ${SPRINGDOC_API_DOCS_ENABLED:false}
     path: /v3/api-docs
   swagger-ui:
+    enabled: ${SPRINGDOC_SWAGGER_UI_ENABLED:false}
     path: /swagger-ui.html
