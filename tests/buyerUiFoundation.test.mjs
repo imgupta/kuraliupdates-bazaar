@@ -53,7 +53,7 @@ test('Buyer checkout, product, compare and negotiation dialogs support Escape an
 });
 
 test('multi-store pickup checkout retains every seller order and shows all rows in the confirmation receipt',()=>{
- const operations=read('../src/context/useOrderDeliveryOperations.ts');
+ const operations=read('../src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts');
  const confirmation=read('../src/features/buyer-orders/ui/BuyerOrderConfirmation.tsx');
  assert.match(operations,/const independentPickupCheckout = isStorePickupCheckout && confirmedOrders\.length > 1/);
  assert.match(operations,/const ordersForContext = independentPickupCheckout \? groupedBuyerOrders : \[buyerOrder\]/);
