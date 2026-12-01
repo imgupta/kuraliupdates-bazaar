@@ -137,12 +137,13 @@ public class AdminFinancialConfigurationService {
         if (request.taxRegime() == FinancialContract.SellerTaxRegime.UNCONFIGURED) {
             throw bad("Choose GST_REGISTERED or NON_GST for the seller profile draft");
         }
+        String gstin = blankToNull(request.gstin());
+        if (gstin != null) gstin = gstin.trim().toUpperCase(Locale.ROOT);
         if (request.taxRegime() == FinancialContract.SellerTaxRegime.GST_REGISTERED
-                && (request.gstin() == null || !request.gstin().trim().toUpperCase(Locale.ROOT).matches("[0-9A-Z]{15}"))) {
+                && (gstin == null || !gstin.matches("[0-9A-Z]{15}"))) {
             throw bad("GST-registered seller profiles require a 15-character GSTIN value");
         }
-        if (request.taxRegime() == FinancialContract.SellerTaxRegime.NON_GST
-                && request.gstin() != null && !request.gstin().isBlank()) {
+        if (request.taxRegime() == FinancialContract.SellerTaxRegime.NON_GST && gstin != null) {
             throw bad("A non-GST seller profile must not include a GSTIN");
         }
         Integer exists = jdbc.queryForObject("SELECT COUNT(*) FROM SELLERS WHERE SELLER_ID=?",
@@ -168,7 +169,7 @@ public class AdminFinancialConfigurationService {
              STATE_CODE,PLACE_OF_SUPPLY,EFFECTIVE_FROM,EFFECTIVE_TO,APPROVED,APPROVED_BY,
              APPROVED_AT,ACTIVE,REVIEW_STATUS,CHANGE_REASON,EVIDENCE_REFERENCE,CREATED_BY,CREATED_AT)
             VALUES (?,?,?,?,?,?,?,?,?,?,0,NULL,NULL,0,'DRAFT',?,?,?,?)
-            """, id, request.sellerId(), request.taxRegime().name(), blankToNull(request.gstin()),
+            """, id, request.sellerId(), request.taxRegime().name(), gstin,
                 blankToNull(request.legalName()), blankToNull(request.registeredAddress()),
                 blankToNull(request.stateCode()), blankToNull(request.placeOfSupply()),
                 java.sql.Date.valueOf(request.effectiveFrom()), sqlDate(request.effectiveTo()),
