@@ -7,18 +7,18 @@ Baseline: `main` at `2a2c802756dfad201c33d4fd831ddbfb9dde20eb` (1 December 2026)
 | Area | Screen / capability | Current component / boundary | State and action coverage | PR3/4 |
 |---|---|---|---|---|
 | Navigation | Shop, Daily Help, Orders, Account, Help | `features/buyer/BuyerPortal.tsx`, `components/Buyer/BuyerHome.tsx` | Active tab, safe-area bottom navigation; account subsections retained | Implemented |
-| Discovery | Catalogue home, categories, locality, search suggestions | `components/Buyer/OnlineShopHome.tsx`, `BuyerHome.tsx` | Empty catalogue, no matches, filters, search, buy-again; product price/savings use shared INR formatter | Partially implemented |
+| Discovery | Catalogue home, categories, locality, search suggestions | `components/Buyer/OnlineShopHome.tsx`, `BuyerHome.tsx`, `shared/ui` | Empty catalogue, no matches, filters, search, buy-again; shared INR formatting and cart/order dock actions | Partially implemented |
 | Product | Product card, details, related products | `ProductCard.tsx`, `ProductDetailsModal.tsx`, `shared/ui` | Stock, price, unit, seller, add, buy now; shared INR formatter and shared action buttons in cards/details | Partially implemented |
-| Compare | Comparable seller offers | `CompareSellersModal.tsx`, `comparableProducts.ts` | Strict comparable product/pack matching | Retained |
-| Bargaining | Negotiation entry and chat | `NegotiationChatModal.tsx`, `services/domains/negotiationChatApi.ts` | Authenticated chat and offer lifecycle | Retained |
+| Compare | Comparable seller offers | `CompareSellersModal.tsx`, `comparableProducts.ts`, `shared/ui` | Strict comparable product/pack matching; shared action buttons and INR formatting | Partially implemented |
+| Bargaining | Negotiation entry and chat | `NegotiationChatModal.tsx`, `services/domains/negotiationChatApi.ts`, `shared/ui` | Authenticated chat and offer lifecycle; shared primary actions and INR formatting | Partially implemented |
 | Saved | Favourites and named lists | `BuyerSavedListsPanel.tsx`, `OnlineShopHome.tsx` | Local-device persistence; unavailable products omitted | Retained |
 | Cart | Quantity, remove, coupon, totals | `CartDrawer.tsx`, `shared/ui`, `shared/formatters/money.ts` | Empty, populated, coupon error/success; shared Button and INR formatting | Partially implemented |
 | Checkout | Single/multi-seller, delivery/pickup, COD/UPI | `CheckoutModal.tsx`, `buyerOrdersApi.ts` | Address, seller payment availability, review/payment, processing; submit uses shared accessible Button | Partially implemented; no semantics changed |
-| Orders | Current and historical orders, cancellation | `BuyerAccountPage.tsx`, `buyerOrderGroupViewModel.ts` | Empty/current/history, per-seller child states | Implemented |
-| Confirmation and tracking | Server-confirmed receipt, seller suborder states, progress, map, rider, OTP, buy again | `buyer-orders/ui/BuyerOrderConfirmation.tsx`, `OrderTrackingPage.tsx`, `shared/LiveOrderMap.tsx`, `buyer-orders/model/orderGroupViewModel.ts` | Receipt now renders each seller order from the shared view model; tracking uses the same model for combined checkout seller states | Partially implemented |
+| Orders | Current and historical orders, cancellation | `BuyerAccountPage.tsx`, `BuyerOrderGroupCard.tsx`, `buyerOrderGroupViewModel.ts` | Already-grouped context snapshots normalize back to individual seller rows; checkout-wide cancellation button appears only when every remaining seller order is eligible under server rules | Partially implemented |
+| Confirmation and tracking | Server-confirmed receipt, seller suborder states, progress, map, rider, OTP, buy again | `buyer-orders/ui/BuyerOrderConfirmation.tsx`, `OrderTrackingPage.tsx`, `shared/LiveOrderMap.tsx`, `buyer-orders/model/orderGroupViewModel.ts` | Receipt and history share the seller-order projection; store-pickup seller orders stay independent in the tracking carousel; returns and adjustments are surfaced per seller order so delivered sellers can start return requests before the rest of the checkout is delivered | Partially implemented |
 | Payments | Seller-direct UPI and UTR | `BuyerSellerPaymentPanel.tsx`, `buyerPaymentsApi.ts` | Pending, seller confirmation, confirmed, expired, refund request | Retained; no payment semantics changed |
-| Issues | Order complaint and response history | `BuyerOrderIssuePanel.tsx`, `BuyerHelpSupport.tsx` | Submit, status, seller response, escalation | Retained |
-| Returns | Eligibility, request, status | `BuyerReturnPanel.tsx`, `buyerReturnsApi.ts` | Eligible/ineligible, quantity, reason, return status | Retained |
+| Issues | Order complaint and response history | `BuyerOrderIssuePanel.tsx`, `BuyerHelpSupport.tsx` | Group tracking supplies seller suborder IDs; buyer selects the specific seller order the issue belongs to | Partially implemented |
+| Returns | Eligibility, request, status | `BuyerReturnPanel.tsx`, `buyerReturnsApi.ts` | Eligibility, quantity, reason and status rendered independently for each delivered seller order; partial checkout delivery supported | Partially implemented |
 | Adjustments | Unavailable item and refund destination | `BuyerOrderAdjustmentPanel.tsx`, `buyerApi.ts` | Adjusted totals and seller-reported refund states | Retained; semantics unchanged |
 | Account | Profile and addresses | `BuyerAccountPage.tsx` | View/edit profile, add/edit/default address | Retained |
 | Help | Support and complaint history | `BuyerHelpSupport.tsx` | Empty, submit, error/retry, history | Retained |
@@ -40,7 +40,9 @@ Baseline: `main` at `2a2c802756dfad201c33d4fd831ddbfb9dde20eb` (1 December 2026)
 ## Cross-cutting states and interaction checks
 
 - Loading, empty, error/retry, success, partial/stale and unknown mutation outcomes remain visible and understandable in the existing workflows.
-- Buyer navigation is thumb-reachable and respects iOS safe-area insets; cart and checkout remain independent overlays.
+- Buyer navigation is thumb-reachable and respects safe-area insets; checkout confirmation is a server-confirmed page before tracking.
+- Group cancellation is all-or-nothing at the backend: do not offer it if any remaining seller order is fulfilled, paid, or otherwise outside the server's cancellation gate. A previously cancelled seller suborder is excluded from the remaining group transaction.
+- Store-pickup suborders are independent for grouping and tracking; do not deduplicate them by checkoutGroupId.
 - Preserve routes, deep links, role isolation, server-owned validation, API payloads, selectors and existing E2E contracts.
 - Verify at 360px and 768px widths, keyboard operation, visible focus, reduced motion, long addresses/names and slow network.
 - Seller rows are inventoried only. Seller portal redesign is not part of this Buyer PR.
