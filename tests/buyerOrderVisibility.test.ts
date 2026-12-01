@@ -58,5 +58,7 @@ test('buyer order list refresh is automatic and stale sync preserves confirmed c
   assert.match(account, /if \(section === 'orders' \|\| section === 'current'\) void refreshBuyerOrders\(\)/);
   assert.match(account, /matchesBuyerOrderIdentity\(order, user\)/);
   assert.match(sync, /mergeBuyerOrderSnapshots\(remoteBuyerOrders, prev, user\)/);
-  assert.match(placement, /setOrders\(prev => \[buyerOrder, \.\.\.prev\.filter/);
+  assert.match(placement, /setOrders\(prev => \[\.\.\.ordersForContext, \.\.\.prev\.filter/);
+  assert.match(placement, /independentPickupCheckout = isStorePickupCheckout && confirmedOrders\.length > 1/);
+  assert.match(placement, /ordersForContext = independentPickupCheckout \? groupedBuyerOrders : \[buyerOrder\]/);
 });
