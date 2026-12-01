@@ -1,6 +1,6 @@
 # Buyer launch readiness audit
 
-**Baseline:** `main` at `d45ad37404bc475718f3cbb063a778ed06ed0350` (PR #475 merge)  
+**Baseline:** `main` at `e2a51b8087a340dedf33cfcd7114b68ecd8d7d0c` (PR #478 merge)  
 **Assessment date:** 1 December 2026  
 **Disposition:** NOT APPROVED FOR PUBLIC BUYER LAUNCH
 
@@ -26,13 +26,13 @@ Known limitations and verification boundaries:
 | Buyer route and functional reference | Current route and Buyer/Daily Help documentation | SOURCE-DOCUMENTED |
 | Buyer checkout and seller-direct fund flow | Current end-to-end and financial commerce documentation | SOURCE-DOCUMENTED |
 | Frontend TypeScript/build | Must be tied to an exact current PR/main SHA | NOT VERIFIED HERE |
-| Backend tests | Must be tied to an exact current PR/main SHA | NOT VERIFIED HERE |
+| Backend tests | PR #478 exact-head Maven verification: 543 tests, 0 failures, 0 errors, 0 skipped | VERIFIED (CI) |
 | Authenticated Buyer/Seller transactional E2E | No current post-merge run evidence attached to this audit | NOT VERIFIED |
-| Oracle multi-session checkout/idempotency/stock rollback | No isolated current-schema concurrency evidence attached | NOT VERIFIED |
+| Oracle multi-session checkout/idempotency/stock rollback | Run `46618238352` passed expired-handoff cleanup race and real Oracle multi-seller checkout rollback rehearsal; full COD/UPI, stock contention and duplicate-request matrix remains incomplete | PARTIALLY VERIFIED |
 | Full endpoint × role × owner IDOR matrix | Formal security evidence and complete endpoint coverage required | OPEN |
 | Trusted proxy chain/IP rate limiting | Exact provider-to-backend peer chain and trusted CIDRs require verification | OPEN |
 | Five-role session/MFA/CSRF/handoff | Complete deployed-host acceptance evidence required | NOT VERIFIED |
-| Backup/restore and migration recovery | Isolated restore and forward-recovery evidence required | OPEN |
+| Backup/restore and migration recovery | No isolated backup/restore evidence. Render startup logs show 70 migrations validated and V69 applied successfully to shared staging schema `ADMIN` | OPEN |
 | DTO/data exposure and sensitive-read audit | Complete response inventory and authorization evidence required | OPEN |
 | Authenticated DAST and CSP enforcement | Current post-deploy security evidence required | NOT VERIFIED |
 | Privacy rights, retention and deletion propagation | Operational procedures and backup-expiry evidence required | OPEN |
@@ -45,8 +45,8 @@ Known limitations and verification boundaries:
 
 ## P0 — before any live customer order
 
-1. Execute V48/V49/V50 on a disposable isolated Oracle schema using the exact backend artifact; capture migration history, schema validation and forward-recovery evidence.
-2. Execute Oracle multi-session checkout/idempotency/stock rollback tests for synthetic single- and multi-seller COD/UPI journeys, cancellation, stock contention, duplicate requests and transaction recovery.
+1. Replay the complete migration chain through V69 on a disposable isolated Oracle schema using the exact backend artifact; capture migration history, schema validation and forward-recovery evidence. Shared staging has already advanced to V69 automatically during the PR #478 Render startup; do not manually rerun V69 or mutate shared schema as part of this audit.
+2. Extend the passing Oracle expiry-cleanup race and multi-seller rollback rehearsal to cover synthetic single- and multi-seller COD/UPI journeys, cancellation, stock contention, duplicate requests and transaction recovery.
 3. Complete the Full endpoint × role × owner IDOR matrix. Verify Buyer, Seller, Delivery, Daily Help and Admin ownership on each sensitive read and mutation.
 4. Verify the Trusted proxy chain/IP rate limiting from provider-to-backend network evidence; prove spoofed forwarding headers cannot bypass limits.
 5. Complete five-role session, MFA, CSRF, role switching and handoff acceptance against the intended hosted environment.
@@ -79,5 +79,12 @@ Only after P0 gates and external approvals are signed off: start with invited bu
 ## Evidence handling
 
 Record exact commit SHA, deployment IDs, workflow run IDs, environment, synthetic identity class, test time, result and cleanup outcome. Never include OTPs, tokens, credentials, UPI secrets, private seller documents or raw personal data. A skipped or unavailable test is NOT VERIFIED, not passed.
+
+## Current deployment observations (1 December 2026)
+
+- Render backend is live on merge SHA `e2a51b8087a340dedf33cfcd7114b68ecd8d7d0c`; Render backend region is Singapore and Oracle Autonomous Database region observed in Flyway logs is Mumbai (`ap-mumbai-1`). Other providers, backups and Vercel edge/data regions remain unverified. India-only data-residency target therefore remains an evidence question, not a compliance conclusion.
+- Vercel Bazaar, Seller and Admin production deployments are READY on the merge SHA. Buyer, Delivery and Daily Help deployments were skipped by their Ignored Build Step (`exit code 0`), which is an intentional skip rather than a failed compilation; verify each custom production alias still points to the intended last READY deployment.
+- The Render log captured one multi-seller checkout rejection because seller-to-address delivery radius could not be verified. The backend failed closed with a store-pickup/location-update message; validate this against a deliberately eligible synthetic delivery fixture before treating it as a regression.
+- Startup logs also exposed public SpringDoc API documentation defaults and a deprecated nested `@Valid` container annotation. The follow-up hardening PR disables docs by default and restricts enabled docs to admins, and moves validation to the list element type.
 
 **Final decision:** Buyer source functionality is documented, but KuraliUpdates is NOT cleared for public launch by this audit.
