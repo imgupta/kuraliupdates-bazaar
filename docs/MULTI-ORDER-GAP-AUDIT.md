@@ -6,7 +6,7 @@
 **Status:** Source-inspected; PR implementation and regression tests added; exact-head CI and hosted E2E still pending.  
 **Scope:** Buyer multi-seller checkout, Buyer order history/tracking/support, Seller suborder presentation, rider grouping and per-seller return/payment/issue boundaries. This is not a production or security certification.
 
-**Feature ownership:** Catalogue, cart/checkout, account and order-tracking screens now live under `src/features/buyer-catalogue/ui`, `src/features/buyer-cart-checkout/ui`, `src/features/buyer-account/ui` and `src/features/buyer-orders/ui`. Legacy `src/components/Buyer` entry points are compatibility re-exports for older imports.
+**Feature ownership:** Catalogue, cart/checkout and checkout orchestration, account, and order-tracking screens now live under `src/features/buyer-catalogue`, `src/features/buyer-cart-checkout`, `src/features/buyer-account/ui` and `src/features/buyer-orders/ui`. Legacy `src/components/Buyer` entry points are compatibility re-exports for older imports.
 
 ## 1. Executive findings
 
