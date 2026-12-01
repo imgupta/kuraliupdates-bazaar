@@ -12,13 +12,13 @@ test('shared UI kit and Indian Rupee formatter are dependency-free and accessibl
  const ui=read('../src/shared/ui/index.tsx');const money=read('../src/shared/formatters/money.ts');
  for(const name of ['useDialogFocus','Button','IconButton','Card','Badge','Stat','Sheet','Modal','Tabs','Field','Input','Select','Skeleton','EmptyState','ErrorState','Toast','Money','PageHeader']) assert.match(ui,new RegExp('export const '+name+'\\b'),name);
  assert.match(ui,/focus-visible:outline/);assert.match(ui,/aria-modal="true"/);assert.match(money,/en-IN/);
- const productCard=read('../src/components/Buyer/ProductCard.tsx');const cart=read('../src/components/Buyer/CartDrawer.tsx');const checkout=read('../src/components/Buyer/CheckoutModal.tsx');
+ const productCard=read('../src/features/buyer-catalogue/ui/ProductCard.tsx');const cart=read('../src/features/buyer-cart-checkout/ui/CartDrawer.tsx');const checkout=read('../src/features/buyer-cart-checkout/ui/CheckoutModal.tsx');
  assert.match(productCard,/formatINR/);assert.match(cart,/formatINR/);assert.match(cart,/shared\/ui/);assert.match(checkout,/import \{ Button \} from '\.\.\/\.\.\/shared\/ui'/);
 });
 
 test('Buyer checkout hands the server-confirmed grouped order to its receipt and Seller cards use the shared order model',()=>{
  const portal=read('../src/features/buyer/BuyerPortal.tsx');
- const checkout=read('../src/components/Buyer/CheckoutModal.tsx');
+ const checkout=read('../src/features/buyer-cart-checkout/ui/CheckoutModal.tsx');
  const sellerOrders=read('../src/components/Seller/SellerOrdersWorkspace.tsx');
  const confirmation=read('../src/features/buyer-orders/ui/BuyerOrderConfirmation.tsx');
  assert.match(checkout,/onOrderPlaced\?\.\(created\)/);
@@ -31,11 +31,11 @@ test('Buyer checkout hands the server-confirmed grouped order to its receipt and
 });
 
 test('Buyer discovery, product details, seller comparison and negotiation use shared UI primitives',()=>{
- const details=read('../src/components/Buyer/ProductDetailsModal.tsx');
- const compare=read('../src/components/Buyer/CompareSellersModal.tsx');
- const negotiation=read('../src/components/Buyer/NegotiationChatModal.tsx');
- const discovery=read('../src/components/Buyer/OnlineShopHome.tsx');
- const home=read('../src/components/Buyer/BuyerHome.tsx');
+ const details=read('../src/features/buyer-catalogue/ui/ProductDetailsModal.tsx');
+ const compare=read('../src/features/buyer-catalogue/ui/CompareSellersModal.tsx');
+ const negotiation=read('../src/features/buyer-catalogue/ui/NegotiationChatModal.tsx');
+ const discovery=read('../src/features/buyer-catalogue/ui/OnlineShopHome.tsx');
+ const home=read('../src/features/buyer-catalogue/ui/BuyerHome.tsx');
  for(const component of [details,compare,negotiation,discovery,home]) assert.match(component,/formatINR/);
  assert.match(details,/<Button/);assert.match(compare,/<Button/);assert.match(negotiation,/<Button/);assert.match(discovery,/<Button/);assert.match(home,/<Button/);
 });
