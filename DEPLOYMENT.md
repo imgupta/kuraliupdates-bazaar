@@ -4,7 +4,7 @@
 
 The repository contains one web application codebase and one Spring Boot backend service.
 
-- **Vercel:** serves the React/Vite web app builds. By default, browser requests use same-origin `/api/v1`; `vercel.json` rewrites them to `https://kuraliupdates-bazaar.onrender.com/api/v1`, then falls back to `/index.html` for client-side routes.
+- **Vercel:** serves the React/Vite web app builds. By default, browser requests use same-origin `/api/v1`; `vercel.json` rewrites them to `https://kuraliupdates-bazaar.onrender.com/api/v1/:path*`, then falls back to `/index.html` for client-side routes.
 - **Render:** runs the Dockerized Spring Boot backend from `backend-java-spring/`, branch `main`. The backend listens on `0.0.0.0:$PORT` and uses context path `/api/v1`.
 - **Oracle Autonomous Database:** persistent application store, connected from Render using walletless JDBC Thin TCPS with OCI TLS authentication. Hibernate DDL is disabled; Flyway owns schema evolution.
 - **Environment:** owner-designated hosted environment is shared staging. Do not call it production or infer environment isolation from custom domains/provider labels.
