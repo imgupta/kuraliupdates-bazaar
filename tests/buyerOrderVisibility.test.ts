@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { matchesBuyerOrderIdentity, isActiveBuyerOrder, mergeBuyerOrderSnapshots } from '../src/entities/buyerOrderVisibility';
+import { matchesBuyerOrderIdentity, isActiveBuyerOrder, mergeBuyerOrderSnapshots, retainActiveBuyerCheckoutSiblings } from '../src/entities/buyerOrderVisibility';
 import type { Order } from '../src/types';
 import { readFileSync } from 'node:fs';
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -30,6 +30,15 @@ test('active order classification excludes every terminal lifecycle state', () =
   assert.equal(isActiveBuyerOrder(order({ status: 'out_for_delivery' })), true);
 });
 
+test('current orders retain cancelled delivery siblings while a checkout remains active but keep pickup independent',()=>{
+ const cancelledDelivery=order({id:'DELIVERY-CANCELLED',checkoutGroupId:'CHK-ACTIVE',status:'cancelled'});
+ const activeDelivery=order({id:'DELIVERY-ACTIVE',checkoutGroupId:'CHK-ACTIVE',status:'accepted_by_seller'});
+ const cancelledPickup=order({id:'PICKUP-CANCELLED',checkoutGroupId:'CHK-PICKUP-ACTIVE',fulfilmentMode:'STORE_PICKUP',status:'cancelled'});
+ const activePickup=order({id:'PICKUP-ACTIVE',checkoutGroupId:'CHK-PICKUP-ACTIVE',fulfilmentMode:'STORE_PICKUP',status:'ready_for_pickup'});
+ const visible=retainActiveBuyerCheckoutSiblings([cancelledDelivery,activeDelivery,cancelledPickup,activePickup]);
+ assert.deepEqual(visible.map(item=>item.id),['DELIVERY-CANCELLED','DELIVERY-ACTIVE','PICKUP-ACTIVE']);
+});
+
 test('stale list sync preserves only this buyer recent confirmed active local orders', () => {
   const now = 2_000_000;
   const recent = order({ id: 'ORD-RECENT', placedAt: new Date(now - 30_000).toISOString() });
@@ -52,11 +61,21 @@ test('remote checkout group replaces an optimistic local checkout group', () => 
 
 
 test('buyer order list refresh is automatic and stale sync preserves confirmed checkout', () => {
-  const account = read('../src/components/Buyer/BuyerAccountPage.tsx');
+  const account = read('../src/features/buyer-account/ui/BuyerAccountPage.tsx');
   const sync = read('../src/context/useBackendSync.ts');
-  const placement = read('../src/context/useOrderDeliveryOperations.ts');
+  const placement = read('../src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts');
   assert.match(account, /if \(section === 'orders' \|\| section === 'current'\) void refreshBuyerOrders\(\)/);
   assert.match(account, /matchesBuyerOrderIdentity\(order, user\)/);
   assert.match(sync, /mergeBuyerOrderSnapshots\(remoteBuyerOrders, prev, user\)/);
-  assert.match(placement, /setOrders\(prev => \[buyerOrder, \.\.\.prev\.filter/);
+  assert.match(placement, /setOrders\(prev => \[\.\.\.ordersForContext, \.\.\.prev\.filter/);
+  assert.match(placement, /independentPickupCheckout = isStorePickupCheckout && confirmedOrders\.length > 1/);
+  assert.match(placement, /ordersForContext = independentPickupCheckout \? groupedBuyerOrders : \[buyerOrder\]/);
+});
+
+test('stale order-list sync preserves each store-pickup seller order sharing a checkout reference',()=>{
+ const now=2_000_000;
+ const first=order({id:'PICKUP-1',checkoutGroupId:'CHK-PICKUP',fulfilmentMode:'STORE_PICKUP',placedAt:new Date(now-30_000).toISOString()});
+ const second=order({id:'PICKUP-2',checkoutGroupId:'CHK-PICKUP',fulfilmentMode:'STORE_PICKUP',placedAt:new Date(now-20_000).toISOString()});
+ const merged=mergeBuyerOrderSnapshots([first],[second],{email:'buyer@example.com'},now);
+ assert.deepEqual(merged.map(item=>item.id),['PICKUP-2','PICKUP-1']);
 });

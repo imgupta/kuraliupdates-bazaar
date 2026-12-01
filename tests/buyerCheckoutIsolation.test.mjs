@@ -6,8 +6,8 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 test('Buy Now uses an isolated item set and does not mutate or clear the saved basket', () => {
   const portal = read('../src/features/buyer/BuyerPortal.tsx');
-  const checkout = read('../src/components/Buyer/CheckoutModal.tsx');
-  const operations = read('../src/context/useOrderDeliveryOperations.ts');
+  const checkout = read('../src/features/buyer-cart-checkout/ui/CheckoutModal.tsx');
+  const operations = read('../src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts');
 
   assert.match(portal, /setBuyNowItems\(\[\{ product, quantity: 1 \}\]\)/);
   assert.match(portal, /<CheckoutModal items=\{buyNowItems \?\? undefined\}/);
@@ -18,23 +18,23 @@ test('Buy Now uses an isolated item set and does not mutate or clear the saved b
 });
 
 test('buyer catalogue has no implicit maximum-price filter', () => {
-  const source = read('../src/components/Buyer/OnlineShopHome.tsx');
+  const source = read('../src/features/buyer-catalogue/ui/OnlineShopHome.tsx');
   assert.match(source, /useState<number \| null>\(null\)/);
   assert.match(source, /maxPrice !== null && effectivePrice > maxPrice/);
 });
 
 test('product cards offer Add, Buy Now and quantity controls as separate actions', () => {
-  const source = read('../src/components/Buyer/ProductCard.tsx');
+  const source = read('../src/features/buyer-catalogue/ui/ProductCard.tsx');
   assert.match(source, /quantity <= 0 \?/);
   assert.match(source, /> ADD\s*</);
-  const details = read('../src/components/Buyer/ProductDetailsModal.tsx');
+  const details = read('../src/features/buyer-catalogue/ui/ProductDetailsModal.tsx');
   assert.match(details, /Buy now/);
   assert.match(details, /onBuyNow/);
   assert.match(details, /onClick=\{\(\) => onBuyNow\(product\)\}/);
 });
 
 test('buyer has a persistent cart shortcut that opens the cart drawer without scrolling', () => {
-  const source = read('../src/components/Buyer/BuyerHome.tsx');
+  const source = read('../src/features/buyer-catalogue/ui/BuyerHome.tsx');
   assert.match(source, /Shopping cart shortcut/);
   assert.match(source, /onClick=\{\(\) => setIsCartOpen\(true\)\}/);
   assert.match(source, /cartCalculations\.finalTotal/);
@@ -42,8 +42,8 @@ test('buyer has a persistent cart shortcut that opens the cart drawer without sc
 });
 
 test('checkout does not promise a fixed delivery ETA', () => {
-  const checkout = read('../src/components/Buyer/CheckoutModal.tsx');
-  const orders = read('../src/context/useOrderDeliveryOperations.ts');
+  const checkout = read('../src/features/buyer-cart-checkout/ui/CheckoutModal.tsx');
+  const orders = read('../src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts');
   const service = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/OrderService.java');
   assert.doesNotMatch(checkout, /25 Mins ETA/);
   assert.doesNotMatch(orders, /30-45 mins \(Local Express\)/);
@@ -64,4 +64,16 @@ test('buyer ETA is admin-configurable, snapshotted by backend, and disabled when
   assert.match(service, /SELECT ESTIMATED_DELIVERY_MINS FROM DELIVERY_CONFIGURATION/);
   assert.match(orders, /estimatedDeliveryMins\(deliveryConfigurationService\.estimatedDeliveryMins\(\)\)/);
   assert.match(migration, /ADD ESTIMATED_DELIVERY_MINS NUMBER\(3\)/);
+});
+
+test('multi-store pickup checkout keeps all seller orders independent in buyer history and confirmation', () => {
+  const operations = read('../src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts');
+  const visibility = read('../src/entities/buyerOrderVisibility.ts');
+  const grouping = read('../src/entities/orderGrouping.ts');
+  const receipt = read('../src/features/buyer-orders/ui/BuyerOrderConfirmation.tsx');
+  assert.match(operations, /independentPickupCheckout = isStorePickupCheckout && confirmedOrders\.length > 1/);
+  assert.match(operations, /ordersForContext = independentPickupCheckout \? groupedBuyerOrders : \[buyerOrder\]/);
+  assert.match(visibility, /order\.fulfilmentMode !== 'STORE_PICKUP'/);
+  assert.match(grouping, /order\.fulfilmentMode !== 'STORE_PICKUP'/);
+  assert.match(receipt, /groups\.flatMap\(group => group\.sellerOrders\)/);
 });

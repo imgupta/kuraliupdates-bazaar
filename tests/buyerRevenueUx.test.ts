@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
-const cart = read('../src/components/Buyer/CartDrawer.tsx');
-const checkout = read('../src/components/Buyer/CheckoutModal.tsx');
+const cart = read('../src/features/buyer-cart-checkout/ui/CartDrawer.tsx');
+const checkout = read('../src/features/buyer-cart-checkout/ui/CheckoutModal.tsx');
 
 test('cart keeps all payable components visible and labels the coupon as optional', () => {
   assert.match(cart, /Items total/);

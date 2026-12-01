@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 test('buyer help support screen is connected to account help navigation and complaint APIs', () => {
-  const account = read('../src/components/Buyer/BuyerAccountPage.tsx');
-  const screen = read('../src/components/Buyer/BuyerHelpSupport.tsx');
+  const account = read('../src/features/buyer-account/ui/BuyerAccountPage.tsx');
+  const screen = read('../src/features/buyer-account/ui/BuyerHelpSupport.tsx');
   const api = read('../src/services/domains/buyerPaymentsApi.ts');
   assert.match(account, /section === 'help' && <BuyerHelpSupport/);
   assert.match(account, /title="Help & Support" value="Report an order problem, submit a complaint and track store responses\." action="Open Help & Support"/);

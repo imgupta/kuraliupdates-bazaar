@@ -6,7 +6,7 @@ import { getSellerProductDisplayPrice } from '../src/features/seller/sellerProdu
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 test('seller preview uses the same displayed-price expression as buyer product cards', () => {
-  const productCard = read('../src/components/Buyer/ProductCard.tsx');
+  const productCard = read('../src/features/buyer-catalogue/ui/ProductCard.tsx');
   const preview = read('../src/components/Seller/SellerProductPricePreview.tsx');
   assert.match(productCard, /Math\.round\(product\.sellerPrice \* \(1 - product\.additionalDiscountPercent \/ 100\)\)/);
   assert.match(preview, /getSellerProductDisplayPrice\(sellerPrice, additionalDiscountPercent\)/);

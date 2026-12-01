@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../src/utils/buyerSearch.ts', import.meta.url), 'utf8');
-const catalogue = readFileSync(new URL('../src/components/Buyer/OnlineShopHome.tsx', import.meta.url), 'utf8');
+const catalogue = readFileSync(new URL('../src/features/buyer-catalogue/ui/OnlineShopHome.tsx', import.meta.url), 'utf8');
 
 test('buyer catalogue search expands common Hindi and Punjabi grocery terms', () => {
   for (const term of ['doodh', 'दूध', 'ਦੁੱਧ', 'chawal', 'ਚਾਵਲ', 'atta', 'ਆਟਾ', 'pyaaz', 'ਪਿਆਜ਼', 'aloo', 'ਆਲੂ', 'tamatar', 'ਟਮਾਟਰ', 'chai', 'ਚਾਹ', 'dahi', 'ਦਹੀਂ']) {

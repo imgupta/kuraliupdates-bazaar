@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
+import { Home, Package, ShoppingBag, UserRound, Headset } from 'lucide-react';
+import { BuyerHome } from '../buyer-catalogue';
 import { useApp } from '../../context/AppContext';
-import { BuyerHome } from '../../components/Buyer/BuyerHome';
-import { CartDrawer } from '../../components/Buyer/CartDrawer';
-import { CheckoutModal } from '../../components/Buyer/CheckoutModal';
-import { OrderTrackingPage } from '../../components/Buyer/OrderTrackingPage';
-import { NegotiationChatModal } from '../../components/Buyer/NegotiationChatModal';
-import type { CartItem, Product } from '../../types';
+import { CartDrawer, CheckoutModal } from '../buyer-cart-checkout';
+import { BuyerOrderConfirmation, OrderTrackingPage } from '../buyer-orders';
+import { BuyerAccountPage } from '../buyer-account';
+import { Badge } from '../../shared/ui';
+import { formatINR } from '../../shared/formatters/money';
+import { NegotiationChatModal } from '../buyer-catalogue';
+import type { CartItem, Order, Product } from '../../types';
 
 export type BuyerPortalProps = {
   searchQuery: string;
@@ -26,9 +29,17 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
   selectedCategory,
   setSelectedCategory,
 }) => {
-  const { setTrackingOrderId, trackingOrderId } = useApp();
+  const { setTrackingOrderId, trackingOrderId, isCartOpen, setIsCartOpen, cart, cartCalculations } = useApp();
+  const [activeTab, setActiveTab] = useState<'shop' | 'daily-help' | 'orders' | 'account' | 'help'>('shop');
+  const [isAccountTracking, setIsAccountTracking] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [buyNowItems, setBuyNowItems] = useState<CartItem[] | null>(null);
+  const [orderConfirmation, setOrderConfirmation] = useState<Order | null>(null);
+  const selectTab = (tab: typeof activeTab) => {
+    setActiveTab(tab);
+    setIsCartOpen(false);
+    if (tab === 'shop' || tab === 'daily-help') setIsCheckoutOpen(false);
+  };
   const openBuyNow = (product: Product) => {
     setBuyNowItems([{ product, quantity: 1 }]);
     setIsCheckoutOpen(true);
@@ -40,7 +51,7 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
 
   return (
     <>
-      {!trackingOrderId && <BuyerHome
+      {!trackingOrderId && !orderConfirmation && (activeTab === 'shop' || activeTab === 'daily-help') && <BuyerHome
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         selectedCategory={selectedCategory}
@@ -48,10 +59,26 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
         onOpenTracking={(orderId) => setTrackingOrderId(orderId)}
         onBuyNow={openBuyNow}
         isCheckoutOpen={isCheckoutOpen}
+        initialMode={activeTab === 'daily-help' ? 'daily-help' : 'shop'}
+        onModeChange={mode => setActiveTab(mode)}
       />}
-      {!trackingOrderId && <CartDrawer onProceedToCheckout={openBasketCheckout} />}
-      {!trackingOrderId && isCheckoutOpen && (
-        <CheckoutModal items={buyNowItems ?? undefined} onClose={() => { setIsCheckoutOpen(false); setBuyNowItems(null); }} />
+      {!trackingOrderId && !orderConfirmation && activeTab === 'orders' && <BuyerAccountPage key="orders" initialSection="orders" onTrackingChange={setIsAccountTracking} />}
+      {!trackingOrderId && !orderConfirmation && activeTab === 'account' && <BuyerAccountPage key="account" initialSection="overview" onTrackingChange={setIsAccountTracking} />}
+      {!trackingOrderId && !orderConfirmation && activeTab === 'help' && <BuyerAccountPage key="help" initialSection="help" onTrackingChange={setIsAccountTracking} />}
+      {!trackingOrderId && !orderConfirmation && activeTab === 'shop' && <CartDrawer onProceedToCheckout={openBasketCheckout} />}
+      {!trackingOrderId && !orderConfirmation && activeTab === 'shop' && isCheckoutOpen && (
+        <CheckoutModal
+          items={buyNowItems ?? undefined}
+          onClose={() => { setIsCheckoutOpen(false); setBuyNowItems(null); }}
+          onOrderPlaced={order => { setTrackingOrderId(null); setOrderConfirmation(order); }}
+        />
+      )}
+      {!trackingOrderId && orderConfirmation && (
+        <BuyerOrderConfirmation
+          order={orderConfirmation}
+          onTrack={orderId => { setOrderConfirmation(null); setTrackingOrderId(orderId); }}
+          onContinue={() => { setOrderConfirmation(null); setActiveTab('shop'); }}
+        />
       )}
       {trackingOrderId && (
         <OrderTrackingPage
@@ -60,7 +87,24 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
           onSwitchOrder={setTrackingOrderId}
         />
       )}
-      {!trackingOrderId && <NegotiationChatModal />}
+      {!trackingOrderId && !orderConfirmation && <NegotiationChatModal />}
+      {!trackingOrderId && !orderConfirmation && !isAccountTracking && !isCheckoutOpen && !isCartOpen && (
+        <nav aria-label="Buyer navigation" className="fixed inset-x-0 bottom-0 z-[80] border-t border-slate-200 bg-white/95 px-2 pb-[calc(env(safe-area-inset-bottom)+6px)] pt-2 shadow-[0_-6px_24px_rgba(15,23,42,0.08)] backdrop-blur-md">
+          <div className="mx-auto grid max-w-xl grid-cols-5 gap-1">
+            {([
+              ['shop', 'Shop', ShoppingBag], ['daily-help', 'Daily Help', Home], ['orders', 'Orders', Package], ['account', 'Account', UserRound], ['help', 'Help', Headset],
+            ] as const).map(([id, label, Icon]) => {
+              const active = activeTab === id;
+              return <button key={id} type="button" onClick={() => selectTab(id)} aria-current={active ? 'page' : undefined}
+                className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-extrabold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 ${active ? 'bg-amber-50 text-amber-800' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'}`}>
+                <span className="relative"><Icon className="h-4 w-4" />{id === 'shop' && cart.length > 0 && <Badge tone="danger" className="absolute -right-4 -top-3 min-w-4 justify-center px-1">{cart.reduce((sum,item)=>sum+item.quantity,0)}</Badge>}</span>
+                <span>{label}</span>
+              </button>;
+            })}
+          </div>
+          {activeTab === 'shop' && cart.length > 0 && <div className="mx-auto mt-1 max-w-xl text-center text-[10px] font-semibold text-slate-500">{cart.length} product line(s) · {formatINR(cartCalculations.finalTotal)}</div>}
+        </nav>
+      )}
     </>
   );
 };

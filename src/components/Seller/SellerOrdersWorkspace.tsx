@@ -4,6 +4,7 @@ import { SellerActionButton as ActionButton } from './SellerActionButton';
 import { API_BASE_URL } from '../../services/http/apiConfig';
 import { OrderFinancialBreakdown } from '../shared/OrderFinancialBreakdown';
 import { formatCurrency, formatDateTime } from '../../shared/formatters';
+import { toSellerOrderViewModel } from '../../features/buyer-orders';
 
 type SellerOrder = {
   orderId: string | number;
@@ -13,6 +14,10 @@ type SellerOrder = {
   paymentMethod?: string;
   placedAt?: string;
   totalAmount?: number | string;
+  paymentStatus?: string;
+  fulfilmentMode?: string;
+  deliveryAgentId?: string;
+  combinedDeliveryBatchId?: string;
   items?: Array<{ itemId?: string; productId?: string; title?: string; quantity?: number; unitPrice?: number | string; totalPrice?: number | string }>;
 };
 
@@ -141,20 +146,31 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
           const status = String(order.status || '').toUpperCase();
           const next = status === 'PLACED' ? 'Accept Order' : status === 'ACCEPTED_BY_SELLER' ? 'Mark Ready for Pickup' : null;
           const payment = sellerPayments.find(item => String(item.orderId) === String(order.orderId));
+          const orderView = toSellerOrderViewModel({
+            id: order.orderId,
+            sellerName: 'Your store',
+            status,
+            paymentStatus: payment?.paymentStatus || order.paymentStatus,
+            fulfilmentMode: order.fulfilmentMode,
+            items: order.items,
+            totalAmount: order.totalAmount,
+            deliveryAgentId: order.deliveryAgentId,
+            combinedDeliveryBatchId: order.combinedDeliveryBatchId,
+          });
           return (
             <article key={order.orderId} className="min-w-0 space-y-4 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
               <header className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="break-all font-mono text-xs font-bold text-blue-700">#{order.orderId}</span>
-                    <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold uppercase">{status.replaceAll('_', ' ')}</span>
+                    <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold uppercase">{orderView.status.replaceAll('_', ' ')}</span>
                   </div>
                   <p className="mt-2 break-words text-sm font-bold text-slate-900">{order.buyerName || 'Buyer'}</p>
                   <p className="mt-1 break-words text-xs text-slate-600">{order.deliveryAddress || 'Delivery address unavailable'}</p>
-                  <p className="mt-1 text-[11px] text-slate-500">{order.paymentMethod || 'Payment method unavailable'} · {dateLabel(order.placedAt)}</p>
+                  <p className="mt-1 text-[11px] text-slate-500">{orderView.itemCount} item(s) · {orderView.fulfilmentMode.replaceAll('_', ' ')} · {order.paymentMethod || 'Payment method unavailable'} · {dateLabel(order.placedAt)}</p>
                 </div>
                 <div className="flex min-w-0 flex-col gap-2 sm:items-end">
-                  <span className="text-lg font-black tabular-nums">{money(order.totalAmount)}</span>
+                  <span className="text-lg font-black tabular-nums">{money(orderView.totalAmount)}</span>
                   {next && <ActionButton type="button" onClick={() => onAdvanceOrder(order)} pending={orderActionBusy === String(order.orderId)} disabled={!!orderActionBusy} pendingLabel="Updating order…" className="min-h-10 w-full rounded-xl bg-blue-700 px-4 py-2 text-xs font-bold text-white sm:w-auto">{next}</ActionButton>}
                 </div>
               </header>
@@ -182,7 +198,7 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
                   </div>
                 )}
                 <div className="mt-2 flex justify-between gap-3 border-t border-slate-200 pt-3 text-xs font-extrabold">
-                  <span>Current order total</span><span className="tabular-nums">{money(order.totalAmount)}</span>
+                  <span>Current seller-order total</span><span className="tabular-nums">{money(orderView.totalAmount)}</span>
                 </div>
               </section>
 

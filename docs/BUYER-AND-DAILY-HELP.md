@@ -63,3 +63,10 @@ Saved addresses are account-scoped. Client-only recently viewed/favourites/saved
 ## Optional order-tracking sponsorship
 
 The Buyer order-tracking page supports one optional first-party sponsored card. It is configured only through Buyer Vercel project variables, is shown below order progress and delivery information, and must be clearly labelled Sponsored. It is not a general ad-management or billing platform. See [tracking sponsor configuration](TRACKING-SPONSOR-SETUP.md).
+
+
+## Buyer portal navigation and screen parity
+
+The Buyer portal exposes persistent Shop, Daily Help, Orders, Account and Help destinations in a mobile-first bottom navigation that respects the device safe area. Orders, profile, saved addresses, Daily Help history and support remain within the existing account workflows. The Shop destination retains catalogue search, categories, product details, seller comparison, bargaining, favourites/saved lists, cart and checkout. The tracking page continues to own seller-direct payment status, issue reporting, returns, order adjustments, live map and delivery/pickup status.
+
+The navigation is presentation-only: it does not change authentication, session, OTP, order placement, seller-direct payment, refund, financial, or Daily Help booking semantics. See [UI refactor parity matrix](UI-REFACTOR-PARITY-MATRIX.md) for the component-level inventory.

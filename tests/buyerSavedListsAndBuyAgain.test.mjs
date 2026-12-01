@@ -5,9 +5,9 @@ import { readFileSync } from 'node:fs';
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 test('buyer favourites and named saved lists persist locally and expose product actions', () => {
-  const catalogue = read('../src/components/Buyer/OnlineShopHome.tsx');
-  const panel = read('../src/components/Buyer/BuyerSavedListsPanel.tsx');
-  const card = read('../src/components/Buyer/ProductCard.tsx');
+  const catalogue = read('../src/features/buyer-catalogue/ui/OnlineShopHome.tsx');
+  const panel = read('../src/features/buyer-catalogue/ui/BuyerSavedListsPanel.tsx');
+  const card = read('../src/features/buyer-catalogue/ui/ProductCard.tsx');
   assert.match(catalogue, /kurali_buyer_saved_items_v1/);
   assert.match(catalogue, /localStorage\.setItem\(SAVED_ITEMS_KEY/);
   assert.match(catalogue, /onCreateList=\{createSavedList\}/);
@@ -18,7 +18,7 @@ test('buyer favourites and named saved lists persist locally and expose product 
 });
 
 test('Buy Again uses current catalogue prices and skips unavailable products', () => {
-  const tracking = read('../src/components/Buyer/OrderTrackingPage.tsx');
+  const tracking = read('../src/features/buyer-orders/ui/OrderTrackingPage.tsx');
   assert.match(tracking, /const buyAgain = \(\) =>/);
   assert.match(tracking, /products\.find\(product => product\.id === productId\)/);
   assert.match(tracking, /currentProduct\.stock <= 0/);

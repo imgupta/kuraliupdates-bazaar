@@ -23,6 +23,16 @@ export const isActiveBuyerOrder = (order: Pick<Order, 'status'>): boolean => {
   return !TERMINAL_ORDER_STATUSES.has(status);
 };
 
+/** Keep cancelled seller rows visible while a sibling in the same delivery checkout remains active. Store Pickup orders stay independent. */
+export const retainActiveBuyerCheckoutSiblings = (orders: Order[]): Order[] => {
+  const activeCheckoutGroupIds = new Set(orders
+    .filter(order => order.checkoutGroupId && order.fulfilmentMode !== 'STORE_PICKUP' && isActiveBuyerOrder(order))
+    .map(order => order.checkoutGroupId as string));
+  return orders.filter(order => isActiveBuyerOrder(order)
+    || Boolean(order.checkoutGroupId && order.fulfilmentMode !== 'STORE_PICKUP'
+      && activeCheckoutGroupIds.has(order.checkoutGroupId)));
+};
+
 /**
  * A confirmed checkout response is inserted optimistically before the list API
  * necessarily observes the transaction. Preserve only this buyer's recent,
@@ -36,19 +46,19 @@ export const mergeBuyerOrderSnapshots = (
 ): Order[] => {
   const merged = [...remoteOrders];
   const knownIds = new Set(remoteOrders.map(order => order.id).filter(Boolean));
-  const knownCheckoutGroups = new Set(remoteOrders.map(order => order.checkoutGroupId).filter(Boolean));
+  const knownCheckoutGroups = new Set(remoteOrders.filter(order => order.fulfilmentMode !== 'STORE_PICKUP').map(order => order.checkoutGroupId).filter(Boolean));
   const confirmationWindowMs = 15 * 60 * 1000;
 
   for (const localOrder of localOrders) {
     const placedAt = Date.parse(localOrder.placedAt || '');
     const age = now - placedAt;
     if (!localOrder.id || knownIds.has(localOrder.id)
-      || (localOrder.checkoutGroupId && knownCheckoutGroups.has(localOrder.checkoutGroupId))
+      || (localOrder.checkoutGroupId && localOrder.fulfilmentMode !== 'STORE_PICKUP' && knownCheckoutGroups.has(localOrder.checkoutGroupId))
       || !Number.isFinite(placedAt) || age < -60_000 || age > confirmationWindowMs
       || !isActiveBuyerOrder(localOrder) || !matchesBuyerOrderIdentity(localOrder, identity)) continue;
     merged.push(localOrder);
     knownIds.add(localOrder.id);
-    if (localOrder.checkoutGroupId) knownCheckoutGroups.add(localOrder.checkoutGroupId);
+    if (localOrder.checkoutGroupId && localOrder.fulfilmentMode !== 'STORE_PICKUP') knownCheckoutGroups.add(localOrder.checkoutGroupId);
   }
 
   return merged.sort((a, b) => Date.parse(b.placedAt || '') - Date.parse(a.placedAt || ''));
