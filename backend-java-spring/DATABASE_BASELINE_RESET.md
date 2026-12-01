@@ -1,83 +1,74 @@
-# Oracle Staging Database Reset and Clean Baseline
+# JPA-Only Oracle Staging Schema Rebuild
 
-## Decision
+## Approved architecture
 
-Treat the current main application code as the functional baseline. The target is the dedicated disposable staging Oracle schema only. Preserve Flyway for future schema changes, but replace the historical migration chain with a fresh, reviewed baseline after it is proven against an empty schema.
+JPA/Hibernate owns creation of all application base tables. Flyway is to be removed completely after the replacement schema implementation is complete and verified. Do not merge a partial change that removes Flyway while required tables or database objects are missing.
 
-## One-time code-driven reset
+Base table definitions must be represented by complete JPA entities: identifiers, columns, Oracle-compatible types, lengths, precision/scale, nullability, defaults, relationships, primary keys, foreign keys, unique constraints, check constraints and ordinary indexes where supported by Hibernate.
 
-Script: `scripts/OracleStagingReset.java`
+JPA annotations do not express every Oracle-specific object. A version-controlled Oracle bootstrap layer is required for the remaining objects. It is not a migration framework and must not create a competing definition of base tables.
 
-The script:
-- Connects using `ORACLE_JDBC_URL`, `ORACLE_USERNAME` and `ORACLE_PASSWORD`.
-- Requires the exact confirmation token `KU_STAGING_RESET_CONFIRM=DROP_ALL_TABLES_IN_STAGING`.
-- Requires independently supplied expected schema, database name and service name.
-- Verifies all three values against the live Oracle connection before executing DDL.
-- Drops every table owned by that schema using `DROP TABLE ... CASCADE CONSTRAINTS PURGE`.
-- Verifies that `USER_TABLES` is empty afterward.
-- Stops at the first error and reports the failed table.
+## Objects that must be recreated
 
-It does not drop the Oracle user/database, standalone sequences, standalone views, packages, procedures, functions or other non-table objects. The Flyway history table is a table and will be dropped with the rest.
+- All tables and columns used by the current application.
+- Primary keys, foreign keys, unique and check constraints, including delete rules.
+- Normal, composite, unique and covering indexes, preserving exact column order and ASC/DESC direction.
+- Function-based indexes, preserving their exact expressions.
+- Triggers, preserving audit, immutability, validation and automatic-maintenance logic.
+- Sequences and identity-generation configuration.
+- Views and materialized views, including refresh definitions.
+- Procedures, functions, packages, types, synonyms and grants where current application code depends on them.
 
-**Oracle DDL implicitly commits.** A failed run can leave a partially emptied schema; it cannot be rolled back as one transaction.
+Do not invent performance indexes. Reconcile existing index definitions against repository/native SQL query predicates, joins, ordering and uniqueness rules. Avoid duplicate or overlapping indexes unless there is measured justification.
 
-## Required precautions
+## Startup and reset lifecycle
 
-1. Pause the Render backend before running this script. The currently deployed application has Flyway startup migration enabled and may attempt to initialize the empty schema using the historical chain.
-2. Confirm the connected target is the dedicated disposable staging schema, not production or a shared schema.
-3. Take a restorable schema backup first if recovery may be required.
-4. Obtain exact DB_NAME and SERVICE_NAME from the Oracle identity query while connected to staging. Do not guess these values.
-5. Do not place database passwords, wallet contents or credentials in Git or chat.
-6. Run from a controlled machine with Java 25 and backend Maven dependencies available.
+1. Pause the Render backend before any destructive staging operation.
+2. Confirm the connection is the dedicated disposable staging schema using the live Oracle schema, DB_NAME and SERVICE_NAME identity checks.
+3. Run the explicitly guarded one-time staging reset. Oracle DDL commits implicitly; a partial reset is not transactionally reversible.
+4. Start the application in an explicitly staging-only initialization mode with spring.jpa.hibernate.ddl-auto=create. This mode must be impossible to enable accidentally in production.
+5. After Hibernate creates the base tables, execute the ordered Oracle object bootstrap. Fail fast on any missing dependency or DDL error; do not suppress failures with broad WHEN OTHERS handlers.
+6. Verify the resulting schema using Oracle dictionary metadata, including USER_TABLES, USER_TAB_COLUMNS, USER_CONSTRAINTS, USER_CONS_COLUMNS, USER_INDEXES, USER_IND_COLUMNS, USER_IND_EXPRESSIONS, USER_SEQUENCES, USER_TRIGGERS, USER_VIEWS, USER_MVIEWS and USER_OBJECTS.
+7. Only after verification, switch normal startup to spring.jpa.hibernate.ddl-auto=validate (or none only for a documented Oracle mapping limitation). Never keep create enabled for normal restarts.
+8. Remove Flyway dependencies, configuration, Java migration classes, SQL migration files, migration startup/readiness classes, tests and logging/config references as part of the same completed PR.
+9. Deploy and verify all major buyer, seller, admin, delivery and Daily Help flows against staging. Production must remain untouched.
 
-## Run
+## Repository inventory baseline
 
-From repository root:
+The initial audit found 22 JPA entity classes, 45 SQL migration files and 12 Java migration classes. This count is only an inventory starting point. It is not evidence that the JPA model already covers the current schema.
 
-```bash
-cd backend-java-spring
-mvn -q -DincludeScope=runtime dependency:build-classpath -Dmdep.outputFile=/tmp/ku-oracle-classpath.txt
+The implementation must produce a coverage manifest with one row per table and one row per non-table database object. Each entry must point to either its JPA mapping or its Oracle bootstrap definition, and include a verification result. Any omitted object must have a documented obsolete/unused justification.
 
-export ORACLE_JDBC_URL='jdbc:oracle:thin:@<staging-connect-descriptor>'
-export ORACLE_USERNAME='<staging-schema-owner>'
-export ORACLE_PASSWORD='<staging-schema-password>'
-export KU_STAGING_EXPECTED_SCHEMA='<exact-staging-schema-owner>'
-export KU_STAGING_EXPECTED_DB_NAME='<exact-staging-db-name>'
-export KU_STAGING_EXPECTED_SERVICE='<exact-staging-service-name>'
-export KU_STAGING_RESET_CONFIRM='DROP_ALL_TABLES_IN_STAGING'
+The legacy schema-oracle.sql is not a valid current baseline. Historical data-oracle.sql must not be run automatically.
 
-java --class-path "$(cat /tmp/ku-oracle-classpath.txt)" scripts/OracleStagingReset.java
-```
+## Required implementation sequence
 
-Use the actual staging connection descriptor from Oracle Autonomous Database connection details. Do not paste credentials into chat or commit environment files.
+1. Inspect every SQL and Java migration, current entity, repository, JdbcTemplate/native SQL call and database metadata export available for staging.
+2. Complete JPA entity coverage for every base table and add mapping/schema-generation tests.
+3. Build the Oracle bootstrap definitions for all required indexes, triggers, sequences, views and other Oracle-specific objects.
+4. Add metadata verification that compares expected object names, definitions, index columns/expressions, trigger source/status and constraints against Oracle dictionary views.
+5. Prove clean creation against an empty Oracle-compatible schema. H2 alone is not sufficient evidence for Oracle-specific DDL.
+6. Remove Flyway and all historical migration execution paths only after the new schema path is complete.
+7. Run full backend tests, clean-start integration tests and staging workflow smoke tests.
+8. Only then reset staging and deploy.
 
-## Repository audit
+## Reset utility
 
-- 45 SQL migrations under src/main/resources/db/migration.
-- 12 Java migrations under src/main/java/db/migration.
-- 22 JPA entity classes.
-- Hibernate ddl-auto is none; Flyway is enabled with baseline-on-migrate and baseline version 13.
-- Legacy schema-oracle.sql does not represent the complete current schema and is not a valid baseline.
-- data-oracle.sql contains historical demo records and must not be run automatically.
+The existing scripts/OracleStagingReset.java requires ORACLE_JDBC_URL, ORACLE_USERNAME, ORACLE_PASSWORD, KU_STAGING_EXPECTED_SCHEMA, KU_STAGING_EXPECTED_DB_NAME, KU_STAGING_EXPECTED_SERVICE and KU_STAGING_RESET_CONFIRM=DROP_ALL_TABLES_IN_STAGING. It verifies the connected identity and drops schema-owned tables only.
 
-## After reset
+Dropping tables does not automatically remove standalone sequences, views, packages, procedures, functions or every other schema object. The reset implementation must inventory and clean up the remaining object types explicitly where required. Never infer that the schema is empty solely because USER_TABLES is empty.
 
-1. Reconcile current application code, SQL/Java migrations, JPA entities, repositories and native SQL.
-2. Generate complete baseline DDL and separately reviewed synthetic/reference-data seeds.
-3. Rehearse the baseline against a separate empty disposable schema.
-4. Replace the old migration chain with the new baseline and simplify Flyway startup/readiness integration.
-5. Deploy the baseline application while Render remains paused until the code is ready.
-6. Verify Flyway initialization, Oracle readiness and all staging portal workflows.
+## Status
 
-## Execution status
+- [x] Initial migration/entity count audit
+- [x] Guarded table-reset utility added
+- [ ] Complete JPA table/column/constraint/index coverage
+- [ ] Complete Oracle-specific object inventory
+- [ ] Oracle bootstrap SQL and metadata verifier implemented
+- [ ] Clean-schema Oracle integration test passes
+- [ ] Flyway dependencies, config, runners, readiness coupling and migration files removed
+- [ ] Normal startup validated without schema destruction
+- [ ] Staging reset executed against verified disposable schema
+- [ ] All staging business workflows verified
 
-- [x] Repository migration inventory
-- [x] Guarded one-time table-reset utility added
-- [x] Reset runbook added
-- [ ] Pause Render backend
-- [ ] Execute against verified staging target
-- [ ] Verify zero remaining tables
-- [ ] Generate and rehearse new baseline
-- [ ] Deploy and verify staging
-
-The utility has not been executed by the repository integration; no Oracle tables have been deleted.
+No staging database objects have been deleted by this PR.
