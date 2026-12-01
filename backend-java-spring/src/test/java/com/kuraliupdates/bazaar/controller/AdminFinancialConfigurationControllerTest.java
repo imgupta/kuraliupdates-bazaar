@@ -2,6 +2,7 @@ package com.kuraliupdates.bazaar.controller;
 
 import com.kuraliupdates.bazaar.dto.financial.BuyerPlatformFeeRuleDraftRequest;
 import com.kuraliupdates.bazaar.dto.financial.FinancialRuleApprovalRequest;
+import com.kuraliupdates.bazaar.dto.financial.KuLegalTaxProfileDraftRequest;
 import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.financial.contract.FinancialContract;
 import org.junit.jupiter.api.Test;
@@ -82,6 +83,25 @@ class AdminFinancialConfigurationControllerTest {
         assertEquals(false, result.get("approved"));
         assertEquals(false, result.get("active"));
         verify(jdbc).update(contains("SET APPROVED=0,ACTIVE=0"), any(Object[].class));
+    }
+
+    @Test
+    void kuTaxProfileDraftPersistsPlaceOfSupplyAndActorWithoutActivating() {
+        admin();
+        KuLegalTaxProfileDraftRequest request = new KuLegalTaxProfileDraftRequest(
+            "Kura Ventures Private Limited", FinancialContract.TaxRegistrationStatus.PENDING,
+            null, "Registered office address", "03", "Kurali, Punjab",
+            "KU-2026", "9983", "9983", "9983", "9967",
+            FinancialContract.StatutoryAssessment.UNASSESSED,
+            FinancialContract.StatutoryAssessment.UNASSESSED,
+            LocalDate.of(2026, 10, 1), null, "Pending CA review", "CA-CASE-001");
+
+        Map<String,Object> result = controller.createKuTaxProfile(request, actor);
+
+        assertEquals("DRAFT", result.get("reviewStatus"));
+        assertEquals(false, result.get("active"));
+        verify(jdbc).update(contains("INSERT INTO KU_FINANCIAL_TAX_PROFILE"), any(Object[].class));
+        verify(jdbc).update(contains("INSERT INTO FINANCIAL_CONFIGURATION_AUDIT"), any(Object[].class));
     }
 
     @Test
