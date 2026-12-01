@@ -278,6 +278,14 @@ public class SellerBillingInvoiceService {
             throw new IllegalArgumentException("Invoice not found");
         }
         List<Map<String,Object>> lines=invoiceLines(invoiceId,sellerId);
+        List<Map<String,Object>> creditNotes=jdbc.queryForList("""
+            SELECT CREDIT_NOTE_ID,AMOUNT,REASON,CREATED_AT FROM SELLER_BILLING_CREDIT_NOTES
+            WHERE INVOICE_ID=? AND SELLER_ID=? AND STATUS='ISSUED' ORDER BY CREATED_AT,CREDIT_NOTE_ID
+            """,invoiceId,sellerId);
+        List<Map<String,Object>> debitNotes=jdbc.queryForList("""
+            SELECT DEBIT_NOTE_ID,AMOUNT,REASON,CREATED_AT FROM SELLER_BILLING_DEBIT_NOTES
+            WHERE INVOICE_ID=? AND SELLER_ID=? AND STATUS='ISSUED' ORDER BY CREATED_AT,DEBIT_NOTE_ID
+            """,invoiceId,sellerId);
         try(PDDocument document=new PDDocument(); ByteArrayOutputStream output=new ByteArrayOutputStream()) {
             PDPage page=new PDPage();
             document.addPage(page);
@@ -286,7 +294,7 @@ public class SellerBillingInvoiceService {
                 PDType1Font regular=new PDType1Font(Standard14Fonts.FontName.HELVETICA);
                 float y=750;
                 y=pdfLine(stream,bold,16,50,y,"KURALIUPDATES - SELLER BILLING STATEMENT");
-                y=pdfLine(stream,regular,10,50,y-8,"Pre-tax accounting statement. Not a GST/tax invoice.");
+                y=pdfLine(stream,regular,10,50,y-8,"COMMERCIAL_STATEMENT · Tax status NOT_ASSESSED · Not a GST/tax invoice.");
                 y=pdfLine(stream,bold,12,50,y-22,"Invoice: "+invoice.get("INVOICE_ID"));
                 y=pdfLine(stream,regular,10,50,y-8,"Seller: "+safePdf(String.valueOf(invoice.get("STORE_NAME"))));
                 y=pdfLine(stream,regular,10,50,y-6,"Period: "+invoice.get("PERIOD_START")+" to "+invoice.get("PERIOD_END"));
@@ -301,6 +309,22 @@ public class SellerBillingInvoiceService {
                         +" | INR "+line.get("LINE_AMOUNT")+" | "+taxDetail+" | "+safePdf(String.valueOf(line.get("DESCRIPTION")));
                     y=pdfLine(stream,regular,8,50,y-5,text.length()>115?text.substring(0,115):text);
                     if(y<90) break;
+                }
+                if (!creditNotes.isEmpty()) {
+                    y=pdfLine(stream,bold,9,50,y-12,"Linked credit notes");
+                    for (Map<String,Object> note : creditNotes) {
+                        String detail="Credit note "+note.get("CREDIT_NOTE_ID")+" | INR "+note.get("AMOUNT")+" | "+safePdf(String.valueOf(note.get("REASON")));
+                        y=pdfLine(stream,regular,8,50,y-4,detail.length()>115?detail.substring(0,115):detail);
+                        if (y<120) break;
+                    }
+                }
+                if (!debitNotes.isEmpty() && y>120) {
+                    y=pdfLine(stream,bold,9,50,y-10,"Linked debit notes");
+                    for (Map<String,Object> note : debitNotes) {
+                        String detail="Debit note "+note.get("DEBIT_NOTE_ID")+" | INR "+note.get("AMOUNT")+" | "+safePdf(String.valueOf(note.get("REASON")));
+                        y=pdfLine(stream,regular,8,50,y-4,detail.length()>115?detail.substring(0,115):detail);
+                        if (y<120) break;
+                    }
                 }
                 y=pdfLine(stream,bold,11,50,y-18,"Subtotal: INR "+invoice.get("SUBTOTAL"));
                 y=pdfLine(stream,regular,9,50,y-7,"Tax assessment: NOT ASSESSED - configuration and CA approval are pending; not zero-rated or exempt.");
