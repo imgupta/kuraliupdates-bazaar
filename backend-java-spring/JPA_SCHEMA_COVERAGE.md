@@ -38,6 +38,10 @@ The SQL migration directory begins at V22_1; this audit does not claim to have a
 | `UserAddressEntity` | `USER_ADDRESSES` |
 | `UserEntity` | `USERS` |
 | `UserSessionEntity` | `USER_SESSIONS` |
+| `ApiRateLimitBucketEntity` + `ApiRateLimitBucketId` | `API_RATE_LIMIT_BUCKETS` |
+| `DeliveryConfigurationEntity` | `DELIVERY_CONFIGURATION` |
+| `AdminAccountAuditEntity` | `ADMIN_ACCOUNT_AUDIT` |
+| `E2eCleanupMutexEntity` | `E2E_CLEANUP_MUTEX` |
 
 ## Migration-discovered table candidates
 
@@ -45,23 +49,23 @@ The following names were found in SQL/Java migration DDL as created or altered. 
 
 | Table | Current entity coverage | Required disposition |
 |---|---|---|
-| `ADMIN_ACCOUNT_AUDIT` | No direct JPA entity found | Migration-created or altered; verify live use and full column parity |
+| `ADMIN_ACCOUNT_AUDIT` | JPA entity added | V17 DDL and indexes mapped; confirm call-site and exact index parity in full audit |
 | `ADMIN_MFA_FACTORS` | Existing JPA entity | Migration-created or altered; verify live use and full column parity |
 | `ADMIN_MFA_RECOVERY_CODES` | Existing JPA entity | Migration-created or altered; verify live use and full column parity |
 | `ADMIN_ORDER_EVENTS` | No direct JPA entity found | Migration-created or altered; verify live use and full column parity |
 | `ADMIN_ORDER_NOTES` | No direct JPA entity found | Migration-created or altered; verify live use and full column parity |
 | `ADMIN_ORDER_NOTICE_OUTBOX` | No direct JPA entity found | Migration-created or altered; verify live use and full column parity |
 | `ADMIN_ORDER_REFUNDS` | No direct JPA entity found | Migration-created or altered; verify live use and full column parity |
-| `API_RATE_LIMIT_BUCKETS` | No direct JPA entity found | Migration-created or altered; verify live use and full column parity |
+| `API_RATE_LIMIT_BUCKETS` | JPA entity added | V33 DDL and active ApiRateLimitService JdbcTemplate usage inspected |
 | `AUTH_OTPS` | Existing JPA entity | Migration-created or altered; verify live use and full column parity |
 | `AUTH_PORTAL_HANDOFFS` | Existing JPA entity | Migration-created or altered; verify live use and full column parity |
 | `BARGAIN_NOTIFICATIONS` | No direct JPA entity found | Migration-created or altered; verify live use and full column parity |
 | `BUYER_CHECKOUT_IDEMPOTENCY` | No direct JPA entity found | Migration-created or altered; verify live use and full column parity |
 | `BUYER_PLATFORM_FEE_RULES` | No direct JPA entity found | Migration-created or altered; verify live use and full column parity |
 | `CHAT_MESSAGES` | No direct JPA entity found | Migration-created or altered; verify live use and full column parity |
-| `DELIVERY_CONFIGURATION` | No direct JPA entity found | Migration-created or altered; verify live use and full column parity |
+| `DELIVERY_CONFIGURATION` | JPA entity added | V19 DDL mapped; confirm call-site and exact column precision/default parity |
 | `DELIVERY_FINANCIAL_CLASSIFICATION` | No direct JPA entity found | Migration-created or altered; verify live use and full column parity |
-| `E2E_CLEANUP_MUTEX` | No direct JPA entity found | Migration-created or altered; verify live use and full column parity |
+| `E2E_CLEANUP_MUTEX` | JPA entity added | V36 DDL and active E2eRunCleanupService row-lock usage inspected; singleton seed still required |
 | `FINANCIAL_CONFIGURATION_AUDIT` | No direct JPA entity found | Migration-created or altered; verify live use and full column parity |
 | `GST_TAX_RULES` | No direct JPA entity found | Migration-created or altered; verify live use and full column parity |
 | `KU_COMPLIANCE_CONFIG` | No direct JPA entity found | Migration-created or altered; verify live use and full column parity |
@@ -155,7 +159,7 @@ Migrations V22_1–V69 define indexes for seller documents/onboarding, API rate 
 
 ## Status
 
-- [x] Enumerated the current 22 entity classes.
+- [x] Enumerated the initial 22 entity classes; added 4 JPA mappings for active migration-backed tables (27 entity classes total, including composite ID class).
 - [x] Enumerated 45 SQL migration files and 12 Java migration classes.
 - [x] Extracted initial migration-created/altered table candidates and explicitly named trigger/function-index objects.
 - [ ] Complete line-by-line SQL and Java migration reconciliation.
