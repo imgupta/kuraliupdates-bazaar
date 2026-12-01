@@ -283,7 +283,7 @@ public class AdminFinancialConfigurationController {
     private String blankToNull(String value) { return value == null || value.isBlank() ? null : value.trim(); }
     private String json(String value) {
         if (value == null) return "";
-        return value.replace("\\\\", "\\\\\\\\").replace("\\\"", "\\\\\\"")
+        return value.replace("\\", "\\\\").replace("\"", "\\\"")
                 .replace("\r", "\\r").replace("\n", "\\n").replace("\t", "\\t");
     }
     private ApiException bad(String message) { return new ApiException(HttpStatus.BAD_REQUEST, message); }
