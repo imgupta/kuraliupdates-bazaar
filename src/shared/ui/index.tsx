@@ -1,6 +1,45 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
 import { formatINR } from '../formatters/money';
+
+
+/** Focus trap and Escape handling for full-screen Buyer/Seller dialogs. */
+export const useDialogFocus = (onClose: () => void) => {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; }, [onClose]);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusableSelector = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+    const focusables = () => Array.from(dialog.querySelectorAll<HTMLElement>(focusableSelector)).filter(element => element.getAttribute('aria-hidden') !== 'true');
+    const first = focusables()[0];
+    if (first) first.focus();
+    else { dialog.tabIndex = -1; dialog.focus(); }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        closeRef.current();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const items = focusables();
+      if (items.length === 0) { event.preventDefault(); dialog.focus(); return; }
+      const firstItem = items[0];
+      const lastItem = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === firstItem) { event.preventDefault(); lastItem.focus(); }
+      else if (!event.shiftKey && document.activeElement === lastItem) { event.preventDefault(); firstItem.focus(); }
+    };
+    dialog.addEventListener('keydown', handleKeyDown);
+    return () => {
+      dialog.removeEventListener('keydown', handleKeyDown);
+      previouslyFocused?.focus();
+    };
+  }, []);
+  return dialogRef;
+};
 
 export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger';
 export const Button: React.FC<ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }> = ({variant='primary',className='',...props}) => <button {...props} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 disabled:cursor-not-allowed disabled:opacity-50 ${variant==='primary'?'bg-slate-950 text-white hover:bg-slate-800':variant==='danger'?'bg-rose-700 text-white hover:bg-rose-800':variant==='secondary'?'border border-slate-200 bg-white text-slate-800 hover:bg-slate-50':'text-slate-600 hover:bg-slate-100'} ${className}`} />;
