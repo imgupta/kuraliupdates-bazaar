@@ -6,12 +6,14 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 
 test('financial configuration drafts and approvals always remain inactive', () => {
   const controller = read('backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/AdminFinancialConfigurationController.java');
+  const service = read('backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/AdminFinancialConfigurationService.java');
   const migration = read('backend-java-spring/src/main/resources/db/migration/V69__financial_configuration_audit_and_invoice_tax_components.sql');
   const ui = read('src/components/Admin/AdminFinancialConfiguration.tsx');
-  assert.match(controller, /VALUES \(\?,\?,\?,\?,\?,0,0/);
-  assert.match(controller, /SET APPROVED=1,ACTIVE=0/);
-  assert.match(controller, /SET APPROVED=0,ACTIVE=0/);
-  assert.match(controller, /FINANCIAL_CONFIGURATION_AUDIT/);
+  assert.match(service, /VALUES \(\?,\?,\?,\?,\?,0,0/);
+  assert.match(service, /SET APPROVED=1,ACTIVE=0/);
+  assert.match(service, /SET APPROVED=0,ACTIVE=0/);
+  assert.match(service, /FINANCIAL_CONFIGURATION_AUDIT/);
+  assert.match(controller, /requireAdmin/);
   assert.match(migration, /ACTIVE NUMBER\(1\) DEFAULT 0 NOT NULL/);
   assert.match(migration, /FINANCIAL_CONFIGURATION_AUDIT/);
   assert.match(ui, /Approve/);
@@ -21,10 +23,10 @@ test('financial configuration drafts and approvals always remain inactive', () =
 });
 
 test('financial configuration authoring rejects unsupported tiered fees and supplier models', () => {
-  const controller = read('backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/AdminFinancialConfigurationController.java');
-  assert.match(controller, /FeeModel\.TIERED/);
-  assert.match(controller, /SupplierModel\.SELLER_SUPPLIED/);
-  assert.match(controller, /no classification was saved/);
+  const service = read('backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/AdminFinancialConfigurationService.java');
+  assert.match(service, /FeeModel\.TIERED/);
+  assert.match(service, /SupplierModel\.SELLER_SUPPLIED/);
+  assert.match(service, /no classification was saved/);
 });
 
 test('admin reconciliation exposes all-period summaries and read-only exception detection', () => {
