@@ -1,9 +1,9 @@
 /** Public boundary for Buyer order history, tracking, payments, issues and returns. */
 export { OrderTrackingPage } from './ui/OrderTrackingPage';
-export { BuyerSellerPaymentPanel } from '../../components/Buyer/BuyerSellerPaymentPanel';
-export { BuyerOrderIssuePanel } from '../../components/Buyer/BuyerOrderIssuePanel';
-export { BuyerReturnPanel } from '../../components/Buyer/BuyerReturnPanel';
-export { BuyerOrderAdjustmentPanel } from '../../components/Buyer/BuyerOrderAdjustmentPanel';
+export { BuyerSellerPaymentPanel } from './ui/BuyerSellerPaymentPanel';
+export { BuyerOrderIssuePanel } from './ui/BuyerOrderIssuePanel';
+export { BuyerReturnPanel } from './ui/BuyerReturnPanel';
+export { BuyerOrderAdjustmentPanel } from './ui/BuyerOrderAdjustmentPanel';
 export { toBuyerOrderGroupViewModels, toSellerOrderViewModel, canCancelBuyerOrderGroup } from './model/orderGroupViewModel';
 export type { SellerOrderPresentationInput } from './model/orderGroupViewModel';
 export type { BuyerOrderGroupViewModel, BuyerSellerOrderViewModel } from './model/orderGroupViewModel';
