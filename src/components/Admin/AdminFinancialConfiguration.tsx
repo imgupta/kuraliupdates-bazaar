@@ -133,7 +133,7 @@ export const AdminFinancialConfiguration: React.FC = () => {
       body = {
         ...common, legalEntityName: draft.legalEntityName,
         registrationStatus: draft.registrationStatus, gstin: draft.gstin || null,
-        registeredAddress: draft.registeredAddress || null, stateCode: draft.stateCode || null, placeOfSupply: draft.placeOfSupply || null,
+        registeredAddress: draft.registeredAddress || null, stateCode: draft.stateCode || null,
         placeOfSupply: draft.placeOfSupply || null, invoiceSeriesPrefix: draft.invoiceSeriesPrefix || null,
         commissionSacCode: draft.commissionSacCode || null,
         buyerPlatformFeeSacCode: draft.buyerPlatformFeeSacCode || null,
