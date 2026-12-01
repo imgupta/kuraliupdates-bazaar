@@ -61,3 +61,13 @@ test('multi-store pickup checkout retains every seller order and shows all rows 
  assert.match(confirmation,/groups\.flatMap\(group => group\.sellerOrders\)/);
  assert.match(confirmation,/sellerOrders\.map\(sellerOrder/);
 });
+
+test('Buyer account and Daily Help history use shared page, form, action and empty-state primitives',()=>{
+ const account=read('../src/features/buyer-account/ui/BuyerAccountPage.tsx');
+ assert.match(account,/import \{ Badge, Button, EmptyState, Input, PageHeader \} from '\.\.\.\/shared\/ui'/);
+ assert.match(account,/<PageHeader eyebrow="Buyer account"/);
+ assert.match(account,/<EmptyState title="No saved addresses"/);
+ assert.match(account,/<EmptyState title=\{current \? 'No active orders'/);
+ assert.match(account,/<Badge tone=\{booking\.status === 'COMPLETED'/);
+ assert.match(account,/<Button type="button" onClick=\{saveProfile\}/);
+});
