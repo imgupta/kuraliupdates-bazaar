@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toBuyerOrderGroupViewModels } from '../src/features/buyer-orders/model/orderGroupViewModel';
+import { toBuyerOrderGroupViewModels, toSellerOrderViewModel } from '../src/features/buyer-orders/model/orderGroupViewModel';
+import { groupCheckoutOrders } from '../src/entities/orderGrouping';
 import type { Order, OrderStatus } from '../src/types';
 const makeOrder = (id:string,status:OrderStatus,overrides:Partial<Order>={}):Order => ({
  id,buyerName:'Synthetic Buyer',buyerPhone:'0000000000',buyerEmail:'buyer@example.test',deliveryAddress:'Synthetic address',deliveryLocality:'Kurali',items:[],sellerId:'S-'+id,sellerName:'Store '+id,sellerLocality:'Kurali',subtotal:200,billDiscountAmount:0,couponDiscountAmount:0,deliveryFee:0,isFreeDelivery:true,totalAmount:200,paymentMethod:'COD',paymentStatus:'pending_cod',status,placedAt:'2026-12-01T10:00:00',deliveryOtp:'',distanceKm:1,statusUpdates:[],...overrides,
@@ -12,4 +13,19 @@ test('retains each seller suborder state and amount inside one buyer checkout gr
 test('keeps store-pickup and standalone orders as separate groups',()=>{
  const groups=toBuyerOrderGroupViewModels([makeOrder('P','ready_for_pickup',{checkoutGroupId:'CHK-P',fulfilmentMode:'STORE_PICKUP'}),makeOrder('U','placed',{checkoutGroupId:undefined})]);
  assert.equal(groups.length,2);assert.equal(groups.some(group=>group.sellerOrders.some(item=>item.fulfilmentMode==='STORE_PICKUP')),true);
+});
+
+test('normalizes AppContext orders that are already grouped without collapsing seller rows',()=>{
+ const raw=[makeOrder('A','cancelled',{checkoutGroupId:'CHK-2',totalAmount:120}),makeOrder('B','out_for_delivery',{checkoutGroupId:'CHK-2',paymentStatus:'paid',totalAmount:280})];
+ const alreadyGrouped=groupCheckoutOrders(raw);
+ const groups=toBuyerOrderGroupViewModels(alreadyGrouped);
+ assert.equal(groups.length,1);
+ assert.equal(groups[0].sellerOrders.length,2);
+ assert.deepEqual(groups[0].sellerOrders.map(item=>item.orderId),['A','B']);
+ assert.equal(groups[0].totalAmount,400);
+ assert.equal(groups[0].itemCount,0);
+});
+test('seller order cards share the same seller-suborder status and amount projection',()=>{
+ const view=toSellerOrderViewModel({id:42,sellerName:'Your store',status:'ACCEPTED_BY_SELLER',paymentStatus:'CONFIRMED',fulfilmentMode:'STORE_PICKUP',items:[{quantity:2},{quantity:3}],totalAmount:'155.50'});
+ assert.equal(view.orderId,'42');assert.equal(view.status,'ACCEPTED_BY_SELLER');assert.equal(view.paymentStatus,'CONFIRMED');assert.equal(view.fulfilmentMode,'STORE_PICKUP');assert.equal(view.itemCount,5);assert.equal(view.totalAmount,155.5);
 });
