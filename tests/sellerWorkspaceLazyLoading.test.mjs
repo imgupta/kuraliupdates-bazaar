@@ -21,7 +21,7 @@ test('seller workspaces are code-split and loaded only when their tab is selecte
   for (const workspace of workspaces) {
     assert.match(
       loaders,
-      new RegExp('React\\.lazy\\(\\(\\) => import\\([^)]*' + workspace + '[^)]*\\)'),
+      new RegExp('React\\.lazy\\(\\s*\\(\\) =>\\s*import\\([^)]*' + workspace + '[^)]*\\)'),
       workspace + ' must be dynamically imported',
     );
   }
