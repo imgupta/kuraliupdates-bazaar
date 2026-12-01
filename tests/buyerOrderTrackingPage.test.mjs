@@ -86,3 +86,14 @@ test('group tracking keeps store-pickup orders independent and exposes returns p
  assert.match(page,/orderIds=\{order\.checkoutGroupOrderIds\?\.length \? order\.checkoutGroupOrderIds : \[trackingOrderId\]\}/);
  assert.match(page,/<BuyerOrderIssuePanel key=\{order\.id\}/);
 });
+
+
+test('tracking shows revised payable after seller cancellation and excludes cancelled financial snapshots',()=>{
+ const page=read('../src/features/buyer-orders/ui/OrderTrackingPage.tsx');
+ const model=read('../src/features/buyer-orders/model/orderGroupViewModel.ts');
+ assert.match(model,/revisedPayableTotal = activeSellerOrders\.reduce/);
+ assert.match(model,/cancelledOrderTotal/);
+ assert.match(page,/Revised payable/);
+ assert.match(page,/Cancelled seller orders excluded/);
+ assert.match(page,/filter\(sellerOrder => !\['cancelled', 'canceled'\]\.includes\(sellerOrder\.status\.trim\(\)\.toLowerCase\(\)\)\)/);
+});
