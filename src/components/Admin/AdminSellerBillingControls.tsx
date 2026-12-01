@@ -193,8 +193,8 @@ export const AdminSellerBillingControls: React.FC = () => {
       </form>
       <form onSubmit={submitDebitNote} className="space-y-3 rounded-2xl border bg-white p-4"><h4 className="text-sm font-extrabold">Issue commercial debit note</h4><p className="text-xs text-slate-600">Creates an append-only adjustment linked to the original statement. It does not rewrite the invoice or assess GST.</p>
         <label className="block text-xs font-semibold">Invoice ID<input required className={input} value={debitInvoiceId} onChange={e => { localStorage.removeItem('ku-admin-debit-note:' + debitInvoiceId.trim()); setDebitInvoiceId(e.target.value); setDebitNoteKey(''); }} /></label>
-        <label className="block text-xs font-semibold">Amount (₹)<input required type="number" min="0.01" max="1000000" step="0.01" className={input} value={debitAmount} onChange={e => { localStorage.removeItem('ku-admin-debit-note:' + debitInvoiceId.trim()); setDebitAmount(e.target.value); setDebitNoteKey(''); }} /></label>
-        <label className="block text-xs font-semibold">Mandatory reason<textarea required minLength={3} maxLength={500} rows={2} className={input} value={debitReason} onChange={e => { localStorage.removeItem('ku-admin-debit-note:' + debitInvoiceId.trim()); setDebitReason(e.target.value); setDebitNoteKey(''); }} /></label>
+        <label className="block text-xs font-semibold">Amount (₹)<input required type="number" min="0.01" max="1000000" step="0.01" className={input} value={debitAmount} onChange={e => setDebitAmount(e.target.value)} /></label>
+        <label className="block text-xs font-semibold">Mandatory reason<textarea required minLength={3} maxLength={500} rows={2} className={input} value={debitReason} onChange={e => setDebitReason(e.target.value)} /></label>
         <button className={button} disabled={busy === 'debit-note'}>{busy === 'debit-note' ? 'Issuing…' : 'Issue separate debit note'}</button>
       </form>
     </section>
