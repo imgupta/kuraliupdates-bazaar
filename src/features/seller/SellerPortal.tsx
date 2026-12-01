@@ -20,21 +20,19 @@ import { SellerWorkspaceNavigation } from '../../components/Seller/SellerWorkspa
 
 import { SellerProductPricePreview } from '../../components/Seller/SellerProductPricePreview';
 import { filterSellerOrders, filterSellerProducts, sellerOrderBuckets, sellerStockBuckets } from '../../entities/sellerDashboardSelectors';
+import {
+  SellerOverviewWorkspace,
+  SellerOrdersWorkspace,
+  SellerInventoryWorkspace,
+  SellerPaymentWorkspace,
+  SellerReturnsWorkspace,
+  SellerComplaintsWorkspace,
+  SellerPurchaseInvoiceWorkspace,
+  SellerBillingWorkspace,
+  SellerWorkspaceLoading,
+} from './ui/lazySellerWorkspaces';
 
-const SellerOverviewWorkspace = React.lazy(() => import('../../components/Seller/SellerOverviewWorkspace').then(module => ({ default: module.SellerOverviewWorkspace })));
-const SellerOrdersWorkspace = React.lazy(() => import('../../components/Seller/SellerOrdersWorkspace').then(module => ({ default: module.SellerOrdersWorkspace })));
-const SellerInventoryWorkspace = React.lazy(() => import('../../components/Seller/SellerInventoryWorkspace').then(module => ({ default: module.SellerInventoryWorkspace })));
-const SellerPaymentWorkspace = React.lazy(() => import('../../components/Seller/SellerPaymentWorkspace').then(module => ({ default: module.SellerPaymentWorkspace })));
-const SellerReturnsWorkspace = React.lazy(() => import('../../components/Seller/SellerReturnsWorkspace').then(module => ({ default: module.SellerReturnsWorkspace })));
-const SellerComplaintsWorkspace = React.lazy(() => import('../../components/Seller/SellerComplaintsWorkspace').then(module => ({ default: module.SellerComplaintsWorkspace })));
-const SellerPurchaseInvoiceWorkspace = React.lazy(() => import('../../components/Seller/SellerPurchaseInvoiceWorkspace').then(module => ({ default: module.SellerPurchaseInvoiceWorkspace })));
-const SellerBillingWorkspace = React.lazy(() => import('../../components/Seller/SellerBillingWorkspace').then(module => ({ default: module.SellerBillingWorkspace })));
 
-const SellerWorkspaceLoading: React.FC = () => (
-  <div role="status" aria-live="polite" className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
-    Loading workspace…
-  </div>
-);
 
 
 const SELLER_WORKSPACE_SESSION_KEY = 'kuraliupdates:seller-workspace:v1';
