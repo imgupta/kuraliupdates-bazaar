@@ -54,7 +54,7 @@ test('remote checkout group replaces an optimistic local checkout group', () => 
 test('buyer order list refresh is automatic and stale sync preserves confirmed checkout', () => {
   const account = read('../src/features/buyer-account/ui/BuyerAccountPage.tsx');
   const sync = read('../src/context/useBackendSync.ts');
-  const placement = read('../src/context/useOrderDeliveryOperations.ts');
+  const placement = read('../src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts');
   assert.match(account, /if \(section === 'orders' \|\| section === 'current'\) void refreshBuyerOrders\(\)/);
   assert.match(account, /matchesBuyerOrderIdentity\(order, user\)/);
   assert.match(sync, /mergeBuyerOrderSnapshots\(remoteBuyerOrders, prev, user\)/);
