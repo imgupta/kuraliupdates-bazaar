@@ -17,6 +17,7 @@ export interface BackendOrder {
   status?: string;
   deliveryOtp?: string;
   deliveryAgentId?: string;
+  combinedDeliveryBatchId?: string;
   sellerId?: string;
   sellerName?: string;
   sellerAddress?: string;
@@ -53,6 +54,7 @@ export const mapBackendOrder = (bo: BackendOrder): Order => ({
   status: String(bo.status || 'READY_FOR_PICKUP').toLowerCase() as OrderStatus,
   placedAt: bo.placedAt || '',
   deliveryAgentId: bo.deliveryAgentId,
+  combinedDeliveryBatchId: bo.combinedDeliveryBatchId,
   deliveryOtp: bo.deliveryOtp || '',
   fulfilmentMode: bo.fulfilmentMode || 'DELIVERY',
   checkoutGroupId: bo.checkoutGroupId,
