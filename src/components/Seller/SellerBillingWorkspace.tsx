@@ -240,15 +240,17 @@ export const SellerBillingWorkspace: React.FC = () => {
           </section>
 
           <section className="space-y-3" aria-labelledby="seller-invoice-history">
-            <h3 id="seller-invoice-history" className="text-sm font-extrabold text-slate-950">Monthly KuraliUpdates invoices</h3>
+            <h3 id="seller-invoice-history" className="text-sm font-extrabold text-slate-950">Monthly KuraliUpdates commercial statements</h3>
+            <p className="text-xs text-slate-600">These statements show seller charges payable to KuraliUpdates. They are not GST/tax invoices; tax treatment remains separately unassessed unless explicitly shown.</p>
             {data.invoices.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-xs text-slate-600">No consolidated billing invoices have been issued yet.</p>
+              <p className="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-xs text-slate-600">No commercial billing statements have been issued yet.</p>
             ) : data.invoices.map(invoice => (
               <article key={invoice.INVOICE_ID} className="rounded-xl border border-slate-200 bg-white p-3">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="break-all text-xs font-extrabold text-slate-900">{invoice.INVOICE_ID}</p>
                     <p className="mt-1 text-[11px] text-slate-600">{dateLabel(invoice.PERIOD_START)} – {dateLabel(invoice.PERIOD_END)} · Due {dateLabel(invoice.DUE_DATE)}</p>
+                    <p className="mt-1 text-[11px] font-semibold text-slate-600">{invoice.DOCUMENT_TYPE === 'STATUTORY_TAX_INVOICE' && Number(invoice.STATUTORY_ENABLED) === 1 ? 'Statutory tax invoice' : 'Commercial statement · Not a GST/tax invoice'} · Tax {invoice.TAX_STATUS === 'CONFIGURED' ? 'configured' : invoice.TAX_STATUS === 'REVIEW_REQUIRED' ? 'requires review' : 'not assessed'}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className={'rounded-full border px-3 py-1 text-[11px] font-bold ' + sellerBillingStatusTone(invoice.STATUS)}>{invoice.STATUS}</span>
