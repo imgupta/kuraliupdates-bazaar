@@ -10,7 +10,7 @@ test('buyer portal exposes the complete primary navigation without replacing exi
 });
 test('shared UI kit and Indian Rupee formatter are dependency-free and accessible by default',()=>{
  const ui=read('../src/shared/ui/index.tsx');const money=read('../src/shared/formatters/money.ts');
- for(const name of ['Button','IconButton','Card','Badge','Stat','Sheet','Modal','Tabs','Field','Input','Select','Skeleton','EmptyState','ErrorState','Toast','Money','PageHeader']) assert.match(ui,new RegExp('export const '+name+'\\b'),name);
+ for(const name of ['useDialogFocus','Button','IconButton','Card','Badge','Stat','Sheet','Modal','Tabs','Field','Input','Select','Skeleton','EmptyState','ErrorState','Toast','Money','PageHeader']) assert.match(ui,new RegExp('export const '+name+'\\b'),name);
  assert.match(ui,/focus-visible:outline/);assert.match(ui,/aria-modal="true"/);assert.match(money,/en-IN/);
  const productCard=read('../src/components/Buyer/ProductCard.tsx');const cart=read('../src/components/Buyer/CartDrawer.tsx');const checkout=read('../src/components/Buyer/CheckoutModal.tsx');
  assert.match(productCard,/formatINR/);assert.match(cart,/formatINR/);assert.match(cart,/shared\/ui/);assert.match(checkout,/import \{ Button \} from '\.\.\/\.\.\/shared\/ui'/);
@@ -37,4 +37,14 @@ test('Buyer discovery, product details, seller comparison and negotiation use sh
  const home=read('../src/components/Buyer/BuyerHome.tsx');
  for(const component of [details,compare,negotiation,discovery,home]) assert.match(component,/formatINR/);
  assert.match(details,/<Button/);assert.match(compare,/<Button/);assert.match(negotiation,/<Button/);assert.match(discovery,/<Button/);assert.match(home,/<Button/);
+});
+
+test('Buyer checkout, product, compare and negotiation dialogs support Escape and focus restoration',()=>{
+ const ui=read('../src/shared/ui/index.tsx');
+ for(const token of ['event.key === \'Escape\'','previouslyFocused?.focus()','dialog.addEventListener(\'keydown\'']) assert.ok(ui.includes(token),token);
+ for(const path of ['ProductDetailsModal.tsx','CompareSellersModal.tsx','NegotiationChatModal.tsx','CheckoutModal.tsx']) {
+  const component=read('../src/components/Buyer/'+path);
+  assert.match(component,/useDialogFocus/);
+  assert.match(component,/aria-modal="true"/);
+ }
 });
