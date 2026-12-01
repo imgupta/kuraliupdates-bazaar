@@ -79,7 +79,8 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
           onTrack={orderId => { setOrderConfirmation(null); setTrackingOrderId(orderId); }}
           onContinue={() => { setOrderConfirmation(null); setActiveTab('shop'); }}
         />
-      )}\n      {trackingOrderId && (
+            )}
+      {trackingOrderId && (
         <OrderTrackingPage
           orderId={trackingOrderId}
           onClose={() => setTrackingOrderId(null)}
