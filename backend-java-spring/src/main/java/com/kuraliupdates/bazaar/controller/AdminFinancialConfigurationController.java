@@ -93,7 +93,11 @@ public class AdminFinancialConfigurationController {
                 split == null ? null : split.cessRate(), blankToNull(request.classificationCode()),
                 request.changeReason().trim(), request.evidenceReference().trim());
         audit("TAX_RULE", id, "DRAFT_CREATED", actor, request.changeReason(), request.evidenceReference(),
-                "{\"taxCategoryCode\":\"" + json(request.taxCategoryCode()) + "\",\"chargeCode\":\"" + request.chargeCode().name() + "\",\"effectiveFrom\":\"" + request.effectiveFrom() + "\",\"active\":false}");
+                "{\"taxCategoryCode\":\"" + json(request.taxCategoryCode()) + "\",\"chargeCode\":\"" + request.chargeCode().name()
+                    + "\",\"supplyType\":\"" + request.supplyType().name() + "\",\"taxApplicability\":\"" + request.taxApplicability().name()
+                    + "\",\"taxRate\":\"" + request.taxRate().toPlainString() + "\",\"priceMode\":\"" + request.priceMode().name()
+                    + "\",\"jurisdictionMode\":\"" + request.jurisdictionMode().name() + "\",\"effectiveFrom\":\"" + request.effectiveFrom()
+                    + "\",\"active\":false}");
         return Map.of("configurationId", id, "configurationType", "TAX_RULE", "reviewStatus", "DRAFT", "approved", false, "active", false);
     }
 
@@ -124,7 +128,10 @@ public class AdminFinancialConfigurationController {
                 request.basis().name(), blankToNull(request.taxCategoryCode()),
                 request.changeReason().trim(), request.evidenceReference().trim());
         audit("BUYER_PLATFORM_FEE", id, "DRAFT_CREATED", actor, request.changeReason(), request.evidenceReference(),
-                "{\"scope\":\"" + request.scope().name() + "\",\"feeModel\":\"" + request.feeModel().name() + "\",\"effectiveFrom\":\"" + request.effectiveFrom() + "\",\"active\":false}");
+                "{\"scope\":\"" + request.scope().name() + "\",\"scopeReference\":\"" + json(request.scopeReference())
+                    + "\",\"feeModel\":\"" + request.feeModel().name() + "\",\"feeValue\":\"" + request.feeValue().toPlainString()
+                    + "\",\"feeBasis\":\"" + request.basis().name() + "\",\"taxCategoryCode\":\"" + json(request.taxCategoryCode())
+                    + "\",\"effectiveFrom\":\"" + request.effectiveFrom() + "\",\"active\":false}");
         return Map.of("configurationId", id, "configurationType", "BUYER_PLATFORM_FEE", "reviewStatus", "DRAFT", "approved", false, "active", false);
     }
 
@@ -157,7 +164,12 @@ public class AdminFinancialConfigurationController {
                 blankToNull(request.deliverySacCode()), request.eInvoiceAssessment().name(),
                 request.eWayBillAssessment().name(), request.changeReason().trim(), request.evidenceReference().trim());
         audit("KU_TAX_PROFILE", id, "DRAFT_CREATED", actor, request.changeReason(), request.evidenceReference(),
-                "{\"legalEntityName\":\"" + json(request.legalEntityName()) + "\",\"registrationStatus\":\"" + request.registrationStatus().name() + "\",\"active\":false}");
+                "{\"legalEntityName\":\"" + json(request.legalEntityName()) + "\",\"registrationStatus\":\"" + request.registrationStatus().name()
+                    + "\",\"placeOfSupply\":\"" + json(request.placeOfSupply()) + "\",\"stateCode\":\"" + json(request.stateCode())
+                    + "\",\"invoiceSeriesPrefix\":\"" + json(request.invoiceSeriesPrefix()) + "\",\"commissionSacCode\":\"" + json(request.commissionSacCode())
+                    + "\",\"buyerPlatformFeeSacCode\":\"" + json(request.buyerPlatformFeeSacCode()) + "\",\"sellerPlatformFeeSacCode\":\"" + json(request.sellerPlatformFeeSacCode())
+                    + "\",\"deliverySacCode\":\"" + json(request.deliverySacCode()) + "\",\"eInvoiceAssessment\":\"" + request.eInvoiceAssessment().name()
+                    + "\",\"eWayBillAssessment\":\"" + request.eWayBillAssessment().name() + "\",\"active\":false}");
         return Map.of("configurationId", id, "configurationType", "KU_TAX_PROFILE", "reviewStatus", "DRAFT", "approved", false, "active", false);
     }
 
@@ -187,7 +199,11 @@ public class AdminFinancialConfigurationController {
                 blankToNull(request.serviceTaxCategoryCode()), blankToNull(request.serviceClassificationCode()),
                 request.changeReason().trim(), request.evidenceReference().trim());
         audit("DELIVERY_CLASSIFICATION", id, "DRAFT_CREATED", actor, request.changeReason(), request.evidenceReference(),
-                "{\"supplierModel\":\"" + request.supplierModel().name() + "\",\"effectiveFrom\":\"" + request.effectiveFrom() + "\",\"active\":false}");
+                "{\"supplierModel\":\"" + request.supplierModel().name() + "\",\"collector\":\"" + request.collector().name()
+                    + "\",\"beneficiary\":\"" + request.beneficiary().name() + "\",\"revenueRecognition\":\"" + request.revenueRecognition().name()
+                    + "\",\"deliveryPriceMode\":\"" + request.deliveryPriceMode().name() + "\",\"supplierReference\":\"" + json(request.supplierReference())
+                    + "\",\"serviceTaxCategoryCode\":\"" + json(request.serviceTaxCategoryCode()) + "\",\"serviceClassificationCode\":\"" + json(request.serviceClassificationCode())
+                    + "\",\"effectiveFrom\":\"" + request.effectiveFrom() + "\",\"active\":false}");
         return Map.of("configurationId", id, "configurationType", "DELIVERY_CLASSIFICATION", "reviewStatus", "DRAFT", "approved", false, "active", false);
     }
 
