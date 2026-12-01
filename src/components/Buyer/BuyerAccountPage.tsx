@@ -175,7 +175,7 @@ export const BuyerAccountPage: React.FC<{ initialSection?: BuyerAccountSection }
   if (trackingOrderId) return <OrderTrackingPage orderId={trackingOrderId} onClose={() => setTrackingOrderId(null)} onSwitchOrder={setTrackingOrderId} />;
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-slate-50 pb-24">
       <div className="max-w-6xl mx-auto px-3 sm:px-6 py-5">
         <a href="/" className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-amber-700"><ArrowLeft className="w-4 h-4" /> Back to Bazaar</a>
 
