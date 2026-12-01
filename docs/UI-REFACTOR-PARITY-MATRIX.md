@@ -8,7 +8,7 @@ Baseline: `main` at `2a2c802756dfad201c33d4fd831ddbfb9dde20eb` (1 December 2026)
 |---|---|---|---|---|
 | Navigation | Shop, Daily Help, Orders, Account, Help | `features/buyer/BuyerPortal.tsx`, `components/Buyer/BuyerHome.tsx` | Active tab, safe-area bottom navigation; account subsections retained | Implemented |
 | Discovery | Catalogue home, categories, locality, search suggestions | `components/Buyer/OnlineShopHome.tsx`, `BuyerHome.tsx` | Empty catalogue, no matches, filters, search, buy-again; product price/savings use shared INR formatter | Partially implemented |
-| Product | Product card, details, related products | `ProductCard.tsx`, `ProductDetailsModal.tsx` | Stock, price, unit, seller, add, buy now; ProductCard uses shared INR formatter | Partially implemented |
+| Product | Product card, details, related products | `ProductCard.tsx`, `ProductDetailsModal.tsx`, `shared/ui` | Stock, price, unit, seller, add, buy now; shared INR formatter and shared action buttons in cards/details | Partially implemented |
 | Compare | Comparable seller offers | `CompareSellersModal.tsx`, `comparableProducts.ts` | Strict comparable product/pack matching | Retained |
 | Bargaining | Negotiation entry and chat | `NegotiationChatModal.tsx`, `services/domains/negotiationChatApi.ts` | Authenticated chat and offer lifecycle | Retained |
 | Saved | Favourites and named lists | `BuyerSavedListsPanel.tsx`, `OnlineShopHome.tsx` | Local-device persistence; unavailable products omitted | Retained |
