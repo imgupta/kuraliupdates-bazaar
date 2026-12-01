@@ -47,4 +47,6 @@ test('Buyer checkout, product, compare and negotiation dialogs support Escape an
   assert.match(component,/useDialogFocus/);
   assert.match(component,/aria-modal="true"/);
  }
+ const primitives=read('../src/shared/ui/index.tsx');assert.match(primitives,/useDialogFocus\(onClose,open\)/);
+ }
 });
