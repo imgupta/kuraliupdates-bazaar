@@ -89,15 +89,13 @@ public class SecurityConfig {
             )
             .addFilterBefore(sessionAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(auth -> auth
-                // Public health and API documentation endpoints.
+                // Health endpoints are public for platform probes. API documentation is not.
                 .requestMatchers(HttpMethod.GET,
                     "/health",
                     "/health/live",
-                    "/health/ready",
-                    "/v3/api-docs/**",
-                    "/swagger-ui/**",
-                    "/swagger-ui.html"
+                    "/health/ready"
                 ).permitAll()
+                .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").hasRole("ADMIN")
 
                 // Public sign-in, registration verification and one-time portal handoff redemption.
                 .requestMatchers(HttpMethod.GET, "/privacy/notice-metadata", "/auth/csrf").permitAll()
