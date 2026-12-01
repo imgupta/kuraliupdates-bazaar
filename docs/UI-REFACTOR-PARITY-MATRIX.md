@@ -7,15 +7,15 @@ Baseline: `main` at `2a2c802756dfad201c33d4fd831ddbfb9dde20eb` (1 December 2026)
 | Area | Screen / capability | Current component / boundary | State and action coverage | PR3/4 |
 |---|---|---|---|---|
 | Navigation | Shop, Daily Help, Orders, Account, Help | `features/buyer/BuyerPortal.tsx`, `components/Buyer/BuyerHome.tsx` | Active tab, safe-area bottom navigation; account subsections retained | Implemented |
-| Discovery | Catalogue home, categories, locality, search suggestions | `components/Buyer/OnlineShopHome.tsx`, `BuyerHome.tsx` | Empty catalogue, no matches, filters, search, buy-again | Retained |
-| Product | Product card, details, related products | `ProductCard.tsx`, `ProductDetailsModal.tsx` | Stock, price, unit, seller, add, buy now | Retained |
+| Discovery | Catalogue home, categories, locality, search suggestions | `components/Buyer/OnlineShopHome.tsx`, `BuyerHome.tsx` | Empty catalogue, no matches, filters, search, buy-again; product price/savings use shared INR formatter | Partially implemented |
+| Product | Product card, details, related products | `ProductCard.tsx`, `ProductDetailsModal.tsx` | Stock, price, unit, seller, add, buy now; ProductCard uses shared INR formatter | Partially implemented |
 | Compare | Comparable seller offers | `CompareSellersModal.tsx`, `comparableProducts.ts` | Strict comparable product/pack matching | Retained |
 | Bargaining | Negotiation entry and chat | `NegotiationChatModal.tsx`, `services/domains/negotiationChatApi.ts` | Authenticated chat and offer lifecycle | Retained |
 | Saved | Favourites and named lists | `BuyerSavedListsPanel.tsx`, `OnlineShopHome.tsx` | Local-device persistence; unavailable products omitted | Retained |
 | Cart | Quantity, remove, coupon, totals | `CartDrawer.tsx` | Empty, populated, coupon error/success | Retained |
-| Checkout | Single/multi-seller, delivery/pickup, COD/UPI | `CheckoutModal.tsx`, `buyerOrdersApi.ts` | Address, seller payment availability, review/payment, processing | Retained; no semantics changed |
+| Checkout | Single/multi-seller, delivery/pickup, COD/UPI | `CheckoutModal.tsx`, `buyerOrdersApi.ts` | Address, seller payment availability, review/payment, processing; submit uses shared accessible Button | Partially implemented; no semantics changed |
 | Orders | Current and historical orders, cancellation | `BuyerAccountPage.tsx`, `buyerOrderGroupViewModel.ts` | Empty/current/history, per-seller child states | Implemented |
-| Tracking | Progress, map, rider, OTP, sponsor card, buy again | `OrderTrackingPage.tsx`, `shared/LiveOrderMap.tsx` | Polling, terminal states, pickup and delivery | Retained |
+| Tracking | Progress, map, rider, OTP, sponsor card, buy again | `OrderTrackingPage.tsx`, `shared/LiveOrderMap.tsx`, `buyer-orders/model/orderGroupViewModel.ts` | Polling, terminal states, pickup and delivery; combined checkout seller states now use shared group view model | Partially implemented |
 | Payments | Seller-direct UPI and UTR | `BuyerSellerPaymentPanel.tsx`, `buyerPaymentsApi.ts` | Pending, seller confirmation, confirmed, expired, refund request | Retained; no payment semantics changed |
 | Issues | Order complaint and response history | `BuyerOrderIssuePanel.tsx`, `BuyerHelpSupport.tsx` | Submit, status, seller response, escalation | Retained |
 | Returns | Eligibility, request, status | `BuyerReturnPanel.tsx`, `buyerReturnsApi.ts` | Eligible/ineligible, quantity, reason, return status | Retained |
