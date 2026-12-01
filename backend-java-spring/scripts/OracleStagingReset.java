@@ -21,7 +21,7 @@ public final class OracleStagingReset {
     public static void main(String[] args) throws Exception {
         String jdbcUrl = required("ORACLE_JDBC_URL");
         String username = required("ORACLE_USERNAME");
-        String password = required("ORACLE_PASSWORD");
+        String password = requiredSecret("ORACLE_PASSWORD");
         String expectedSchema = required("KU_STAGING_EXPECTED_SCHEMA");
         String expectedDbName = required("KU_STAGING_EXPECTED_DB_NAME");
         String expectedService = required("KU_STAGING_EXPECTED_SERVICE");
@@ -115,7 +115,7 @@ public final class OracleStagingReset {
         return "\"" + identifier.replace("\"", "\"\"") + "\"";
     }
 
-    private static String required(String name) {
+    private static String requiredSecret(String name) {\n        String value = System.getenv(name);\n        if (value == null || value.isEmpty()) {\n            throw new IllegalStateException("Missing required environment variable: " + name);\n        }\n        return value;\n    }\n\n    private static String required(String name) {
         String value = System.getenv(name);
         if (value == null || value.isBlank()) {
             throw new IllegalStateException("Missing required environment variable: " + name);
