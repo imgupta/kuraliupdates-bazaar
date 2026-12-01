@@ -280,11 +280,21 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 **AdminSellerFinancialReconciliationController**
 - GET `/admin/seller-financial-reconciliation/sellers`
 - GET `/admin/seller-financial-reconciliation/sellers/{sellerId}/orders`
+- GET `/admin/seller-financial-reconciliation/sellers/{sellerId}/summary`
+- GET `/admin/seller-financial-reconciliation/sellers/{sellerId}/issues`
 - GET `/admin/seller-financial-reconciliation/sellers/{sellerId}/orders/{orderId}`
 - GET `/admin/seller-billing/sellers/{sellerId}/invoices/preview`
 - POST `/admin/seller-billing/sellers/{sellerId}/invoices`
 - GET `/admin/seller-billing/invoices/{invoiceId}/pdf`
 - GET `/admin/seller-billing/invoices/{invoiceId}/email-status`
+
+**AdminFinancialConfigurationController**
+- GET `/admin/financial-configuration`
+- POST `/admin/financial-configuration/tax-rules`
+- POST `/admin/financial-configuration/buyer-platform-fee-rules`
+- POST `/admin/financial-configuration/ku-tax-profiles`
+- POST `/admin/financial-configuration/delivery-classifications`
+- POST `/admin/financial-configuration/{configurationType}/{configurationId}/decision`
 
 **AdminSellerFinancialReportsController**
 - GET `/admin/seller-financial-reports/summary`
@@ -329,6 +339,10 @@ The following examples are deliberately limited to endpoints whose method body h
 
 **Response:** object with `items` (list of row maps), `total`, `page`, `size`. Item fields include legacy order totals, snapshot fields when present, commission net, seller platform charges and invoice ID/status. The endpoint is a read-only reconciliation query.
 
+### GET /admin/seller-financial-reconciliation/sellers/{sellerId}/summary and /issues
+
+**Auth:** ADMIN. Both require `from` and `to` ISO dates and use the same maximum six-month range as the order list. Summary aggregates the entire selected period, not only the current page. Issue rows are read-only and identify missing snapshots, unconfigured tax, unconfigured commission basis and order-total mismatches. The issue endpoint returns at most 500 rows; it never repairs or backfills financial records.
+
 ### GET /admin/seller-financial-reconciliation/sellers/{sellerId}/orders/{orderId}
 
 **Auth:** ADMIN. **Response:** object containing `snapshot`, `components`, `commissionLedger`, `sellerCharges`. A missing snapshot returns 404. Snapshot component rows expose the selected columns in the controller query; ledger and charge rows are ordered by creation time/ID.
@@ -336,6 +350,14 @@ The following examples are deliberately limited to endpoints whose method body h
 ### GET /admin/seller-financial-reconciliation/sellers/{sellerId}/invoices/preview and POST the same path
 
 **Auth:** ADMIN. Required query `periodStart` as ISO date. Preview is read-only; POST calls the idempotent seller-month statement issuance service. The exact nested response fields are defined by `SellerBillingInvoiceService`; inspect that service before hard-coding a client DTO.
+
+### Admin financial configuration
+
+**Auth:** ADMIN. GET returns the latest tax rules, buyer platform fee rules, KU legal/tax profiles, delivery classifications and configuration audit entries. POST endpoints create a new draft with server-derived actor metadata; clients cannot set approval or activation fields. The decision endpoint accepts `FinancialRuleApprovalRequest` (`decision`, `reason`, `evidenceReference`) and records an audit entry. An approval leaves `ACTIVE=0`; there is no activation action in this PR. TIERED buyer fee models and delivery supplier model `SELLER_SUPPLIED` are rejected because the current persisted schema does not support them safely.
+
+**POST /admin/seller-billing/invoices/{invoiceId}/debit-notes**
+
+**Auth:** ADMIN. Body: `amount` (positive INR with at most two decimal places), `reason` (required, max 500), `idempotencyKey` (required, 16–100 characters). Creates an append-only commercial adjustment linked to the original statement; it does not mutate the issued invoice amount or assess tax. Reusing the key with identical details returns the prior note; different details return 409. Original statement PDF remains classified as a commercial statement.
 
 ### GET /admin/seller-billing/invoices/{invoiceId}/pdf
 
