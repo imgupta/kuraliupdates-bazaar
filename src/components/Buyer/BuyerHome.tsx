@@ -14,10 +14,11 @@ interface BuyerHomeProps {
   onOpenTracking: (orderId: string) => void;
   onBuyNow: (product: Product) => void;
   isCheckoutOpen?: boolean;
+  initialMode?: 'shop' | 'daily-help';
 }
 
 export const BuyerHome: React.FC<BuyerHomeProps> = (props) => {
-  const [mode, setMode] = useState<'shop' | 'daily-help'>('shop');
+  const [mode, setMode] = useState<'shop' | 'daily-help'>(props.initialMode || 'shop');
   const [searchFocused, setSearchFocused] = useState(false);
   const { orders, user, cart, cartCalculations, setIsCartOpen, products } = useApp();
   const searchSuggestions = useMemo(() => {
