@@ -136,6 +136,10 @@ public class AdminFinancialConfigurationController {
         if (request.registrationStatus() == FinancialContract.TaxRegistrationStatus.UNCONFIGURED) {
             throw bad("Choose a registration status for the draft; use PENDING when verification is outstanding");
         }
+        if (request.registrationStatus() == FinancialContract.TaxRegistrationStatus.REGISTERED
+                && (request.gstin() == null || request.gstin().isBlank())) {
+            throw bad("A registered profile requires a GSTIN value for professional verification");
+        }
         String id = "ku-tax-" + UUID.randomUUID();
         jdbc.update("""
             INSERT INTO KU_FINANCIAL_TAX_PROFILE
