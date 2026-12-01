@@ -341,7 +341,7 @@ The following examples are deliberately limited to endpoints whose method body h
 
 ### GET /admin/seller-financial-reconciliation/sellers/{sellerId}/summary and /issues
 
-**Auth:** ADMIN. Both require `from` and `to` ISO dates and use the same maximum six-month range as the order list. Summary aggregates the entire selected period, not only the current page. Issue rows are read-only and identify missing snapshots, unconfigured tax, unconfigured commission basis and order-total mismatches. The issue endpoint returns at most 500 rows; it never repairs or backfills financial records.
+**Auth:** ADMIN. Both require `from` and `to` ISO dates and use the same maximum six-month range as the order list. Optional `orderStatus`, `paymentStatus` and `invoiceStatus` filters are applied consistently to the summary, issue list and order list. Summary aggregates the entire filtered selection, not only the current page. Issue rows are read-only and identify missing snapshots, unconfigured tax, unconfigured commission basis and order-total mismatches. The issue endpoint returns at most 500 rows; it never repairs or backfills financial records.
 
 ### GET /admin/seller-financial-reconciliation/sellers/{sellerId}/orders/{orderId}
 
