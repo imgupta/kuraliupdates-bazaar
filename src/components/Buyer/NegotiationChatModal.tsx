@@ -22,7 +22,8 @@ export const NegotiationChatModal: React.FC = () => {
   const [inputMessage, setInputMessage] = useState('');
   const [customOfferPrice, setCustomOfferPrice] = useState('');
   const [counteringOfferId, setCounteringOfferId] = useState<string | null>(null);
-  const dialogRef = useDialogFocus(() => setActiveChatId(null));
+  const hasCurrentChat = Boolean(activeChatId && chats.some(chat => chat.id === activeChatId));
+  const dialogRef = useDialogFocus(() => setActiveChatId(null), hasCurrentChat);
 
   useEffect(() => {
     setCounteringOfferId(null);
