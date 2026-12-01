@@ -281,6 +281,13 @@ public class AdminFinancialConfigurationService {
         return value.replace("\\", "\\\\").replace("\"", "\\\"")
                 .replace("\r", "\\r").replace("\n", "\\n").replace("\t", "\\t");
     }
+    private void requireAdmin(Authentication actor) {
+        if (actor == null || !actor.isAuthenticated()
+                || actor.getAuthorities().stream().noneMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()))) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Administrator access is required");
+        }
+    }
+
     private ApiException bad(String message) { return new ApiException(HttpStatus.BAD_REQUEST, message); }
 
     private record ConfigTable(String table, String idColumn, String auditType) {
