@@ -595,6 +595,17 @@ class OrderServiceTest {
     }
 
     @Test
+    void sharedDeliveryOtpIsAppliedToEverySellerChildOrder() {
+        OrderEntity first = OrderEntity.builder().orderId("ORD-SHARED-1").deliveryOtp("1111").build();
+        OrderEntity second = OrderEntity.builder().orderId("ORD-SHARED-2").deliveryOtp("2222").build();
+
+        OrderService.applySharedDeliveryOtp(List.of(first, second), "4821");
+
+        assertEquals("4821", first.getDeliveryOtp());
+        assertEquals("4821", second.getDeliveryOtp());
+    }
+
+    @Test
     void matchingCheckoutIdempotencyKeyReplaysExistingOrderWithoutReservingStockAgain() throws Exception {
         PlaceOrderRequest checkoutRequest = request("COD", List.of(new OrderItemRequest("P-1", 1, null)));
         String hash = java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")

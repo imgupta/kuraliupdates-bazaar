@@ -8,9 +8,10 @@
 - Grouped delivery checkout objects replace delivery OTP with an empty value in both the buyer group and nested child snapshots.
 - Store-pickup and ungrouped orders remain standalone.
 - Group status remains the least-progressed non-cancelled child; all-cancelled groups remain cancelled.
-- Authenticated buyer tracking returns OTP only at PICKED_UP or OUT_FOR_DELIVERY.
+- All seller child orders in a delivery checkout share one handover OTP so the combined rider job can complete atomically.
+- Authenticated buyer tracking returns that shared OTP only at PICKED_UP or OUT_FOR_DELIVERY.
 - Checkout placement response contains the order only; OTP is fetched through authenticated live tracking at handover.
-- Regression tests cover every pair of active fulfilment statuses, cancellation mixtures, store pickup, ungrouped orders, aggregate totals, child identity and OTP non-propagation.
+- Regression tests cover every pair of active fulfilment statuses, cancellation mixtures, store pickup, ungrouped orders, aggregate totals, child identity, shared child OTP and OTP non-propagation.
 - Backend tests cover pre-handover denial and handover-stage OTP delivery.
 
 ## Preserved invariants

@@ -428,7 +428,7 @@ class DeliveryTrackingServiceTest {
                 .currentLongitude(new java.math.BigDecimal("76.5"))
                 .locationUpdatedAt(LocalDateTime.now()).build();
         OrderEntity order = OrderEntity.builder().orderId("ORD-HISTORY")
-                .buyerEmail("buyer@example.com").status("DELIVERED").deliveryAgent(assigned).build();
+                .buyerEmail("buyer@example.com").status("DELIVERED").deliveryOtp("4821").deliveryAgent(assigned).build();
         when(orderRepository.findById("ORD-HISTORY")).thenReturn(Optional.of(order));
         when(sessionRepository.findBySessionToken(AuthService.hashSessionToken("buyer-history-token")))
                 .thenReturn(Optional.of(session("buyer-id")));
@@ -438,6 +438,7 @@ class DeliveryTrackingServiceTest {
         var result = trackingService.getOrderTracking("ORD-HISTORY", "buyer-history-token");
 
         assertEquals("Delivery Partner", result.get("agentName"));
+        assertFalse(result.containsKey("deliveryOtp"));
         assertFalse(result.containsKey("agentLatitude"));
         assertFalse(result.containsKey("agentLongitude"));
         assertFalse(result.containsKey("agentLocationUpdatedAt"));

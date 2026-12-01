@@ -140,6 +140,10 @@ public class OrderService {
             placed.add(result);
         }
         if ("DELIVERY".equals(fulfilmentMode)) {
+            // A combined rider trip is verified with one buyer-facing OTP. Each
+            // seller order keeps its own row, but all rows in this delivery group
+            // must share the same handover secret for atomic group completion.
+            applySharedDeliveryOtp(savedOrders, String.format("%04d", random.nextInt(10000)));
             // Ignore client-supplied per-order distance values for group routing.
             // Only a server-verified Routes API result may become a reusable snapshot.
             savedOrders.forEach(order -> order.setDistanceKm(null));
@@ -199,6 +203,13 @@ public class OrderService {
         }
         storeCheckoutRequest(idempotencyKey, buyer.getUserId(), requestHash, null, checkoutGroupId);
         return new com.kuraliupdates.bazaar.dto.order.MultiSellerOrderPlacementResponse(checkoutGroupId, List.copyOf(placed));
+    }
+
+    static void applySharedDeliveryOtp(List<OrderEntity> orders, String otp) {
+        if (otp == null || !otp.matches("\\d{4}")) {
+            throw new IllegalArgumentException("A shared delivery OTP must be four digits");
+        }
+        orders.forEach(order -> order.setDeliveryOtp(otp));
     }
 
     @Transactional

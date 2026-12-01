@@ -407,12 +407,14 @@ test.describe("Guarded transactional order and Daily Help lifecycle E2E", () => 
       headers: auth(deliveryToken), data: { otp: deliveryOtp }, timeout: 20_000,
     });
     expect([400, 409], "delivery OTP replay must not complete or credit the trip twice").toContain(replayDeliveryOtp.status());
-    const [finalTrack, finalBuyerOrders, finalSellerOrders] = await Promise.all([
+    const [finalTrack, finalBuyerOrders, finalSellerOrders, finalDeliveryTracking] = await Promise.all([
       getJson(request, "/buyers/orders/" + encodeURIComponent(orderId) + "/track", buyerToken),
       getJson(request, "/buyers/me/orders", buyerToken),
       getJson(request, "/sellers/me/orders", sellerToken),
+      getJson(request, "/tracking/orders/" + encodeURIComponent(orderId), buyerToken),
     ]);
     expect(finalTrack.status).toBe("DELIVERED");
+    expect(finalDeliveryTracking).not.toHaveProperty("deliveryOtp");
     expect(finalBuyerOrders.filter((x: any) => x.orderId === orderId)).toHaveLength(1);
     expect(finalSellerOrders.filter((x: any) => x.orderId === orderId)).toHaveLength(1);
   });
