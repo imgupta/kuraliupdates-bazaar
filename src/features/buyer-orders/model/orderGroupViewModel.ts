@@ -44,7 +44,13 @@ export interface BuyerOrderGroupViewModel {
   checkoutGroupId?: string;
   status: string;
   paymentStatus: string;
-  /** Sum of persisted seller-order snapshots; not a recomputed refund/payable amount. */
+  /** Original sum of persisted seller-order totals; never mutated by this projection. */
+  originalTotalAmount: number;
+  /** Sum of non-cancelled seller-order totals. Display only; not a refund or ledger amount. */
+  revisedPayableTotal: number;
+  /** Persisted totals belonging to cancelled seller orders, shown separately. */
+  cancelledOrderTotal: number;
+  /** Backward-compatible alias for the original persisted group total. */
   totalAmount: number;
   itemCount: number;
   isMultiSeller: boolean;
@@ -89,6 +95,13 @@ export const toBuyerOrderGroupViewModels = (orders: Order[]): BuyerOrderGroupVie
       : children;
     const cancellationEligible = canCancelSellerOrderSet(cancellationChildren.map(toSellerOrderViewModel));
     const paymentStates = new Set(sellerOrders.map(item => item.paymentStatus));
+    const cancelledOrderTotal = sellerOrders
+      .filter(isCancelledSellerOrder)
+      .reduce((sum, item) => sum + item.totalAmount, 0);
+    const originalTotalAmount = sellerOrders.reduce((sum, item) => sum + item.totalAmount, 0);
+    const revisedPayableTotal = sellerOrders
+      .filter(item => !isCancelledSellerOrder(item))
+      .reduce((sum, item) => sum + item.totalAmount, 0);
 
     return {
       id: group.id,
@@ -96,10 +109,14 @@ export const toBuyerOrderGroupViewModels = (orders: Order[]): BuyerOrderGroupVie
       checkoutGroupId: group.checkoutGroupId,
       status: String(group.status || 'placed'),
       paymentStatus: paymentStates.size > 1 ? 'mixed' : sellerOrders[0]?.paymentStatus || 'pending',
-      // Preserve persisted financial snapshots. Refund/current-payable and delivery-fee
-      // allocation policy is not defined, so the UI must not invent a revised total.
-      totalAmount: Number(group.totalAmount || 0),
-      itemCount: sellerOrders.reduce((sum, item) => sum + item.itemCount, 0),
+      originalTotalAmount,
+      revisedPayableTotal,
+      cancelledOrderTotal,
+      // Keep the legacy field as the original snapshot for existing consumers.
+      totalAmount: originalTotalAmount,
+      itemCount: sellerOrders
+        .filter(item => !isCancelledSellerOrder(item))
+        .reduce((sum, item) => sum + item.itemCount, 0),
       isMultiSeller: sellerOrders.length > 1,
       cancellationEligible,
       sellerOrders,
