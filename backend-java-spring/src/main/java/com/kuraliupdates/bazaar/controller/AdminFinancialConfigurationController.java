@@ -281,7 +281,11 @@ public class AdminFinancialConfigurationController {
     }
     private java.sql.Date sqlDate(LocalDate value) { return value == null ? null : java.sql.Date.valueOf(value); }
     private String blankToNull(String value) { return value == null || value.isBlank() ? null : value.trim(); }
-    private String json(String value) { return value == null ? "" : value.replace("\\", "\\\\").replace("\"", "\\\""); }
+    private String json(String value) {
+        if (value == null) return "";
+        return value.replace("\\\\", "\\\\\\\\").replace("\\\"", "\\\\\\"")
+                .replace("\r", "\\r").replace("\n", "\\n").replace("\t", "\\t");
+    }
     private ApiException bad(String message) { return new ApiException(HttpStatus.BAD_REQUEST, message); }
     private void requireAdmin(Authentication actor) {
         if (actor == null || !actor.isAuthenticated()
