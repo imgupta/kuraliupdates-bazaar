@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
 const api=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/SellerBillingController.java');
+const financialService=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/AdminFinancialConfigurationService.java');
 const migration=read('../backend-java-spring/src/main/resources/db/migration/V63__seller_prepaid_wallet.sql');
 const sellerUi=read('../src/components/Seller/SellerBillingWorkspace.tsx');
 const sellerNav=read('../src/components/Seller/SellerWorkspaceNavigation.tsx');
@@ -63,7 +64,7 @@ test('seller platform fee is effective-dated, seller-configured and snapshotted 
  assert.match(ledger,/WHERE NOT EXISTS/);
  assert.match(api,/configurePlatformFee/);
  assert.match(api,/REVIEW_STATUS/);
- assert.match(api,/VALUES \(\?,\?,\?,\?,\?,0,\?,\?,0,'DRAFT'/);
+ assert.match(financialService,/VALUES \(\?,\?,\?,\?,\?,0,\?,\?,0,'DRAFT'/);
  assert.match(adminUi,/It awaits separate review/);
  assert.match(adminUi,/Configure seller-side platform fee/);
 });
