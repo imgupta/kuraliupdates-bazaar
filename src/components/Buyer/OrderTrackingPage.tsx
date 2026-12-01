@@ -431,7 +431,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
                 <p className="mt-0.5 text-[11px] text-slate-500">Having a problem with this order? Tell us what happened and our support team will review it.</p>
               </div>
             </div>
-            <BuyerOrderIssuePanel orderIds={order.checkoutGroupOrderIds?.length ? order.checkoutGroupOrderIds : [trackingOrderId]} />
+            <BuyerOrderIssuePanel key={order.id} orderIds={order.checkoutGroupOrderIds?.length ? order.checkoutGroupOrderIds : [trackingOrderId]} />
           </section>
 
           {activeOrders.length > 1 && (
