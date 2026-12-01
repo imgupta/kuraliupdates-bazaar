@@ -8,6 +8,7 @@ import { buyerApi } from '../../../services/domains/buyerApi';
 import type { DailyHelpBooking } from '../../../types';
 import { isActiveBuyerOrder, matchesBuyerOrderIdentity } from '../../../entities/buyerOrderVisibility';
 import { OrderTrackingPage, useBuyerOrderGroups, BuyerOrderGroupCard } from '../../buyer-orders';
+import { Badge, Button, EmptyState, Input, PageHeader } from '../../../shared/ui';
 
 const emptyLocation = null;
 const terminalDailyHelpStatuses = new Set(['COMPLETED', 'CANCELLED']);
@@ -179,6 +180,7 @@ export const BuyerAccountPage: React.FC<{ initialSection?: BuyerAccountSection; 
       <div className="max-w-6xl mx-auto px-3 sm:px-6 py-5">
         <a href="/" className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-amber-700"><ArrowLeft className="w-4 h-4" /> Back to Bazaar</a>
 
+        <PageHeader eyebrow="Buyer account" title="Your account" description="Manage your profile, saved addresses, orders and support in one place." />
         <div className="mt-5 grid lg:grid-cols-[250px_1fr] gap-5">
           <aside className="rounded-3xl bg-white border border-slate-200 p-3 h-fit shadow-sm">
             <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-100 mb-3">
@@ -192,9 +194,9 @@ export const BuyerAccountPage: React.FC<{ initialSection?: BuyerAccountSection; 
             })}
           </aside>
 
-          <main className="rounded-3xl bg-white border border-slate-200 shadow-sm p-5 sm:p-7">
+          <main className="min-w-0 rounded-3xl bg-white border border-slate-200 shadow-sm p-4 sm:p-7">
             {section === 'overview' && <Overview user={user} addresses={addresses} currentOrders={currentOrders} onSection={setSection} />}
-            {section === 'profile' && <section><Title icon={<User />} title="Update profile" /><div className="max-w-xl space-y-4"><Field label="Full name" value={profileName} onChange={setProfileName} /><Field label="Mobile number" value={profilePhone} onChange={setProfilePhone} /><div><label className="text-xs font-bold text-slate-700">Email</label><input value={user.email || ''} disabled className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-100 px-3 py-2.5 text-sm text-slate-500" /></div><button onClick={saveProfile} disabled={savingProfile} className="inline-flex items-center gap-2 rounded-xl bg-slate-950 text-white px-4 py-2.5 text-xs font-black disabled:opacity-60 disabled:cursor-not-allowed"><Save className="w-4 h-4" /> {savingProfile ? 'Saving...' : 'Save profile'}</button></div></section>}
+            {section === 'profile' && <section><Title icon={<User />} title="Update profile" /><div className="max-w-xl space-y-4"><Field label="Full name" value={profileName} onChange={setProfileName} /><Field label="Mobile number" value={profilePhone} onChange={setProfilePhone} /><div><label className="text-xs font-bold text-slate-700">Email</label><Input value={user.email || ''} disabled className="mt-1.5 bg-slate-100 text-slate-500" /></div><Button type="button" onClick={saveProfile} disabled={savingProfile} className="text-xs"><Save className="w-4 h-4" /> {savingProfile ? 'Saving...' : 'Save profile'}</Button></div></section>}
             {section === 'addresses' && <Addresses addresses={addresses} isAddingAddress={isAddingAddress} editingAddress={editingAddress} label={label} setLabel={setLabel} addressLine={addressLine} setAddressLine={setAddressLine} landmark={landmark} setLandmark={setLandmark} location={location} setLocation={setLocation} onNew={openNewAddress} onEdit={openEditAddress} onSave={saveAddress} savingAddress={savingAddress} onDefault={setDefaultAddress} onCancel={() => { setEditingAddress(null); setIsAddingAddress(false); setLocation(null); setAddressLine(''); setLandmark(''); }} />}
             {section === 'orders' && <Orders orders={buyerOrders} onTrack={openTracking} onCancel={cancelBuyerOrder} cancellingOrderId={cancellingOrderId} title="Order history" />}
             {section === 'current' && <Orders orders={currentOrders} onTrack={setTrackingOrderId} onCancel={cancelBuyerOrder} cancellingOrderId={cancellingOrderId} title="Current order" current />}
@@ -215,13 +217,13 @@ const DailyHelpHistory = ({ bookings, loading }: { bookings: DailyHelpBooking[];
 
   return <section>
     <Title icon={<CalendarDays />} title="Daily Help history" />
-    {loading ? <div className="rounded-2xl bg-slate-50 p-8 text-center text-xs text-slate-500">Loading Daily Help history...</div>
-      : history.length === 0 ? <div className="rounded-2xl bg-slate-50 p-8 text-center text-xs text-slate-500">No completed or cancelled Daily Help bookings yet.</div>
+    {loading ? <div className="rounded-2xl bg-slate-50 p-8 text-center text-xs text-slate-500" role="status">Loading Daily Help history...</div>
+      : history.length === 0 ? <EmptyState title="No Daily Help history yet" description="Completed and cancelled Daily Help bookings will appear here." />
       : <div className="space-y-3">{history.map(booking => (
         <article key={booking.id} className="rounded-2xl border border-slate-200 p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0"><h2 className="text-sm font-black text-slate-900">{booking.serviceName}</h2><p className="mt-1 text-[11px] font-mono text-slate-500">{booking.id}</p></div>
-            <span className={`rounded-full px-2.5 py-1 text-[10px] font-black ${booking.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>{dailyHelpStatusLabel[booking.status] || booking.status}</span>
+            <Badge tone={booking.status === 'COMPLETED' ? 'success' : 'danger'}>{dailyHelpStatusLabel[booking.status] || booking.status}</Badge>
           </div>
           <div className="mt-3 grid gap-1 text-xs text-slate-600">
             <p><span className="font-bold">Scheduled:</span> {new Date(booking.scheduledStart).toLocaleString()}</p>
@@ -234,7 +236,7 @@ const DailyHelpHistory = ({ bookings, loading }: { bookings: DailyHelpBooking[];
 };
 
 const Title = ({ icon, title }: { icon: React.ReactNode; title: string }) => <div className="flex items-center gap-2 mb-6"><span className="text-amber-600">{icon}</span><h1 className="text-xl font-black text-slate-900">{title}</h1></div>;
-const Field = ({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) => <div><label className="text-xs font-bold text-slate-700">{label}</label><input value={value} onChange={e => onChange(e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-amber-500" /></div>;
+const Field = ({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) => <div><label className="text-xs font-bold text-slate-700">{label}</label><Input value={value} onChange={e => onChange(e.target.value)} className="mt-1.5" /></div>;
 
 const Overview = ({ user, addresses, currentOrders, onSection }: any) => (
   <section><Title icon={<User />} title="My Account" /><div className="grid sm:grid-cols-2 gap-4">
@@ -247,16 +249,16 @@ const Overview = ({ user, addresses, currentOrders, onSection }: any) => (
 
 const Card = ({ icon, title, value, action, onClick }: any) => <button onClick={onClick} className="text-left rounded-2xl border border-slate-200 p-5 hover:border-amber-300 hover:shadow-sm transition-all"><div className="flex items-center gap-2 text-amber-600">{icon}<span className="text-xs font-black uppercase tracking-wide">{title}</span></div><p className="mt-3 text-sm font-bold text-slate-800 line-clamp-2">{value}</p><span className="mt-4 inline-flex items-center gap-1 text-[11px] font-black text-amber-700">{action}<ChevronRight className="w-3 h-3" /></span></button>;
 
-const Addresses = (p: any) => <section><div className="flex items-center justify-between mb-6"><Title icon={<MapPin />} title="My addresses" /><button onClick={p.onNew} className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 text-white px-3 py-2 text-xs font-black"><Plus className="w-4 h-4" /> Add new address</button></div>
-  {p.isAddingAddress || p.editingAddress !== null ? <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50/50 p-4 space-y-3"><div className="flex justify-between"><p className="text-xs font-black">{p.editingAddress ? 'Update address' : 'Add new address'}</p><button onClick={p.onCancel}><X className="w-4 h-4" /></button></div><div className="grid sm:grid-cols-2 gap-3"><Field label="Label" value={p.label} onChange={p.setLabel} /><Field label="House / Flat / Building" value={p.addressLine} onChange={p.setAddressLine} /><Field label="Nearby landmark" value={p.landmark} onChange={p.setLandmark} /></div><LocationPicker value={p.location} onChange={p.setLocation} /><button onClick={p.onSave} disabled={p.savingAddress} className="inline-flex items-center gap-2 rounded-xl bg-amber-600 text-white px-4 py-2.5 text-xs font-black disabled:opacity-60 disabled:cursor-not-allowed"><Save className="w-4 h-4" /> {p.savingAddress ? 'Saving...' : 'Save address'}</button></div> : null}
-  {p.addresses.length === 0 && <div className="rounded-2xl bg-slate-50 p-8 text-center text-xs text-slate-500">No saved addresses yet. Add one for faster checkout.</div>}
-  <div className="space-y-3">{p.addresses.map((a: SavedAddress) => <div key={a.id} className="rounded-2xl border border-slate-200 p-4 flex gap-3"><MapPin className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" /><div className="flex-1 min-w-0"><div className="flex items-center gap-2"><b className="text-sm">{a.label}</b>{a.isDefault && <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">DEFAULT</span>}</div><p className="mt-1 text-xs text-slate-600">{[a.addressLine1, a.landmark, a.formattedAddress].filter(Boolean).join(', ')}</p><div className="mt-3 flex gap-2"><button onClick={() => p.onEdit(a)} className="inline-flex items-center gap-1 text-[11px] font-black text-amber-700"><Pencil className="w-3 h-3" /> Edit</button>{!a.isDefault && <button onClick={() => p.onDefault(a.id)} className="text-[11px] font-black text-slate-600">Make default</button>}</div></div></div>)}</div>
+const Addresses = (p: any) => <section><div className="flex items-center justify-between mb-6"><Title icon={<MapPin />} title="My addresses" /><Button type="button" onClick={p.onNew} className="px-3 text-xs"><Plus className="w-4 h-4" /> Add new address</Button></div>
+  {p.isAddingAddress || p.editingAddress !== null ? <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50/50 p-4 space-y-3"><div className="flex justify-between"><p className="text-xs font-black">{p.editingAddress ? 'Update address' : 'Add new address'}</p><button onClick={p.onCancel}><X className="w-4 h-4" /></button></div><div className="grid sm:grid-cols-2 gap-3"><Field label="Label" value={p.label} onChange={p.setLabel} /><Field label="House / Flat / Building" value={p.addressLine} onChange={p.setAddressLine} /><Field label="Nearby landmark" value={p.landmark} onChange={p.setLandmark} /></div><LocationPicker value={p.location} onChange={p.setLocation} /><Button type="button" onClick={p.onSave} disabled={p.savingAddress} className="bg-amber-600 text-xs hover:bg-amber-700"><Save className="w-4 h-4" /> {p.savingAddress ? 'Saving...' : 'Save address'}</Button></div> : null}
+  {p.addresses.length === 0 && <EmptyState title="No saved addresses" description="Add a delivery address to make checkout faster." action={<Button type="button" onClick={p.onNew}>Add address</Button>} />}
+  <div className="space-y-3">{p.addresses.map((a: SavedAddress) => <div key={a.id} className="rounded-2xl border border-slate-200 p-4 flex gap-3"><MapPin className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" /><div className="flex-1 min-w-0"><div className="flex items-center gap-2"><b className="text-sm">{a.label}</b>{a.isDefault && <Badge tone="success">Default</Badge>}</div><p className="mt-1 text-xs text-slate-600">{[a.addressLine1, a.landmark, a.formattedAddress].filter(Boolean).join(', ')}</p><div className="mt-3 flex gap-2"><button onClick={() => p.onEdit(a)} className="inline-flex items-center gap-1 text-[11px] font-black text-amber-700"><Pencil className="w-3 h-3" /> Edit</button>{!a.isDefault && <button onClick={() => p.onDefault(a.id)} className="text-[11px] font-black text-slate-600">Make default</button>}</div></div></div>)}</div>
 </section>;
 
 const Orders = ({ orders, onTrack, onCancel, cancellingOrderId, title, current }: { orders: any[]; onTrack: (id: string) => void; onCancel: (order: any) => void; cancellingOrderId: string | null; title: string; current?: boolean }) => {
   const groups = useBuyerOrderGroups(orders);
   return <section><Title icon={<Package />} title={title} />
-    {groups.length === 0 ? <div className="rounded-2xl bg-slate-50 p-8 text-center text-xs text-slate-500">{current ? 'No active order right now.' : 'No orders found.'}</div> :
+    {groups.length === 0 ? <EmptyState title={current ? 'No active orders' : 'No orders yet'} description={current ? 'Your active orders will appear here after checkout.' : 'Orders you place will be available here for tracking and support.'} /> :
       <div className="space-y-3">{groups.map(group => <BuyerOrderGroupCard key={group.id} group={group} current={current} cancellingOrderId={cancellingOrderId} onTrack={onTrack} onCancel={onCancel} />)}</div>}
   </section>;
 };
