@@ -7,7 +7,7 @@ import { BuyerOrderConfirmation, OrderTrackingPage } from '../buyer-orders';
 import { BuyerAccountPage } from '../buyer-account';
 import { Badge } from '../../shared/ui';
 import { formatINR } from '../../shared/formatters/money';
-import { NegotiationChatModal } from '../../components/Buyer/NegotiationChatModal';
+import { NegotiationChatModal } from '../buyer-catalogue';
 import type { CartItem, Order, Product } from '../../types';
 
 export type BuyerPortalProps = {
