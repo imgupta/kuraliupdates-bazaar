@@ -13,6 +13,7 @@ type Configuration = {
 
 const initialDraft: Record<string, string> = {
   effectiveFrom: new Date().toISOString().slice(0, 10),
+  effectiveTo: '',
   changeReason: '',
   evidenceReference: '',
   taxCategoryCode: '',
@@ -20,6 +21,11 @@ const initialDraft: Record<string, string> = {
   supplyType: 'GOODS',
   taxApplicability: 'UNRESOLVED',
   taxRate: '',
+  cgstRate: '',
+  sgstRate: '',
+  igstRate: '',
+  cessRate: '',
+  classificationCode: '',
   priceMode: 'UNCONFIGURED',
   jurisdictionMode: 'UNRESOLVED',
   feeScope: 'PLATFORM',
@@ -95,6 +101,7 @@ export const AdminFinancialConfiguration: React.FC = () => {
     event.preventDefault(); setBusy('save'); setError(''); setNotice('');
     const common = {
       effectiveFrom: draft.effectiveFrom,
+      effectiveTo: draft.effectiveTo || null,
       changeReason: draft.changeReason.trim(),
       evidenceReference: draft.evidenceReference.trim(),
     };
@@ -107,6 +114,9 @@ export const AdminFinancialConfiguration: React.FC = () => {
         supplyType: draft.supplyType, taxApplicability: draft.taxApplicability,
         taxRate: Number(draft.taxRate), priceMode: draft.priceMode,
         jurisdictionMode: draft.jurisdictionMode,
+        taxComponentSplit: [draft.cgstRate,draft.sgstRate,draft.igstRate,draft.cessRate].some(value => value !== '')
+          ? { cgstRate: Number(draft.cgstRate), sgstRate: Number(draft.sgstRate), igstRate: Number(draft.igstRate), cessRate: Number(draft.cessRate) } : null,
+        classificationCode: draft.classificationCode || null,
       };
     } else if (kind === 'buyer-fee') {
       path = '/buyer-platform-fee-rules';
@@ -220,6 +230,11 @@ export const AdminFinancialConfiguration: React.FC = () => {
         {select('supplyType', 'Supply type', ['GOODS','SERVICE'])}
         {select('taxApplicability', 'Tax applicability', ['UNRESOLVED','TAXABLE','EXEMPT','NIL_RATED','ZERO_RATED','OUT_OF_SCOPE','UNASSESSED'])}
         {field('taxRate', 'Proposed rate (%)', true, 'number')}
+        {field('cgstRate', 'CGST split (%) · optional', false, 'number')}
+        {field('sgstRate', 'SGST split (%) · optional', false, 'number')}
+        {field('igstRate', 'IGST split (%) · optional', false, 'number')}
+        {field('cessRate', 'CESS split (%) · optional', false, 'number')}
+        {field('classificationCode', 'Classification code · optional', false, 'text', 40)}
         {select('priceMode', 'Price mode', ['UNCONFIGURED','INCLUSIVE','EXCLUSIVE'])}
         {select('jurisdictionMode', 'Jurisdiction', ['UNRESOLVED','INTRA_STATE','INTER_STATE'])}
       </>}
@@ -257,6 +272,7 @@ export const AdminFinancialConfiguration: React.FC = () => {
         {field('serviceClassificationCode', 'Service classification code')}
       </>}
       {field('effectiveFrom', 'Effective from', true, 'date')}
+      {field('effectiveTo', 'Effective to · optional', false, 'date')}
       {field('changeReason', 'Change reason', true, 'text', 500)}
       {field('evidenceReference', 'Evidence reference', true, 'text', 500)}
       <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
