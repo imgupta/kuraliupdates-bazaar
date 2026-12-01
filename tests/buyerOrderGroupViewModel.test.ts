@@ -40,11 +40,13 @@ test('blocks checkout-wide cancellation when any remaining seller order is fulfi
  const fulfilled=toBuyerOrderGroupViewModels([makeOrder('A','placed',{checkoutGroupId:'CHK-F'}),makeOrder('B','ready_for_pickup',{checkoutGroupId:'CHK-F'})])[0];
  const paid=toBuyerOrderGroupViewModels([makeOrder('A','placed',{checkoutGroupId:'CHK-P'}),makeOrder('B','accepted_by_seller',{checkoutGroupId:'CHK-P',paymentStatus:'paid'})])[0];
  const cancelledSibling=toBuyerOrderGroupViewModels([makeOrder('A','cancelled',{checkoutGroupId:'CHK-M'}),makeOrder('B','out_for_delivery',{checkoutGroupId:'CHK-M'})])[0];
+ const cancelledThenEligible=toBuyerOrderGroupViewModels([makeOrder('A','cancelled',{checkoutGroupId:'CHK-OK'}),makeOrder('B','placed',{checkoutGroupId:'CHK-OK'})])[0];
  assert.equal(canCancelBuyerOrderGroup(fulfilled),false);
  assert.equal(canCancelBuyerOrderGroup(paid),false);
  const assigned=toBuyerOrderGroupViewModels([makeOrder('A','accepted_by_seller',{deliveryAgentId:'R-1'})])[0];assert.equal(canCancelBuyerOrderGroup(assigned),false);
  const batched=toBuyerOrderGroupViewModels([makeOrder('B','accepted_by_seller',{combinedDeliveryBatchId:'BATCH-1'})])[0];assert.equal(canCancelBuyerOrderGroup(batched),false);
  assert.equal(canCancelBuyerOrderGroup(cancelledSibling),false);
+ assert.equal(canCancelBuyerOrderGroup(cancelledThenEligible),true);
 });
 
 test('multi-store pickup checkout keeps every seller order independently visible',()=>{
