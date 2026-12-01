@@ -115,6 +115,11 @@ public class AdminFinancialConfigurationController {
                 || request.basis() == FinancialContract.FeeBasis.UNCONFIGURED) {
             throw bad("Choose an explicit scope and fee basis; this draft will still remain inactive");
         }
+        if ((request.scope() == FinancialContract.FeeScope.SELLER
+                || request.scope() == FinancialContract.FeeScope.SELLER_PLAN)
+                && (request.scopeReference() == null || request.scopeReference().isBlank())) {
+            throw bad("Seller-specific fee scope requires a seller or plan reference");
+        }
         String id = "bpf-" + UUID.randomUUID();
         jdbc.update("""
             INSERT INTO BUYER_PLATFORM_FEE_RULES
