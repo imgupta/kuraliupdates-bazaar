@@ -22,11 +22,13 @@ const dailyHelpStatusLabel: Record<string, string> = {
   CANCELLED: 'Cancelled',
 };
 
-export const BuyerAccountPage: React.FC = () => {
+export type BuyerAccountSection = 'overview' | 'profile' | 'addresses' | 'orders' | 'current' | 'dailyHelpHistory' | 'help';
+
+export const BuyerAccountPage: React.FC<{ initialSection?: BuyerAccountSection }> = ({ initialSection = 'overview' }) => {
   const { user, orders, updateUserProfile, createBuyerAddress, updateBuyerAddress, setDefaultBuyerAddress, showToast, syncWithBackend, refreshBuyerOrders } = useApp();
   const [trackingOrderId, setTrackingOrderId] = useState<string | null>(null);
   const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
-  const [section, setSection] = useState<'overview' | 'profile' | 'addresses' | 'orders' | 'current' | 'dailyHelpHistory' | 'help'>('overview');
+  const [section, setSection] = useState<BuyerAccountSection>(initialSection);
   const [dailyHelpBookings, setDailyHelpBookings] = useState<DailyHelpBooking[]>([]);
   const [dailyHelpLoading, setDailyHelpLoading] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
@@ -38,6 +40,8 @@ export const BuyerAccountPage: React.FC = () => {
   const [addressLine, setAddressLine] = useState('');
   const [landmark, setLandmark] = useState('');
   const [label, setLabel] = useState('Home');
+
+  useEffect(() => { setSection(initialSection); }, [initialSection]);
 
   const addresses = user.savedAddresses || [];
   const buyerOrders = useMemo(() => orders.filter(order => matchesBuyerOrderIdentity(order, user)), [orders, user.email, user.phone]);
