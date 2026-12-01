@@ -29,6 +29,8 @@ export interface SellerBillingInvoice {
   STATUS: string;
   TOTAL_AMOUNT: BillingAmount;
   PAID_AMOUNT: BillingAmount;
+  CREDIT_NOTE_AMOUNT?: BillingAmount;
+  DEBIT_NOTE_AMOUNT?: BillingAmount;
   OUTSTANDING_AMOUNT: BillingAmount;
 }
 
