@@ -3,6 +3,7 @@ import { groupCheckoutOrders } from '../../../entities/orderGrouping';
 
 export interface BuyerSellerOrderViewModel {
   orderId: string;
+  sourceOrder: Order;
   sellerId: string;
   sellerName: string;
   status: string;
@@ -31,6 +32,7 @@ export const toBuyerOrderGroupViewModels = (orders: Order[]): BuyerOrderGroupVie
       : [group];
     const sellerOrders = children.map(child => ({
       orderId: child.id,
+      sourceOrder: child,
       sellerId: child.sellerId || '',
       sellerName: child.sellerName || 'Local store',
       status: String(child.status || 'placed'),
