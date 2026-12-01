@@ -326,10 +326,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items }) 
             </div>
           </div>
 
-          <button
+          <Button
             type="submit"
             disabled={isProcessing || paymentOptionsLoading || Boolean(paymentOptionsError) || (!codAvailable && !upiAvailable) || (fulfilmentMode === 'DELIVERY' && !selectedAddress) || (paymentMethod === 'COD' && !codAvailable) || (paymentMethod === 'UPI' && !upiAvailable)}
-            className="w-full py-3.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 disabled:opacity-50 text-white rounded-xl font-extrabold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full min-h-12 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 py-3.5 text-sm font-extrabold text-white shadow-md transition-all hover:from-amber-600 hover:to-orange-600 hover:shadow-lg"
           >
             {isProcessing ? (
               <span>Confirming Order with Kurali Store...</span>
@@ -340,7 +340,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items }) 
                 {paymentMethod === 'COD' ? (fulfilmentMode === 'STORE_PICKUP' ? 'Place Store Pickup Order' : 'Place COD Order') : 'Place seller-direct UPI order'} &bull; ₹{(fulfilmentMode === 'STORE_PICKUP' && !isolatedBuyNow ? pickupTotal : displayedTotal).toFixed(2)}
               </span>
             )}
-          </button>
+          </Button>
         </form>
       </div>
     </div>
