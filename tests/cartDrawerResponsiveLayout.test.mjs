@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const source = readFileSync(new URL('../src/components/Buyer/CartDrawer.tsx', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../src/features/buyer-cart-checkout/ui/CartDrawer.tsx', import.meta.url), 'utf8');
 
 test('cart drawer fits the mobile viewport without an extra left offset', () => {
   assert.match(source, /fixed inset-y-0 right-0 z-10 flex w-full max-w-full sm:w-auto/);
