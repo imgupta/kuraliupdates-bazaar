@@ -93,6 +93,8 @@ Existing backend regression evidence:
 | Issue selector could retain previous checkout's selected order | Key issue panel by current tracked order | `tests/buyerOrderTrackingPage.test.mjs` |
 | Group cancellation shown when only one child was eligible | Require every remaining child to pass status, payment and delivery-assignment checks | `tests/buyerOrderGroupViewModel.test.ts` |
 | Buyer confirmation showed only a single group row and tracking opened immediately | Server-confirmed receipt shows all seller rows before tracking | `tests/buyerUiFoundation.test.mjs` |
+| Current orders dropped a cancelled seller sibling before the active checkout was grouped | Retain all delivery seller rows while at least one sibling remains active; Store Pickup stays independent | `tests/buyerOrderVisibility.test.ts` |
+| Buyer history/tracking totals included cancelled seller-order snapshots | Separate `revisedPayableTotal` from original stored total and disclose cancelled amount; keep active delivery-fee snapshots unchanged | `tests/buyerOrderGroupViewModel.test.ts`, `tests/buyerOrderTrackingPage.test.mjs` |
 | Rapid duplicate checkout submit | Synchronous in-flight guard with reset in finally | `tests/buyerUiFoundation.test.mjs` |
 | Modal keyboard navigation incomplete | Shared focus trap, Escape close and focus restoration used by Buyer dialogs and shared Modal/Sheet | `tests/buyerUiFoundation.test.mjs` |
 
