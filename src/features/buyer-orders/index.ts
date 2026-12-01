@@ -4,7 +4,8 @@ export { BuyerSellerPaymentPanel } from '../../components/Buyer/BuyerSellerPayme
 export { BuyerOrderIssuePanel } from '../../components/Buyer/BuyerOrderIssuePanel';
 export { BuyerReturnPanel } from '../../components/Buyer/BuyerReturnPanel';
 export { BuyerOrderAdjustmentPanel } from '../../components/Buyer/BuyerOrderAdjustmentPanel';
-export { toBuyerOrderGroupViewModels } from './model/orderGroupViewModel';
+export { toBuyerOrderGroupViewModels, toSellerOrderViewModel } from './model/orderGroupViewModel';
+export type { SellerOrderPresentationInput } from './model/orderGroupViewModel';
 export type { BuyerOrderGroupViewModel, BuyerSellerOrderViewModel } from './model/orderGroupViewModel';
 
 export { useBuyerOrderGroups } from './hooks/useBuyerOrderGroups';
