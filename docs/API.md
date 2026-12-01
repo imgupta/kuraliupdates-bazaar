@@ -272,10 +272,11 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 **SellerBillingController / SellerBillingCompletionController**
 - GET `/sellers/me/billing`; POST `/sellers/me/prepaid-topups`
 - GET `/sellers/me/billing/invoices`, `/sellers/me/billing/invoices/{invoiceId}`, `/sellers/me/billing/invoices/{invoiceId}/pdf`
+  - Invoice list/detail read models include `CREDIT_NOTE_AMOUNT`, `DEBIT_NOTE_AMOUNT` and `OUTSTANDING_AMOUNT`; the original statement total remains unchanged.
 - GET `/sellers/me/billing/payment-instructions`
 - POST `/sellers/me/prepaid-topups/{topupId}/proof`, `/sellers/me/prepaid-topups/{topupId}/resubmit`
 - POST `/sellers/me/purchase-invoices/{invoiceId}/... ` operations are in SellerBusinessController (see above).
-- Admin billing: GET `/admin/seller-billing/topups`; GET `/admin/seller-billing/topups/{topupId}/proofs` and `/.../{proofId}`; POST `/admin/seller-billing/topups/{topupId}/decision`, `/request-info`; POST `/admin/seller-billing/invoices/generate`; PUT `/admin/seller-billing/payment-instructions`; PUT `/admin/seller-billing/sellers/{sellerId}/platform-fee`; POST `/admin/seller-billing/sellers/{sellerId}/adjustments`; POST `/admin/seller-billing/invoices/{invoiceId}/credit-notes`.
+- Admin billing: GET `/admin/seller-billing/topups`; GET `/admin/seller-billing/topups/{topupId}/proofs` and `/.../{proofId}`; POST `/admin/seller-billing/topups/{topupId}/decision`, `/request-info`; POST `/admin/seller-billing/invoices/generate`; PUT `/admin/seller-billing/payment-instructions`; PUT `/admin/seller-billing/sellers/{sellerId}/platform-fee`; POST `/admin/seller-billing/sellers/{sellerId}/adjustments`; POST `/admin/seller-billing/invoices/{invoiceId}/credit-notes` and `/admin/seller-billing/invoices/{invoiceId}/debit-notes`.
 
 **AdminSellerFinancialReconciliationController**
 - GET `/admin/seller-financial-reconciliation/sellers`
