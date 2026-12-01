@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 test('buyer portal exposes the complete primary navigation without replacing existing account workflows',()=>{
- const portal=read('../src/features/buyer/BuyerPortal.tsx');const account=read('../src/components/Buyer/BuyerAccountPage.tsx');
+ const portal=read('../src/features/buyer/BuyerPortal.tsx');const account=read('../src/features/buyer-account/ui/BuyerAccountPage.tsx');
  for(const label of ['Shop','Daily Help','Orders','Account','Help']) assert.ok(portal.includes(label),label);
  for(const section of ['orders','addresses','dailyHelpHistory','help','profile']) assert.ok(account.includes(section),section);
  assert.match(portal,/aria-label="Buyer navigation"/);assert.match(portal,/safe-area-inset-bottom/);
@@ -13,7 +13,7 @@ test('shared UI kit and Indian Rupee formatter are dependency-free and accessibl
  for(const name of ['useDialogFocus','Button','IconButton','Card','Badge','Stat','Sheet','Modal','Tabs','Field','Input','Select','Skeleton','EmptyState','ErrorState','Toast','Money','PageHeader']) assert.match(ui,new RegExp('export const '+name+'\\b'),name);
  assert.match(ui,/focus-visible:outline/);assert.match(ui,/aria-modal="true"/);assert.match(money,/en-IN/);
  const productCard=read('../src/features/buyer-catalogue/ui/ProductCard.tsx');const cart=read('../src/features/buyer-cart-checkout/ui/CartDrawer.tsx');const checkout=read('../src/features/buyer-cart-checkout/ui/CheckoutModal.tsx');
- assert.match(productCard,/formatINR/);assert.match(cart,/formatINR/);assert.match(cart,/shared\/ui/);assert.match(checkout,/import \{ Button \} from '\.\.\/\.\.\/shared\/ui'/);
+ assert.match(productCard,/formatINR/);assert.match(cart,/formatINR/);assert.match(cart,/shared\/ui/);assert.match(checkout,/import \{ Button, useDialogFocus \} from '\.\.\.\/shared\/ui'/);
 });
 
 test('Buyer checkout hands the server-confirmed grouped order to its receipt and Seller cards use the shared order model',()=>{
@@ -43,11 +43,12 @@ test('Buyer discovery, product details, seller comparison and negotiation use sh
 test('Buyer checkout, product, compare and negotiation dialogs support Escape and focus restoration',()=>{
  const ui=read('../src/shared/ui/index.tsx');
  for(const token of ['event.key === \'Escape\'','previouslyFocused?.focus()','dialog.addEventListener(\'keydown\'']) assert.ok(ui.includes(token),token);
- for(const path of ['ProductDetailsModal.tsx','CompareSellersModal.tsx','NegotiationChatModal.tsx','CheckoutModal.tsx']) {
-  const component=read('../src/components/Buyer/'+path);
+ for(const path of ['ProductDetailsModal.tsx','CompareSellersModal.tsx','NegotiationChatModal.tsx']) {
+  const component=read('../src/features/buyer-catalogue/ui/'+path);
   assert.match(component,/useDialogFocus/);
   assert.match(component,/aria-modal="true"/);
  }
+ const checkout=read('../src/features/buyer-cart-checkout/ui/CheckoutModal.tsx');assert.match(checkout,/useDialogFocus/);assert.match(checkout,/aria-modal="true"/);
  const primitives=read('../src/shared/ui/index.tsx');assert.match(primitives,/useDialogFocus\(onClose,open\)/);
 });
 
