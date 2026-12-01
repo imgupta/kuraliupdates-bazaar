@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { X, Send, Tag, CheckCircle2, XCircle, ArrowRight, MessageSquare, AlertCircle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { Button, IconButton } from '../../shared/ui';
+import { formatINR } from '../../shared/formatters/money';
 
 export const NegotiationChatModal: React.FC = () => {
   const {
@@ -75,7 +77,7 @@ export const NegotiationChatModal: React.FC = () => {
     };
     sendMessage(
       activeChatId,
-      `I would like to propose a negotiated price of ₹${offeredPrice} for ${offer.productTitle}.`,
+      `I would like to propose a negotiated price of ${formatINR(offeredPrice)} for ${offer.productTitle}.`,
       offer
     );
     setCustomOfferPrice('');
@@ -105,12 +107,7 @@ export const NegotiationChatModal: React.FC = () => {
             </div>
           </div>
 
-          <button
-            onClick={() => setActiveChatId(null)}
-            className="p-1.5 rounded-full hover:bg-white/20 text-white transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <IconButton type="button" label="Close negotiation chat" onClick={() => setActiveChatId(null)} className="rounded-full text-white hover:bg-white/20"><X className="w-5 h-5" /></IconButton>
         </div>
 
         {/* Product Being Negotiated Banner */}
@@ -126,10 +123,10 @@ export const NegotiationChatModal: React.FC = () => {
                 {currentChat.productTitle}
               </p>
               <div className="flex items-center gap-2 text-xs">
-                <span className="text-slate-500">Store List Price: <strong>₹{basePrice}</strong></span>
+                <span className="text-slate-500">Store List Price: <strong>{formatINR(basePrice)}</strong></span>
                 {currentChat.currentAgreedPrice && (
                   <span className="text-emerald-700 font-extrabold bg-emerald-100 px-1.5 py-0.5 rounded text-[11px]">
-                    Agreed: ₹{currentChat.currentAgreedPrice}
+                    Agreed: {formatINR(currentChat.currentAgreedPrice)}
                   </span>
                 )}
               </div>
@@ -139,13 +136,9 @@ export const NegotiationChatModal: React.FC = () => {
           {role !== 'seller' && isAccepted && currentChat.bargainStatus !== 'CLOSED_PURCHASED' && (
             <div className="flex shrink-0 flex-col items-end gap-1">
               <span className="rounded-lg bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-800">
-                Accepted · ₹{currentChat.currentAgreedPrice}
+                Accepted · {formatINR(currentChat.currentAgreedPrice)}
               </span>
-              <button type="button" disabled={!targetProduct || Number(targetProduct.stock ?? 0) <= 0 || acceptedOfferAlreadyInCart}
-                onClick={() => { if (targetProduct && currentChat.currentAgreedPrice != null) { addToCart(targetProduct, 1, currentChat.currentAgreedPrice, currentChat.currentAgreedOfferId); showToast('Added to cart at your agreed price.', 'success'); } }}
-                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300">
-                {acceptedOfferAlreadyInCart ? 'Added to cart' : 'Add to cart'}
-              </button>
+              <Button type="button" disabled={!targetProduct || Number(targetProduct.stock ?? 0) <= 0 || acceptedOfferAlreadyInCart} onClick={() => { if (targetProduct && currentChat.currentAgreedPrice != null) { addToCart(targetProduct, 1, currentChat.currentAgreedPrice, currentChat.currentAgreedOfferId); showToast('Added to cart at your agreed price.', 'success'); } }} className="min-h-10 rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-emerald-700">{acceptedOfferAlreadyInCart ? 'Added to cart' : 'Add to cart'}</Button>
             </div>
           )}
         </div>
@@ -218,12 +211,12 @@ export const NegotiationChatModal: React.FC = () => {
                       <div className="flex items-baseline justify-between my-1">
                         <span className="opacity-80">Offered Rate:</span>
                         <span className="text-base font-black">
-                          ₹{msg.offer.offeredPrice}
+                          {formatINR(msg.offer.offeredPrice)}
                         </span>
                       </div>
 
                       <div className="text-[11px] opacity-75">
-                        Savings from original: ₹{msg.offer.originalPrice - msg.offer.offeredPrice} (
+                        Savings from original: {formatINR(msg.offer.originalPrice - msg.offer.offeredPrice)} (
                         {Math.round(
                           ((msg.offer.originalPrice - msg.offer.offeredPrice) /
                             msg.offer.originalPrice) *
@@ -280,21 +273,21 @@ export const NegotiationChatModal: React.FC = () => {
               onClick={() => setCustomOfferPrice(String(Math.round(basePrice * 0.95)))}
               className="bg-white hover:bg-amber-50 hover:text-amber-700 border border-slate-200 px-2 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-40"
             >
-              5% Off (₹{Math.round(basePrice * 0.95)})
+              5% Off ({formatINR(Math.round(basePrice * 0.95))})
             </button>
             <button
               disabled={isOpening || isAccepted}
               onClick={() => setCustomOfferPrice(String(Math.round(basePrice * 0.9)))}
               className="bg-white hover:bg-amber-50 hover:text-amber-700 border border-slate-200 px-2 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-40"
             >
-              10% Off (₹{Math.round(basePrice * 0.9)})
+              10% Off ({formatINR(Math.round(basePrice * 0.9))})
             </button>
             <button
               disabled={isOpening || isAccepted}
               onClick={() => setCustomOfferPrice(String(Math.round(basePrice * 0.85)))}
               className="bg-white hover:bg-amber-50 hover:text-amber-700 border border-slate-200 px-2 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-40"
             >
-              15% Off (₹{Math.round(basePrice * 0.85)})
+              15% Off ({formatINR(Math.round(basePrice * 0.85))})
             </button>
           </div>
 
@@ -317,17 +310,7 @@ export const NegotiationChatModal: React.FC = () => {
               onChange={e => setCustomOfferPrice(e.target.value)}
               className="w-20 px-2 py-1 text-xs bg-white border border-slate-200 rounded-md outline-none focus:border-amber-500"
             />
-            <button
-              onClick={() => {
-                const val = Number(customOfferPrice);
-                if (val > 0 && val < basePrice) handleSendOffer(val);
-                else showToast('Offer must be greater than zero and below the current price.', 'error');
-              }}
-              disabled={!customOfferPrice || isOpening || isAccepted || Number(customOfferPrice) >= basePrice || Number(customOfferPrice) <= 0}
-              className="bg-amber-600 hover:bg-amber-700 disabled:opacity-40 text-white px-2 py-1 rounded-md text-xs font-bold cursor-pointer"
-            >
-              {isAccepted ? 'Offer accepted' : counteringOfferId ? 'Send Counter' : 'Send Offer'}
-            </button>
+            <Button type="button" onClick={() => { const val = Number(customOfferPrice); if (val > 0 && val < basePrice) handleSendOffer(val); else showToast('Offer must be greater than zero and below the current price.', 'error'); }} disabled={!customOfferPrice || isOpening || isAccepted || Number(customOfferPrice) >= basePrice || Number(customOfferPrice) <= 0} className="min-h-10 rounded-md bg-amber-600 px-2 py-1 text-xs font-bold text-white hover:bg-amber-700">{isAccepted ? 'Offer accepted' : counteringOfferId ? 'Send Counter' : 'Send Offer'}</Button>
           </div>
         </div>
 
@@ -348,13 +331,7 @@ export const NegotiationChatModal: React.FC = () => {
             onChange={e => setInputMessage(e.target.value)}
             className="flex-1 px-4 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none transition-all"
           />
-          <button
-            type="submit"
-            disabled={!inputMessage.trim() || isOpening}
-            className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 disabled:opacity-40 text-white p-2.5 rounded-xl shadow-xs transition-all cursor-pointer"
-          >
-            <Send className="w-4 h-4" />
-          </button>
+          <Button type="submit" disabled={!inputMessage.trim() || isOpening} className="min-h-11 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 p-2.5 text-white hover:from-amber-600 hover:to-orange-600"><Send className="w-4 h-4" /></Button>
         </form>
       </div>
     </div>
