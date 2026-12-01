@@ -37,7 +37,7 @@ test('admin reconciliation exposes all-period summaries and read-only exception 
   assert.match(controller, /COMMISSION_BASIS_UNCONFIGURED/);
   assert.match(ui, /Export all matching CSV/);
   assert.match(ui, /Reconciliation issues/);
-  assert.match(ui, /summary cards cover the full selected period/);
+  assert.match(ui, /Summary cards cover the full selected period/);
 });
 
 test('commercial debit notes are append-only and idempotent without rewriting invoice totals', () => {
