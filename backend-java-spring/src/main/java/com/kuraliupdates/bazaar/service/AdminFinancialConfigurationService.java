@@ -65,7 +65,6 @@ public class AdminFinancialConfigurationService {
 
     @Transactional
     public Map<String,Object> createTaxRule(TaxRuleDraftRequest request, Authentication actor) {
-        requireAdmin(actor);
         validateDates(request.effectiveFrom(), request.effectiveTo());
         if (request.taxRate() == null) throw bad("A proposed tax rate must be supplied for review; this does not approve its legal treatment");
         validateSplit(request.taxComponentSplit());
@@ -98,7 +97,6 @@ public class AdminFinancialConfigurationService {
 
     @Transactional
     public Map<String,Object> createBuyerFeeRule(BuyerPlatformFeeRuleDraftRequest request, Authentication actor) {
-        requireAdmin(actor);
         validateDates(request.effectiveFrom(), request.effectiveTo());
         if (request.feeModel() == FinancialContract.FeeModel.TIERED
                 || request.feeModel() == FinancialContract.FeeModel.UNCONFIGURED) {
@@ -136,7 +134,6 @@ public class AdminFinancialConfigurationService {
 
     @Transactional
     public Map<String,Object> createKuTaxProfile(KuLegalTaxProfileDraftRequest request, Authentication actor) {
-        requireAdmin(actor);
         validateDates(request.effectiveFrom(), request.effectiveTo());
         if (request.registrationStatus() == FinancialContract.TaxRegistrationStatus.UNCONFIGURED) {
             throw bad("Choose a registration status for the draft; use PENDING when verification is outstanding");
@@ -173,7 +170,6 @@ public class AdminFinancialConfigurationService {
 
     @Transactional
     public Map<String,Object> createDeliveryClassification(DeliveryFinancialClassificationDraftRequest request, Authentication actor) {
-        requireAdmin(actor);
         validateDates(request.effectiveFrom(), request.effectiveTo());
         if (request.changeReason().isBlank() || request.evidenceReference().isBlank()) {
             throw bad("Change reason and evidence reference are required");
@@ -207,7 +203,6 @@ public class AdminFinancialConfigurationService {
     @Transactional
     public Map<String,Object> decide(String configurationType, String configurationId,
             FinancialRuleApprovalRequest request, Authentication actor) {
-        requireAdmin(actor);
         ConfigTable table = ConfigTable.from(configurationType);
         List<Map<String,Object>> existing = jdbc.queryForList(
                 "SELECT " + table.idColumn + ",REVIEW_STATUS FROM " + table.table
