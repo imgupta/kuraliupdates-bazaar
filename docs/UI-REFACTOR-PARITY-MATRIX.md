@@ -40,6 +40,7 @@ Baseline: `main` at `2a2c802756dfad201c33d4fd831ddbfb9dde20eb` (1 December 2026)
 ## Cross-cutting states and interaction checks
 
 - Loading, empty, error/retry, success, partial/stale and unknown mutation outcomes remain visible and understandable in the existing workflows.
+- Product details, seller comparison, negotiation and checkout dialogs share a keyboard focus trap, Escape close behavior and focus restoration; shared Sheet/Modal primitives apply the same lifecycle-aware behavior.
 - Buyer navigation is thumb-reachable and respects safe-area insets; checkout confirmation is a server-confirmed page before tracking.
 - Group cancellation is all-or-nothing at the backend: do not offer it if any remaining seller order is fulfilled, paid, or otherwise outside the server's cancellation gate. A previously cancelled seller suborder is excluded from the remaining group transaction.
 - Store-pickup suborders are independent for grouping and tracking; do not deduplicate them by checkoutGroupId.
