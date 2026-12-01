@@ -42,6 +42,7 @@ test('blocks checkout-wide cancellation when any remaining seller order is fulfi
  const cancelledSibling=toBuyerOrderGroupViewModels([makeOrder('A','cancelled',{checkoutGroupId:'CHK-M'}),makeOrder('B','out_for_delivery',{checkoutGroupId:'CHK-M'})])[0];
  assert.equal(canCancelBuyerOrderGroup(fulfilled),false);
  assert.equal(canCancelBuyerOrderGroup(paid),false);
+ const assigned=toBuyerOrderGroupViewModels([makeOrder('A','accepted_by_seller',{deliveryAgentId:'R-1'})])[0];assert.equal(canCancelBuyerOrderGroup(assigned),false);
  assert.equal(canCancelBuyerOrderGroup(cancelledSibling),false);
 });
 
