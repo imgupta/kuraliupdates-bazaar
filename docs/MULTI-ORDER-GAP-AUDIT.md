@@ -86,7 +86,7 @@ Existing backend regression evidence:
 | Already-grouped AppContext orders collapsed into one seller row | Flatten existing `checkoutGroupOrders` before rebuilding seller rows | `tests/buyerOrderGroupViewModel.test.ts` |
 | Multi-store pickup kept only the first seller order in local Buyer state | Preserve all standalone seller orders; return a receipt projection containing all pickup children | `tests/buyerCheckoutIsolation.test.mjs`, `tests/buyerOrderGroupViewModel.test.ts`, `tests/buyerOrderVisibility.test.ts` |
 | Stale order-list sync deduplicated all pickup orders by checkout reference | Checkout-group dedupe now applies only to non-store-pickup orders | `tests/buyerOrderVisibility.test.ts` |
-| Tracking carousel collapsed or selected wrong store-pickup seller order | Store pickup uses each child order ID for grouping key, pagination key and selection | `tests/buyerOrderTrackingPage.test.mjs` |
+| Tracking carousel collapsed or selected wrong store-pickup seller order | Store pickup uses each child order ID for grouping key, pagination key and selection; pickup OTP input clears when switching seller orders | `tests/buyerOrderTrackingPage.test.mjs` |
 | One delivered child could not start a return until whole checkout was delivered | Render return/adjustment panels per delivered seller order | `tests/buyerOrderTrackingPage.test.mjs` |
 | Issue selector could retain previous checkout's selected order | Key issue panel by current tracked order | `tests/buyerOrderTrackingPage.test.mjs` |
 | Group cancellation shown when only one child was eligible | Require every remaining child to pass status, payment and delivery-assignment checks | `tests/buyerOrderGroupViewModel.test.ts` |
