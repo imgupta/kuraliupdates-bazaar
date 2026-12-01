@@ -6,6 +6,7 @@ import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.repository.SellerRepository;
 import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.service.SellerBillingInvoiceService;
+import com.kuraliupdates.bazaar.service.AdminFinancialConfigurationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
@@ -29,6 +30,7 @@ public class SellerBillingController {
     private final SellerRepository sellers;
     private final JdbcTemplate jdbc;
     private final SellerBillingInvoiceService invoiceService;
+    private final AdminFinancialConfigurationService financialConfiguration;
 
     @GetMapping("/sellers/me/billing")
     public Map<String,Object> sellerBilling(@RequestHeader(value="Authorization", required=false) String authorization) {
@@ -227,48 +229,14 @@ public class SellerBillingController {
     }
 
     @PutMapping("/admin/seller-billing/sellers/{sellerId}/platform-fee")
-    @Transactional
     public Map<String,Object> configurePlatformFee(@PathVariable String sellerId,
-            @RequestBody PlatformFeeRequest request,Authentication authentication) {
+            @RequestBody PlatformFeeRequest request, Authentication authentication) {
         requireAdmin(authentication);
-        if(request==null || request.model()==null || !Set.of("FIXED","PERCENTAGE").contains(request.model().toUpperCase(Locale.ROOT))
-                || request.value()==null || request.value().compareTo(BigDecimal.ZERO)<0
-                || request.value().compareTo(new BigDecimal("1000000"))>0
-                || ("PERCENTAGE".equalsIgnoreCase(request.model()) && request.value().compareTo(new BigDecimal("100"))>0)
-                || request.changeReason()==null || request.changeReason().isBlank()
-                || request.evidenceReference()==null || request.evidenceReference().isBlank()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST,"Provide a valid fee proposal, change reason and evidence reference");
+        if (request == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Seller platform-fee proposal is required");
         }
-        Integer exists=jdbc.queryForObject("SELECT COUNT(*) FROM SELLERS WHERE SELLER_ID=?",Integer.class,sellerId);
-        if(exists==null || exists==0) throw new ApiException(HttpStatus.NOT_FOUND,"Seller not found");
-        LocalDate effective=request.effectiveFrom()==null?LocalDate.now(ZoneId.of("Asia/Kolkata")):request.effectiveFrom();
-        Integer duplicate=jdbc.queryForObject(
-                "SELECT COUNT(*) FROM SELLER_PLATFORM_FEE_RULES WHERE SELLER_ID=? AND EFFECTIVE_FROM=?",
-                Integer.class,sellerId,java.sql.Date.valueOf(effective));
-        if(duplicate!=null && duplicate>0) {
-            throw new ApiException(HttpStatus.CONFLICT,"A seller platform-fee rule already exists for this effective date; create a new effective-dated draft");
-        }
-        String actor=authentication.getName();
-        String ruleId="fee-"+UUID.randomUUID();
-        LocalDateTime now=LocalDateTime.now();
-        jdbc.update("""
-            INSERT INTO SELLER_PLATFORM_FEE_RULES
-            (RULE_ID,SELLER_ID,FEE_MODEL,FEE_VALUE,EFFECTIVE_FROM,ACTIVE,UPDATED_BY,UPDATED_AT,
-             APPROVED,REVIEW_STATUS,CHANGE_REASON,EVIDENCE_REFERENCE)
-            VALUES (?,?,?,?,?,0,?,?,0,'DRAFT',?,?)
-            """,ruleId,sellerId,request.model().toUpperCase(Locale.ROOT),request.value(),
-                java.sql.Date.valueOf(effective),actor,now,request.changeReason().trim(),request.evidenceReference().trim());
-        jdbc.update("""
-            INSERT INTO FINANCIAL_CONFIGURATION_AUDIT
-            (AUDIT_ID,CONFIGURATION_TYPE,CONFIGURATION_ID,ACTION,ACTOR,REASON,EVIDENCE_REFERENCE,SAFE_STATE_JSON,CREATED_AT)
-            VALUES (?,?,?,'DRAFT_CREATED',?,?,?,?,?)
-            ""","fca-"+UUID.randomUUID(),"SELLER_PLATFORM_FEE",ruleId,actor,
-                request.changeReason().trim(),request.evidenceReference().trim(),
-                "{\"sellerId\":\""+sellerId+"\",\"feeModel\":\""+request.model().toUpperCase(Locale.ROOT)
-                    +"\",\"feeValue\":\""+request.value().toPlainString()+"\",\"effectiveFrom\":\""+effective+"\",\"active\":false}",now);
-        return Map.of("sellerId",sellerId,"ruleId",ruleId,"model",request.model().toUpperCase(Locale.ROOT),
-                "value",request.value(),"effectiveFrom",effective,"reviewStatus","DRAFT","approved",false,"active",false,
-                "notice","Seller platform-fee draft saved. It remains inactive until separately reviewed.");
+        return financialConfiguration.createSellerPlatformFeeRule(sellerId, request.model(), request.value(),
+                request.effectiveFrom(), request.changeReason(), request.evidenceReference(), authentication);
     }
 
     private BigDecimal amount(String sql,String sellerId) {
