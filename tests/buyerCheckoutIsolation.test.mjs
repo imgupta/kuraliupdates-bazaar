@@ -7,7 +7,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 test('Buy Now uses an isolated item set and does not mutate or clear the saved basket', () => {
   const portal = read('../src/features/buyer/BuyerPortal.tsx');
   const checkout = read('../src/features/buyer-cart-checkout/ui/CheckoutModal.tsx');
-  const operations = read('../src/context/useOrderDeliveryOperations.ts');
+  const operations = read('../src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts');
 
   assert.match(portal, /setBuyNowItems\(\[\{ product, quantity: 1 \}\]\)/);
   assert.match(portal, /<CheckoutModal items=\{buyNowItems \?\? undefined\}/);
@@ -43,7 +43,7 @@ test('buyer has a persistent cart shortcut that opens the cart drawer without sc
 
 test('checkout does not promise a fixed delivery ETA', () => {
   const checkout = read('../src/features/buyer-cart-checkout/ui/CheckoutModal.tsx');
-  const orders = read('../src/context/useOrderDeliveryOperations.ts');
+  const orders = read('../src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts');
   const service = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/OrderService.java');
   assert.doesNotMatch(checkout, /25 Mins ETA/);
   assert.doesNotMatch(orders, /30-45 mins \(Local Express\)/);
@@ -67,7 +67,7 @@ test('buyer ETA is admin-configurable, snapshotted by backend, and disabled when
 });
 
 test('multi-store pickup checkout keeps all seller orders independent in buyer history and confirmation', () => {
-  const operations = read('../src/context/useOrderDeliveryOperations.ts');
+  const operations = read('../src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts');
   const visibility = read('../src/entities/buyerOrderVisibility.ts');
   const grouping = read('../src/entities/orderGrouping.ts');
   const receipt = read('../src/features/buyer-orders/ui/BuyerOrderConfirmation.tsx');
