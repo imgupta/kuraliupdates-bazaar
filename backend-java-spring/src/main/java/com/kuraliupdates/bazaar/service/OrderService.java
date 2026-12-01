@@ -62,8 +62,11 @@ public class OrderService {
             String groupId = (String) previous.get("CHECKOUT_GROUP_ID");
             if (groupId == null) throw new ApiException(HttpStatus.CONFLICT, "Checkout idempotency record is incomplete; retry with the same key");
             List<OrderEntity> existing = orderRepository.findLockedByCheckoutGroupId(groupId);
+            boolean storePickup = !existing.isEmpty() && existing.stream()
+                    .allMatch(o -> "STORE_PICKUP".equalsIgnoreCase(o.getFulfilmentMode()));
             return new com.kuraliupdates.bazaar.dto.order.MultiSellerOrderPlacementResponse(groupId,
-                    existing.stream().map(o -> new OrderPlacementResponse(OrderResponse.from(o), o.getDeliveryOtp())).toList());
+                    existing.stream().map(o -> new OrderPlacementResponse(OrderResponse.from(o),
+                            storePickup ? o.getDeliveryOtp() : "")).toList());
         }
         if (request == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Checkout request is required");
@@ -140,6 +143,10 @@ public class OrderService {
             placed.add(result);
         }
         if ("DELIVERY".equals(fulfilmentMode)) {
+            // A combined rider trip is verified with one buyer-facing OTP. Each
+            // seller order keeps its own row, but all rows in this delivery group
+            // must share the same handover secret for atomic group completion.
+            applySharedDeliveryOtp(savedOrders, String.format("%04d", random.nextInt(10000)));
             // Ignore client-supplied per-order distance values for group routing.
             // Only a server-verified Routes API result may become a reusable snapshot.
             savedOrders.forEach(order -> order.setDistanceKm(null));
@@ -196,11 +203,19 @@ public class OrderService {
         List<OrderPlacementResponse> originalPlacements = new ArrayList<>(placed);
         placed.clear();
         for (int i = 0; i < savedOrders.size(); i++) {
-            placed.add(new OrderPlacementResponse(OrderResponse.from(savedOrders.get(i)),
-                    originalPlacements.get(i).deliveryOtp()));
+            String pickupOtp = "STORE_PICKUP".equals(fulfilmentMode)
+                    ? originalPlacements.get(i).deliveryOtp() : "";
+            placed.add(new OrderPlacementResponse(OrderResponse.from(savedOrders.get(i)), pickupOtp));
         }
         storeCheckoutRequest(idempotencyKey, buyer.getUserId(), requestHash, null, checkoutGroupId);
         return new com.kuraliupdates.bazaar.dto.order.MultiSellerOrderPlacementResponse(checkoutGroupId, List.copyOf(placed));
+    }
+
+    static void applySharedDeliveryOtp(List<OrderEntity> orders, String otp) {
+        if (otp == null || !otp.matches("\\d{4}")) {
+            throw new IllegalArgumentException("A shared delivery OTP must be four digits");
+        }
+        orders.forEach(order -> order.setDeliveryOtp(otp));
     }
 
     @Transactional
@@ -227,7 +242,7 @@ public class OrderService {
             if (orderId == null) throw new ApiException(HttpStatus.CONFLICT, "Checkout idempotency record is incomplete; retry with the same key");
             OrderEntity existing = orderRepository.findLockedByOrderId(orderId)
                     .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "Previously created order could not be reloaded"));
-            return new OrderPlacementResponse(OrderResponse.from(existing), existing.getDeliveryOtp());
+            return new OrderPlacementResponse(OrderResponse.from(existing), "");
         }
         if (request.paymentMethod() == null || !Set.of("COD", "UPI").contains(request.paymentMethod().trim().toUpperCase(Locale.ROOT))) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Select Cash on Delivery or seller-direct UPI.");
@@ -401,7 +416,7 @@ public class OrderService {
                     Timestamp.valueOf(now), Timestamp.valueOf(now), accepted.getKey(),
                     buyer.getEmail() == null ? "" : buyer.getEmail().trim().toLowerCase(Locale.ROOT), accepted.getValue());
         }
-        return new OrderPlacementResponse(OrderResponse.from(saved), saved.getDeliveryOtp());
+        return new OrderPlacementResponse(OrderResponse.from(saved), "");
     }
 
     /** Cancels every seller order in the buyer's checkout group as one inventory transaction. */

@@ -292,7 +292,7 @@ class OrderServiceTest {
         assertEquals("Authenticated Buyer", result.order().buyerName());
         assertEquals("PENDING_COD", result.order().paymentStatus());
         assertNotNull(result.order().orderId());
-        assertTrue(result.deliveryOtp().matches("\\d{4}"));
+        assertEquals("", result.deliveryOtp(), "delivery OTP must be withheld from checkout placement response");
         assertEquals(3, product.getStock());
         assertEquals(1, result.order().items().size());
         assertEquals(2, result.order().items().get(0).quantity());
@@ -592,6 +592,17 @@ class OrderServiceTest {
         verify(orderRepository, never()).saveAndFlush(any(OrderEntity.class));
         verify(orderRepository, never()).saveAll(any(Iterable.class));
         verify(productRepository, never()).findLockedByProductId(anyString());
+    }
+
+    @Test
+    void sharedDeliveryOtpIsAppliedToEverySellerChildOrder() {
+        OrderEntity first = OrderEntity.builder().orderId("ORD-SHARED-1").deliveryOtp("1111").build();
+        OrderEntity second = OrderEntity.builder().orderId("ORD-SHARED-2").deliveryOtp("2222").build();
+
+        OrderService.applySharedDeliveryOtp(List.of(first, second), "4821");
+
+        assertEquals("4821", first.getDeliveryOtp());
+        assertEquals("4821", second.getDeliveryOtp());
     }
 
     @Test

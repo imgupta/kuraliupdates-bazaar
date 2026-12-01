@@ -81,13 +81,16 @@ public class DeliveryTrackingService {
         result.put("sellerLatitude", order.getSeller() == null ? null : order.getSeller().getLatitude());
         result.put("sellerLongitude", order.getSeller() == null ? null : order.getSeller().getLongitude());
 
-        // Delivery verification OTP is visible only to the authenticated order owner.
+        // Delivery verification OTP is visible only to the authenticated buyer at handover.
         String authenticatedEmail = sessionRepository.findBySessionToken(AuthService.hashSessionToken(token))
                 .filter(this::active)
                 .filter(session -> "BUYER".equals(sessionRole(session)))
                 .map(session -> userEmail(session.getUserId()))
                 .orElse("");
-        if (order.getBuyerEmail() != null && order.getBuyerEmail().equalsIgnoreCase(authenticatedEmail)) {
+        boolean otpHandoverStage = "PICKED_UP".equalsIgnoreCase(order.getStatus())
+                || "OUT_FOR_DELIVERY".equalsIgnoreCase(order.getStatus());
+        if (otpHandoverStage && order.getBuyerEmail() != null
+                && order.getBuyerEmail().equalsIgnoreCase(authenticatedEmail)) {
             result.put("deliveryOtp", order.getDeliveryOtp());
         }
 

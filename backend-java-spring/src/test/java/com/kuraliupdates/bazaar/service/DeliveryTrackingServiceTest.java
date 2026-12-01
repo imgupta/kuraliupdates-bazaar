@@ -113,6 +113,30 @@ class DeliveryTrackingServiceTest {
     }
 
     @Test
+    void buyerCannotReadDeliveryOtpBeforeHandoverStage() {
+        UserSessionEntity s=session("buyer-id"); s.setActiveRole("BUYER");
+        when(sessionRepository.findBySessionToken(AuthService.hashSessionToken("buyer-stage-token"))).thenReturn(Optional.of(s));
+        when(userRepository.findById("buyer-id")).thenReturn(Optional.of(UserEntity.builder().userId("buyer-id").email("buyer@example.com").build()));
+        for(String status:java.util.List.of("PLACED","ACCEPTED_BY_SELLER","READY_FOR_PICKUP","ASSIGNED_TO_DELIVERY")){
+            String id="ORD-"+status;
+            when(orderRepository.findById(id)).thenReturn(Optional.of(OrderEntity.builder().orderId(id).buyerEmail("buyer@example.com").deliveryOtp("4821").status(status).build()));
+            assertFalse(trackingService.getOrderTracking(id,"buyer-stage-token").containsKey("deliveryOtp"),"OTP hidden during "+status);
+        }
+    }
+
+    @Test
+    void buyerReceivesDeliveryOtpOnlyAtPickupAndOnTheWayStages() {
+        UserSessionEntity s=session("buyer-id"); s.setActiveRole("BUYER");
+        when(sessionRepository.findBySessionToken(AuthService.hashSessionToken("buyer-handover-token"))).thenReturn(Optional.of(s));
+        when(userRepository.findById("buyer-id")).thenReturn(Optional.of(UserEntity.builder().userId("buyer-id").email("buyer@example.com").build()));
+        for(String status:java.util.List.of("PICKED_UP","OUT_FOR_DELIVERY")){
+            String id="ORD-"+status;
+            when(orderRepository.findById(id)).thenReturn(Optional.of(OrderEntity.builder().orderId(id).buyerEmail("buyer@example.com").deliveryOtp("4821").status(status).build()));
+            assertEquals("4821",trackingService.getOrderTracking(id,"buyer-handover-token").get("deliveryOtp"));
+        }
+    }
+
+    @Test
     void sellerScopedSessionCannotReadBuyerOrderOrDeliveryOtp() {
         UserSessionEntity sellerSession = session("buyer-id");
         sellerSession.setActiveRole("SELLER");
@@ -326,7 +350,7 @@ class DeliveryTrackingServiceTest {
                 .agentId("AGENT-INACTIVE").userId("rider-id").email("rider@example.com")
                 .status("SUSPENDED").build();
         OrderEntity order = OrderEntity.builder().orderId("ORD-BUYER-TRACK")
-                .buyerEmail("buyer@example.com").deliveryOtp("7314")
+                .buyerEmail("buyer@example.com").status("OUT_FOR_DELIVERY").deliveryOtp("7314")
                 .deliveryAgent(inactiveRider).build();
         when(orderRepository.findById("ORD-BUYER-TRACK")).thenReturn(Optional.of(order));
         when(sessionRepository.findBySessionToken(AuthService.hashSessionToken("buyer-track-token")))
@@ -404,7 +428,7 @@ class DeliveryTrackingServiceTest {
                 .currentLongitude(new java.math.BigDecimal("76.5"))
                 .locationUpdatedAt(LocalDateTime.now()).build();
         OrderEntity order = OrderEntity.builder().orderId("ORD-HISTORY")
-                .buyerEmail("buyer@example.com").status("DELIVERED").deliveryAgent(assigned).build();
+                .buyerEmail("buyer@example.com").status("DELIVERED").deliveryOtp("4821").deliveryAgent(assigned).build();
         when(orderRepository.findById("ORD-HISTORY")).thenReturn(Optional.of(order));
         when(sessionRepository.findBySessionToken(AuthService.hashSessionToken("buyer-history-token")))
                 .thenReturn(Optional.of(session("buyer-id")));
@@ -414,6 +438,7 @@ class DeliveryTrackingServiceTest {
         var result = trackingService.getOrderTracking("ORD-HISTORY", "buyer-history-token");
 
         assertEquals("Delivery Partner", result.get("agentName"));
+        assertFalse(result.containsKey("deliveryOtp"));
         assertFalse(result.containsKey("agentLatitude"));
         assertFalse(result.containsKey("agentLongitude"));
         assertFalse(result.containsKey("agentLocationUpdatedAt"));

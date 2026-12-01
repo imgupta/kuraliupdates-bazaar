@@ -351,7 +351,10 @@ test.describe("Guarded transactional order and Daily Help lifecycle E2E", () => 
       "accepted bargaining price must affect this order only, never catalogue price").toBe(catalogPrice);
     expect(Number(productAfterCheckout?.stock ?? productAfterCheckout?.stockQty)).toBe(Number(product.stock ?? product.stockQty) - quantity);
     expect(order.paymentStatus).toBe("PENDING_COD");
-    expect(String(placement.deliveryOtp ?? "")).toMatch(/^\d{4}$/);
+    expect(placement.deliveryOtp).toBe("");
+    const preHandoverTracking = await getJson(request, "/tracking/orders/" + encodeURIComponent(orderId), buyerToken);
+    expect(preHandoverTracking.status).toBe("PLACED");
+    expect(preHandoverTracking).not.toHaveProperty("deliveryOtp");
 
     expect(history.filter((x: any) => x.orderId === orderId)).toHaveLength(1);
 
@@ -385,28 +388,33 @@ test.describe("Guarded transactional order and Daily Help lifecycle E2E", () => 
     expect(pickupConfirmation.status(), "rider confirms collection from the seller; backend response: " + pickupBodyText).toBe(200);
     expect(JSON.parse(pickupBodyText).status).toBe("PICKED_UP");
 
+    const handoverTracking = await getJson(request, "/tracking/orders/" + encodeURIComponent(orderId), buyerToken);
+    const deliveryOtp = String(handoverTracking.deliveryOtp ?? "");
+    expect(deliveryOtp).toMatch(/^\d{4}$/);
     const invalidOtp = await request.post(apiBase + "/delivery/jobs/" + encodeURIComponent(orderId) + "/verify-otp", {
-      headers: auth(deliveryToken), data: { otp: "0000" === placement.deliveryOtp ? "9999" : "0000" }, timeout: 20_000,
+      headers: auth(deliveryToken), data: { otp: deliveryOtp === "0000" ? "9999" : "0000" }, timeout: 20_000,
     });
     expect([400, 409].includes(invalidOtp.status()), "invalid OTP must not complete delivery").toBeTruthy();
     const tracked = await getJson(request, "/buyers/orders/" + encodeURIComponent(orderId) + "/track", buyerToken);
     expect(tracked.status).not.toBe("DELIVERED");
 
     const validOtp = await request.post(apiBase + "/delivery/jobs/" + encodeURIComponent(orderId) + "/verify-otp", {
-      headers: auth(deliveryToken), data: { otp: placement.deliveryOtp }, timeout: 20_000,
+      headers: auth(deliveryToken), data: { otp: deliveryOtp }, timeout: 20_000,
     });
     const validOtpBody = await validOtp.text();
     expect(validOtp.status(), "valid OTP completes the synthetic delivery; backend response: " + validOtpBody).toBe(200);
     const replayDeliveryOtp = await request.post(apiBase + "/delivery/jobs/" + encodeURIComponent(orderId) + "/verify-otp", {
-      headers: auth(deliveryToken), data: { otp: placement.deliveryOtp }, timeout: 20_000,
+      headers: auth(deliveryToken), data: { otp: deliveryOtp }, timeout: 20_000,
     });
     expect([400, 409], "delivery OTP replay must not complete or credit the trip twice").toContain(replayDeliveryOtp.status());
-    const [finalTrack, finalBuyerOrders, finalSellerOrders] = await Promise.all([
+    const [finalTrack, finalBuyerOrders, finalSellerOrders, finalDeliveryTracking] = await Promise.all([
       getJson(request, "/buyers/orders/" + encodeURIComponent(orderId) + "/track", buyerToken),
       getJson(request, "/buyers/me/orders", buyerToken),
       getJson(request, "/sellers/me/orders", sellerToken),
+      getJson(request, "/tracking/orders/" + encodeURIComponent(orderId), buyerToken),
     ]);
     expect(finalTrack.status).toBe("DELIVERED");
+    expect(finalDeliveryTracking).not.toHaveProperty("deliveryOtp");
     expect(finalBuyerOrders.filter((x: any) => x.orderId === orderId)).toHaveLength(1);
     expect(finalSellerOrders.filter((x: any) => x.orderId === orderId)).toHaveLength(1);
   });
