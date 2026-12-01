@@ -57,4 +57,7 @@ test('multi-store pickup checkout keeps every seller order independently visible
  assert.equal(groups.length,2);
  assert.deepEqual(groups.map(group=>group.sellerOrders[0].orderId),['P1','P2']);
  assert.equal(groups.reduce((sum,group)=>sum+group.totalAmount,0),200);
+ assert.equal(groups[0].cancellationEligible,false);assert.equal(groups[1].cancellationEligible,false);
+ const allEligible=toBuyerOrderGroupViewModels([makeOrder('P3','placed',{checkoutGroupId:'CHK-PICKUP-OK',fulfilmentMode:'STORE_PICKUP'}),makeOrder('P4','accepted_by_seller',{checkoutGroupId:'CHK-PICKUP-OK',fulfilmentMode:'STORE_PICKUP'})]);
+ assert.equal(allEligible[0].cancellationEligible,true);assert.equal(allEligible[1].cancellationEligible,true);
 });
