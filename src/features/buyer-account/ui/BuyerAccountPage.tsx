@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CalendarDays, CheckCircle2, ChevronRight, HelpCircle, MapPin, Package, Pencil, Plus, Save, ShoppingBag, User, X } from 'lucide-react';
 import { useApp, SavedAddress } from '../../../context/AppContext';
 import { LocationPicker, DeliveryLocation } from '../../../components/Auth/LocationPicker';
-import { BuyerHelpSupport } from '../../../components/Buyer/BuyerHelpSupport';
+import { BuyerHelpSupport } from './BuyerHelpSupport';
 import { buyerOrdersApi } from '../../../services/domains/buyerOrdersApi';
 import { buyerApi } from '../../../services/domains/buyerApi';
 import type { DailyHelpBooking } from '../../../types';
