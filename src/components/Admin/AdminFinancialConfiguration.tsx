@@ -173,7 +173,7 @@ export const AdminFinancialConfiguration: React.FC = () => {
         method: 'POST', headers: { ...tokenHeaders(), 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       }));
-      setNotice('Draft saved: ' + result.configurationId + '. It is unapproved and inactive.');
+      setNotice('Draft saved: ' + (result.configurationId || result.profileVersionId) + '. It is unapproved and inactive.');
       setDraft(current => ({ ...initialDraft, effectiveFrom: current.effectiveFrom }));
       await refresh();
     } catch (cause: any) {
