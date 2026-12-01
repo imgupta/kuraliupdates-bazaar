@@ -32,7 +32,7 @@ export const BuyerOrderConfirmation: React.FC<Props> = ({ order, onTrack, onCont
             <strong className="text-lg font-black tabular-nums text-slate-950"><Money value={group.totalAmount} /></strong>
           </div>
           <div className="divide-y divide-slate-100">
-            {group.sellerOrders.map((sellerOrder, index) => (
+            {group.sellerOrders.map(sellerOrder => (
               <section key={sellerOrder.orderId} className="flex min-w-0 items-start justify-between gap-3 py-4">
                 <div className="min-w-0">
                   <p className="break-words text-sm font-extrabold text-slate-900">{sellerOrder.sellerName}</p>
