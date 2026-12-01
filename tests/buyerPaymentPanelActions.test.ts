@@ -50,7 +50,7 @@ test('non-404 read failures propagate for the UI retry state', async () => {
 });
 
 test('payment panel exposes loading, empty, error/retry and seller-confirmation states', () => {
-  const panel = read('../src/components/Buyer/BuyerSellerPaymentPanel.tsx');
+  const panel = read('../src/features/buyer-orders/ui/BuyerSellerPaymentPanel.tsx');
   assert.match(panel, /Loading seller payment details/);
   assert.match(panel, /No separate seller-direct UPI payment is required/);
   assert.match(panel, /Try again/);
@@ -62,7 +62,7 @@ test('payment panel exposes loading, empty, error/retry and seller-confirmation 
 });
 
 test('payment actions remain seller-direct and require the existing explicit UTR or refund action', () => {
-  const panel = read('../src/components/Buyer/BuyerSellerPaymentPanel.tsx');
+  const panel = read('../src/features/buyer-orders/ui/BuyerSellerPaymentPanel.tsx');
   assert.match(panel, /buyerPaymentsApi\.submitUtr\(payment\.orderId, reference\)/);
   assert.match(panel, /buyerPaymentsApi\.requestRefund\(payment\.orderId, reason\)/);
   assert.match(panel, /payment\.upiIntentUri\?\.startsWith\('upi:\/\/pay\?'\)/);
