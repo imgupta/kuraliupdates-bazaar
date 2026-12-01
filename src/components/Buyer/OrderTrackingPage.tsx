@@ -78,7 +78,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
         const candidatePhone = candidate.buyerPhone?.replace(/\D/g, '');
         const phoneMatches = Boolean(phone && candidatePhone && candidatePhone.slice(-10) === phone.slice(-10));
         const status = String(candidate.status || 'placed').trim().replace(/[\s-]+/g, '_').toLowerCase();
-        const groupKey = candidate.checkoutGroupId || candidate.id;
+        const groupKey = candidate.checkoutGroupId && candidate.fulfilmentMode !== 'STORE_PICKUP' ? candidate.checkoutGroupId : candidate.id;
         if (!(emailMatches || phoneMatches) || terminalStatuses.has(status) || seen.has(groupKey)) return false;
         seen.add(groupKey);
         return true;
@@ -86,9 +86,9 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
       .sort((a, b) => new Date(b.placedAt).getTime() - new Date(a.placedAt).getTime());
   }, [orders, user.email, user.phone]);
   const carouselRef = useRef<HTMLDivElement>(null);
-  const selectedOrderIndex = activeOrders.findIndex(candidate => candidate.id === orderId || candidate.checkoutGroupId === orderId);
+  const selectedOrderIndex = activeOrders.findIndex(candidate => candidate.id === orderId || (candidate.fulfilmentMode !== 'STORE_PICKUP' && candidate.checkoutGroupId === orderId));
   const switchTrackedOrder = (nextOrderId: string) => {
-    if (nextOrderId === orderId || nextOrderId === order?.checkoutGroupId) return;
+    if (nextOrderId === orderId || (order?.fulfilmentMode !== 'STORE_PICKUP' && nextOrderId === order?.checkoutGroupId)) return;
     // Never let a previous order's rider/GPS snapshot flash under the newly selected order.
     setTrackingSnapshot(null);
     setPickupOtp('');
@@ -406,14 +406,19 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
                 <div className="flex justify-between text-slate-600"><span>Delivery fee</span><span>{order.isFreeDelivery ? 'FREE' : `₹${order.deliveryFee}`}</span></div>
                 <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-black text-slate-900"><span>Total · {order.paymentMethod}</span><span>₹{order.totalAmount}</span></div>
               </div>
-              <OrderFinancialBreakdown orderId={trackingOrderId} view="buyer" />
+              {(orderGroup?.sellerOrders || []).map(sellerOrder => <div key={sellerOrder.orderId} className="space-y-1"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Seller order #{sellerOrder.orderId} · {sellerOrder.sellerName}</p><OrderFinancialBreakdown orderId={sellerOrder.orderId} view="buyer" /></div>)}
                 <div className="rounded-xl bg-slate-50 p-3"><p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400"><MapPin className="h-3 w-3" /> Delivery address</p><p className="mt-1 text-xs font-semibold leading-relaxed text-slate-700">{order.deliveryAddress || 'Address not available'}</p></div>
             </div>}
           </section>
 
-          <BuyerOrderAdjustmentPanel orderId={trackingOrderId} />
+          {(orderGroup?.sellerOrders || []).map(sellerOrder => <BuyerOrderAdjustmentPanel key={sellerOrder.orderId} orderId={sellerOrder.orderId} />)}
 
-          {isDelivered && <div className="lg:col-span-8"><BuyerReturnPanel orderId={trackingOrderId} items={orderItems} /></div>}
+          {(orderGroup?.sellerOrders || []).filter(sellerOrder => ['delivered', 'completed'].includes(sellerOrder.status.toLowerCase())).map(sellerOrder => (
+            <div key={sellerOrder.orderId} className="lg:col-span-8 space-y-2">
+              <p className="px-1 text-xs font-extrabold text-slate-800">Returns · {sellerOrder.sellerName} · order #{sellerOrder.orderId}</p>
+              <BuyerReturnPanel orderId={sellerOrder.orderId} items={sellerOrder.sourceOrder?.items || []} />
+            </div>
+          ))}
 
 
 
@@ -441,7 +446,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
                 className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 aria-label="Active order carousel">
                 {activeOrders.map(candidate => {
-                  const selected = candidate.id === orderId || candidate.checkoutGroupId === orderId;
+                  const selected = candidate.id === orderId || (candidate.fulfilmentMode !== 'STORE_PICKUP' && candidate.checkoutGroupId === orderId);
                   const candidateStatus = String(candidate.status || 'placed').replace(/_/g, ' ').toLowerCase();
                   const eta = candidate.estimatedDeliveryTime || (candidate.estimatedDeliveryMins ? String(candidate.estimatedDeliveryMins) + ' min' : null);
                   return (
