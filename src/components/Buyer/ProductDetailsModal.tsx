@@ -2,7 +2,7 @@ import React from 'react';
 import { CheckCircle2, MapPin, MessageSquare, ShoppingBag, Star, Store, Truck, X } from 'lucide-react';
 import { Product } from '../../types';
 import { formatProductUnitPrice } from '../../utils/productUnitPricing';
-import { Button, IconButton } from '../../shared/ui';
+import { Button, IconButton, useDialogFocus } from '../../shared/ui';
 import { formatINR } from '../../shared/formatters/money';
 
 interface ProductDetailsModalProps {
@@ -29,10 +29,12 @@ export const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
   const price = Math.round(product.sellerPrice * (1 - product.additionalDiscountPercent / 100));
   const savings = Math.max(0, product.mrp - price);
   const unitPrice = formatProductUnitPrice(price, product.unit);
+  const dialogRef = useDialogFocus(onClose);
 
   return (
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-3 backdrop-blur-sm sm:p-6"
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label={product.title}
