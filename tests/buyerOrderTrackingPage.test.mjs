@@ -97,3 +97,11 @@ test('tracking shows revised payable after seller cancellation and excludes canc
  assert.match(page,/Cancelled seller orders excluded/);
  assert.match(page,/filter\(sellerOrder => !\['cancelled', 'canceled'\]\.includes\(sellerOrder\.status\.trim\(\)\.toLowerCase\(\)\)\)/);
 });
+
+
+test('Buyer order history card labels revised payable and cancelled seller totals separately',()=>{
+ const card=read('../src/features/buyer-orders/ui/BuyerOrderGroupCard.tsx');
+ assert.match(card,/Revised payable/);
+ assert.match(card,/Cancelled seller orders excluded/);
+ assert.match(card,/Excluded from payable/);
+});
