@@ -335,7 +335,7 @@ The following examples are deliberately limited to endpoints whose method body h
 ### GET /admin/seller-financial-reconciliation/sellers/{sellerId}/orders
 
 **Auth:** ADMIN.  
-**Query:** required `from`, `to` as ISO dates; optional `orderStatus`, `paymentStatus`, `invoiceStatus`; `page` default 0 (0–1000); `size` default 50 (1–100). Date interval must be valid and at most six months. Invoice filter supports `NOT_INVOICED`, `ISSUED`, `PARTIALLY_PAID`, `PAID`, `VOID`.
+**Query:** required `from`, `to` as ISO dates; optional `orderStatus`, `paymentStatus`, `invoiceStatus`; `page` default 0 (0–10000); `size` default 50 (1–100). Date interval must be valid and at most six months. Invoice filter supports `NOT_INVOICED`, `ISSUED`, `PARTIALLY_PAID`, `PAID`, `VOID`.
 
 **Response:** object with `items` (list of row maps), `total`, `page`, `size`. Item fields include legacy order totals, snapshot fields when present, commission net, seller platform charges and invoice ID/status. The endpoint is a read-only reconciliation query.
 
