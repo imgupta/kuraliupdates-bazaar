@@ -48,14 +48,13 @@ class AdminFinancialConfigurationServiceTest {
 
     @Test
     void approvalNeverActivatesFinancialRule() {
-        admin();
         when(actor.getName()).thenReturn("admin-test");
         when(jdbc.queryForList(anyString(), any(Object[].class)))
             .thenReturn(List.of(Map.of("RULE_ID", "bpf-1", "REVIEW_STATUS", "DRAFT")));
         FinancialRuleApprovalRequest request = new FinancialRuleApprovalRequest(
             FinancialContract.ApprovalDecision.APPROVE, "Reviewed by CA", "CA-REF-2026-01");
 
-        Map<String,Object> result = controller.decide("BUYER_PLATFORM_FEE", "bpf-1", request, actor);
+        Map<String,Object> result = service.decide("BUYER_PLATFORM_FEE", "bpf-1", request, actor);
 
         assertEquals("APPROVED", result.get("reviewStatus"));
         assertEquals(true, result.get("approved"));
@@ -66,14 +65,13 @@ class AdminFinancialConfigurationServiceTest {
 
     @Test
     void rejectedDraftRemainsInactiveAndRecordsRejection() {
-        admin();
         when(actor.getName()).thenReturn("admin-test");
         when(jdbc.queryForList(anyString(), any(Object[].class)))
             .thenReturn(List.of(Map.of("TAX_RULE_ID", "tax-1", "REVIEW_STATUS", "DRAFT")));
         FinancialRuleApprovalRequest request = new FinancialRuleApprovalRequest(
             FinancialContract.ApprovalDecision.REJECT, "Classification evidence incomplete", "CA-REF-2026-02");
 
-        Map<String,Object> result = controller.decide("TAX_RULE", "tax-1", request, actor);
+        Map<String,Object> result = service.decide("TAX_RULE", "tax-1", request, actor);
 
         assertEquals("REJECTED", result.get("reviewStatus"));
         assertEquals(false, result.get("approved"));
@@ -83,7 +81,6 @@ class AdminFinancialConfigurationServiceTest {
 
     @Test
     void kuTaxProfileDraftPersistsPlaceOfSupplyAndActorWithoutActivating() {
-        admin();
         when(actor.getName()).thenReturn("admin-test");
         KuLegalTaxProfileDraftRequest request = new KuLegalTaxProfileDraftRequest(
             "Kura Ventures Private Limited", FinancialContract.TaxRegistrationStatus.PENDING,
@@ -93,7 +90,7 @@ class AdminFinancialConfigurationServiceTest {
             FinancialContract.StatutoryAssessment.UNASSESSED,
             LocalDate.of(2026, 10, 1), null, "Pending CA review", "CA-CASE-001");
 
-        Map<String,Object> result = controller.createKuTaxProfile(request, actor);
+        Map<String,Object> result = service.createKuTaxProfile(request, actor);
 
         assertEquals("DRAFT", result.get("reviewStatus"));
         assertEquals(false, result.get("active"));
@@ -103,13 +100,12 @@ class AdminFinancialConfigurationServiceTest {
 
     @Test
     void repeatingTheSameApprovalIsIdempotentAndDoesNotCreateAnotherAuditEvent() {
-        admin();
         when(jdbc.queryForList(anyString(), any(Object[].class)))
             .thenReturn(List.of(Map.of("RULE_ID", "bpf-1", "REVIEW_STATUS", "APPROVED")));
         FinancialRuleApprovalRequest request = new FinancialRuleApprovalRequest(
             FinancialContract.ApprovalDecision.APPROVE, "Reviewed by CA", "CA-REF-2026-01");
 
-        Map<String,Object> result = controller.decide("BUYER_PLATFORM_FEE", "bpf-1", request, actor);
+        Map<String,Object> result = service.decide("BUYER_PLATFORM_FEE", "bpf-1", request, actor);
 
         assertEquals(true, result.get("idempotentReplay"));
         assertEquals(false, result.get("active"));
@@ -118,13 +114,12 @@ class AdminFinancialConfigurationServiceTest {
 
     @Test
     void tieredBuyerFeeIsRejectedUntilItsPersistenceContractIsSupported() {
-        admin();
         BuyerPlatformFeeRuleDraftRequest request = new BuyerPlatformFeeRuleDraftRequest(
             FinancialContract.FeeScope.PLATFORM, null, FinancialContract.FeeModel.TIERED,
             new BigDecimal("1.000"), List.of(), FinancialContract.FeeBasis.ORDER_PAYABLE, null,
             LocalDate.of(2026, 10, 1), null, "Draft", "EVIDENCE-2");
 
-        assertThrows(ApiException.class, () -> controller.createBuyerFeeRule(request, actor));
+        assertThrows(ApiException.class, () -> service.createBuyerFeeRule(request, actor));
         verifyNoInteractions(jdbc);
     }
 }
