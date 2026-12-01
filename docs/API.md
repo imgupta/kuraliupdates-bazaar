@@ -276,7 +276,7 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 - GET `/sellers/me/billing/payment-instructions`
 - POST `/sellers/me/prepaid-topups/{topupId}/proof`, `/sellers/me/prepaid-topups/{topupId}/resubmit`
 - POST `/sellers/me/purchase-invoices/{invoiceId}/... ` operations are in SellerBusinessController (see above).
-- Admin billing: GET `/admin/seller-billing/topups`; GET `/admin/seller-billing/topups/{topupId}/proofs` and `/.../{proofId}`; POST `/admin/seller-billing/topups/{topupId}/decision`, `/request-info`; POST `/admin/seller-billing/invoices/generate`; PUT `/admin/seller-billing/payment-instructions`; PUT `/admin/seller-billing/sellers/{sellerId}/platform-fee`; POST `/admin/seller-billing/sellers/{sellerId}/adjustments`; POST `/admin/seller-billing/invoices/{invoiceId}/credit-notes` and `/admin/seller-billing/invoices/{invoiceId}/debit-notes`.
+- Admin billing: GET `/admin/seller-billing/topups`; GET `/admin/seller-billing/topups/{topupId}/proofs` and `/.../{proofId}`; POST `/admin/seller-billing/topups/{topupId}/decision`, `/request-info`; POST `/admin/seller-billing/invoices/generate`; PUT `/admin/seller-billing/payment-instructions`; PUT `/admin/seller-billing/sellers/{sellerId}/platform-fee` (creates an inactive DRAFT; body includes model, value, effectiveFrom, changeReason, evidenceReference; `active` is ignored); POST `/admin/seller-billing/sellers/{sellerId}/adjustments`; POST `/admin/seller-billing/invoices/{invoiceId}/credit-notes` and `/admin/seller-billing/invoices/{invoiceId}/debit-notes`.
 
 **AdminSellerFinancialReconciliationController**
 - GET `/admin/seller-financial-reconciliation/sellers`
@@ -354,7 +354,7 @@ The following examples are deliberately limited to endpoints whose method body h
 
 ### Admin financial configuration
 
-**Auth:** ADMIN. GET returns the latest tax rules, buyer platform fee rules, KU legal/tax profiles, delivery classifications and configuration audit entries. POST endpoints create a new draft with server-derived actor metadata; clients cannot set approval or activation fields. The decision endpoint accepts `FinancialRuleApprovalRequest` (`decision`, `reason`, `evidenceReference`) and records an audit entry. An approval leaves `ACTIVE=0`; there is no activation action in this PR. TIERED buyer fee models and delivery supplier model `SELLER_SUPPLIED` are rejected because the current persisted schema does not support them safely.
+**Auth:** ADMIN. GET returns the latest tax rules, buyer platform fee rules, seller platform fee rules, KU legal/tax profiles, delivery classifications and configuration audit entries. POST endpoints create a new draft with server-derived actor metadata; clients cannot set approval or activation fields. The decision endpoint supports `SELLER_PLATFORM_FEE` in addition to the other configuration types and accepts `FinancialRuleApprovalRequest` (`decision`, `reason`, `evidenceReference`) and records an audit entry. An approval leaves `ACTIVE=0`; there is no activation action in this PR. TIERED buyer fee models and delivery supplier model `SELLER_SUPPLIED` are rejected because the current persisted schema does not support them safely.
 
 **POST /admin/seller-billing/invoices/{invoiceId}/debit-notes**
 
