@@ -10,6 +10,6 @@ test('buyer portal exposes the complete primary navigation without replacing exi
 });
 test('shared UI kit and Indian Rupee formatter are dependency-free and accessible by default',()=>{
  const ui=read('../src/shared/ui/index.tsx');const money=read('../src/shared/formatters/money.ts');
- for(const name of ['Button','IconButton','Card','Badge','Stat','Sheet','Modal','Tabs','Field','Input','Select','Skeleton','EmptyState','ErrorState','Toast','Money','PageHeader']) assert.match(ui,new RegExp('export const '+name+'\\\\b'),name);
+ for(const name of ['Button','IconButton','Card','Badge','Stat','Sheet','Modal','Tabs','Field','Input','Select','Skeleton','EmptyState','ErrorState','Toast','Money','PageHeader']) assert.match(ui,new RegExp('export const '+name+'\\b'),name);
  assert.match(ui,/focus-visible:outline/);assert.match(ui,/aria-modal="true"/);assert.match(money,/en-IN/);
 });
