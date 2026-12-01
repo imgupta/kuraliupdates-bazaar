@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Home, Package, ShoppingBag, UserRound, Headset } from 'lucide-react';
 import { BuyerHome } from '../buyer-catalogue';
+import { useApp } from '../../context/AppContext';
 import { CartDrawer, CheckoutModal } from '../buyer-cart-checkout';
 import { OrderTrackingPage } from '../buyer-orders';
 import { BuyerAccountPage } from '../buyer-account';
