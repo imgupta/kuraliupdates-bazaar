@@ -23,6 +23,7 @@ export interface SellerOrderPresentationInput {
   items?: Array<{ quantity?: number | string }>;
   totalAmount?: number | string;
   deliveryAgentId?: string;
+  combinedDeliveryBatchId?: string;
 }
 
 /** Shared seller-suborder projection used by buyer grouped views and seller order cards. */
@@ -35,7 +36,7 @@ export const toSellerOrderViewModel = (order: SellerOrderPresentationInput): Buy
   fulfilmentMode: String(order.fulfilmentMode || 'DELIVERY'),
   itemCount: (order.items || []).reduce((sum, item) => sum + Math.max(0, Number(item.quantity) || 0), 0),
   totalAmount: Number(order.totalAmount || 0),
-  hasDeliveryAssignment: Boolean(order.deliveryAgentId),
+  hasDeliveryAssignment: Boolean(order.deliveryAgentId || order.combinedDeliveryBatchId),
 });
 export interface BuyerOrderGroupViewModel {
   id: string;
