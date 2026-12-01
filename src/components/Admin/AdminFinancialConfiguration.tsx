@@ -185,7 +185,7 @@ export const AdminFinancialConfiguration: React.FC = () => {
       {label}
       <select value={draft[key] || options[0]} onChange={event => set(key, event.target.value)}
         className="mt-1 box-border min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm">
-        {options.map(option => <option key={option} value={option}>{option.replaceAll('_', ' ')}</option>)}
+        {options.map(option => <option key={option} value={option}>{option.replace(/_/g, ' ')}</option>)}
       </select>
     </label>
   );
