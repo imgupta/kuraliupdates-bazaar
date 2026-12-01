@@ -57,7 +57,7 @@ test('invoice tax components remain not assessed and billing email remains not e
   const invoiceService = read('backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerBillingInvoiceService.java');
   const reconciliation = read('backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/AdminSellerFinancialReconciliationController.java');
   assert.match(migration, /DEFAULT 'NOT_ASSESSED'/);
-  assert.match(invoiceService, /COMMERCIAL STATEMENT/);
+  assert.match(invoiceService, /COMMERCIAL_STATEMENT/);
   assert.match(invoiceService, /Tax not assessed/);
   assert.match(reconciliation, /deliveryEnabled", false/);
   assert.match(reconciliation, /No configured provider worker is present/);
