@@ -22,6 +22,7 @@ import { buyerPaymentsApi } from '../../services/domains/buyerPaymentsApi';
 import type { CartItem } from '../../types';
 import { getCheckoutDeliveryLocation } from '../../entities/checkoutDeliveryLocation';
 import { buyNowDeliveryFee, checkoutItemSubtotal, checkoutPickupTotal, checkoutReferenceSavings, checkoutSellerIds, checkoutUnitPrice } from '../../entities/checkoutPricing';
+import { Button } from '../../shared/ui';
 
 interface CheckoutModalProps {
   onClose: () => void;
