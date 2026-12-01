@@ -29,7 +29,7 @@ test('delivery API owns delivery lifecycle HTTP operations outside the legacy AP
   assert.ok(!deliveryApi.includes('registerDeliveryAgent('), 'delivery registration must use the verified OTP role-registration flow');
   assert.ok(!deliveryApi.includes('getAvailableDeliveryJobs('), 'unauthenticated available-job API client must not exist');
   assert.ok(!deliveryApi.includes('...bazaarApi'), 'delivery API must not spread the legacy client');
-  const operations = read('../src/context/useOrderDeliveryOperations.ts');
+  const operations = read('../src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts');
   assert.ok(operations.includes('deliveryApi.claimDeliveryJob'));
   assert.ok(operations.includes('deliveryApi.verifyDeliveryOtp'));
   assert.ok(!operations.includes('registerDeliveryAgent'), 'local-only rider activation must not exist');
@@ -181,7 +181,7 @@ test('buyer cart and coupon state is isolated from the orchestration context', (
 test('seller/admin and order/delivery operations are split into focused domain hooks', () => {
   const operations = read('../src/context/useMarketplaceOperations.ts');
   const sellerAdmin = read('../src/context/useSellerAdminOperations.ts');
-  const orderDelivery = read('../src/context/useOrderDeliveryOperations.ts');
+  const orderDelivery = read('../src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts');
   const appContext = read('../src/context/AppContext.tsx');
 
   for (const operation of ['registerSeller', 'approveSeller', 'rejectSeller', 'addProduct', 'updateProduct', 'deleteProduct', 'approveDeliveryAgent']) {
