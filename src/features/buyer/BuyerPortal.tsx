@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
+import { Home, Package, ShoppingBag, UserRound, Headset } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { BuyerHome } from '../../components/Buyer/BuyerHome';
-import { CartDrawer } from '../../components/Buyer/CartDrawer';
-import { CheckoutModal } from '../../components/Buyer/CheckoutModal';
-import { OrderTrackingPage } from '../../components/Buyer/OrderTrackingPage';
+import { BuyerHome } from '../buyer-catalogue';
+import { CartDrawer, CheckoutModal } from '../buyer-cart-checkout';
+import { OrderTrackingPage } from '../buyer-orders';
+import { BuyerAccountPage } from '../buyer-account';
+import { useApp } from '../../context/AppContext';
 import { NegotiationChatModal } from '../../components/Buyer/NegotiationChatModal';
 import type { CartItem, Product } from '../../types';
 
@@ -26,9 +28,15 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
   selectedCategory,
   setSelectedCategory,
 }) => {
-  const { setTrackingOrderId, trackingOrderId } = useApp();
+  const { setTrackingOrderId, trackingOrderId, isCartOpen, setIsCartOpen, cart, cartCalculations } = useApp();
+  const [activeTab, setActiveTab] = useState<'shop' | 'daily-help' | 'orders' | 'account' | 'help'>('shop');
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [buyNowItems, setBuyNowItems] = useState<CartItem[] | null>(null);
+  const selectTab = (tab: typeof activeTab) => {
+    setActiveTab(tab);
+    setIsCartOpen(false);
+    if (tab === 'shop' || tab === 'daily-help') setIsCheckoutOpen(false);
+  };
   const openBuyNow = (product: Product) => {
     setBuyNowItems([{ product, quantity: 1 }]);
     setIsCheckoutOpen(true);
@@ -40,7 +48,7 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
 
   return (
     <>
-      {!trackingOrderId && <BuyerHome
+      {!trackingOrderId && (activeTab === 'shop' || activeTab === 'daily-help') && <BuyerHome
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         selectedCategory={selectedCategory}
@@ -48,9 +56,13 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
         onOpenTracking={(orderId) => setTrackingOrderId(orderId)}
         onBuyNow={openBuyNow}
         isCheckoutOpen={isCheckoutOpen}
+        initialMode={activeTab === 'daily-help' ? 'daily-help' : 'shop'}
       />}
-      {!trackingOrderId && <CartDrawer onProceedToCheckout={openBasketCheckout} />}
-      {!trackingOrderId && isCheckoutOpen && (
+      {!trackingOrderId && activeTab === 'orders' && <BuyerAccountPage key="orders" initialSection="orders" />}
+      {!trackingOrderId && activeTab === 'account' && <BuyerAccountPage key="account" initialSection="overview" />}
+      {!trackingOrderId && activeTab === 'help' && <BuyerAccountPage key="help" initialSection="help" />}
+      {!trackingOrderId && activeTab === 'shop' && <CartDrawer onProceedToCheckout={openBasketCheckout} />}
+      {!trackingOrderId && activeTab === 'shop' && isCheckoutOpen && (
         <CheckoutModal items={buyNowItems ?? undefined} onClose={() => { setIsCheckoutOpen(false); setBuyNowItems(null); }} />
       )}
       {trackingOrderId && (
@@ -61,6 +73,23 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
         />
       )}
       {!trackingOrderId && <NegotiationChatModal />}
+      {!trackingOrderId && !isCheckoutOpen && !isCartOpen && (
+        <nav aria-label="Buyer navigation" className="fixed inset-x-0 bottom-0 z-[80] border-t border-slate-200 bg-white/95 px-2 pb-[calc(env(safe-area-inset-bottom)+6px)] pt-2 shadow-[0_-6px_24px_rgba(15,23,42,0.08)] backdrop-blur-md">
+          <div className="mx-auto grid max-w-xl grid-cols-5 gap-1">
+            {([
+              ['shop', 'Shop', ShoppingBag], ['daily-help', 'Daily Help', Home], ['orders', 'Orders', Package], ['account', 'Account', UserRound], ['help', 'Help', Headset],
+            ] as const).map(([id, label, Icon]) => {
+              const active = activeTab === id;
+              return <button key={id} type="button" onClick={() => selectTab(id)} aria-current={active ? 'page' : undefined}
+                className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-extrabold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 ${active ? 'bg-amber-50 text-amber-800' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'}`}>
+                <span className="relative"><Icon className="h-4 w-4" />{id === 'shop' && cart.length > 0 && <span className="absolute -right-2 -top-2 min-w-4 rounded-full bg-rose-600 px-1 text-center text-[9px] leading-4 text-white">{cart.reduce((sum,item)=>sum+item.quantity,0)}</span>}</span>
+                <span>{label}</span>
+              </button>;
+            })}
+          </div>
+          {activeTab === 'shop' && cart.length > 0 && <div className="mx-auto mt-1 max-w-xl text-center text-[10px] font-semibold text-slate-500">{cart.length} product line(s) · ₹{cartCalculations.finalTotal}</div>}
+        </nav>
+      )}
     </>
   );
 };
