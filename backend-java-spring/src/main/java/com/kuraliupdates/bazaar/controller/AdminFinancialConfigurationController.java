@@ -165,7 +165,7 @@ public class AdminFinancialConfigurationController {
                 request.eWayBillAssessment().name(), request.changeReason().trim(), request.evidenceReference().trim());
         audit("KU_TAX_PROFILE", id, "DRAFT_CREATED", actor, request.changeReason(), request.evidenceReference(),
                 "{\"legalEntityName\":\"" + json(request.legalEntityName()) + "\",\"registrationStatus\":\"" + request.registrationStatus().name()
-                    + "\",\"placeOfSupply\":\"" + json(request.placeOfSupply()) + "\",\"stateCode\":\"" + json(request.stateCode())
+                    + "\",\"stateCode\":\"" + json(request.stateCode())
                     + "\",\"invoiceSeriesPrefix\":\"" + json(request.invoiceSeriesPrefix()) + "\",\"commissionSacCode\":\"" + json(request.commissionSacCode())
                     + "\",\"buyerPlatformFeeSacCode\":\"" + json(request.buyerPlatformFeeSacCode()) + "\",\"sellerPlatformFeeSacCode\":\"" + json(request.sellerPlatformFeeSacCode())
                     + "\",\"deliverySacCode\":\"" + json(request.deliverySacCode()) + "\",\"eInvoiceAssessment\":\"" + request.eInvoiceAssessment().name()
