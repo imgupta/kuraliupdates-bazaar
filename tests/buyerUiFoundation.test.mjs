@@ -71,3 +71,12 @@ test('Buyer account and Daily Help history use shared page, form, action and emp
  assert.match(account,/<Badge tone=\{booking\.status === 'COMPLETED'/);
  assert.match(account,/<Button type="button" onClick=\{saveProfile\}/);
 });
+
+test('Buyer tracking uses shared page header, status badge, empty state and accessible action primitives',()=>{
+ const tracking=read('../src/features/buyer-orders/ui/OrderTrackingPage.tsx');
+ assert.match(tracking,/import \{ Badge, Button, EmptyState, IconButton, PageHeader \} from '\.\.\.\/shared\/ui'/);
+ assert.match(tracking,/<PageHeader eyebrow="Current order status"/);
+ assert.match(tracking,/<Badge tone=\{isCancelled/);
+ assert.match(tracking,/<EmptyState title="Order details are still loading"/);
+ assert.match(tracking,/<IconButton type="button" onClick=\{onClose\} label="Back to orders"/);
+});
