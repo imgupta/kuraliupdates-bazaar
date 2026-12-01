@@ -345,14 +345,14 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
             <section className="space-y-2 rounded-2xl border border-blue-100 bg-blue-50 p-3 lg:col-span-4" aria-label="Seller orders in this checkout">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-xs font-black uppercase tracking-wider text-blue-900">One checkout · {orderGroup.sellerOrders.length} stores</h2>
-                <span className="text-right text-[10px] font-bold text-blue-700">{orderGroup.itemCount} checkout items · Stored total ₹{orderGroup.totalAmount.toFixed(2)}</span>
+                <span className="text-right text-[10px] font-bold text-blue-700">{orderGroup.itemCount} active items · Revised payable ₹{orderGroup.revisedPayableTotal.toFixed(2)}</span>
               </div>
-              {orderGroup.sellerOrders.map((sellerOrder, index) => (
+              {orderGroup.cancelledOrderTotal > 0 && <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-900">Cancelled seller orders excluded: ₹{orderGroup.cancelledOrderTotal.toFixed(2)} · Original checkout ₹{orderGroup.originalTotalAmount.toFixed(2)}. Remaining seller delivery-fee snapshots are retained; no fee is redistributed.</p>}\n              {orderGroup.sellerOrders.map((sellerOrder, index) => (
                 <div key={sellerOrder.orderId} className="flex min-w-0 items-start justify-between gap-2 rounded-xl bg-white/80 px-3 py-2">
                   <div className="min-w-0">
                     <p className="break-words text-xs font-bold text-slate-800">{sellerOrder.sellerName}</p>
                     <p className="mt-0.5 text-[11px] text-slate-500">Seller order #{sellerOrder.orderId} · {sellerOrder.itemCount} item(s) · {sellerOrder.fulfilmentMode.replace(/_/g, ' ')}</p>
-                    <p className="mt-0.5 text-[10px] text-slate-500">Payment: {sellerOrder.paymentStatus.replace(/_/g, ' ')} · Stored order total ₹{sellerOrder.totalAmount.toFixed(2)}</p>
+                    <p className="mt-0.5 text-[10px] text-slate-500">Payment: {sellerOrder.paymentStatus.replace(/_/g, ' ')} · {['cancelled', 'canceled'].includes(sellerOrder.status.trim().toLowerCase()) ? `Excluded ₹${sellerOrder.totalAmount.toFixed(2)}` : `Included ₹${sellerOrder.totalAmount.toFixed(2)}`}</p>
                   </div>
                   <span className="shrink-0 rounded-full bg-blue-50 px-2 py-1 text-[10px] font-bold capitalize text-blue-800">{sellerOrder.status.replace(/_/g, ' ')}</span>
                 </div>
