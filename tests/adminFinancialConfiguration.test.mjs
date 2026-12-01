@@ -29,8 +29,9 @@ test('seller platform fee rules are saved inactive and require the separate appr
   const migration = read('backend-java-spring/src/main/resources/db/migration/V69__financial_configuration_audit_and_invoice_tax_components.sql');
   const service = read('backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/AdminFinancialConfigurationService.java');
   const ui = read('src/components/Admin/AdminSellerBilling.tsx');
-  assert.match(controller, /VALUES \(\?,\?,\?,\?,\?,0,\?,\?,0,'DRAFT',\?,\?\)/);
-  assert.match(controller, /DRAFT_CREATED/);
+  assert.match(controller, /createSellerPlatformFeeRule/);
+  assert.match(service, /VALUES \(\?,\?,\?,\?,\?,0,\?,\?,0,'DRAFT',\?,\?\)/);
+  assert.match(service, /audit\("SELLER_PLATFORM_FEE", ruleId, "DRAFT_CREATED"/);
   assert.match(migration, /CK_SELLER_PLATFORM_FEE_APPROVAL/);
   assert.match(service, /case "SELLER_PLATFORM_FEE"/);
   assert.match(service, /sellerPlatformFeeRules/);
