@@ -3,6 +3,8 @@ import { X, CheckCircle2, MapPin, Star, Tag, Truck, MessageSquare, ArrowRight, T
 import { useApp } from '../../context/AppContext';
 import { Product } from '../../types';
 import { getComparableSellerOffers } from './comparableProducts';
+import { Button, IconButton } from '../../shared/ui';
+import { formatINR } from '../../shared/formatters/money';
 
 interface CompareSellersModalProps {
   product: Product;
@@ -55,12 +57,7 @@ export const CompareSellersModal: React.FC<CompareSellersModalProps> = ({ produc
               Comparing sellers for: {product.title}
             </h2>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-full hover:bg-white/20 text-white transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <IconButton type="button" label="Close seller comparison" onClick={onClose} className="rounded-full text-white hover:bg-white/20"><X className="w-5 h-5" /></IconButton>
         </div>
 
         {/* Highlight Summary Strip */}
@@ -68,7 +65,7 @@ export const CompareSellersModal: React.FC<CompareSellersModalProps> = ({ produc
           <div className="flex items-center gap-2 text-amber-900 font-semibold">
             <TrendingDown className="w-4 h-4 text-emerald-600" />
             <span>
-              {hasMultipleSellers ? 'Best comparable price:' : 'This product is currently listed by one store:'} <strong className="text-emerald-700 text-sm">₹{lowestPrice}</strong>{hasMultipleSellers ? ` (Save up to ₹${Math.max(0, product.mrp - lowestPrice)})` : ''}
+              {hasMultipleSellers ? 'Best comparable price:' : 'This product is currently listed by one store:'} <strong className="text-emerald-700 text-sm">{formatINR(lowestPrice)}</strong>{hasMultipleSellers ? ` (Save up to ${formatINR(Math.max(0, product.mrp - lowestPrice))})` : ''}
             </span>
           </div>
           <div className="flex items-center gap-2 text-slate-600">
@@ -150,11 +147,11 @@ export const CompareSellersModal: React.FC<CompareSellersModalProps> = ({ produc
                     <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 space-y-1 text-xs">
                       <div className="flex justify-between text-slate-500">
                         <span>Original MRP:</span>
-                        <span className="line-through">₹{p.mrp}</span>
+                        <span className="line-through">{formatINR(p.mrp)}</span>
                       </div>
                       <div className="flex justify-between text-slate-500">
                         <span>Seller Base Rate:</span>
-                        <span>₹{p.sellerPrice}</span>
+                        <span>{formatINR(p.sellerPrice)}</span>
                       </div>
                       {p.additionalDiscountPercent > 0 && (
                         <div className="flex justify-between text-emerald-600 font-medium">
@@ -165,9 +162,9 @@ export const CompareSellersModal: React.FC<CompareSellersModalProps> = ({ produc
                       <div className="pt-1 border-t border-slate-200 flex justify-between items-baseline font-extrabold text-slate-900">
                         <span className="text-xs">Final Price:</span>
                         <div className="text-right">
-                          <span className="text-base text-emerald-600">₹{effectivePrice}</span>
+                          <span className="text-base text-emerald-600">{formatINR(effectivePrice)}</span>
                           <span className="block text-[10px] text-emerald-700 font-semibold">
-                            You Save ₹{totalSavings} ({savingsPercent}%)
+                            You Save {formatINR(totalSavings)} ({savingsPercent}%)
                           </span>
                         </div>
                       </div>
@@ -177,7 +174,7 @@ export const CompareSellersModal: React.FC<CompareSellersModalProps> = ({ produc
                     <div className="flex items-center justify-between text-[11px] text-slate-600">
                       <span className="flex items-center gap-1">
                         <Truck className="w-3 h-3 text-slate-400" />
-                        Free delivery on ₹{seller?.minOrderForFreeDelivery || 399}
+                        Free delivery on {formatINR(seller?.minOrderForFreeDelivery || 399)}
                       </span>
                       <span className={p.stock > 0 ? 'text-emerald-700 font-bold' : 'text-rose-600 font-bold'}>{p.stock > 0 ? `In Stock (${p.stock})` : 'Out of stock'}</span>
                     </div>
@@ -185,33 +182,9 @@ export const CompareSellersModal: React.FC<CompareSellersModalProps> = ({ produc
 
                   {/* Actions */}
                   <div className="mt-4 pt-2 space-y-2">
-                    <button
-                      onClick={() => {
-                        addToCart(p, 1);
-                        setIsCartOpen(true);
-                        onClose();
-                      }}
-                      disabled={p.stock <= 0}
-                      className={`w-full py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer disabled:cursor-not-allowed disabled:bg-slate-300 ${
-                        isLowestPrice
-                          ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                          : 'bg-amber-500 hover:bg-amber-600 text-white'
-                      }`}
-                    >
-                      <Tag className="w-3.5 h-3.5" />
-                      Buy from {p.sellerName.split(' ')[0]} at ₹{effectivePrice}
-                    </button>
+                    <Button type="button" onClick={() => { addToCart(p, 1); setIsCartOpen(true); onClose(); }} disabled={p.stock <= 0} className={`w-full min-h-11 rounded-xl py-2 text-xs font-bold shadow-xs ${isLowestPrice ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-amber-500 text-white hover:bg-amber-600'}`}><Tag className="w-3.5 h-3.5" /> Buy from {p.sellerName.split(' ')[0]} at {formatINR(effectivePrice)}</Button>
 
-                    <button
-                      onClick={() => {
-                        openChatForProduct(p, Math.round(effectivePrice * 0.92));
-                        onClose();
-                      }}
-                      className="w-full py-1.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      <MessageSquare className="w-3.5 h-3.5 text-amber-600" />
-                      Negotiate / Bargain
-                    </button>
+                    <Button type="button" variant="secondary" onClick={() => { openChatForProduct(p, Math.round(effectivePrice * 0.92)); onClose(); }} className="w-full min-h-11 rounded-xl border-slate-200 py-1.5 text-xs font-semibold"><MessageSquare className="w-3.5 h-3.5 text-amber-600" /> Negotiate / Bargain</Button>
                   </div>
                 </div>
               );
@@ -222,12 +195,7 @@ export const CompareSellersModal: React.FC<CompareSellersModalProps> = ({ produc
         {/* Modal Footer */}
         <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
           <span>All stores located within Kurali Municipal limits. Direct local warranty & fresh stock.</span>
-          <button
-            onClick={onClose}
-            className="px-4 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold transition-colors cursor-pointer"
-          >
-            Close Comparison
-          </button>
+          <Button type="button" variant="secondary" onClick={onClose} className="min-h-10 rounded-lg bg-slate-200 px-4 py-1.5 text-slate-800 hover:bg-slate-300">Close Comparison</Button>
         </div>
       </div>
     </div>
