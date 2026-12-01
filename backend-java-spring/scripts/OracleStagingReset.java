@@ -115,7 +115,15 @@ public final class OracleStagingReset {
         return "\"" + identifier.replace("\"", "\"\"") + "\"";
     }
 
-    private static String requiredSecret(String name) {\n        String value = System.getenv(name);\n        if (value == null || value.isEmpty()) {\n            throw new IllegalStateException("Missing required environment variable: " + name);\n        }\n        return value;\n    }\n\n    private static String required(String name) {
+    private static String requiredSecret(String name) {
+        String value = System.getenv(name);
+        if (value == null || value.isEmpty()) {
+            throw new IllegalStateException("Missing required environment variable: " + name);
+        }
+        return value;
+    }
+
+    private static String required(String name) {
         String value = System.getenv(name);
         if (value == null || value.isBlank()) {
             throw new IllegalStateException("Missing required environment variable: " + name);
