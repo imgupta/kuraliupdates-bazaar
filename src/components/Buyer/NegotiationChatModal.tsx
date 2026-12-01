@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X, Send, Tag, CheckCircle2, XCircle, ArrowRight, MessageSquare, AlertCircle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { Button, IconButton } from '../../shared/ui';
+import { Button, IconButton, useDialogFocus } from '../../shared/ui';
 import { formatINR } from '../../shared/formatters/money';
 
 export const NegotiationChatModal: React.FC = () => {
@@ -22,6 +22,7 @@ export const NegotiationChatModal: React.FC = () => {
   const [inputMessage, setInputMessage] = useState('');
   const [customOfferPrice, setCustomOfferPrice] = useState('');
   const [counteringOfferId, setCounteringOfferId] = useState<string | null>(null);
+  const dialogRef = useDialogFocus(() => setActiveChatId(null));
 
   useEffect(() => {
     setCounteringOfferId(null);
@@ -84,7 +85,7 @@ export const NegotiationChatModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
+    <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Price bargaining and chat" className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
       <div className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full h-[85vh] max-h-[700px] flex flex-col border border-slate-200 overflow-hidden">
         {/* Header */}
         <div className="px-5 py-3.5 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white flex items-center justify-between">
