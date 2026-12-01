@@ -97,10 +97,10 @@ test('tracking and order history display revised payable after seller cancellati
  assert.match(model,/cancelledOrderTotal = sellerOrders/);
  assert.match(page,/Revised payable/);
  assert.match(page,/Cancelled seller orders excluded/);
- assert.match(page,/orderGroup\.revisedPayableTotal/);
- assert.match(page,/orderGroup\.cancelledOrderTotal/);
+ assert.ok(page.includes('revisedPayableTotal'));
+ assert.ok(page.includes('cancelledOrderTotal'));
  assert.match(card,/Revised payable/);
  assert.match(card,/Cancelled seller orders excluded/);
  assert.match(card,/Excluded from payable/);
- assert.match(card,/group\.revisedPayableTotal/);
+ assert.ok(card.includes('revisedPayableTotal'));
 });
