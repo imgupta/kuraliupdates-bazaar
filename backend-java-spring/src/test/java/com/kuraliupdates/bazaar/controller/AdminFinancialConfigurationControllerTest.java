@@ -32,12 +32,12 @@ class AdminFinancialConfigurationControllerTest {
     private void admin() {
         when(actor.isAuthenticated()).thenReturn(true);
         doReturn(List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))).when(actor).getAuthorities();
-        when(actor.getName()).thenReturn("admin-test");
     }
 
     @Test
     void buyerFeeDraftIsAlwaysUnapprovedAndInactiveAndCreatesAuditRecord() {
         admin();
+        when(actor.getName()).thenReturn("admin-test");
         BuyerPlatformFeeRuleDraftRequest request = new BuyerPlatformFeeRuleDraftRequest(
             FinancialContract.FeeScope.PLATFORM, null, FinancialContract.FeeModel.PERCENTAGE,
             new BigDecimal("1.000"), null, FinancialContract.FeeBasis.ORDER_PAYABLE, null,
@@ -55,6 +55,7 @@ class AdminFinancialConfigurationControllerTest {
     @Test
     void approvalNeverActivatesFinancialRule() {
         admin();
+        when(actor.getName()).thenReturn("admin-test");
         when(jdbc.queryForList(anyString(), any(Object[].class)))
             .thenReturn(List.of(Map.of("RULE_ID", "bpf-1", "REVIEW_STATUS", "DRAFT")));
         FinancialRuleApprovalRequest request = new FinancialRuleApprovalRequest(
@@ -72,6 +73,7 @@ class AdminFinancialConfigurationControllerTest {
     @Test
     void rejectedDraftRemainsInactiveAndRecordsRejection() {
         admin();
+        when(actor.getName()).thenReturn("admin-test");
         when(jdbc.queryForList(anyString(), any(Object[].class)))
             .thenReturn(List.of(Map.of("TAX_RULE_ID", "tax-1", "REVIEW_STATUS", "DRAFT")));
         FinancialRuleApprovalRequest request = new FinancialRuleApprovalRequest(
@@ -88,6 +90,7 @@ class AdminFinancialConfigurationControllerTest {
     @Test
     void kuTaxProfileDraftPersistsPlaceOfSupplyAndActorWithoutActivating() {
         admin();
+        when(actor.getName()).thenReturn("admin-test");
         KuLegalTaxProfileDraftRequest request = new KuLegalTaxProfileDraftRequest(
             "Kura Ventures Private Limited", FinancialContract.TaxRegistrationStatus.PENDING,
             null, "Registered office address", "03", "Kurali, Punjab",
