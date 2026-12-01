@@ -25,7 +25,7 @@ const dailyHelpStatusLabel: Record<string, string> = {
 
 export type BuyerAccountSection = 'overview' | 'profile' | 'addresses' | 'orders' | 'current' | 'dailyHelpHistory' | 'help';
 
-export const BuyerAccountPage: React.FC<{ initialSection?: BuyerAccountSection }> = ({ initialSection = 'overview' }) => {
+export const BuyerAccountPage: React.FC<{ initialSection?: BuyerAccountSection; onTrackingChange?: (open: boolean) => void }> = ({ initialSection = 'overview', onTrackingChange }) => {
   const { user, orders, updateUserProfile, createBuyerAddress, updateBuyerAddress, setDefaultBuyerAddress, showToast, syncWithBackend, refreshBuyerOrders } = useApp();
   const [trackingOrderId, setTrackingOrderId] = useState<string | null>(null);
   const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
@@ -45,6 +45,7 @@ export const BuyerAccountPage: React.FC<{ initialSection?: BuyerAccountSection }
   useEffect(() => { setSection(initialSection); }, [initialSection]);
 
   const addresses = user.savedAddresses || [];
+  const openTracking = (orderId: string) => { setTrackingOrderId(orderId); onTrackingChange?.(true); };
   const buyerOrders = useMemo(() => orders.filter(order => matchesBuyerOrderIdentity(order, user)), [orders, user.email, user.phone]);
   const currentOrders = buyerOrders.filter(isActiveBuyerOrder);
 
@@ -172,7 +173,7 @@ export const BuyerAccountPage: React.FC<{ initialSection?: BuyerAccountSection }
     { id: 'help' as const, label: 'Help', icon: HelpCircle },
   ];
 
-  if (trackingOrderId) return <OrderTrackingPage orderId={trackingOrderId} onClose={() => setTrackingOrderId(null)} onSwitchOrder={setTrackingOrderId} />;
+  if (trackingOrderId) return <OrderTrackingPage orderId={trackingOrderId} onClose={() => { setTrackingOrderId(null); onTrackingChange?.(false); }} onSwitchOrder={setTrackingOrderId} />;
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24">
@@ -196,7 +197,7 @@ export const BuyerAccountPage: React.FC<{ initialSection?: BuyerAccountSection }
             {section === 'overview' && <Overview user={user} addresses={addresses} currentOrders={currentOrders} onSection={setSection} />}
             {section === 'profile' && <section><Title icon={<User />} title="Update profile" /><div className="max-w-xl space-y-4"><Field label="Full name" value={profileName} onChange={setProfileName} /><Field label="Mobile number" value={profilePhone} onChange={setProfilePhone} /><div><label className="text-xs font-bold text-slate-700">Email</label><input value={user.email || ''} disabled className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-100 px-3 py-2.5 text-sm text-slate-500" /></div><button onClick={saveProfile} disabled={savingProfile} className="inline-flex items-center gap-2 rounded-xl bg-slate-950 text-white px-4 py-2.5 text-xs font-black disabled:opacity-60 disabled:cursor-not-allowed"><Save className="w-4 h-4" /> {savingProfile ? 'Saving...' : 'Save profile'}</button></div></section>}
             {section === 'addresses' && <Addresses addresses={addresses} isAddingAddress={isAddingAddress} editingAddress={editingAddress} label={label} setLabel={setLabel} addressLine={addressLine} setAddressLine={setAddressLine} landmark={landmark} setLandmark={setLandmark} location={location} setLocation={setLocation} onNew={openNewAddress} onEdit={openEditAddress} onSave={saveAddress} savingAddress={savingAddress} onDefault={setDefaultAddress} onCancel={() => { setEditingAddress(null); setIsAddingAddress(false); setLocation(null); setAddressLine(''); setLandmark(''); }} />}
-            {section === 'orders' && <Orders orders={buyerOrders} onTrack={setTrackingOrderId} onCancel={cancelBuyerOrder} cancellingOrderId={cancellingOrderId} title="Order history" />}
+            {section === 'orders' && <Orders orders={buyerOrders} onTrack={openTracking} onCancel={cancelBuyerOrder} cancellingOrderId={cancellingOrderId} title="Order history" />}
             {section === 'current' && <Orders orders={currentOrders} onTrack={setTrackingOrderId} onCancel={cancelBuyerOrder} cancellingOrderId={cancellingOrderId} title="Current order" current />}
             {section === 'dailyHelpHistory' && <DailyHelpHistory bookings={dailyHelpBookings} loading={dailyHelpLoading} />}
             {section === 'help' && <BuyerHelpSupport orderIds={buyerOrders.map(order => order.id)} />}
