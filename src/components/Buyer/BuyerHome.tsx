@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ShoppingBag, Home, Search, X, Truck, ArrowRight } from 'lucide-react';
 import { OnlineShopHome } from './OnlineShopHome';
 import { DailyHelpHome } from './DailyHelpHome';
@@ -15,10 +15,12 @@ interface BuyerHomeProps {
   onBuyNow: (product: Product) => void;
   isCheckoutOpen?: boolean;
   initialMode?: 'shop' | 'daily-help';
+  onModeChange?: (mode: 'shop' | 'daily-help') => void;
 }
 
 export const BuyerHome: React.FC<BuyerHomeProps> = (props) => {
   const [mode, setMode] = useState<'shop' | 'daily-help'>(props.initialMode || 'shop');
+  useEffect(() => { if (props.initialMode) setMode(props.initialMode); }, [props.initialMode]);
   const [searchFocused, setSearchFocused] = useState(false);
   const { orders, user, cart, cartCalculations, setIsCartOpen, products } = useApp();
   const searchSuggestions = useMemo(() => {
@@ -45,6 +47,7 @@ export const BuyerHome: React.FC<BuyerHomeProps> = (props) => {
   const switchMode = (nextMode: 'shop' | 'daily-help') => {
     if (nextMode !== mode) props.setSearchQuery('');
     setMode(nextMode);
+    props.onModeChange?.(nextMode);
   };
 
   return (
