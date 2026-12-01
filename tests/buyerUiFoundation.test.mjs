@@ -28,3 +28,13 @@ test('Buyer checkout hands the server-confirmed grouped order to its receipt and
  assert.match(sellerOrders,/toSellerOrderViewModel/);
  assert.match(sellerOrders,/orderView\.itemCount/);
 });
+
+test('Buyer discovery, product details, seller comparison and negotiation use shared UI primitives',()=>{
+ const details=read('../src/components/Buyer/ProductDetailsModal.tsx');
+ const compare=read('../src/components/Buyer/CompareSellersModal.tsx');
+ const negotiation=read('../src/components/Buyer/NegotiationChatModal.tsx');
+ const discovery=read('../src/components/Buyer/OnlineShopHome.tsx');
+ const home=read('../src/components/Buyer/BuyerHome.tsx');
+ for(const component of [details,compare,negotiation,discovery,home]) assert.match(component,/formatINR/);
+ assert.match(details,/<Button/);assert.match(compare,/<Button/);assert.match(negotiation,/<Button/);assert.match(discovery,/<Button/);assert.match(home,/<Button/);
+});
