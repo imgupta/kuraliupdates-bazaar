@@ -53,8 +53,8 @@ public class AdminSellerFinancialReconciliationController {
             @RequestParam(defaultValue="50") int size, Authentication actor) {
         requireAdmin(actor);
         validateRange(from, to);
-        if (page < 0 || page > 1000 || size < 1 || size > 100)
-            throw bad("Page must be 0–1000 and page size 1–100");
+        if (page < 0 || page > 10000 || size < 1 || size > 100)
+            throw bad("Page must be 0–10000 and page size 1–100");
         StringBuilder where = new StringBuilder(
             " WHERE O.SELLER_ID=? AND O.PLACED_AT>=? AND O.PLACED_AT<?");
         List<Object> args = new ArrayList<>(List.of(sellerId, java.sql.Date.valueOf(from),
@@ -120,22 +120,31 @@ public class AdminSellerFinancialReconciliationController {
         requireAdmin(actor);
         validateRange(from, to);
         return jdbc.queryForMap("""
+            WITH COMMISSION_TOTALS AS (
+              SELECT SELLER_ID,ORDER_ID,SUM(AMOUNT) COMMISSION_NET
+              FROM SELLER_COMMISSION_LEDGER
+              WHERE ENTRY_TYPE IN ('COMMISSION','REVERSAL')
+              GROUP BY SELLER_ID,ORDER_ID
+            ), SELLER_CHARGE_TOTALS AS (
+              SELECT SELLER_ID,ORDER_ID,SUM(AMOUNT) SELLER_PLATFORM_CHARGES
+              FROM SELLER_ORDER_CHARGES GROUP BY SELLER_ID,ORDER_ID
+            )
             SELECT COUNT(*) ORDER_COUNT,
                    NVL(SUM(F.PRODUCT_SUBTOTAL),0) PRODUCT_SUBTOTAL,
                    NVL(SUM(F.PRODUCT_TAX_AMOUNT),0) PRODUCT_TAX_AMOUNT,
                    NVL(SUM(F.BUYER_DELIVERY_FEE),0) BUYER_DELIVERY_FEE,
                    NVL(SUM(F.BUYER_PLATFORM_FEE),0) BUYER_PLATFORM_FEE,
                    NVL(SUM(F.BUYER_SERVICE_TAX_AMOUNT),0) BUYER_SERVICE_TAX_AMOUNT,
-                   NVL(SUM((SELECT NVL(SUM(L.AMOUNT),0) FROM SELLER_COMMISSION_LEDGER L
-                            WHERE L.ORDER_ID=O.ORDER_ID AND L.SELLER_ID=O.SELLER_ID
-                              AND L.ENTRY_TYPE IN ('COMMISSION','REVERSAL'))),0) COMMISSION_NET,
-                   NVL(SUM((SELECT NVL(SUM(C.AMOUNT),0) FROM SELLER_ORDER_CHARGES C
-                            WHERE C.ORDER_ID=O.ORDER_ID AND C.SELLER_ID=O.SELLER_ID)),0) SELLER_PLATFORM_CHARGES,
-                   SUM(CASE WHEN F.SNAPSHOT_ID IS NULL THEN 1 ELSE 0 END) MISSING_SNAPSHOT_COUNT,
-                   SUM(CASE WHEN F.SNAPSHOT_ID IS NOT NULL AND F.TAX_STATUS<>'CONFIGURED' THEN 1 ELSE 0 END) TAX_REVIEW_COUNT,
-                   SUM(CASE WHEN F.SNAPSHOT_ID IS NOT NULL AND F.COMMISSION_BASIS_STATUS='UNCONFIGURED' THEN 1 ELSE 0 END) COMMISSION_BASIS_ISSUE_COUNT,
-                   SUM(CASE WHEN F.SNAPSHOT_ID IS NOT NULL AND ABS(F.ORDER_TOTAL-O.TOTAL_AMOUNT)>0.01 THEN 1 ELSE 0 END) ORDER_TOTAL_MISMATCH_COUNT
-            FROM ORDERS O LEFT JOIN ORDER_FINANCIAL_SNAPSHOTS F ON F.ORDER_ID=O.ORDER_ID
+                   NVL(SUM(C.COMMISSION_NET),0) COMMISSION_NET,
+                   NVL(SUM(SC.SELLER_PLATFORM_CHARGES),0) SELLER_PLATFORM_CHARGES,
+                   NVL(SUM(CASE WHEN F.SNAPSHOT_ID IS NULL THEN 1 ELSE 0 END),0) MISSING_SNAPSHOT_COUNT,
+                   NVL(SUM(CASE WHEN F.SNAPSHOT_ID IS NOT NULL AND F.TAX_STATUS<>'CONFIGURED' THEN 1 ELSE 0 END),0) TAX_REVIEW_COUNT,
+                   NVL(SUM(CASE WHEN F.SNAPSHOT_ID IS NOT NULL AND F.COMMISSION_BASIS_STATUS='UNCONFIGURED' THEN 1 ELSE 0 END),0) COMMISSION_BASIS_ISSUE_COUNT,
+                   NVL(SUM(CASE WHEN F.SNAPSHOT_ID IS NOT NULL AND ABS(F.ORDER_TOTAL-O.TOTAL_AMOUNT)>0.01 THEN 1 ELSE 0 END),0) ORDER_TOTAL_MISMATCH_COUNT
+            FROM ORDERS O
+            LEFT JOIN ORDER_FINANCIAL_SNAPSHOTS F ON F.ORDER_ID=O.ORDER_ID
+            LEFT JOIN COMMISSION_TOTALS C ON C.ORDER_ID=O.ORDER_ID AND C.SELLER_ID=O.SELLER_ID
+            LEFT JOIN SELLER_CHARGE_TOTALS SC ON SC.ORDER_ID=O.ORDER_ID AND SC.SELLER_ID=O.SELLER_ID
             WHERE O.SELLER_ID=? AND O.PLACED_AT>=? AND O.PLACED_AT<?
             """, sellerId, java.sql.Date.valueOf(from), java.sql.Date.valueOf(to.plusDays(1)));
     }
