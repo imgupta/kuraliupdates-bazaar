@@ -57,6 +57,7 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
         onBuyNow={openBuyNow}
         isCheckoutOpen={isCheckoutOpen}
         initialMode={activeTab === 'daily-help' ? 'daily-help' : 'shop'}
+        onModeChange={mode => setActiveTab(mode)}
       />}
       {!trackingOrderId && activeTab === 'orders' && <BuyerAccountPage key="orders" initialSection="orders" />}
       {!trackingOrderId && activeTab === 'account' && <BuyerAccountPage key="account" initialSection="overview" />}
