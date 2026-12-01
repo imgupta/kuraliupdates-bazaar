@@ -110,3 +110,10 @@ test('seller invoice history distinguishes commercial statements from statutory 
  assert.match(sellerUi,/Monthly KuraliUpdates commercial statements/);
  assert.match(sellerUi,/Commercial statement · Not a GST\/tax invoice/);
 });
+
+test('admin financial report outstanding includes linked commercial debit notes',()=>{
+ const report=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerFinancialReportService.java');
+ assert.match(report,/SELLER_BILLING_DEBIT_NOTES/);
+ assert.match(report,/I\.TOTAL_AMOUNT-I\.PAID_AMOUNT-NVL\(CN\.CREDIT_AMOUNT,0\)/);
+ assert.match(report,/NVL\(DN\.DEBIT_AMOUNT,0\)/);
+});
