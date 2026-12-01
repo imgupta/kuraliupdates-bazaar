@@ -31,6 +31,7 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
 }) => {
   const { setTrackingOrderId, trackingOrderId, isCartOpen, setIsCartOpen, cart, cartCalculations } = useApp();
   const [activeTab, setActiveTab] = useState<'shop' | 'daily-help' | 'orders' | 'account' | 'help'>('shop');
+  const [isAccountTracking, setIsAccountTracking] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [buyNowItems, setBuyNowItems] = useState<CartItem[] | null>(null);
   const selectTab = (tab: typeof activeTab) => {
@@ -60,9 +61,9 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
         initialMode={activeTab === 'daily-help' ? 'daily-help' : 'shop'}
         onModeChange={mode => setActiveTab(mode)}
       />}
-      {!trackingOrderId && activeTab === 'orders' && <BuyerAccountPage key="orders" initialSection="orders" />}
-      {!trackingOrderId && activeTab === 'account' && <BuyerAccountPage key="account" initialSection="overview" />}
-      {!trackingOrderId && activeTab === 'help' && <BuyerAccountPage key="help" initialSection="help" />}
+      {!trackingOrderId && activeTab === 'orders' && <BuyerAccountPage key="orders" initialSection="orders" onTrackingChange={setIsAccountTracking} />}
+      {!trackingOrderId && activeTab === 'account' && <BuyerAccountPage key="account" initialSection="overview" onTrackingChange={setIsAccountTracking} />}
+      {!trackingOrderId && activeTab === 'help' && <BuyerAccountPage key="help" initialSection="help" onTrackingChange={setIsAccountTracking} />}
       {!trackingOrderId && activeTab === 'shop' && <CartDrawer onProceedToCheckout={openBasketCheckout} />}
       {!trackingOrderId && activeTab === 'shop' && isCheckoutOpen && (
         <CheckoutModal items={buyNowItems ?? undefined} onClose={() => { setIsCheckoutOpen(false); setBuyNowItems(null); }} />
@@ -75,7 +76,7 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
         />
       )}
       {!trackingOrderId && <NegotiationChatModal />}
-      {!trackingOrderId && !isCheckoutOpen && !isCartOpen && (
+      {!trackingOrderId && !isAccountTracking && !isCheckoutOpen && !isCartOpen && (
         <nav aria-label="Buyer navigation" className="fixed inset-x-0 bottom-0 z-[80] border-t border-slate-200 bg-white/95 px-2 pb-[calc(env(safe-area-inset-bottom)+6px)] pt-2 shadow-[0_-6px_24px_rgba(15,23,42,0.08)] backdrop-blur-md">
           <div className="mx-auto grid max-w-xl grid-cols-5 gap-1">
             {([
