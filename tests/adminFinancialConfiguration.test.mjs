@@ -13,7 +13,11 @@ test('financial configuration drafts and approvals always remain inactive', () =
   assert.match(service, /SET APPROVED=1,ACTIVE=0/);
   assert.match(service, /SET APPROVED=0,ACTIVE=0/);
   assert.match(service, /FINANCIAL_CONFIGURATION_AUDIT/);
+  assert.match(service, /createSellerTaxProfileDraft/);
+  assert.match(migration, /CREATE TABLE SELLER_TAX_PROFILE_VERSIONS/);
+  assert.doesNotMatch(service, /UPDATE SELLER_BILLING_TAX_PROFILES/);
   assert.match(controller, /requireAdmin/);
+  assert.match(controller, /seller-tax-profiles/);
   assert.match(migration, /ACTIVE NUMBER\(1\) DEFAULT 0 NOT NULL/);
   assert.match(migration, /FINANCIAL_CONFIGURATION_AUDIT/);
   assert.match(migration, /REVIEW_STATUS=CASE WHEN ACTIVE=1 THEN 'LEGACY_ACTIVE'/);
