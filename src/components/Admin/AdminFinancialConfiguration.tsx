@@ -4,6 +4,7 @@ import { API_BASE_URL } from '../../services/http/apiConfig';
 type Configuration = {
   taxRules: any[];
   buyerPlatformFeeRules: any[];
+  sellerPlatformFeeRules: any[];
   kuTaxProfiles: any[];
   deliveryClassifications: any[];
   audit: any[];
@@ -206,6 +207,7 @@ export const AdminFinancialConfiguration: React.FC = () => {
   const groups = [
     { type: 'TAX_RULE', title: 'GST tax rules', rows: config?.taxRules || [], id: 'TAX_RULE_ID' },
     { type: 'BUYER_PLATFORM_FEE', title: 'Buyer platform fee rules', rows: config?.buyerPlatformFeeRules || [], id: 'RULE_ID' },
+    { type: 'SELLER_PLATFORM_FEE', title: 'Seller platform fee rules', rows: config?.sellerPlatformFeeRules || [], id: 'RULE_ID' },
     { type: 'KU_TAX_PROFILE', title: 'KU legal / tax profiles', rows: config?.kuTaxProfiles || [], id: 'PROFILE_ID' },
     { type: 'DELIVERY_CLASSIFICATION', title: 'Delivery classifications', rows: config?.deliveryClassifications || [], id: 'CLASSIFICATION_ID' },
   ];
@@ -291,7 +293,8 @@ export const AdminFinancialConfiguration: React.FC = () => {
         {group.rows.length === 0 ? <p className="text-xs text-slate-500">No records.</p> : group.rows.map((row: any) => {
           const id = String(row[group.id]);
           const status = String(row.REVIEW_STATUS || (Number(row.APPROVED) === 1 ? 'APPROVED' : 'DRAFT'));
-          const description = row.TAX_CATEGORY_CODE || row.SCOPE || row.LEGAL_ENTITY_NAME || row.SUPPLIER_MODEL || id;
+          const description = row.TAX_CATEGORY_CODE || row.SCOPE || row.LEGAL_ENTITY_NAME || row.SUPPLIER_MODEL
+              || (row.SELLER_ID ? row.SELLER_ID + ' · ' + row.FEE_MODEL + ' ' + row.FEE_VALUE : id);
           return <article key={id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3">
             <div className="min-w-0"><p className="break-all text-xs font-bold">{description} · {id}</p><p className="mt-1 text-[11px] text-slate-600">{status} · {row.EFFECTIVE_FROM || '—'} · {Number(row.ACTIVE) === 1 ? 'ACTIVE' : 'INACTIVE'}</p><p className="mt-1 text-[11px] text-slate-500">{row.CHANGE_REASON || 'No reason recorded'} {row.EVIDENCE_REFERENCE ? '· ' + row.EVIDENCE_REFERENCE : ''}</p></div>
             {(status === 'DRAFT' || status === 'PENDING_APPROVAL') && <div className="flex gap-2"><button type="button" disabled={!!busy} onClick={() => void decide(group.type, id, 'APPROVE')} className="min-h-9 rounded-lg bg-emerald-700 px-3 text-[11px] font-bold text-white disabled:opacity-50">Approve</button><button type="button" disabled={!!busy} onClick={() => void decide(group.type, id, 'REJECT')} className="min-h-9 rounded-lg border border-rose-300 px-3 text-[11px] font-bold text-rose-700 disabled:opacity-50">Reject</button></div>}
