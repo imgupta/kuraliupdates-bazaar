@@ -291,6 +291,7 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 
 **AdminFinancialConfigurationController**
 - GET `/admin/financial-configuration`
+- POST `/admin/financial-configuration/seller-tax-profiles`
 - POST `/admin/financial-configuration/tax-rules`
 - POST `/admin/financial-configuration/buyer-platform-fee-rules`
 - POST `/admin/financial-configuration/ku-tax-profiles`
@@ -354,7 +355,7 @@ The following examples are deliberately limited to endpoints whose method body h
 
 ### Admin financial configuration
 
-**Auth:** ADMIN. GET returns the latest tax rules, buyer platform fee rules, seller platform fee rules, KU legal/tax profiles, delivery classifications and configuration audit entries. POST endpoints create a new draft with server-derived actor metadata; clients cannot set approval or activation fields. The decision endpoint supports `SELLER_PLATFORM_FEE` in addition to the other configuration types and accepts `FinancialRuleApprovalRequest` (`decision`, `reason`, `evidenceReference`) and records an audit entry. An approval leaves `ACTIVE=0`; there is no activation action in this PR. TIERED buyer fee models and delivery supplier model `SELLER_SUPPLIED` are rejected because the current persisted schema does not support them safely.
+**Auth:** ADMIN. GET returns the latest tax rules, buyer platform fee rules, seller platform fee rules, KU legal/tax profiles, delivery classifications and configuration audit entries. POST endpoints create a new draft with server-derived actor metadata; clients cannot set approval or activation fields. The decision endpoint supports `SELLER_PLATFORM_FEE` in addition to the other configuration types and accepts `FinancialRuleApprovalRequest` (`decision`, `reason`, `evidenceReference`) and records an audit entry. Seller tax-profile versions are retained separately from the legacy current-profile projection. An approval leaves `ACTIVE=0`; there is no activation action in this PR. TIERED buyer fee models and delivery supplier model `SELLER_SUPPLIED` are rejected because the current persisted schema does not support them safely.
 
 **POST /admin/seller-billing/invoices/{invoiceId}/debit-notes**
 
