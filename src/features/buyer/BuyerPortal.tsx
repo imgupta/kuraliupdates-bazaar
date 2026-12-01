@@ -5,7 +5,8 @@ import { useApp } from '../../context/AppContext';
 import { CartDrawer, CheckoutModal } from '../buyer-cart-checkout';
 import { OrderTrackingPage } from '../buyer-orders';
 import { BuyerAccountPage } from '../buyer-account';
-import { useApp } from '../../context/AppContext';
+import { Badge } from '../../shared/ui';
+import { formatINR } from '../../shared/formatters/money';
 import { NegotiationChatModal } from '../../components/Buyer/NegotiationChatModal';
 import type { CartItem, Product } from '../../types';
 
