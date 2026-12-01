@@ -2,7 +2,7 @@ import React from 'react';
 import { X, CheckCircle2, MapPin, Star, Tag, Truck, MessageSquare, ArrowRight, TrendingDown } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
 import { Product } from '../../../types';
-import { getComparableSellerOffers } from '../../../components/Buyer/comparableProducts';
+import { getComparableSellerOffers } from '../model/comparableProducts';
 import { Button, IconButton, useDialogFocus } from '../../../shared/ui';
 import { formatINR } from '../../../shared/formatters/money';
 
