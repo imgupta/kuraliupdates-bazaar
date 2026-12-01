@@ -10,3 +10,4 @@ export type { BuyerOrderGroupViewModel, BuyerSellerOrderViewModel } from './mode
 
 export { useBuyerOrderGroups } from './hooks/useBuyerOrderGroups';
 export { BuyerOrderGroupCard } from './ui/BuyerOrderGroupCard';
+export { BuyerOrderConfirmation } from './ui/BuyerOrderConfirmation';
