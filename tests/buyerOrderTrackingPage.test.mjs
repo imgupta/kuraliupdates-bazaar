@@ -81,6 +81,8 @@ test('group tracking keeps store-pickup orders independent and exposes returns p
  assert.match(page,/candidate\.fulfilmentMode !== 'STORE_PICKUP' && candidate\.checkoutGroupId === orderId/);
  assert.match(page,/filter\(sellerOrder => \['delivered', 'completed'\]\.includes\(sellerOrder\.status\.toLowerCase\(\)\)\)/);
  assert.match(page,/BuyerReturnPanel orderId=\{sellerOrder\.orderId\} items=\{sellerOrder\.sourceOrder\?\.items \|\| \[\]\}/);
+ assert.match(page,/onClick=\{\(\) => switchTrackedOrder\(candidate\.fulfilmentMode !== 'STORE_PICKUP' && candidate\.checkoutGroupId \? candidate\.checkoutGroupId : candidate\.id\)\}/);
+ assert.match(page,/useEffect\(\(\) => \{ setPickupOtp\(''\); \}, \[orderId\]\)/);
  assert.match(page,/orderIds=\{order\.checkoutGroupOrderIds\?\.length \? order\.checkoutGroupOrderIds : \[trackingOrderId\]\}/);
  assert.match(page,/<BuyerOrderIssuePanel key=\{order\.id\}/);
 });
