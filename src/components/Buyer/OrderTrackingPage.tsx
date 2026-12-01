@@ -57,6 +57,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
   const [trackingSnapshot, setTrackingSnapshot] = useState<any>(null);
   const [pickupOtp, setPickupOtp] = useState('');
   const [pickupSubmitting, setPickupSubmitting] = useState(false);
+  useEffect(() => { setPickupOtp(''); }, [orderId]);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const trackingOrderId = order?.trackingOrderId || orderId;
   const orderItems = Array.isArray(order?.items) ? order.items : [];
