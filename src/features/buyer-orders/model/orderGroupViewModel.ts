@@ -78,3 +78,12 @@ export const toBuyerOrderGroupViewModels = (orders: Order[]): BuyerOrderGroupVie
     };
   });
 };
+
+/** Mirrors the buyer cancellation gate: one standalone order or every remaining seller order must be cancellable. */
+export const canCancelBuyerOrderGroup = (group: BuyerOrderGroupViewModel): boolean => {
+  const remaining = group.sellerOrders.filter(item => item.status.toLowerCase() !== 'cancelled');
+  return remaining.length > 0 && remaining.every(item =>
+    ['placed', 'accepted_by_seller'].includes(item.status.toLowerCase())
+      && !['paid', 'payment_confirmed'].includes(item.paymentStatus.toLowerCase()),
+  );
+};
