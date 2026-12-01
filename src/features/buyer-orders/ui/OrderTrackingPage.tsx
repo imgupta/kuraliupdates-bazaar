@@ -345,14 +345,14 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
             <section className="space-y-2 rounded-2xl border border-blue-100 bg-blue-50 p-3 lg:col-span-4" aria-label="Seller orders in this checkout">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-xs font-black uppercase tracking-wider text-blue-900">One checkout · {orderGroup.sellerOrders.length} stores</h2>
-                <span className="text-right text-[10px] font-bold text-blue-700">{orderGroup.itemCount} active items · Revised payable ₹{orderGroup.totalAmount.toFixed(2)}{hasCancelledSellerOrders && <span className="block font-medium text-amber-700">Cancelled orders excluded ₹{orderGroup.cancelledOrderTotal.toFixed(2)}</span>}</span>
+                <span className="text-right text-[10px] font-bold text-blue-700">{orderGroup.itemCount} checkout items · Stored total ₹{orderGroup.totalAmount.toFixed(2)}</span>
               </div>
               {orderGroup.sellerOrders.map((sellerOrder, index) => (
                 <div key={sellerOrder.orderId} className="flex min-w-0 items-start justify-between gap-2 rounded-xl bg-white/80 px-3 py-2">
                   <div className="min-w-0">
                     <p className="break-words text-xs font-bold text-slate-800">{sellerOrder.sellerName}</p>
                     <p className="mt-0.5 text-[11px] text-slate-500">Seller order #{sellerOrder.orderId} · {sellerOrder.itemCount} item(s) · {sellerOrder.fulfilmentMode.replace(/_/g, ' ')}</p>
-                    <p className="mt-0.5 text-[10px] text-slate-500">Payment: {sellerOrder.paymentStatus.replace(/_/g, ' ')} · {['cancelled', 'canceled'].includes(sellerOrder.status.trim().toLowerCase()) ? 'Excluded from payable' : `₹${sellerOrder.totalAmount.toFixed(2)}`}</p>
+                    <p className="mt-0.5 text-[10px] text-slate-500">Payment: {sellerOrder.paymentStatus.replace(/_/g, ' ')} · Stored order total ₹{sellerOrder.totalAmount.toFixed(2)}</p>
                   </div>
                   <span className="shrink-0 rounded-full bg-blue-50 px-2 py-1 text-[10px] font-bold capitalize text-blue-800">{sellerOrder.status.replace(/_/g, ' ')}</span>
                 </div>
@@ -374,7 +374,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <button type="button" onClick={() => setDetailsOpen(open => !open)} aria-expanded={detailsOpen}
               className="flex w-full items-center justify-between gap-3 p-4 text-left">
-              <span><span className="block text-xs font-black text-slate-900">Order details</span><span className="mt-0.5 block text-[11px] text-slate-500">{orderItems.length} checkout items · Revised payable ₹{(orderGroup?.totalAmount ?? order.totalAmount).toFixed(2)}</span>{hasCancelledSellerOrders && <span className="mt-0.5 block text-[10px] text-amber-700">Cancelled seller orders excluded: ₹{orderGroup?.cancelledOrderTotal.toFixed(2)}</span>}</span>
+              <span><span className="block text-xs font-black text-slate-900">Order details</span><span className="mt-0.5 block text-[11px] text-slate-500">{orderItems.length} checkout items · Stored total ₹{(orderGroup?.totalAmount ?? order.totalAmount).toFixed(2)}</span></span>
               <ChevronDown className={`h-4 w-4 text-slate-500 transition-transform ${detailsOpen ? 'rotate-180' : ''}`} />
             </button>
             {detailsOpen && <div className="space-y-3 border-t border-slate-100 px-4 pb-4 pt-2">
@@ -396,10 +396,10 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
                 {order.billDiscountAmount > 0 && <div className="flex justify-between text-emerald-700"><span>Store discount</span><span>-₹{order.billDiscountAmount}</span></div>}
                 {order.couponDiscountAmount > 0 && <div className="flex justify-between text-emerald-700"><span>Coupon ({order.couponCode})</span><span>-₹{order.couponDiscountAmount}</span></div>}
                 <div className="flex justify-between text-slate-600"><span>Delivery fee</span><span>{order.isFreeDelivery ? 'FREE' : `₹${order.deliveryFee}`}</span></div>
-                <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-black text-slate-900"><span>{hasCancelledSellerOrders ? 'Original checkout total' : `Total · ${order.paymentMethod}`}</span><span>₹{orderGroup?.originalTotalAmount ?? order.totalAmount}</span></div>
-                {hasCancelledSellerOrders && <><div className="flex justify-between text-amber-800"><span>Cancelled seller orders excluded</span><span>-₹{orderGroup?.cancelledOrderTotal.toFixed(2)}</span></div><div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-black text-emerald-800"><span>Revised payable</span><span>₹{orderGroup?.totalAmount.toFixed(2)}</span></div></>}
+                <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-black text-slate-900"><span>Stored checkout total · {order.paymentMethod}</span><span>₹{orderGroup?.totalAmount ?? order.totalAmount}</span></div>
+                {hasCancelledSellerOrders && <p className="rounded-lg bg-amber-50 p-2 text-[10px] leading-relaxed text-amber-900">Some seller orders are cancelled. Amounts above are the stored order snapshots; revised payable and refund allocation are not calculated here.</p>}
               </div>
-              {(orderGroup?.sellerOrders || []).filter(sellerOrder => !['cancelled', 'canceled'].includes(sellerOrder.status.trim().toLowerCase())).map(sellerOrder => <div key={sellerOrder.orderId} className="space-y-1"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Active seller order #{sellerOrder.orderId} · {sellerOrder.sellerName}</p><OrderFinancialBreakdown orderId={sellerOrder.orderId} view="buyer" /></div>)}
+              {(orderGroup?.sellerOrders || []).map(sellerOrder => <div key={sellerOrder.orderId} className="space-y-1"><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Seller order #{sellerOrder.orderId} · {sellerOrder.sellerName} · {sellerOrder.status.replace(/_/g, ' ')}</p><OrderFinancialBreakdown orderId={sellerOrder.orderId} view="buyer" /></div>)}
                 <div className="rounded-xl bg-slate-50 p-3"><p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400"><MapPin className="h-3 w-3" /> Delivery address</p><p className="mt-1 text-xs font-semibold leading-relaxed text-slate-700">{order.deliveryAddress || 'Address not available'}</p></div>
             </div>}
           </section>
