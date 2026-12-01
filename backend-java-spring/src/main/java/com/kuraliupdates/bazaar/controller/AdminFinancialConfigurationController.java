@@ -270,8 +270,9 @@ public class AdminFinancialConfigurationController {
             throw bad("Provide all four tax split rates or leave the split unconfigured");
         }
         for (java.math.BigDecimal rate : List.of(split.cgstRate(), split.sgstRate(), split.igstRate(), split.cessRate())) {
-            if (rate.signum() < 0 || rate.compareTo(new java.math.BigDecimal("100")) > 0) {
-                throw bad("Tax component split rates must be between 0 and 100");
+            if (rate.signum() < 0 || rate.compareTo(new java.math.BigDecimal("100")) > 0
+                    || rate.stripTrailingZeros().scale() > 4) {
+                throw bad("Tax component split rates must be between 0 and 100 with at most four decimal places");
             }
         }
     }
