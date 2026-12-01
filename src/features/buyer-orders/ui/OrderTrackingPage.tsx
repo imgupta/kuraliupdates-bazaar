@@ -13,6 +13,7 @@ import { BuyerReturnPanel } from './BuyerReturnPanel';
 import { BuyerOrderAdjustmentPanel } from './BuyerOrderAdjustmentPanel';
 import { OrderFinancialBreakdown } from '../../../components/shared/OrderFinancialBreakdown';
 import { toBuyerOrderGroupViewModels } from '../model/orderGroupViewModel';
+import { Badge, Button, EmptyState, IconButton, PageHeader } from '../../../shared/ui';
 
 interface OrderTrackingPageProps {
   orderId: string;
@@ -182,11 +183,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
 
   if (!order) return (
     <main className="min-h-screen bg-slate-50 px-3 py-4 sm:px-6 sm:py-6" aria-label="Order tracking">
-      <div role="alert" className="mx-auto w-full max-w-3xl rounded-2xl bg-white p-6 text-center shadow-sm">
-        <h3 className="text-base font-extrabold text-slate-900">Order details are still loading</h3>
-        <p className="mt-2 text-sm text-slate-600">We couldn't find order #{orderId} in the current order list. Refresh your orders and try again.</p>
-        <button type="button" onClick={onClose} className="mt-4 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">Close</button>
-      </div>
+      <div className="mx-auto w-full max-w-3xl"><EmptyState title="Order details are still loading" description={`We couldn't find order #${orderId} in the current order list. Refresh your orders and try again.`} action={<Button type="button" onClick={onClose}>Back to orders</Button>} /></div>
     </main>
   );
 
@@ -228,23 +225,14 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
               <p className="truncate text-[11px] text-slate-500">Order #{order.id}</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Back to orders"
-            className="rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900">
-            <ArrowLeft className="h-5 w-5" />
-          </button>
+          <IconButton type="button" onClick={onClose} label="Back to orders" className="shrink-0"><ArrowLeft className="h-5 w-5" /></IconButton>
         </header>
 
         <div className="grid min-h-0 flex-1 grid-cols-1 content-start gap-4 overflow-y-auto overscroll-contain p-3 sm:gap-5 sm:p-6 lg:grid-cols-12">
           <section className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm sm:p-5 lg:col-span-8">
             <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-700">Current order status</p>
-                <h1 className="mt-1 text-xl font-black leading-tight text-slate-950 sm:text-2xl">{copy.title}</h1>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{copy.message}</p>
-              </div>
-              <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide ${isCancelled ? 'bg-rose-50 text-rose-700' : isDelivered ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>
-                {orderStatus.replace(/_/g, ' ')}
-              </span>
+              <div className="min-w-0 flex-1"><PageHeader eyebrow="Current order status" title={copy.title} description={copy.message} /></div>
+              <Badge tone={isCancelled ? 'danger' : isDelivered ? 'success' : 'warning'} className="shrink-0 uppercase">{orderStatus.replace(/_/g, ' ')}</Badge>
             </div>
             <div className="mt-4 flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-700 shadow-sm">
@@ -487,8 +475,8 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
         <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:px-6">
           <span className="min-w-0 truncate text-[10px] font-medium text-slate-500">Order #{order.id}</span>
           <div className="flex shrink-0 items-center gap-2">
-            {isDelivered && <button type="button" onClick={buyAgain} className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs font-extrabold text-amber-900 transition hover:bg-amber-100">Buy again</button>}
-            <button type="button" onClick={onClose} className="rounded-xl bg-slate-900 px-3 py-2.5 text-xs font-extrabold text-white transition hover:bg-slate-800">Back</button>
+            {isDelivered && <Button type="button" variant="secondary" onClick={buyAgain} className="border-amber-300 bg-amber-50 text-xs text-amber-900 hover:bg-amber-100">Buy again</Button>}
+            <Button type="button" onClick={onClose} className="text-xs">Back to orders</Button>
           </div>
         </footer>
       </section>
