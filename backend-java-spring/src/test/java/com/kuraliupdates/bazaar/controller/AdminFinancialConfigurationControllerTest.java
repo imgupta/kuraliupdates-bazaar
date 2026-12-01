@@ -85,6 +85,21 @@ class AdminFinancialConfigurationControllerTest {
     }
 
     @Test
+    void repeatingTheSameApprovalIsIdempotentAndDoesNotCreateAnotherAuditEvent() {
+        admin();
+        when(jdbc.queryForList(anyString(), any(Object[].class)))
+            .thenReturn(List.of(Map.of("RULE_ID", "bpf-1", "REVIEW_STATUS", "APPROVED")));
+        FinancialRuleApprovalRequest request = new FinancialRuleApprovalRequest(
+            FinancialContract.ApprovalDecision.APPROVE, "Reviewed by CA", "CA-REF-2026-01");
+
+        Map<String,Object> result = controller.decide("BUYER_PLATFORM_FEE", "bpf-1", request, actor);
+
+        assertEquals(true, result.get("idempotentReplay"));
+        assertEquals(false, result.get("active"));
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+    @Test
     void unauthenticatedActorCannotCreateConfiguration() {
         when(actor.isAuthenticated()).thenReturn(false);
         BuyerPlatformFeeRuleDraftRequest request = new BuyerPlatformFeeRuleDraftRequest(
