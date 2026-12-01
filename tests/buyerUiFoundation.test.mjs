@@ -15,3 +15,16 @@ test('shared UI kit and Indian Rupee formatter are dependency-free and accessibl
  const productCard=read('../src/components/Buyer/ProductCard.tsx');const cart=read('../src/components/Buyer/CartDrawer.tsx');const checkout=read('../src/components/Buyer/CheckoutModal.tsx');
  assert.match(productCard,/formatINR/);assert.match(cart,/formatINR/);assert.match(cart,/shared\/ui/);assert.match(checkout,/import \{ Button \} from '\.\.\/\.\.\/shared\/ui'/);
 });
+
+test('Buyer checkout hands the server-confirmed grouped order to its receipt and Seller cards use the shared order model',()=>{
+ const portal=read('../src/features/buyer/BuyerPortal.tsx');
+ const checkout=read('../src/components/Buyer/CheckoutModal.tsx');
+ const sellerOrders=read('../src/components/Seller/SellerOrdersWorkspace.tsx');
+ const confirmation=read('../src/features/buyer-orders/ui/BuyerOrderConfirmation.tsx');
+ assert.match(checkout,/onOrderPlaced\?\.\(created\)/);
+ assert.match(portal,/onOrderPlaced=\{order => \{ setTrackingOrderId\(null\); setOrderConfirmation\(order\); \}\}/);
+ assert.match(portal,/<BuyerOrderConfirmation/);
+ assert.match(confirmation,/toBuyerOrderGroupViewModels/);
+ assert.match(sellerOrders,/toSellerOrderViewModel/);
+ assert.match(sellerOrders,/orderView\.itemCount/);
+});
