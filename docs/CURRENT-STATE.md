@@ -26,7 +26,7 @@ Buyer discovery/checkout/tracking/support/returns; seller onboarding/CRM/catalog
 
 ## Seller financial admin (PR3 branch source state)
 
-The PR3 branch adds all-period seller reconciliation summaries, read-only reconciliation issue detection, cross-page CSV export, audited draft/approval screens for tax and fee configuration, invoice tax metadata columns and linked commercial debit notes. Approval does not activate financial rules. The invoice remains a commercial statement with tax status NOT_ASSESSED. Billing email delivery remains NOT_ENABLED because hosted billing sender/provider configuration and a dedicated worker have not been verified. These are source changes only until the PR is merged, the V69 migration is separately approved/applied, and runtime behavior is independently verified.
+The PR3 branch adds all-period seller reconciliation summaries, read-only reconciliation issue detection, cross-page CSV export, audited draft/approval screens for tax, buyer platform fee and seller platform fee configuration, invoice tax metadata columns and linked commercial debit notes. Approval does not activate new financial rules. Existing V64 seller platform-fee rules preserve their active/inactive state and are labelled LEGACY_ACTIVE/LEGACY_INACTIVE. The invoice remains a commercial statement with tax status NOT_ASSESSED. Billing email delivery remains NOT_ENABLED because hosted billing sender/provider configuration and a dedicated worker have not been verified. These are source changes only until the PR is merged, the V69 migration is separately approved/applied, and runtime behavior is independently verified.
 
 ## Important boundaries
 
