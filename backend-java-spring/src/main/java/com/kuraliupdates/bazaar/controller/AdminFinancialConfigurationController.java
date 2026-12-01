@@ -59,7 +59,7 @@ public class AdminFinancialConfigurationController {
             """));
         result.put("audit", jdbc.queryForList("""
             SELECT AUDIT_ID,CONFIGURATION_TYPE,CONFIGURATION_ID,ACTION,ACTOR,REASON,
-                   EVIDENCE_REFERENCE,SAFE_STATE_JSON,CREATED_AT
+                   EVIDENCE_REFERENCE,DBMS_LOB.SUBSTR(SAFE_STATE_JSON,4000,1) SAFE_STATE_JSON,CREATED_AT
             FROM FINANCIAL_CONFIGURATION_AUDIT ORDER BY CREATED_AT DESC FETCH FIRST 100 ROWS ONLY
             """));
         result.put("activationEnabled", false);
