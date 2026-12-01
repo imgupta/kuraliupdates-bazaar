@@ -55,7 +55,7 @@ class AdminFinancialConfigurationControllerTest {
     void approvalNeverActivatesFinancialRule() {
         admin();
         when(jdbc.queryForList(anyString(), any(Object[].class)))
-            .thenReturn(List.of(Map.of("RULE_ID", "bpf-1")));
+            .thenReturn(List.of(Map.of("RULE_ID", "bpf-1", "REVIEW_STATUS", "DRAFT")));
         FinancialRuleApprovalRequest request = new FinancialRuleApprovalRequest(
             FinancialContract.ApprovalDecision.APPROVE, "Reviewed by CA", "CA-REF-2026-01");
 
@@ -72,7 +72,7 @@ class AdminFinancialConfigurationControllerTest {
     void rejectedDraftRemainsInactiveAndRecordsRejection() {
         admin();
         when(jdbc.queryForList(anyString(), any(Object[].class)))
-            .thenReturn(List.of(Map.of("TAX_RULE_ID", "tax-1")));
+            .thenReturn(List.of(Map.of("TAX_RULE_ID", "tax-1", "REVIEW_STATUS", "DRAFT")));
         FinancialRuleApprovalRequest request = new FinancialRuleApprovalRequest(
             FinancialContract.ApprovalDecision.REJECT, "Classification evidence incomplete", "CA-REF-2026-02");
 
