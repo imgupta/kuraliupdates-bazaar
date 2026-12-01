@@ -19,5 +19,5 @@ public record MultiSellerCheckoutRequest(
         @DecimalMin(value = "-90.0") @DecimalMax(value = "90.0") Double deliveryLatitude,
         @DecimalMin(value = "-180.0") @DecimalMax(value = "180.0") Double deliveryLongitude,
         @Size(max = 255) String deliveryPlaceId,
-        @Valid @jakarta.validation.constraints.NotEmpty List<OrderItemRequest> items
+        @jakarta.validation.constraints.NotEmpty List<@Valid OrderItemRequest> items
 ) {}
