@@ -5,9 +5,9 @@ import { readFileSync } from 'node:fs';
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 test('buyer favourites and named saved lists persist locally and expose product actions', () => {
-  const catalogue = read('../src/components/Buyer/OnlineShopHome.tsx');
+  const catalogue = read('../src/features/buyer-catalogue/ui/OnlineShopHome.tsx');
   const panel = read('../src/components/Buyer/BuyerSavedListsPanel.tsx');
-  const card = read('../src/components/Buyer/ProductCard.tsx');
+  const card = read('../src/features/buyer-catalogue/ui/ProductCard.tsx');
   assert.match(catalogue, /kurali_buyer_saved_items_v1/);
   assert.match(catalogue, /localStorage\.setItem\(SAVED_ITEMS_KEY/);
   assert.match(catalogue, /onCreateList=\{createSavedList\}/);
