@@ -53,20 +53,20 @@ public class SellerBillingDebitNoteService {
         if ("VOID".equals(String.valueOf(invoice.get("STATUS")))) {
             throw new ApiException(HttpStatus.CONFLICT, "A void invoice cannot receive a debit note");
         }
-        String id = digest(invoiceId + "|" + actor + "|" + idempotencyKey.trim());
         List<Map<String,Object>> replay = jdbc.queryForList("""
             SELECT DEBIT_NOTE_ID,INVOICE_ID,SELLER_ID,AMOUNT,REASON,STATUS
-            FROM SELLER_BILLING_DEBIT_NOTES WHERE DEBIT_NOTE_ID=?
-            """, id);
+            FROM SELLER_BILLING_DEBIT_NOTES WHERE INVOICE_ID=? AND IDEMPOTENCY_KEY=?
+            """, invoiceId, idempotencyKey.trim());
         if (!replay.isEmpty()) {
             Map<String,Object> prior = replay.get(0);
-            if (!invoiceId.equals(String.valueOf(prior.get("INVOICE_ID")))
-                    || value.compareTo((BigDecimal) prior.get("AMOUNT")) != 0
+            String priorId = String.valueOf(prior.get("DEBIT_NOTE_ID"));
+            if (value.compareTo((BigDecimal) prior.get("AMOUNT")) != 0
                     || !reason.trim().equals(String.valueOf(prior.get("REASON")))) {
                 throw new ApiException(HttpStatus.CONFLICT, "This idempotency key was already used with different debit note details");
             }
-            return response(id, invoiceId, value, true);
+            return response(priorId, invoiceId, value, true);
         }
+        String id = digest(invoiceId + "|" + idempotencyKey.trim());
         jdbc.update("""
             INSERT INTO SELLER_BILLING_DEBIT_NOTES
             (DEBIT_NOTE_ID,INVOICE_ID,SELLER_ID,AMOUNT,REASON,IDEMPOTENCY_KEY,ADMIN_ACTOR,
