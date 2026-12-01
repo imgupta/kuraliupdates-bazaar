@@ -24,6 +24,13 @@ public class AdminFinancialConfigurationController {
         return configuration.list();
     }
 
+    @PostMapping("/seller-tax-profiles")
+    public Map<String,Object> createSellerTaxProfile(@Valid @RequestBody AdminSellerTaxProfileDraftRequest request,
+            Authentication actor) {
+        requireAdmin(actor);
+        return configuration.createSellerTaxProfileDraft(request, actor);
+    }
+
     @PostMapping("/tax-rules")
     public Map<String,Object> createTaxRule(@Valid @RequestBody TaxRuleDraftRequest request, Authentication actor) {
         requireAdmin(actor);
