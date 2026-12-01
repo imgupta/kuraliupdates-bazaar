@@ -16,6 +16,8 @@ test('financial configuration drafts and approvals always remain inactive', () =
   assert.match(controller, /requireAdmin/);
   assert.match(migration, /ACTIVE NUMBER\(1\) DEFAULT 0 NOT NULL/);
   assert.match(migration, /FINANCIAL_CONFIGURATION_AUDIT/);
+  assert.match(migration, /REVIEW_STATUS=CASE WHEN ACTIVE=1 THEN 'LEGACY_ACTIVE'/);
+  assert.match(migration, /ALTER TABLE SELLER_PLATFORM_FEE_RULES MODIFY ACTIVE DEFAULT 0/);
   assert.match(ui, /Approve/);
   assert.match(ui, /Reject/);
   assert.match(ui, /Approved records remain inactive/);
