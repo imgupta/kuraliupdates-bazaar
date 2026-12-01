@@ -292,7 +292,7 @@ class OrderServiceTest {
         assertEquals("Authenticated Buyer", result.order().buyerName());
         assertEquals("PENDING_COD", result.order().paymentStatus());
         assertNotNull(result.order().orderId());
-        assertEquals(1, result.getClass().getRecordComponents().length, "placement response must not serialize delivery OTP");
+        assertEquals("", result.deliveryOtp(), "delivery OTP must be withheld from checkout placement response");
         assertEquals(3, product.getStock());
         assertEquals(1, result.order().items().size());
         assertEquals(2, result.order().items().get(0).quantity());

@@ -62,6 +62,7 @@ export const useOrderDeliveryOperations = ({
       return null;
     }
 
+    const isStorePickupCheckout = String(orderData.fulfilmentMode || 'DELIVERY').toUpperCase() === 'STORE_PICKUP';
     const confirmed: Order = {
       ...newOrder,
       id: serverOrder.orderId,
@@ -78,12 +79,14 @@ export const useOrderDeliveryOperations = ({
       estimatedDeliveryMins: serverOrder.estimatedDeliveryMins,
       estimatedDeliveryTime: serverOrder.estimatedDeliveryMins ? `${serverOrder.estimatedDeliveryMins} mins` : undefined,
       checkoutGroupId: serverOrder.checkoutGroupId,
+      deliveryOtp: isStorePickupCheckout ? response?.deliveryOtp || serverOrder.deliveryOtp || '' : '',
     };
     const confirmedOrders: Order[] = serverOrders.length > 0
       ? serverOrderEntries.map((placement: any) => ({
           ...confirmed,
           id: placement.order.orderId,
           status: String(placement.order.status || 'PLACED').toLowerCase() as OrderStatus,
+          deliveryOtp: isStorePickupCheckout ? placement.deliveryOtp || '' : '',
           sellerId: placement.order.sellerId || confirmed.sellerId,
           sellerName: placement.order.sellerName || confirmed.sellerName,
           sellerAddress: placement.order.sellerAddress || '',

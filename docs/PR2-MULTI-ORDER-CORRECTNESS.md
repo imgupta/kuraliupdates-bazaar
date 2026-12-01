@@ -10,7 +10,7 @@
 - Group status remains the least-progressed non-cancelled child; all-cancelled groups remain cancelled.
 - All seller child orders in a delivery checkout share one handover OTP so the combined rider job can complete atomically.
 - Authenticated buyer tracking returns that shared OTP only at PICKED_UP or OUT_FOR_DELIVERY.
-- Checkout placement response contains the order only; OTP is fetched through authenticated live tracking at handover.
+- Delivery checkout placement responses carry an empty OTP; the authenticated buyer fetches the delivery OTP through live tracking at handover. STORE_PICKUP retains its separate pickup confirmation OTP contract.
 - Regression tests cover every pair of active fulfilment statuses, cancellation mixtures, store pickup, ungrouped orders, aggregate totals, child identity, shared child OTP and OTP non-propagation.
 - Backend tests cover pre-handover denial and handover-stage OTP delivery.
 
@@ -36,7 +36,7 @@
 | Aggregate totals | Deterministic child snapshot sums tested | Confirm persisted snapshots in staging |
 | Seller ownership | Existing server checks preserved | Expand cross-seller IDOR tests across every mutation endpoint |
 | UPI / COD | No behavior changes | Existing payment regressions and lifecycle E2E |
-| OTP | Checkout DTO removed; tracking stage gate enforced | Browser/API negative-stage E2E |
+| OTP | Delivery OTP withheld until handover; store-pickup OTP contract preserved | Browser/API negative-stage E2E |
 | Returns / adjustments | No code change | Dedicated multi-seller partial-return/refund matrix |
 | Idempotency / concurrency | No code change | Extend checkout, cancellation and payment replay tests |
 

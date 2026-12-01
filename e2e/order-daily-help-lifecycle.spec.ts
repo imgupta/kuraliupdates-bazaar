@@ -351,7 +351,7 @@ test.describe("Guarded transactional order and Daily Help lifecycle E2E", () => 
       "accepted bargaining price must affect this order only, never catalogue price").toBe(catalogPrice);
     expect(Number(productAfterCheckout?.stock ?? productAfterCheckout?.stockQty)).toBe(Number(product.stock ?? product.stockQty) - quantity);
     expect(order.paymentStatus).toBe("PENDING_COD");
-    expect(Object.hasOwn(placement, "deliveryOtp")).toBe(false);
+    expect(placement.deliveryOtp).toBe("");
     const preHandoverTracking = await getJson(request, "/tracking/orders/" + encodeURIComponent(orderId), buyerToken);
     expect(preHandoverTracking.status).toBe("PLACED");
     expect(preHandoverTracking).not.toHaveProperty("deliveryOtp");

@@ -62,8 +62,11 @@ public class OrderService {
             String groupId = (String) previous.get("CHECKOUT_GROUP_ID");
             if (groupId == null) throw new ApiException(HttpStatus.CONFLICT, "Checkout idempotency record is incomplete; retry with the same key");
             List<OrderEntity> existing = orderRepository.findLockedByCheckoutGroupId(groupId);
+            boolean storePickup = !existing.isEmpty() && existing.stream()
+                    .allMatch(o -> "STORE_PICKUP".equalsIgnoreCase(o.getFulfilmentMode()));
             return new com.kuraliupdates.bazaar.dto.order.MultiSellerOrderPlacementResponse(groupId,
-                    existing.stream().map(o -> new OrderPlacementResponse(OrderResponse.from(o))).toList());
+                    existing.stream().map(o -> new OrderPlacementResponse(OrderResponse.from(o),
+                            storePickup ? o.getDeliveryOtp() : "")).toList());
         }
         if (request == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Checkout request is required");
@@ -197,9 +200,12 @@ public class OrderService {
             // Capture only after combined delivery allocation and final checkout totals are persisted.
             orderFinancialSnapshotService.capture(saved);
         }
+        List<OrderPlacementResponse> originalPlacements = new ArrayList<>(placed);
         placed.clear();
-        for (OrderEntity saved : savedOrders) {
-            placed.add(new OrderPlacementResponse(OrderResponse.from(saved)));
+        for (int i = 0; i < savedOrders.size(); i++) {
+            String pickupOtp = "STORE_PICKUP".equals(fulfilmentMode)
+                    ? originalPlacements.get(i).deliveryOtp() : "";
+            placed.add(new OrderPlacementResponse(OrderResponse.from(savedOrders.get(i)), pickupOtp));
         }
         storeCheckoutRequest(idempotencyKey, buyer.getUserId(), requestHash, null, checkoutGroupId);
         return new com.kuraliupdates.bazaar.dto.order.MultiSellerOrderPlacementResponse(checkoutGroupId, List.copyOf(placed));
@@ -236,7 +242,7 @@ public class OrderService {
             if (orderId == null) throw new ApiException(HttpStatus.CONFLICT, "Checkout idempotency record is incomplete; retry with the same key");
             OrderEntity existing = orderRepository.findLockedByOrderId(orderId)
                     .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "Previously created order could not be reloaded"));
-            return new OrderPlacementResponse(OrderResponse.from(existing));
+            return new OrderPlacementResponse(OrderResponse.from(existing), "");
         }
         if (request.paymentMethod() == null || !Set.of("COD", "UPI").contains(request.paymentMethod().trim().toUpperCase(Locale.ROOT))) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Select Cash on Delivery or seller-direct UPI.");
@@ -410,7 +416,7 @@ public class OrderService {
                     Timestamp.valueOf(now), Timestamp.valueOf(now), accepted.getKey(),
                     buyer.getEmail() == null ? "" : buyer.getEmail().trim().toLowerCase(Locale.ROOT), accepted.getValue());
         }
-        return new OrderPlacementResponse(OrderResponse.from(saved));
+        return new OrderPlacementResponse(OrderResponse.from(saved), "");
     }
 
     /** Cancels every seller order in the buyer's checkout group as one inventory transaction. */
