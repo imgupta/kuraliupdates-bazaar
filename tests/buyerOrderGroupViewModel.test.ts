@@ -16,7 +16,12 @@ test('retains each seller suborder state and persisted amount inside one buyer c
  assert.equal(groups[0].sellerOrders[0].status,'cancelled');
  assert.equal(groups[0].sellerOrders[1].status,'out_for_delivery');
  assert.equal(groups[0].paymentStatus,'mixed');
- assert.equal(groups[0].totalAmount,400);\n assert.equal(groups[0].revisedPayableTotal,280);\n assert.equal(groups[0].cancelledOrderTotal,120);\n assert.equal(groups[0].originalTotalAmount,400);\n assert.equal(groups[0].cancelledOrderTotal,100);\n assert.equal(groups[0].revisedPayableTotal,300);
+ assert.equal(groups[0].totalAmount,400);
+ assert.equal(groups[0].revisedPayableTotal,280);
+ assert.equal(groups[0].cancelledOrderTotal,120);
+ assert.equal(groups[0].originalTotalAmount,400);
+ assert.equal(groups[0].cancelledOrderTotal,100);
+ assert.equal(groups[0].revisedPayableTotal,300);
 });
 
 test('preserves stored checkout snapshots when one or all seller orders are cancelled',()=>{
@@ -24,14 +29,20 @@ test('preserves stored checkout snapshots when one or all seller orders are canc
   makeOrder('CANCELLED','cancelled',{checkoutGroupId:'CHK-SNAPSHOT',subtotal:100,deliveryFee:20,totalAmount:120}),
   makeOrder('ACTIVE','accepted_by_seller',{checkoutGroupId:'CHK-SNAPSHOT',subtotal:200,deliveryFee:40,totalAmount:240}),
  ])[0];
- assert.equal(oneCancelled.totalAmount,360);\n assert.equal(oneCancelled.originalTotalAmount,360);\n assert.equal(oneCancelled.cancelledOrderTotal,120);\n assert.equal(oneCancelled.revisedPayableTotal,240);
+ assert.equal(oneCancelled.totalAmount,360);
+ assert.equal(oneCancelled.originalTotalAmount,360);
+ assert.equal(oneCancelled.cancelledOrderTotal,120);
+ assert.equal(oneCancelled.revisedPayableTotal,240);
  assert.equal(oneCancelled.sellerOrders[0].totalAmount,120);
  assert.equal(oneCancelled.sellerOrders[1].totalAmount,240);
  const allCancelled=toBuyerOrderGroupViewModels([
   makeOrder('C1','cancelled',{checkoutGroupId:'CHK-ALL-CANCELLED',totalAmount:120}),
   makeOrder('C2','cancelled',{checkoutGroupId:'CHK-ALL-CANCELLED',totalAmount:80}),
  ])[0];
- assert.equal(allCancelled.totalAmount,200);\n assert.equal(allCancelled.originalTotalAmount,200);\n assert.equal(allCancelled.cancelledOrderTotal,200);\n assert.equal(allCancelled.revisedPayableTotal,0);
+ assert.equal(allCancelled.totalAmount,200);
+ assert.equal(allCancelled.originalTotalAmount,200);
+ assert.equal(allCancelled.cancelledOrderTotal,200);
+ assert.equal(allCancelled.revisedPayableTotal,0);
 });
 
 test('keeps store-pickup and standalone orders as separate groups',()=>{
@@ -90,7 +101,8 @@ test('multi-store pickup checkout keeps every seller order independently visible
  ]);
  assert.equal(groups.length,2);
  assert.deepEqual(groups.map(group=>group.sellerOrders[0].orderId),['P1','P2']);
- assert.equal(groups.reduce((sum,group)=>sum+group.totalAmount,0),200);\n assert.equal(groups.reduce((sum,group)=>sum+group.revisedPayableTotal,0),200);
+ assert.equal(groups.reduce((sum,group)=>sum+group.totalAmount,0),200);
+ assert.equal(groups.reduce((sum,group)=>sum+group.revisedPayableTotal,0),200);
  assert.equal(groups[0].cancellationEligible,false);
  assert.equal(groups[1].cancellationEligible,false);
  const allEligible=toBuyerOrderGroupViewModels([makeOrder('P3','placed',{checkoutGroupId:'CHK-PICKUP-OK',fulfilmentMode:'STORE_PICKUP'}),makeOrder('P4','accepted_by_seller',{checkoutGroupId:'CHK-PICKUP-OK',fulfilmentMode:'STORE_PICKUP'})]);
