@@ -18,7 +18,7 @@ test('buyer favourites and named saved lists persist locally and expose product 
 });
 
 test('Buy Again uses current catalogue prices and skips unavailable products', () => {
-  const tracking = read('../src/components/Buyer/OrderTrackingPage.tsx');
+  const tracking = read('../src/features/buyer-orders/ui/OrderTrackingPage.tsx');
   assert.match(tracking, /const buyAgain = \(\) =>/);
   assert.match(tracking, /products\.find\(product => product\.id === productId\)/);
   assert.match(tracking, /currentProduct\.stock <= 0/);
