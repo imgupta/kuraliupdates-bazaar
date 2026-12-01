@@ -6,6 +6,8 @@
 **Status:** Source-inspected; PR implementation and regression tests added; exact-head CI and hosted E2E still pending.  
 **Scope:** Buyer multi-seller checkout, Buyer order history/tracking/support, Seller suborder presentation, rider grouping and per-seller return/payment/issue boundaries. This is not a production or security certification.
 
+**Feature ownership:** Catalogue and cart/checkout screens now live under `src/features/buyer-catalogue/ui` and `src/features/buyer-cart-checkout/ui`. Legacy `src/components/Buyer` entry points are compatibility re-exports while downstream imports are migrated.
+
 ## 1. Executive findings
 
 | ID | Finding | Classification | PR3/PR4 action / disposition |
