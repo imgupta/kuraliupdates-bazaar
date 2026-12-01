@@ -3,7 +3,7 @@ import { X, CheckCircle2, MapPin, Star, Tag, Truck, MessageSquare, ArrowRight, T
 import { useApp } from '../../context/AppContext';
 import { Product } from '../../types';
 import { getComparableSellerOffers } from './comparableProducts';
-import { Button, IconButton } from '../../shared/ui';
+import { Button, IconButton, useDialogFocus } from '../../shared/ui';
 import { formatINR } from '../../shared/formatters/money';
 
 interface CompareSellersModalProps {
@@ -13,6 +13,7 @@ interface CompareSellersModalProps {
 
 export const CompareSellersModal: React.FC<CompareSellersModalProps> = ({ product, onClose }) => {
   const { products, sellers, addToCart, openChatForProduct, setIsCartOpen } = useApp();
+  const dialogRef = useDialogFocus(onClose);
 
   // Use the same strict product + pack matching as the count shown on each card.
   // Never pad a comparison with unrelated products from the same category.
@@ -42,7 +43,7 @@ export const CompareSellersModal: React.FC<CompareSellersModalProps> = ({ produc
   const hasMultipleSellers = comparisonList.length > 1;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
+    <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={`Compare sellers for ${product.title}`} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
       <div className="bg-white rounded-3xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col border border-slate-200">
         {/* Modal Header */}
         <div className="px-6 py-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white flex items-center justify-between">
