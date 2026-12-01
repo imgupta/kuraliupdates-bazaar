@@ -55,3 +55,8 @@ See [PR1 shared UI foundation and multi-order audit](PR1-FOUNDATION-AND-MULTI-OR
 ## Maintained references
 
 [Architecture](../ARCHITECTURE.md) · [Deployment](../DEPLOYMENT.md) · [All flows](ALL-FLOWS-END-TO-END.md) · [API](API.md) · [Database](DATABASE.md) · [Buyer and Daily Help](BUYER-AND-DAILY-HELP.md) · [Seller operations](SELLER-OPERATIONS.md) · [Financial and order commerce](FINANCIAL-AND-ORDER-COMMERCE.md) · [Security](SECURITY-AND-COMPLIANCE.md) · [Testing and release](TESTING-AND-RELEASE.md)
+
+
+## Buyer UI consolidation (plan PR3 + PR4)
+
+The Buyer experience now exposes Shop, Daily Help, Orders, Account and Help through a mobile-first navigation surface. Catalogue, cart/checkout, order and account modules have public bounded-context entry points. Buyer order history uses a shared grouped-order view model that preserves seller-specific status and payment state within a multi-seller checkout. The implementation is presentation-only: no payment/refund, auth/session/OTP, fee/tax, seller billing or backend API semantics are changed. See [UI refactor parity matrix](UI-REFACTOR-PARITY-MATRIX.md).
