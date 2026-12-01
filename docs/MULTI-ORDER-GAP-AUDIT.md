@@ -3,7 +3,7 @@
 **Audit date:** 1 December 2026  
 **Branch:** `ui/pr3-buyer-discovery-cart-checkout`  
 **PR:** [#480](https://github.com/imgupta/kuraliupdates-bazaar/pull/480)  
-**Status:** Source-inspected; PR implementation and regression tests added; exact-head CI and hosted E2E still pending.  
+**Status:** Source-inspected; PR implementation and regression tests added. Exact-head frontend, backend and Docker/maintainability checks pass; dependency/CodeQL/ZAP scans are running. Hosted API smoke is blocked by nine Render `/health/live` timeouts over 180 seconds, so browser E2E did not start. This is not a production or security certification.  
 **Scope:** Buyer multi-seller checkout, Buyer order history/tracking/support, Seller suborder presentation, rider grouping and per-seller return/payment/issue boundaries. This is not a production or security certification.
 
 **Feature ownership:** Catalogue, cart/checkout and checkout orchestration, account, and order-tracking screens now live under `src/features/buyer-catalogue`, `src/features/buyer-cart-checkout`, `src/features/buyer-account/ui` and `src/features/buyer-orders/ui`. Legacy `src/components/Buyer` entry points are compatibility re-exports for older imports.
