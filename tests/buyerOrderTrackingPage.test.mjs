@@ -74,3 +74,12 @@ test('tracking page places issue reporting in Help & Support and active orders a
   assert.ok(carouselIndex > page.indexOf('<BuyerReturnPanel'), 'Active orders should be after returns and at the end of the tracking content');
   assert.doesNotMatch(page.slice(0, carouselIndex), /Your active orders/);
 });
+
+test('group tracking keeps store-pickup orders independent and exposes returns per delivered seller order',()=>{
+ const page=read('../src/components/Buyer/OrderTrackingPage.tsx');
+ assert.match(page,/candidate\.checkoutGroupId && candidate\.fulfilmentMode !== 'STORE_PICKUP' \? candidate\.checkoutGroupId : candidate\.id/);
+ assert.match(page,/candidate\.fulfilmentMode !== 'STORE_PICKUP' && candidate\.checkoutGroupId === orderId/);
+ assert.match(page,/filter\(sellerOrder => \['delivered', 'completed'\]\.includes\(sellerOrder\.status\.toLowerCase\(\)\)\)/);
+ assert.match(page,/BuyerReturnPanel orderId=\{sellerOrder\.orderId\} items=\{sellerOrder\.sourceOrder\?\.items \|\| \[\]\}/);
+ assert.match(page,/orderIds=\{order\.checkoutGroupOrderIds\?\.length \? order\.checkoutGroupOrderIds : \[trackingOrderId\]\}/);
+});
