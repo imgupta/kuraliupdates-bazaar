@@ -111,7 +111,7 @@ test('revised payable retains active seller delivery-fee snapshots without redis
 
 test('revised payable handles both cancelled status spellings',()=>{
  const group=toBuyerOrderGroupViewModels([
-  makeOrder('C1','canceled',{checkoutGroupId:'CHK-CANCELED',totalAmount:75}),
+  makeOrder('C1','canceled' as OrderStatus,{checkoutGroupId:'CHK-CANCELED',totalAmount:75}),
   makeOrder('A1','placed',{checkoutGroupId:'CHK-CANCELED',totalAmount:125}),
  ])[0];
  assert.equal(group.cancelledOrderTotal,75);
