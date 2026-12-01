@@ -16,7 +16,7 @@ import { Product } from '../../../types';
 import { matchesBuyerSearch } from '../../../utils/buyerSearch';
 import { CompareSellersModal } from './CompareSellersModal';
 import { ProductCard } from './ProductCard';
-import { BuyerSavedListsPanel, type BuyerSavedList } from '../../../components/Buyer/BuyerSavedListsPanel';
+import { BuyerSavedListsPanel, type BuyerSavedList } from './BuyerSavedListsPanel';
 import { formatINR } from '../../../shared/formatters/money';
 import { Button } from '../../../shared/ui';
 import { ProductDetailsModal } from './ProductDetailsModal';
