@@ -5,6 +5,8 @@ import { DailyHelpHome } from './DailyHelpHome';
 import { Product } from '../../types';
 import { matchesBuyerSearch } from '../../utils/buyerSearch';
 import { useApp } from '../../context/AppContext';
+import { Button } from '../../shared/ui';
+import { formatINR } from '../../shared/formatters/money';
 
 interface BuyerHomeProps {
   searchQuery: string;
@@ -105,7 +107,7 @@ export const BuyerHome: React.FC<BuyerHomeProps> = (props) => {
                   </span>
                   <span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold text-slate-900">{product.title}</span>
                     <span className="block truncate text-[10px] text-slate-500">{product.category} · {product.sellerName}</span></span>
-                  <span className="shrink-0 text-xs font-black text-slate-900">₹{Math.round(product.sellerPrice * (1 - product.additionalDiscountPercent / 100))}</span>
+                  <span className="shrink-0 text-xs font-black text-slate-900">{formatINR(Math.round(product.sellerPrice * (1 - product.additionalDiscountPercent / 100)))}</span>
                 </button>
               ))}
             </div>
@@ -125,17 +127,17 @@ export const BuyerHome: React.FC<BuyerHomeProps> = (props) => {
                   <p className="truncate text-[11px] font-extrabold text-slate-900">{activeOrders.length} active {activeOrders.length === 1 ? 'order' : 'orders'}</p>
                   <p className="truncate text-[10px] text-slate-600">#{activeOrders[0].id} · {String(activeOrders[0].status || 'placed').replace(/_/g, ' ').toLowerCase()}</p>
                 </div>
-                <button type="button" onClick={() => props.onOpenTracking(activeOrders[0].id)} className="shrink-0 rounded-lg px-2 py-2 text-[11px] font-extrabold text-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">Track ›</button>
+                <Button type="button" variant="secondary" onClick={() => props.onOpenTracking(activeOrders[0].id)} className="min-h-10 shrink-0 rounded-lg border-emerald-200 px-2 py-2 text-[11px] font-extrabold text-emerald-800">Track ›</Button>
               </div>
             )}
             {mode === 'shop' && cart.length > 0 && (
-              <button type="button" onClick={() => setIsCartOpen(true)}
-                aria-label={`Open cart, ${cart.reduce((sum, item) => sum + item.quantity, 0)} items, total ₹${cartCalculations.finalTotal}`}
-                className="flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-slate-900 px-3 py-2.5 text-left text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+              <Button type="button" onClick={() => setIsCartOpen(true)}
+                aria-label={`Open cart, ${cart.reduce((sum, item) => sum + item.quantity, 0)} items, total ${formatINR(cartCalculations.finalTotal)}`}
+                className="min-h-11 flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-slate-900 px-3 py-2.5 text-left text-white hover:bg-slate-800">
                 <ShoppingBag className="h-4 w-4 shrink-0" />
-                <span className="min-w-0 flex-1 truncate text-[11px] font-extrabold">Cart · ₹{cartCalculations.finalTotal}</span>
+                <span className="min-w-0 flex-1 truncate text-[11px] font-extrabold">Cart · {formatINR(cartCalculations.finalTotal)}</span>
                 <span className="shrink-0 text-[10px] font-bold text-slate-300">Checkout ›</span>
-              </button>
+              </Button>
             )}
           </div>
         </section>
