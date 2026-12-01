@@ -6,12 +6,14 @@ import com.kuraliupdates.bazaar.dto.financial.KuLegalTaxProfileDraftRequest;
 import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.financial.contract.FinancialContract;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -28,6 +30,11 @@ class AdminFinancialConfigurationServiceTest {
     @Mock private Authentication actor;
     @InjectMocks private AdminFinancialConfigurationService service;
 
+    @BeforeEach
+    void authenticateAdminActor() {
+        when(actor.isAuthenticated()).thenReturn(true);
+        doReturn(List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))).when(actor).getAuthorities();
+    }
 
     @Test
     void buyerFeeDraftIsAlwaysUnapprovedAndInactiveAndCreatesAuditRecord() {
