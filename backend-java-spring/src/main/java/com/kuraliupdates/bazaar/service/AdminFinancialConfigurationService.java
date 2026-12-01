@@ -151,10 +151,10 @@ public class AdminFinancialConfigurationService {
                 Integer.class, request.sellerId());
         if (exists == null || exists == 0) throw new ApiException(HttpStatus.NOT_FOUND, "Seller not found");
         String overlapSql = request.effectiveTo() == null
-                ? "SELECT COUNT(*) FROM SELLER_TAX_PROFILE_VERSIONS WHERE SELLER_ID=? AND (EFFECTIVE_TO IS NULL OR EFFECTIVE_TO>=?)"
+                ? "SELECT COUNT(*) FROM SELLER_TAX_PROFILE_VERSIONS WHERE SELLER_ID=? AND ((EFFECTIVE_TO IS NULL OR EFFECTIVE_TO>=?) OR EFFECTIVE_FROM>=?)"
                 : "SELECT COUNT(*) FROM SELLER_TAX_PROFILE_VERSIONS WHERE SELLER_ID=? AND (EFFECTIVE_TO IS NULL OR EFFECTIVE_TO>=?) AND EFFECTIVE_FROM<=?";
         Integer overlap = request.effectiveTo() == null
-                ? jdbc.queryForObject(overlapSql, Integer.class, request.sellerId(), java.sql.Date.valueOf(request.effectiveFrom()))
+                ? jdbc.queryForObject(overlapSql, Integer.class, request.sellerId(), java.sql.Date.valueOf(request.effectiveFrom()), java.sql.Date.valueOf(request.effectiveFrom()))
                 : jdbc.queryForObject(overlapSql, Integer.class, request.sellerId(), java.sql.Date.valueOf(request.effectiveFrom()),
                     java.sql.Date.valueOf(request.effectiveTo()));
         if (overlap != null && overlap > 0) {
