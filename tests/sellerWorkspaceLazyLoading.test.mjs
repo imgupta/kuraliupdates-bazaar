@@ -4,6 +4,7 @@ import fs from 'node:fs';
 
 const read = path => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
 const portal = read('../src/features/seller/SellerPortal.tsx');
+const loaders = read('../src/features/seller/ui/lazySellerWorkspaces.tsx');
 
 const workspaces = [
   'SellerOverviewWorkspace',
@@ -19,14 +20,14 @@ const workspaces = [
 test('seller workspaces are code-split and loaded only when their tab is selected', () => {
   for (const workspace of workspaces) {
     assert.match(
-      portal,
+      loaders,
       new RegExp('React\\.lazy\\(\\(\\) => import\\([^)]*' + workspace + '[^)]*\\)'),
       workspace + ' must be dynamically imported',
     );
   }
   for (const workspace of workspaces) {
     assert.doesNotMatch(
-      portal,
+      loaders,
       new RegExp("import \\{ " + workspace + " \\} from"),
       workspace + ' must not remain a static import',
     );
@@ -34,7 +35,8 @@ test('seller workspaces are code-split and loaded only when their tab is selecte
 });
 
 test('lazy seller workspaces expose a consistent accessible loading state', () => {
-  assert.match(portal, /const SellerWorkspaceLoading/);
-  assert.match(portal, /role="status" aria-live="polite"/);
+  assert.match(loaders, /export const SellerWorkspaceLoading/);
+  assert.match(loaders, /role="status" aria-live="polite"/);
   assert.equal((portal.match(/fallback=\{<SellerWorkspaceLoading \/>\}/g) || []).length, 8);
+  assert.match(portal, /from '\.\/ui\/lazySellerWorkspaces'/);
 });
