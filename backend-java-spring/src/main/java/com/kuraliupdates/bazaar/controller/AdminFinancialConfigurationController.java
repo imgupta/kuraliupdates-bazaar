@@ -158,7 +158,7 @@ public class AdminFinancialConfigurationController {
             VALUES (?,'KU',?,?,?,?,?,?,0,?,?,?,?,?,?,?,?,?,?,0,'DRAFT',?,?)
             """, id, java.sql.Date.valueOf(request.effectiveFrom()), sqlDate(request.effectiveTo()),
                 request.legalEntityName().trim(), request.registrationStatus().name(), blankToNull(request.gstin()),
-                null, actor.getName(), blankToNull(request.registeredAddress()), blankToNull(request.stateCode()),
+                blankToNull(request.placeOfSupply()), actor.getName(), blankToNull(request.registeredAddress()), blankToNull(request.stateCode()),
                 blankToNull(request.invoiceSeriesPrefix()), blankToNull(request.commissionSacCode()),
                 blankToNull(request.buyerPlatformFeeSacCode()), blankToNull(request.sellerPlatformFeeSacCode()),
                 blankToNull(request.deliverySacCode()), request.eInvoiceAssessment().name(),
