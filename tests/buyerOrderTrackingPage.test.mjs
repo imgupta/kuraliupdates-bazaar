@@ -6,7 +6,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 test('buyer tracking opens as a dedicated page instead of an overlay modal', () => {
   const portal = read('../src/features/buyer/BuyerPortal.tsx');
-  const page = read('../src/components/Buyer/OrderTrackingPage.tsx');
+  const page = read('../src/features/buyer-orders/ui/OrderTrackingPage.tsx');
   assert.match(portal, /trackingOrderId && \(\s*<OrderTrackingPage/);
   assert.match(portal, /!trackingOrderId && !orderConfirmation && \(activeTab === 'shop' \|\| activeTab === 'daily-help'\) && <BuyerHome/);
   assert.match(portal, /!trackingOrderId && !orderConfirmation && activeTab === 'shop' && <CartDrawer/);
@@ -19,7 +19,7 @@ test('buyer tracking opens as a dedicated page instead of an overlay modal', () 
 });
 
 test('buyer tracking owns one polling loop and passes the same snapshot into the live map', () => {
-  const page = read('../src/components/Buyer/OrderTrackingPage.tsx');
+  const page = read('../src/features/buyer-orders/ui/OrderTrackingPage.tsx');
   const map = read('../src/components/shared/LiveOrderMap.tsx');
   assert.match(page, /setTimeout\(\(\) => \{ void refresh\(\); \}, 15000\)/);
   assert.match(page, /trackingSnapshot=\{trackingSnapshot\}/);
@@ -29,7 +29,7 @@ test('buyer tracking owns one polling loop and passes the same snapshot into the
 });
 
 test('tracking page preserves order actions and marketplace details', () => {
-  const page = read('../src/components/Buyer/OrderTrackingPage.tsx');
+  const page = read('../src/features/buyer-orders/ui/OrderTrackingPage.tsx');
   for (const feature of [
     'BuyerSellerPaymentPanel',
     'BuyerOrderIssuePanel',
@@ -44,9 +44,9 @@ test('tracking page preserves order actions and marketplace details', () => {
 
 
 test('buyer tracking switches orders through swipeable cards, pagination dots, and snapshot isolation', () => {
-  const page = read('../src/components/Buyer/OrderTrackingPage.tsx');
+  const page = read('../src/features/buyer-orders/ui/OrderTrackingPage.tsx');
   const portal = read('../src/features/buyer/BuyerPortal.tsx');
-  const account = read('../src/components/Buyer/BuyerAccountPage.tsx');
+  const account = read('../src/features/buyer-account/ui/BuyerAccountPage.tsx');
   assert.match(page, /Your active orders/);
   assert.match(page, /overflow-x-auto overscroll-x-contain/);
   assert.match(page, /snap-x snap-mandatory/);
@@ -62,7 +62,7 @@ test('buyer tracking switches orders through swipeable cards, pagination dots, a
 
 
 test('tracking page places issue reporting in Help & Support and active orders at the bottom', () => {
-  const page = read('../src/components/Buyer/OrderTrackingPage.tsx');
+  const page = read('../src/features/buyer-orders/ui/OrderTrackingPage.tsx');
   const helpIndex = page.indexOf('aria-label="Help and support"');
   const issueIndex = page.indexOf('<BuyerOrderIssuePanel');
   const carouselIndex = page.indexOf('Your active orders');
@@ -76,7 +76,7 @@ test('tracking page places issue reporting in Help & Support and active orders a
 });
 
 test('group tracking keeps store-pickup orders independent and exposes returns per delivered seller order',()=>{
- const page=read('../src/components/Buyer/OrderTrackingPage.tsx');
+ const page=read('../src/features/buyer-orders/ui/OrderTrackingPage.tsx');
  assert.match(page,/candidate\.checkoutGroupId && candidate\.fulfilmentMode !== 'STORE_PICKUP' \? candidate\.checkoutGroupId : candidate\.id/);
  assert.match(page,/candidate\.fulfilmentMode !== 'STORE_PICKUP' && candidate\.checkoutGroupId === orderId/);
  assert.match(page,/filter\(sellerOrder => \['delivered', 'completed'\]\.includes\(sellerOrder\.status\.toLowerCase\(\)\)\)/);
