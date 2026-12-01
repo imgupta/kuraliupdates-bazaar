@@ -114,6 +114,62 @@ public class AdminSellerFinancialReconciliationController {
         return result;
     }
 
+    @GetMapping("/admin/seller-financial-reconciliation/sellers/{sellerId}/summary")
+    public Map<String,Object> summary(@PathVariable String sellerId,
+            @RequestParam LocalDate from, @RequestParam LocalDate to, Authentication actor) {
+        requireAdmin(actor);
+        validateRange(from, to);
+        return jdbc.queryForMap("""
+            SELECT COUNT(*) ORDER_COUNT,
+                   NVL(SUM(F.PRODUCT_SUBTOTAL),0) PRODUCT_SUBTOTAL,
+                   NVL(SUM(F.PRODUCT_TAX_AMOUNT),0) PRODUCT_TAX_AMOUNT,
+                   NVL(SUM(F.BUYER_DELIVERY_FEE),0) BUYER_DELIVERY_FEE,
+                   NVL(SUM(F.BUYER_PLATFORM_FEE),0) BUYER_PLATFORM_FEE,
+                   NVL(SUM(F.BUYER_SERVICE_TAX_AMOUNT),0) BUYER_SERVICE_TAX_AMOUNT,
+                   NVL(SUM((SELECT NVL(SUM(L.AMOUNT),0) FROM SELLER_COMMISSION_LEDGER L
+                            WHERE L.ORDER_ID=O.ORDER_ID AND L.SELLER_ID=O.SELLER_ID
+                              AND L.ENTRY_TYPE IN ('COMMISSION','REVERSAL'))),0) COMMISSION_NET,
+                   NVL(SUM((SELECT NVL(SUM(C.AMOUNT),0) FROM SELLER_ORDER_CHARGES C
+                            WHERE C.ORDER_ID=O.ORDER_ID AND C.SELLER_ID=O.SELLER_ID)),0) SELLER_PLATFORM_CHARGES,
+                   SUM(CASE WHEN F.SNAPSHOT_ID IS NULL THEN 1 ELSE 0 END) MISSING_SNAPSHOT_COUNT,
+                   SUM(CASE WHEN F.SNAPSHOT_ID IS NOT NULL AND F.TAX_STATUS<>'CONFIGURED' THEN 1 ELSE 0 END) TAX_REVIEW_COUNT,
+                   SUM(CASE WHEN F.SNAPSHOT_ID IS NOT NULL AND F.COMMISSION_BASIS_STATUS='UNCONFIGURED' THEN 1 ELSE 0 END) COMMISSION_BASIS_ISSUE_COUNT,
+                   SUM(CASE WHEN F.SNAPSHOT_ID IS NOT NULL AND ABS(F.ORDER_TOTAL-O.TOTAL_AMOUNT)>0.01 THEN 1 ELSE 0 END) ORDER_TOTAL_MISMATCH_COUNT
+            FROM ORDERS O LEFT JOIN ORDER_FINANCIAL_SNAPSHOTS F ON F.ORDER_ID=O.ORDER_ID
+            WHERE O.SELLER_ID=? AND O.PLACED_AT>=? AND O.PLACED_AT<?
+            """, sellerId, java.sql.Date.valueOf(from), java.sql.Date.valueOf(to.plusDays(1)));
+    }
+
+    @GetMapping("/admin/seller-financial-reconciliation/sellers/{sellerId}/issues")
+    public List<Map<String,Object>> issues(@PathVariable String sellerId,
+            @RequestParam LocalDate from, @RequestParam LocalDate to, Authentication actor) {
+        requireAdmin(actor);
+        validateRange(from, to);
+        return jdbc.queryForList("""
+            SELECT O.ORDER_ID,O.PLACED_AT,O.STATUS ORDER_STATUS,F.SNAPSHOT_ID,
+                   F.TAX_STATUS,F.COMMISSION_BASIS_STATUS,
+                   CASE
+                     WHEN F.SNAPSHOT_ID IS NULL THEN 'MISSING_FINANCIAL_SNAPSHOT'
+                     WHEN F.TAX_STATUS<>'CONFIGURED' THEN 'TAX_REVIEW_REQUIRED'
+                     WHEN F.COMMISSION_BASIS_STATUS='UNCONFIGURED' THEN 'COMMISSION_BASIS_UNCONFIGURED'
+                     WHEN ABS(F.ORDER_TOTAL-O.TOTAL_AMOUNT)>0.01 THEN 'ORDER_TOTAL_MISMATCH'
+                   END ISSUE_CODE,
+                   CASE
+                     WHEN F.SNAPSHOT_ID IS NULL THEN 'No immutable financial snapshot exists for this order'
+                     WHEN F.TAX_STATUS<>'CONFIGURED' THEN 'Tax treatment remains unconfigured or requires review'
+                     WHEN F.COMMISSION_BASIS_STATUS='UNCONFIGURED' THEN 'Commission basis is not configured for this historical order'
+                     WHEN ABS(F.ORDER_TOTAL-O.TOTAL_AMOUNT)>0.01 THEN 'Snapshot order total differs from the order total'
+                   END ISSUE_DESCRIPTION
+            FROM ORDERS O LEFT JOIN ORDER_FINANCIAL_SNAPSHOTS F ON F.ORDER_ID=O.ORDER_ID
+            WHERE O.SELLER_ID=? AND O.PLACED_AT>=? AND O.PLACED_AT<?
+              AND (F.SNAPSHOT_ID IS NULL OR F.TAX_STATUS<>'CONFIGURED'
+                   OR F.COMMISSION_BASIS_STATUS='UNCONFIGURED'
+                   OR ABS(F.ORDER_TOTAL-O.TOTAL_AMOUNT)>0.01)
+            ORDER BY O.PLACED_AT DESC,O.ORDER_ID
+            FETCH FIRST 500 ROWS ONLY
+            """, sellerId, java.sql.Date.valueOf(from), java.sql.Date.valueOf(to.plusDays(1)));
+    }
+
     @GetMapping("/admin/seller-financial-reconciliation/sellers/{sellerId}/orders/{orderId}")
     public Map<String,Object> orderDetail(@PathVariable String sellerId, @PathVariable String orderId,
             Authentication actor) {
