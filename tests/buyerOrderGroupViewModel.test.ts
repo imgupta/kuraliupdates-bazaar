@@ -43,6 +43,7 @@ test('blocks checkout-wide cancellation when any remaining seller order is fulfi
  assert.equal(canCancelBuyerOrderGroup(fulfilled),false);
  assert.equal(canCancelBuyerOrderGroup(paid),false);
  const assigned=toBuyerOrderGroupViewModels([makeOrder('A','accepted_by_seller',{deliveryAgentId:'R-1'})])[0];assert.equal(canCancelBuyerOrderGroup(assigned),false);
+ const batched=toBuyerOrderGroupViewModels([makeOrder('B','accepted_by_seller',{combinedDeliveryBatchId:'BATCH-1'})])[0];assert.equal(canCancelBuyerOrderGroup(batched),false);
  assert.equal(canCancelBuyerOrderGroup(cancelledSibling),false);
 });
 
