@@ -8,7 +8,7 @@ test('buyer tracking opens as a dedicated page instead of an overlay modal', () 
   const portal = read('../src/features/buyer/BuyerPortal.tsx');
   const page = read('../src/components/Buyer/OrderTrackingPage.tsx');
   assert.match(portal, /trackingOrderId && \(\s*<OrderTrackingPage/);
-  assert.match(portal, /!trackingOrderId && \(activeTab === 'shop' \|\| activeTab === 'daily-help'\) && <BuyerHome/);
+  assert.match(portal, /!trackingOrderId && !orderConfirmation && \(activeTab === 'shop' \|\| activeTab === 'daily-help'\) && <BuyerHome/);
   assert.match(portal, /!trackingOrderId && activeTab === 'shop' && <CartDrawer/);
   assert.match(page, /min-h-screen bg-slate-50/);
   assert.match(page, /max-w-6xl/);
