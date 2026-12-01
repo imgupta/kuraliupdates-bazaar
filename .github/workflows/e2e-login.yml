@@ -48,6 +48,8 @@ jobs:
         run: bun add --dev @playwright/test
       - name: TypeScript checks
         run: bun run lint
+      - name: Shared UI formatter regression tests
+        run: node --import tsx --test tests/sharedFormatters.test.ts
       - name: Database-independent API smoke runner regression tests
         run: node --test tests/productionSmoke.test.mjs
       - name: Buyer launch readiness evidence guard

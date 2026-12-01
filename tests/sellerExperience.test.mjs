@@ -280,3 +280,22 @@ test('seller product, discount and purchase-bill forms expose visible labels and
   assert.match(invoices, /Quantity[\s\S]{0,160}aria-label="Manual quantity"/);
   assert.match(invoices, /Unit cost \(₹\)[\s\S]{0,160}aria-label="Purchase cost"/);
 });
+
+
+test('shared design tokens are imported globally and preserve seller palette aliases', () => {
+  const sharedTokens = read('../src/shared/design-tokens.css');
+  assert.match(sellerStyles, /@import "\.\/shared\/design-tokens\.css"/);
+  for (const token of [
+    '--ku-color-surface:',
+    '--ku-color-text-primary:',
+    '--ku-color-action-primary:',
+    '--ku-color-success:',
+    '--ku-space-4:',
+    '--ku-radius-card:',
+    '--ku-motion-standard:',
+  ]) {
+    assert.ok(sharedTokens.includes(token), 'missing shared token ' + token);
+  }
+  assert.match(sellerStyles, /--seller-surface: var\(--ku-color-surface\)/);
+  assert.match(sellerStyles, /--seller-focus-ring: var\(--ku-color-focus\)/);
+});

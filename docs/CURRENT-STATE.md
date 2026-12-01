@@ -34,6 +34,18 @@ Buyer discovery/checkout/tracking/support/returns; seller onboarding/CRM/catalog
 - Draft tax/fee configuration is not approval or activation.
 - Source code does not prove hosted provider configuration, Oracle migration state, deployment health, data residency or legal compliance.
 
+## Daily Help buyer experience
+
+See [Daily Help buyer experience](DAILY-HELP-BUYER-EXPERIENCE.md) for the current buyer booking journey, availability semantics, OTP visibility and UX constraints.
+
+## Buyer launch readiness
+
+See [Buyer launch readiness audit](BUYER-LAUNCH-READINESS-AUDIT.md) for the current source/evidence separation and the explicit public-launch blockers. Source documentation and passing code checks alone do not approve public launch.
+
+## Current UI foundation and multi-order audit
+
+See [PR1 shared UI foundation and multi-order audit](PR1-FOUNDATION-AND-MULTI-ORDER-AUDIT.md) for the source-backed frontend boundary inventory, design-token foundation and multi-seller checkout audit.
+
 ## Maintained references
 
 [Architecture](../ARCHITECTURE.md) · [Deployment](../DEPLOYMENT.md) · [All flows](ALL-FLOWS-END-TO-END.md) · [API](API.md) · [Database](DATABASE.md) · [Buyer and Daily Help](BUYER-AND-DAILY-HELP.md) · [Seller operations](SELLER-OPERATIONS.md) · [Financial and order commerce](FINANCIAL-AND-ORDER-COMMERCE.md) · [Security](SECURITY-AND-COMPLIANCE.md) · [Testing and release](TESTING-AND-RELEASE.md)

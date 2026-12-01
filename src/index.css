@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./shared/design-tokens.css";
 
 
 /*
@@ -7,26 +8,26 @@
  * seller surfaces; this introduces names, not a new brand palette.
  */
 .seller-experience {
-  --seller-surface: #ffffff;
-  --seller-surface-muted: #f8fafc;
-  --seller-text-display: #020617;
-  --seller-text-primary: #0f172a;
-  --seller-text-strong: #1e293b;
-  --seller-text-label: #334155;
-  --seller-text-secondary: #475569;
-  --seller-text-muted: #64748b;
-  --seller-text-faint: #94a3b8;
-  --seller-border-default: #e2e8f0;
-  --seller-border-control: #cbd5e1;
-  --seller-action-primary: #2563eb;
-  --seller-focus-ring: #2563eb;
-  --seller-status-info: #1d4ed8;
-  --seller-status-success: #047857;
-  --seller-status-warning: #78350f;
-  --seller-status-danger: #be123c;
-  --seller-radius-control: 0.75rem;
-  --seller-radius-card: 1rem;
-  --seller-space-card: 1rem;
+  --seller-surface: var(--ku-color-surface);
+  --seller-surface-muted: var(--ku-color-surface-muted);
+  --seller-text-display: var(--ku-color-text-display);
+  --seller-text-primary: var(--ku-color-text-primary);
+  --seller-text-strong: var(--ku-color-text-strong);
+  --seller-text-label: var(--ku-color-text-label);
+  --seller-text-secondary: var(--ku-color-text-secondary);
+  --seller-text-muted: var(--ku-color-text-muted);
+  --seller-text-faint: var(--ku-color-text-faint);
+  --seller-border-default: var(--ku-color-border);
+  --seller-border-control: var(--ku-color-border-control);
+  --seller-action-primary: var(--ku-color-action-primary);
+  --seller-focus-ring: var(--ku-color-focus);
+  --seller-status-info: var(--ku-color-info);
+  --seller-status-success: var(--ku-color-success);
+  --seller-status-warning: var(--ku-color-warning);
+  --seller-status-danger: var(--ku-color-danger);
+  --seller-radius-control: var(--ku-radius-control);
+  --seller-radius-card: var(--ku-radius-card);
+  --seller-space-card: var(--ku-space-4);
 }
 
 .seller-experience .seller-token-focus:focus-visible {
