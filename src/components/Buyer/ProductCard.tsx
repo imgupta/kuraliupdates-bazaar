@@ -2,6 +2,7 @@ import React from 'react';
 import { ShoppingBag, Star, Store, Plus, Minus, Heart, Scale, MessageCircle } from 'lucide-react';
 import { Product } from '../../types';
 import { formatProductUnitPrice } from '../../utils/productUnitPricing';
+import { formatINR } from '../../shared/formatters/money';
 
 interface ProductCardProps {
   product: Product;
@@ -75,9 +76,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
         <div className="border-t border-slate-100 pt-2">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className="text-lg font-black text-slate-900">₹{effectivePrice}</span>
-            {product.mrp > effectivePrice && <span className="text-[11px] text-slate-400 line-through">₹{product.mrp}</span>}
-            {savings > 0 && <span className="text-[10px] font-bold text-emerald-700">Save ₹{savings}</span>}
+            <span className="text-lg font-black text-slate-900">{formatINR(effectivePrice)}</span>
+            {product.mrp > effectivePrice && <span className="text-[11px] text-slate-400 line-through">{formatINR(product.mrp)}</span>}
+            {savings > 0 && <span className="text-[10px] font-bold text-emerald-700">Save {formatINR(savings)}</span>}
           </div>
           <p className={`mt-0.5 text-[10px] font-bold ${product.stock > 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
             {product.stock > 0 ? 'In stock' : 'Out of stock'}
