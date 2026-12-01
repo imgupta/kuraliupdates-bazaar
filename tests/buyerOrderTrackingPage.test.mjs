@@ -12,6 +12,8 @@ test('buyer tracking opens as a dedicated page instead of an overlay modal', () 
   assert.match(portal, /!trackingOrderId && activeTab === 'shop' && <CartDrawer/);
   assert.match(page, /min-h-screen bg-slate-50/);
   assert.match(page, /max-w-6xl/);
+  assert.match(page, /toBuyerOrderGroupViewModels/);
+  assert.match(page, /orderGroup\.sellerOrders\.map/);
   assert.doesNotMatch(page, /fixed inset-0|aria-modal="true"|document\.body\.style\.overflow/);
   assert.match(page, /Back to orders/);
 });
