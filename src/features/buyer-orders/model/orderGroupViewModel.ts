@@ -44,12 +44,8 @@ export interface BuyerOrderGroupViewModel {
   checkoutGroupId?: string;
   status: string;
   paymentStatus: string;
-  /** Current amount payable across non-cancelled seller orders only. */
+  /** Sum of persisted seller-order snapshots; not a recomputed refund/payable amount. */
   totalAmount: number;
-  /** Original checkout snapshot total before seller cancellations. */
-  originalTotalAmount: number;
-  /** Persisted totals of cancelled seller orders, excluded from current payable. */
-  cancelledOrderTotal: number;
   itemCount: number;
   isMultiSeller: boolean;
   cancellationEligible: boolean;
@@ -93,24 +89,17 @@ export const toBuyerOrderGroupViewModels = (orders: Order[]): BuyerOrderGroupVie
       : children;
     const cancellationEligible = canCancelSellerOrderSet(cancellationChildren.map(toSellerOrderViewModel));
     const paymentStates = new Set(sellerOrders.map(item => item.paymentStatus));
-    const activeSellerOrders = sellerOrders.filter(item => !isCancelledSellerOrder(item));
-    const cancelledSellerOrders = sellerOrders.filter(isCancelledSellerOrder);
-    const originalTotalAmount = sellerOrders.reduce((sum, item) => sum + item.totalAmount, 0);
-    const cancelledOrderTotal = cancelledSellerOrders.reduce((sum, item) => sum + item.totalAmount, 0);
-    const revisedPayableTotal = activeSellerOrders.reduce((sum, item) => sum + item.totalAmount, 0);
+
     return {
       id: group.id,
       sourceOrder: group,
       checkoutGroupId: group.checkoutGroupId,
       status: String(group.status || 'placed'),
       paymentStatus: paymentStates.size > 1 ? 'mixed' : sellerOrders[0]?.paymentStatus || 'pending',
-      // A seller cancellation does not mutate the stored financial snapshot.
-      // The Buyer-facing payable is therefore the sum of remaining child totals;
-      // each child's existing delivery-fee allocation remains unchanged.
-      totalAmount: revisedPayableTotal,
-      originalTotalAmount,
-      cancelledOrderTotal,
-      itemCount: activeSellerOrders.reduce((sum, item) => sum + item.itemCount, 0),
+      // Preserve persisted financial snapshots. Refund/current-payable and delivery-fee
+      // allocation policy is not defined, so the UI must not invent a revised total.
+      totalAmount: Number(group.totalAmount || 0),
+      itemCount: sellerOrders.reduce((sum, item) => sum + item.itemCount, 0),
       isMultiSeller: sellerOrders.length > 1,
       cancellationEligible,
       sellerOrders,
