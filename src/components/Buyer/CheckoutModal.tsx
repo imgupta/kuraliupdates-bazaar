@@ -22,7 +22,7 @@ import { buyerPaymentsApi } from '../../services/domains/buyerPaymentsApi';
 import type { CartItem, Order } from '../../types';
 import { getCheckoutDeliveryLocation } from '../../entities/checkoutDeliveryLocation';
 import { buyNowDeliveryFee, checkoutItemSubtotal, checkoutPickupTotal, checkoutReferenceSavings, checkoutSellerIds, checkoutUnitPrice } from '../../entities/checkoutPricing';
-import { Button } from '../../shared/ui';
+import { Button, useDialogFocus } from '../../shared/ui';
 
 interface CheckoutModalProps {
   onClose: () => void;
@@ -99,6 +99,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
   const displayedTotal = isolatedBuyNow ? itemSubtotal + displayedDeliveryFee : cartCalculations.finalTotal;
   const multiSellerCart = new Set(checkoutItems.map(item => item.product.sellerId)).size > 1;
   const pickupTotal = checkoutPickupTotal(isolatedBuyNow, itemSubtotal, cartCalculations);
+  const dialogRef = useDialogFocus(onClose);
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,7 +139,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
-      <div className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col border border-slate-200 overflow-hidden">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Review and place your order" tabIndex={-1} className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col border border-slate-200 overflow-hidden">
         {/* Header */}
         <div className="px-6 py-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white flex items-center justify-between">
           <div className="flex items-center gap-2.5">
