@@ -25,6 +25,10 @@ The seller portal supports:
 
 Backend owns stock, price, seller ownership, order state, payment state, return state and financial calculations. The browser is not authoritative.
 
+## Seller workspace loading
+
+The Seller portal shell and navigation remain available immediately. Overview, orders, inventory, payments, returns, complaints, purchase invoices and billing workspaces are loaded on demand when their tab is selected, with a shared accessible loading state. This code-splitting optimization does not change routes, API calls, authorization, seller ownership checks, order actions, payment/refund behavior, OCR processing or billing calculations.
+
 ## Purchase invoice OCR and product entry
 
 ```mermaid
