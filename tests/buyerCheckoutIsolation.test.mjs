@@ -65,3 +65,15 @@ test('buyer ETA is admin-configurable, snapshotted by backend, and disabled when
   assert.match(orders, /estimatedDeliveryMins\(deliveryConfigurationService\.estimatedDeliveryMins\(\)\)/);
   assert.match(migration, /ADD ESTIMATED_DELIVERY_MINS NUMBER\(3\)/);
 });
+
+test('multi-store pickup checkout keeps all seller orders independent in buyer history and confirmation', () => {
+  const operations = read('../src/context/useOrderDeliveryOperations.ts');
+  const visibility = read('../src/entities/buyerOrderVisibility.ts');
+  const grouping = read('../src/entities/orderGrouping.ts');
+  const receipt = read('../src/features/buyer-orders/ui/BuyerOrderConfirmation.tsx');
+  assert.match(operations, /independentPickupCheckout = isStorePickupCheckout && confirmedOrders\.length > 1/);
+  assert.match(operations, /ordersForContext = independentPickupCheckout \? groupedBuyerOrders : \[buyerOrder\]/);
+  assert.match(visibility, /order\.fulfilmentMode !== 'STORE_PICKUP'/);
+  assert.match(grouping, /fulfilmentMode === 'STORE_PICKUP'/);
+  assert.match(receipt, /groups\.flatMap\(group => group\.sellerOrders\)/);
+});
