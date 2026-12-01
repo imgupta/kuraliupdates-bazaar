@@ -115,7 +115,10 @@ export const AdminFinancialConfiguration: React.FC = () => {
         taxRate: Number(draft.taxRate), priceMode: draft.priceMode,
         jurisdictionMode: draft.jurisdictionMode,
         taxComponentSplit: [draft.cgstRate,draft.sgstRate,draft.igstRate,draft.cessRate].some(value => value !== '')
-          ? { cgstRate: Number(draft.cgstRate), sgstRate: Number(draft.sgstRate), igstRate: Number(draft.igstRate), cessRate: Number(draft.cessRate) } : null,
+          ? { cgstRate: draft.cgstRate === '' ? null : Number(draft.cgstRate),
+              sgstRate: draft.sgstRate === '' ? null : Number(draft.sgstRate),
+              igstRate: draft.igstRate === '' ? null : Number(draft.igstRate),
+              cessRate: draft.cessRate === '' ? null : Number(draft.cessRate) } : null,
         classificationCode: draft.classificationCode || null,
       };
     } else if (kind === 'buyer-fee') {
