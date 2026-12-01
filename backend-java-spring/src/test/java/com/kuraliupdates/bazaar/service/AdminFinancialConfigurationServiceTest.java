@@ -63,6 +63,23 @@ class AdminFinancialConfigurationServiceTest {
     }
 
     @Test
+    void sellerPlatformFeeDraftIsInactiveImmutableAndAudited() {
+        when(actor.getName()).thenReturn("admin-test");
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class)))
+            .thenReturn(1, 0);
+
+        Map<String,Object> result = service.createSellerPlatformFeeRule(
+            "seller-1", "PERCENTAGE", new BigDecimal("1.250"),
+            LocalDate.of(2027, 1, 1), "Commercial review pending", "CASE-SELLER-FEE-001", actor);
+
+        assertEquals("DRAFT", result.get("reviewStatus"));
+        assertEquals(false, result.get("approved"));
+        assertEquals(false, result.get("active"));
+        verify(jdbc).update(contains("INSERT INTO SELLER_PLATFORM_FEE_RULES"), any(Object[].class));
+        verify(jdbc).update(contains("INSERT INTO FINANCIAL_CONFIGURATION_AUDIT"), any(Object[].class));
+    }
+
+    @Test
     void buyerFeeDraftIsAlwaysUnapprovedAndInactiveAndCreatesAuditRecord() {
         when(actor.getName()).thenReturn("admin-test");
         BuyerPlatformFeeRuleDraftRequest request = new BuyerPlatformFeeRuleDraftRequest(
