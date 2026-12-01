@@ -33,6 +33,7 @@ const initialDraft: Record<string, string> = {
   gstin: '',
   registeredAddress: '',
   stateCode: '',
+  placeOfSupply: '',
   invoiceSeriesPrefix: '',
   commissionSacCode: '',
   buyerPlatformFeeSacCode: '',
@@ -119,7 +120,7 @@ export const AdminFinancialConfiguration: React.FC = () => {
       body = {
         ...common, legalEntityName: draft.legalEntityName,
         registrationStatus: draft.registrationStatus, gstin: draft.gstin || null,
-        registeredAddress: draft.registeredAddress || null, stateCode: draft.stateCode || null,
+        registeredAddress: draft.registeredAddress || null, stateCode: draft.stateCode || null, placeOfSupply: draft.placeOfSupply || null,
         placeOfSupply: draft.placeOfSupply || null, invoiceSeriesPrefix: draft.invoiceSeriesPrefix || null,
         commissionSacCode: draft.commissionSacCode || null,
         buyerPlatformFeeSacCode: draft.buyerPlatformFeeSacCode || null,
@@ -236,6 +237,7 @@ export const AdminFinancialConfiguration: React.FC = () => {
         {field('gstin', 'GSTIN (only if registered)', false, 'text', 15)}
         {field('registeredAddress', 'Registered address', false, 'text', 500)}
         {field('stateCode', 'State code', false, 'text', 2)}
+        {field('placeOfSupply', 'Place of supply', false, 'text', 80)}
         {field('invoiceSeriesPrefix', 'Invoice series prefix', false, 'text', 24)}
         {field('commissionSacCode', 'Commission SAC code', false, 'text', 20)}
         {field('buyerPlatformFeeSacCode', 'Buyer platform fee SAC code', false, 'text', 20)}
