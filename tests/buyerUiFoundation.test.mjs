@@ -22,6 +22,7 @@ test('Buyer checkout hands the server-confirmed grouped order to its receipt and
  const sellerOrders=read('../src/components/Seller/SellerOrdersWorkspace.tsx');
  const confirmation=read('../src/features/buyer-orders/ui/BuyerOrderConfirmation.tsx');
  assert.match(checkout,/onOrderPlaced\?\.\(created\)/);
+ assert.match(checkout,/submitInFlightRef = useRef\(false\)/);assert.match(checkout,/isProcessing \|\| submitInFlightRef\.current/);assert.match(checkout,/submitInFlightRef\.current = true/);
  assert.match(portal,/onOrderPlaced=\{order => \{ setTrackingOrderId\(null\); setOrderConfirmation\(order\); \}\}/);
  assert.match(portal,/<BuyerOrderConfirmation/);
  assert.match(confirmation,/toBuyerOrderGroupViewModels/);
