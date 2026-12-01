@@ -88,16 +88,19 @@ test('group tracking keeps store-pickup orders independent and exposes returns p
 });
 
 
-test('tracking preserves stored financial snapshots when seller orders are cancelled',()=>{
+test('tracking and order history display revised payable after seller cancellation',()=>{
  const page=read('../src/features/buyer-orders/ui/OrderTrackingPage.tsx');
  const model=read('../src/features/buyer-orders/model/orderGroupViewModel.ts');
  const card=read('../src/features/buyer-orders/ui/BuyerOrderGroupCard.tsx');
- assert.match(model,/totalAmount: Number\(group\.totalAmount \|\| 0\)/);
- assert.match(page,/Stored total/);
- assert.match(page,/revised payable and refund allocation are not calculated here/);
- assert.match(card,/Stored order total/);
- assert.match(card,/revised payable and refund allocation are not calculated here/);
- assert.doesNotMatch(model,/cancelledOrderTotal|originalTotalAmount|revisedPayableTotal/);
- assert.doesNotMatch(page,/Revised payable|Cancelled seller orders excluded/);
- assert.doesNotMatch(card,/Revised payable|Cancelled seller orders excluded/);
+ assert.match(model,/revisedPayableTotal: number/);
+ assert.match(model,/revisedPayableTotal = sellerOrders/);
+ assert.match(model,/cancelledOrderTotal = sellerOrders/);
+ assert.match(page,/Revised payable/);
+ assert.match(page,/Cancelled seller orders excluded/);
+ assert.match(page,/orderGroup\\.revisedPayableTotal/);
+ assert.match(page,/orderGroup\\.cancelledOrderTotal/);
+ assert.match(card,/Revised payable/);
+ assert.match(card,/Cancelled seller orders excluded/);
+ assert.match(card,/Excluded from payable/);
+ assert.match(card,/group\\.revisedPayableTotal/);
 });
