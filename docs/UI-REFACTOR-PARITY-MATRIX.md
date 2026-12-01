@@ -12,7 +12,7 @@ Baseline: `main` at `2a2c802756dfad201c33d4fd831ddbfb9dde20eb` (1 December 2026)
 | Compare | Comparable seller offers | `CompareSellersModal.tsx`, `comparableProducts.ts` | Strict comparable product/pack matching | Retained |
 | Bargaining | Negotiation entry and chat | `NegotiationChatModal.tsx`, `services/domains/negotiationChatApi.ts` | Authenticated chat and offer lifecycle | Retained |
 | Saved | Favourites and named lists | `BuyerSavedListsPanel.tsx`, `OnlineShopHome.tsx` | Local-device persistence; unavailable products omitted | Retained |
-| Cart | Quantity, remove, coupon, totals | `CartDrawer.tsx` | Empty, populated, coupon error/success | Retained |
+| Cart | Quantity, remove, coupon, totals | `CartDrawer.tsx`, `shared/ui`, `shared/formatters/money.ts` | Empty, populated, coupon error/success; shared Button and INR formatting | Partially implemented |
 | Checkout | Single/multi-seller, delivery/pickup, COD/UPI | `CheckoutModal.tsx`, `buyerOrdersApi.ts` | Address, seller payment availability, review/payment, processing; submit uses shared accessible Button | Partially implemented; no semantics changed |
 | Orders | Current and historical orders, cancellation | `BuyerAccountPage.tsx`, `buyerOrderGroupViewModel.ts` | Empty/current/history, per-seller child states | Implemented |
 | Tracking | Progress, map, rider, OTP, sponsor card, buy again | `OrderTrackingPage.tsx`, `shared/LiveOrderMap.tsx`, `buyer-orders/model/orderGroupViewModel.ts` | Polling, terminal states, pickup and delivery; combined checkout seller states now use shared group view model | Partially implemented |
