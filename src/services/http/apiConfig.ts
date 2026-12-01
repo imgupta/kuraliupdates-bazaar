@@ -1,9 +1,16 @@
 /** Shared API configuration for every first-party portal.
  *
- * Browser traffic always targets the current origin. Vercel rewrites production
- * /api/v1 requests to Render; Vite proxies the same path during local development.
+ * VITE_API_BASE_URL can point the browser directly at the verified API custom
+ * domain. Until that domain is configured and verified, the default remains
+ * same-origin /api/v1 and the existing Vercel rewrite continues to work.
+ *
+ * Examples:
+ *   unset                         -> /api/v1
+ *   https://api.kuraliupdates.com/api/v1 -> https://api.kuraliupdates.com/api/v1
  */
-export const API_BASE_URL = '/api/v1';
+const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
+
+export const API_BASE_URL = (configuredApiBaseUrl || '/api/v1').replace(/\\/+$/, '');
 
 export const adminAuthHeaders = (): Record<string, string> => {
   let token: string | null = null;
