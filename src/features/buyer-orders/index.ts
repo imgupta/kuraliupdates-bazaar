@@ -1,5 +1,5 @@
 /** Public boundary for Buyer order history, tracking, payments, issues and returns. */
-export { OrderTrackingPage } from '../../components/Buyer/OrderTrackingPage';
+export { OrderTrackingPage } from './ui/OrderTrackingPage';
 export { BuyerSellerPaymentPanel } from '../../components/Buyer/BuyerSellerPaymentPanel';
 export { BuyerOrderIssuePanel } from '../../components/Buyer/BuyerOrderIssuePanel';
 export { BuyerReturnPanel } from '../../components/Buyer/BuyerReturnPanel';
