@@ -53,7 +53,7 @@ const safeSponsorUrl = (value?: string) => {
 
 export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, onClose, onSwitchOrder }) => {
   const { orders, user, products, addToCart, syncWithBackend, showToast } = useApp();
-  const order = orders.find(o => o.id === orderId || o.checkoutGroupId === orderId);
+  const order = orders.find(o => o.id === orderId || (o.fulfilmentMode !== 'STORE_PICKUP' && o.checkoutGroupId === orderId));
   const [trackingSnapshot, setTrackingSnapshot] = useState<any>(null);
   const [pickupOtp, setPickupOtp] = useState('');
   const [pickupSubmitting, setPickupSubmitting] = useState(false);
@@ -102,8 +102,9 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
     const cardStep = firstCard.getBoundingClientRect().width + 12;
     const index = Math.max(0, Math.min(activeOrders.length - 1, Math.round(container.scrollLeft / cardStep)));
     const nextOrder = activeOrders[index];
-    if (nextOrder && nextOrder.id !== orderId && nextOrder.checkoutGroupId !== orderId) {
-      switchTrackedOrder(nextOrder.checkoutGroupId || nextOrder.id);
+    if (nextOrder) {
+      const nextId = nextOrder.fulfilmentMode !== 'STORE_PICKUP' && nextOrder.checkoutGroupId ? nextOrder.checkoutGroupId : nextOrder.id;
+      if (nextId !== orderId) switchTrackedOrder(nextId);
     }
   };
   const scrollToOrder = (index: number) => {
@@ -450,7 +451,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
                   const candidateStatus = String(candidate.status || 'placed').replace(/_/g, ' ').toLowerCase();
                   const eta = candidate.estimatedDeliveryTime || (candidate.estimatedDeliveryMins ? String(candidate.estimatedDeliveryMins) + ' min' : null);
                   return (
-                    <button key={candidate.checkoutGroupId || candidate.id} type="button" data-order-carousel-card="true"
+                    <button key={candidate.fulfilmentMode !== 'STORE_PICKUP' && candidate.checkoutGroupId ? candidate.checkoutGroupId : candidate.id} type="button" data-order-carousel-card="true"
                       aria-current={selected ? 'true' : undefined}
                       aria-label={'Track order ' + candidate.id + ', ' + candidateStatus}
                       onClick={() => switchTrackedOrder(candidate.checkoutGroupId || candidate.id)}
