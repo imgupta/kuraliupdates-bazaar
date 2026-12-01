@@ -65,7 +65,7 @@ test('Daily Help history is compact by default and can be expanded', () => {
 });
 
 test('buyer order and cart dock stays compact on mobile', () => {
-  const buyerHome = readFileSync('src/components/Buyer/BuyerHome.tsx', 'utf8');
+  const buyerHome = readFileSync('src/features/buyer-catalogue/ui/BuyerHome.tsx', 'utf8');
   assert.match(buyerHome, /Keep the order shortcut compact/);
   assert.match(buyerHome, /activeOrders\[0\]\.id/);
   assert.match(buyerHome, /Track ›/);
