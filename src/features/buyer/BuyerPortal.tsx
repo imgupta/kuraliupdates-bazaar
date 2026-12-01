@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Home, Package, ShoppingBag, UserRound, Headset } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
 import { BuyerHome } from '../buyer-catalogue';
 import { CartDrawer, CheckoutModal } from '../buyer-cart-checkout';
 import { OrderTrackingPage } from '../buyer-orders';
@@ -82,12 +81,12 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
               const active = activeTab === id;
               return <button key={id} type="button" onClick={() => selectTab(id)} aria-current={active ? 'page' : undefined}
                 className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-extrabold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 ${active ? 'bg-amber-50 text-amber-800' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'}`}>
-                <span className="relative"><Icon className="h-4 w-4" />{id === 'shop' && cart.length > 0 && <span className="absolute -right-2 -top-2 min-w-4 rounded-full bg-rose-600 px-1 text-center text-[9px] leading-4 text-white">{cart.reduce((sum,item)=>sum+item.quantity,0)}</span>}</span>
+                <span className="relative"><Icon className="h-4 w-4" />{id === 'shop' && cart.length > 0 && <Badge tone="danger" className="absolute -right-4 -top-3 min-w-4 justify-center px-1">{cart.reduce((sum,item)=>sum+item.quantity,0)}</Badge>}</span>
                 <span>{label}</span>
               </button>;
             })}
           </div>
-          {activeTab === 'shop' && cart.length > 0 && <div className="mx-auto mt-1 max-w-xl text-center text-[10px] font-semibold text-slate-500">{cart.length} product line(s) · ₹{cartCalculations.finalTotal}</div>}
+          {activeTab === 'shop' && cart.length > 0 && <div className="mx-auto mt-1 max-w-xl text-center text-[10px] font-semibold text-slate-500">{cart.length} product line(s) · {formatINR(cartCalculations.finalTotal)}</div>}
         </nav>
       )}
     </>
