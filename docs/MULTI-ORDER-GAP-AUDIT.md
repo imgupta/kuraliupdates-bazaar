@@ -109,7 +109,7 @@ Existing backend regression evidence:
 
 ## 5. Business decisions required before changing money or delivery semantics
 
-1. **Partial seller cancellation and Buyer totals:** Seller cancellation marks one seller order cancelled but preserves its persisted subtotal, discounts, delivery fee and total. The Buyer grouping projection sums all child snapshots. Should the Buyer see the original checkout gross total with a separate cancelled/refund line, or should the current payable total be recomputed? If recomputed, define how the delivery fee is allocated when the first child carries the delivery-fee snapshot. Do not silently subtract the cancelled child in frontend code.
+1. **Partial seller cancellation and Buyer totals — decision recorded:** Buyer revised payable is the sum of non-cancelled seller-order persisted totals. Cancelled seller-order totals are shown separately as excluded, alongside the original checkout total. Each remaining seller order keeps its own persisted delivery-fee snapshot; cancelled fees are not redistributed. This is a display-only projection and is not a refund amount, payment adjustment, or ledger mutation.
 2. **Buyer cancellation scope:** A standalone order can be cancelled individually; a multi-seller checkout cancellation cancels all remaining eligible children. There is no Buyer API to cancel one seller child within a multi-seller group. Confirm whether group-wide cancellation is the intended contract or whether a new server-side per-seller cancellation operation is required.
 3. **Partially-ready delivery groups:** Current rider availability waits until all seller orders are READY_FOR_PICKUP before exposing a combined group. Confirm whether this hold-until-all-ready behavior is desired or whether ready children should be offered as separate rider jobs before the full group is ready.
 4. **Shared OTP with separate-job fallback:** Combined claim creates one OTP for all children. Individual claim leaves the existing OTP on the individual child. Confirm whether the checkout-level OTP should remain shared for separately claimed seller jobs or be rotated per seller order.
@@ -120,6 +120,6 @@ Existing backend regression evidence:
 - No database schema or migration changes in this audit.
 - No payment, refund, GST, commission, seller-direct payment, rider payout or OTP contract changes.
 - No mutating tests against live/shared business records.
-- Revised payable is a presentation total derived from active seller-order snapshots; it is not a refund calculation, payment adjustment, or ledger mutation. Do not reallocate delivery fees or mutate stored order snapshots.
+- Revised payable is the sum of active seller-order snapshots; cancelled seller-order snapshots are separately disclosed. This is not a refund calculation, payment adjustment, or ledger mutation. Retain active delivery-fee snapshots as stored; do not reallocate fees or mutate stored order snapshots.
 - Keep backend ownership checks authoritative; frontend hiding/filtering is not authorization.
 - Treat this audit as source evidence, not proof of deployed runtime behavior.
