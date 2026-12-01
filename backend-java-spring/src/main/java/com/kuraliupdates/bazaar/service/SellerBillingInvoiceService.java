@@ -280,11 +280,11 @@ public class SellerBillingInvoiceService {
         List<Map<String,Object>> lines=invoiceLines(invoiceId,sellerId);
         List<Map<String,Object>> creditNotes=jdbc.queryForList("""
             SELECT CREDIT_NOTE_ID,AMOUNT,REASON,CREATED_AT FROM SELLER_BILLING_CREDIT_NOTES
-            WHERE INVOICE_ID=? AND SELLER_ID=? AND STATUS='ISSUED' ORDER BY CREATED_AT,CREDIT_NOTE_ID
+            WHERE INVOICE_ID=? AND SELLER_ID=? AND STATUS='ISSUED' ORDER BY CREATED_AT,CREDIT_NOTE_ID FETCH FIRST 5 ROWS ONLY
             """,invoiceId,sellerId);
         List<Map<String,Object>> debitNotes=jdbc.queryForList("""
             SELECT DEBIT_NOTE_ID,AMOUNT,REASON,CREATED_AT FROM SELLER_BILLING_DEBIT_NOTES
-            WHERE INVOICE_ID=? AND SELLER_ID=? AND STATUS='ISSUED' ORDER BY CREATED_AT,DEBIT_NOTE_ID
+            WHERE INVOICE_ID=? AND SELLER_ID=? AND STATUS='ISSUED' ORDER BY CREATED_AT,DEBIT_NOTE_ID FETCH FIRST 5 ROWS ONLY
             """,invoiceId,sellerId);
         try(PDDocument document=new PDDocument(); ByteArrayOutputStream output=new ByteArrayOutputStream()) {
             PDPage page=new PDPage();
@@ -310,7 +310,7 @@ public class SellerBillingInvoiceService {
                     y=pdfLine(stream,regular,8,50,y-5,text.length()>115?text.substring(0,115):text);
                     if(y<90) break;
                 }
-                if (!creditNotes.isEmpty()) {
+                if (!creditNotes.isEmpty() && y > 160) {
                     y=pdfLine(stream,bold,9,50,y-12,"Linked credit notes");
                     for (Map<String,Object> note : creditNotes) {
                         String detail="Credit note "+note.get("CREDIT_NOTE_ID")+" | INR "+note.get("AMOUNT")+" | "+safePdf(String.valueOf(note.get("REASON")));
@@ -318,7 +318,7 @@ public class SellerBillingInvoiceService {
                         if (y<120) break;
                     }
                 }
-                if (!debitNotes.isEmpty() && y>120) {
+                if (!debitNotes.isEmpty() && y>160) {
                     y=pdfLine(stream,bold,9,50,y-10,"Linked debit notes");
                     for (Map<String,Object> note : debitNotes) {
                         String detail="Debit note "+note.get("DEBIT_NOTE_ID")+" | INR "+note.get("AMOUNT")+" | "+safePdf(String.valueOf(note.get("REASON")));
