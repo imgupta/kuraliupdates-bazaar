@@ -150,6 +150,7 @@ export interface Order {
   status: OrderStatus;
   placedAt: string;
   deliveryAgentId?: string;
+  combinedDeliveryBatchId?: string;
   deliveryAgentName?: string;
   deliveryAgentPhone?: string;
   deliveryAgentVehicle?: string;
