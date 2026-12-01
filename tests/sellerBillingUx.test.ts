@@ -80,7 +80,7 @@ test('seller billing workspace prioritizes payable and credit while retaining th
   assert.match(component, /Charges by order/);
   assert.match(component, /Prepaid top-up history/);
   assert.match(component, /Monthly KuraliUpdates commercial statements/);
-  assert.match(component, /Commercial statement · Not a GST\\/tax invoice/);
+  assert.match(component, /Commercial statement · Not a GST\/tax invoice/);
   assert.match(component, /Credit notes/);
   assert.match(component, /Debit notes/);
   assert.match(component, /downloadRetryInvoiceId \? 'Retry PDF download' : 'Refresh data'/);
