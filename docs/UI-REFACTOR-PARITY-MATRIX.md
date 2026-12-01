@@ -24,18 +24,21 @@ Baseline: `main` at `2a2c802756dfad201c33d4fd831ddbfb9dde20eb` (1 December 2026)
 | Help | Support and complaint history | `BuyerHelpSupport.tsx` | Empty, submit, error/retry, history | Retained |
 | Daily Help | Service discovery, slots, booking lifecycle | `DailyHelpHome.tsx`, `dailyHelpApi.ts` | Loading, availability, booking, status, OTP presentation | Retained; presentation only |
 
-## Seller portal (inventory baseline for later workstreams)
+## Seller portal (combined PR5 + PR6 implementation)
 
-| Area | Screen / capability | Current component / boundary | Planned work |
+| Area | Screen / capability | Current component / boundary | Planned work and current status |
 |---|---|---|---|
-| Shell | Role navigation and seller portal shell | `features/seller/SellerPortal.tsx`, `components/Header.tsx` | PR5 |
-| Overview | Seller operational summary and attention items | `features/seller/SellerPortal.tsx` | PR5 |
-| Orders | Seller orders workspace and lifecycle actions | `SellerOrdersWorkspace.tsx`, seller feature actions | PR5 |
-| Inventory | Product catalogue and product form | Seller feature components and `sellerProductFormPresentation.ts` | PR5 |
-| Payments | Seller-direct payment status | Seller portal payment workspace | PR6 |
-| Returns | Seller return decisions | Seller portal return workspace | PR6 |
-| Complaints | Seller issue/complaint handling | Seller portal complaint workspace | PR6 |
-| Billing | Commercial statements and invoice presentation | Seller billing feature and financial APIs | PR6, presentation only; billing logic is out of scope |
+| Shell | Role navigation and seller portal shell | `features/seller/SellerPortal.tsx`, `components/Seller/SellerWorkspaceNavigation.tsx` | PR5 — in progress; preserve the existing four-section navigation and all tabs |
+| Overview | Seller operational summary and attention items | `SellerOverviewWorkspace.tsx` | PR5 — in progress; workspace is loaded on demand |
+| Orders | Seller orders workspace and lifecycle actions | `SellerOrdersWorkspace.tsx`, seller feature actions | PR5 — in progress; workspace is loaded on demand |
+| Inventory | Product catalogue and product form | `SellerInventoryWorkspace.tsx`, seller product form | PR5 — in progress; workspace is loaded on demand |
+| Purchase invoices | Invoice upload, OCR review and product-entry workflow | `SellerPurchaseInvoiceWorkspace.tsx` | PR5 — in progress; workspace is loaded on demand; OCR remains advisory and seller confirmation is required |
+| Payments | Seller-direct payment status and seller-funded refund evidence | `SellerPaymentWorkspace.tsx` | PR6 — in progress; workspace is loaded on demand; payment/refund behavior is unchanged |
+| Returns | Seller return decisions and receipt evidence | `SellerReturnsWorkspace.tsx` | PR6 — in progress; workspace is loaded on demand; seller remains responsible for seller-direct refund execution |
+| Complaints | Seller issue/complaint handling and suspension visibility | `SellerComplaintsWorkspace.tsx` | PR6 — in progress; workspace is loaded on demand; configured unresolved-complaint threshold remains authoritative |
+| Billing | Commercial statements, payable-to-KU status and invoice presentation | `SellerBillingWorkspace.tsx`, billing feature actions | PR6 — in progress; presentation only; no billing, ledger, statement or fee-rule changes |
+
+The initial PR5/PR6 implementation slice code-splits all eight operational workspaces with `React.lazy` and an accessible shared loading state. This is a presentation/performance change only. The complete PR remains in progress: shell/controller extraction, workspace-level feature boundaries, accessibility, performance and full parity verification are still release criteria.
 
 ## Multi-order correctness audit
 
