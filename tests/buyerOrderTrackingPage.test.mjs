@@ -52,7 +52,7 @@ test('buyer tracking switches orders through swipeable cards, pagination dots, a
   assert.match(page, /snap-x snap-mandatory/);
   assert.match(page, /onScroll=\{handleOrderCarouselScroll\}/);
   assert.match(page, /aria-label=\{'Show order/);
-  assert.match(page, /switchTrackedOrder\(candidate\.checkoutGroupId \|\| candidate\.id\)/);
+  assert.match(page, /switchTrackedOrder\(candidate\.fulfilmentMode !== 'STORE_PICKUP' && candidate\.checkoutGroupId \? candidate\.checkoutGroupId : candidate\.id\)/);
   assert.match(page, /terminalStatuses/);
   assert.match(page, /seen\.has\(groupKey\)/);
   assert.match(page, /setTrackingSnapshot\(null\)/);
