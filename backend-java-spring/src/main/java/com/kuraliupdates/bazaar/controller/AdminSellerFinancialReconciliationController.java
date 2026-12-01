@@ -116,10 +116,17 @@ public class AdminSellerFinancialReconciliationController {
 
     @GetMapping("/admin/seller-financial-reconciliation/sellers/{sellerId}/summary")
     public Map<String,Object> summary(@PathVariable String sellerId,
-            @RequestParam LocalDate from, @RequestParam LocalDate to, Authentication actor) {
+            @RequestParam LocalDate from, @RequestParam LocalDate to,
+            @RequestParam(required=false) String orderStatus,
+            @RequestParam(required=false) String paymentStatus,
+            @RequestParam(required=false) String invoiceStatus, Authentication actor) {
         requireAdmin(actor);
         validateRange(from, to);
-        return jdbc.queryForMap("""
+        StringBuilder where = new StringBuilder(" WHERE O.SELLER_ID=? AND O.PLACED_AT>=? AND O.PLACED_AT<?");
+        List<Object> args = new ArrayList<>(List.of(sellerId, java.sql.Date.valueOf(from),
+                java.sql.Date.valueOf(to.plusDays(1))));
+        appendFilters(where, args, orderStatus, paymentStatus, invoiceStatus);
+        String sql = """
             WITH COMMISSION_TOTALS AS (
               SELECT SELLER_ID,ORDER_ID,SUM(AMOUNT) COMMISSION_NET
               FROM SELLER_COMMISSION_LEDGER
@@ -145,16 +152,28 @@ public class AdminSellerFinancialReconciliationController {
             LEFT JOIN ORDER_FINANCIAL_SNAPSHOTS F ON F.ORDER_ID=O.ORDER_ID
             LEFT JOIN COMMISSION_TOTALS C ON C.ORDER_ID=O.ORDER_ID AND C.SELLER_ID=O.SELLER_ID
             LEFT JOIN SELLER_CHARGE_TOTALS SC ON SC.ORDER_ID=O.ORDER_ID AND SC.SELLER_ID=O.SELLER_ID
-            WHERE O.SELLER_ID=? AND O.PLACED_AT>=? AND O.PLACED_AT<?
-            """, sellerId, java.sql.Date.valueOf(from), java.sql.Date.valueOf(to.plusDays(1)));
+            """ + where;
+        return jdbc.queryForMap(sql, args.toArray());
     }
 
     @GetMapping("/admin/seller-financial-reconciliation/sellers/{sellerId}/issues")
     public List<Map<String,Object>> issues(@PathVariable String sellerId,
-            @RequestParam LocalDate from, @RequestParam LocalDate to, Authentication actor) {
+            @RequestParam LocalDate from, @RequestParam LocalDate to,
+            @RequestParam(required=false) String orderStatus,
+            @RequestParam(required=false) String paymentStatus,
+            @RequestParam(required=false) String invoiceStatus, Authentication actor) {
         requireAdmin(actor);
         validateRange(from, to);
-        return jdbc.queryForList("""
+        StringBuilder where = new StringBuilder(" WHERE O.SELLER_ID=? AND O.PLACED_AT>=? AND O.PLACED_AT<?");
+        List<Object> args = new ArrayList<>(List.of(sellerId, java.sql.Date.valueOf(from),
+                java.sql.Date.valueOf(to.plusDays(1))));
+        appendFilters(where, args, orderStatus, paymentStatus, invoiceStatus);
+        where.append("""
+             AND (F.SNAPSHOT_ID IS NULL OR F.TAX_STATUS<>'CONFIGURED'
+                  OR F.COMMISSION_BASIS_STATUS='UNCONFIGURED'
+                  OR ABS(F.ORDER_TOTAL-O.TOTAL_AMOUNT)>0.01)
+            """);
+        String sql = """
             SELECT O.ORDER_ID,O.PLACED_AT,O.STATUS ORDER_STATUS,F.SNAPSHOT_ID,
                    F.TAX_STATUS,F.COMMISSION_BASIS_STATUS,
                    CASE
@@ -170,13 +189,11 @@ public class AdminSellerFinancialReconciliationController {
                      WHEN ABS(F.ORDER_TOTAL-O.TOTAL_AMOUNT)>0.01 THEN 'Snapshot order total differs from the order total'
                    END ISSUE_DESCRIPTION
             FROM ORDERS O LEFT JOIN ORDER_FINANCIAL_SNAPSHOTS F ON F.ORDER_ID=O.ORDER_ID
-            WHERE O.SELLER_ID=? AND O.PLACED_AT>=? AND O.PLACED_AT<?
-              AND (F.SNAPSHOT_ID IS NULL OR F.TAX_STATUS<>'CONFIGURED'
-                   OR F.COMMISSION_BASIS_STATUS='UNCONFIGURED'
-                   OR ABS(F.ORDER_TOTAL-O.TOTAL_AMOUNT)>0.01)
+            """ + where + """
             ORDER BY O.PLACED_AT DESC,O.ORDER_ID
             FETCH FIRST 500 ROWS ONLY
-            """, sellerId, java.sql.Date.valueOf(from), java.sql.Date.valueOf(to.plusDays(1)));
+            """;
+        return jdbc.queryForList(sql, args.toArray());
     }
 
     @GetMapping("/admin/seller-financial-reconciliation/sellers/{sellerId}/orders/{orderId}")
@@ -249,6 +266,29 @@ public class AdminSellerFinancialReconciliationController {
         result.put("sent", "SENT".equals(String.valueOf(result.get("STATUS"))));
         result.put("notice", "No configured provider worker is present; PENDING means queued, not delivered.");
         return result;
+    }
+
+    private void appendFilters(StringBuilder where, List<Object> args,
+                               String orderStatus, String paymentStatus, String invoiceStatus) {
+        if (orderStatus != null && !orderStatus.isBlank()) {
+            where.append(" AND UPPER(O.STATUS)=?");
+            args.add(orderStatus.trim().toUpperCase(Locale.ROOT));
+        }
+        if (paymentStatus != null && !paymentStatus.isBlank()) {
+            where.append(" AND UPPER(O.PAYMENT_STATUS)=?");
+            args.add(paymentStatus.trim().toUpperCase(Locale.ROOT));
+        }
+        if (invoiceStatus != null && !invoiceStatus.isBlank()) {
+            String filter = invoiceStatus.trim().toUpperCase(Locale.ROOT);
+            if ("NOT_INVOICED".equals(filter)) {
+                where.append(" AND NOT EXISTS (SELECT 1 FROM SELLER_BILLING_INVOICE_LINES IL JOIN SELLER_BILLING_INVOICES I ON I.INVOICE_ID=IL.INVOICE_ID WHERE IL.ORDER_ID=O.ORDER_ID AND I.SELLER_ID=O.SELLER_ID)");
+            } else if (Set.of("ISSUED","PARTIALLY_PAID","PAID","VOID").contains(filter)) {
+                where.append(" AND EXISTS (SELECT 1 FROM SELLER_BILLING_INVOICE_LINES IL JOIN SELLER_BILLING_INVOICES I ON I.INVOICE_ID=IL.INVOICE_ID WHERE IL.ORDER_ID=O.ORDER_ID AND I.SELLER_ID=O.SELLER_ID AND I.STATUS=?)");
+                args.add(filter);
+            } else {
+                throw bad("Unsupported invoice status filter");
+            }
+        }
     }
 
     private void requireAdmin(Authentication actor) {
