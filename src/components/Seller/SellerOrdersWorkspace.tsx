@@ -152,6 +152,7 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
             fulfilmentMode: order.fulfilmentMode,
             items: order.items,
             totalAmount: order.totalAmount,
+            deliveryAgentId: order.deliveryAgentId,
           });
           return (
             <article key={order.orderId} className="min-w-0 space-y-4 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
