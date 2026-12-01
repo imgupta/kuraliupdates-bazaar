@@ -225,7 +225,7 @@ public class OrderService {
             if (orderId == null) throw new ApiException(HttpStatus.CONFLICT, "Checkout idempotency record is incomplete; retry with the same key");
             OrderEntity existing = orderRepository.findLockedByOrderId(orderId)
                     .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "Previously created order could not be reloaded"));
-            return new OrderPlacementResponse(OrderResponse.from(existing), existing.getDeliveryOtp());
+            return new OrderPlacementResponse(OrderResponse.from(existing));
         }
         if (request.paymentMethod() == null || !Set.of("COD", "UPI").contains(request.paymentMethod().trim().toUpperCase(Locale.ROOT))) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Select Cash on Delivery or seller-direct UPI.");
