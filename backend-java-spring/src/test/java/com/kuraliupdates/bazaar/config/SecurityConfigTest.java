@@ -73,6 +73,18 @@ class SecurityConfigTest {
     }
 
     @Test
+    void apiDocumentationIsNotPublicAndRequiresAdminWhenExplicitlyEnabled() throws Exception {
+        mockMvc.perform(get("/v3/api-docs/test")).andExpect(status().is4xxClientError());
+
+        when(authService.requireUser("admin-session"))
+                .thenReturn(UserEntity.builder().userId("admin-1").role("ADMIN").build());
+        mockMvc.perform(get("/v3/api-docs/test")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer admin-session"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("admin-docs"));
+    }
+
+    @Test
     void protectsBuyerSellerDeliveryAndUnknownRoutesByDefault() throws Exception {
         mockMvc.perform(get("/auth/me")).andExpect(status().is4xxClientError());
         mockMvc.perform(get("/buyers/orders")).andExpect(status().is4xxClientError());
@@ -193,6 +205,9 @@ class SecurityConfigTest {
 
         @PostMapping("/analytics/search")
         ResponseEntity<Void> publicSearchAnalytics() { return ResponseEntity.accepted().build(); }
+
+        @GetMapping("/v3/api-docs/test")
+        String protectedApiDocs() { return "admin-docs"; }
 
         @GetMapping("/auth/me")
         String protectedAuthMe() { return "protected"; }
