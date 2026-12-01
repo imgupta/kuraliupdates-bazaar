@@ -12,6 +12,7 @@ import { BuyerOrderIssuePanel } from './BuyerOrderIssuePanel';
 import { BuyerReturnPanel } from './BuyerReturnPanel';
 import { BuyerOrderAdjustmentPanel } from './BuyerOrderAdjustmentPanel';
 import { OrderFinancialBreakdown } from '../shared/OrderFinancialBreakdown';
+import { toBuyerOrderGroupViewModels } from '../../features/buyer-orders/model/orderGroupViewModel';
 
 interface OrderTrackingPageProps {
   orderId: string;
@@ -59,6 +60,13 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
   const [detailsOpen, setDetailsOpen] = useState(false);
   const trackingOrderId = order?.trackingOrderId || orderId;
   const orderItems = Array.isArray(order?.items) ? order.items : [];
+  const orderGroup = useMemo(() => {
+    if (!order) return null;
+    const sourceOrders = Array.isArray(order.checkoutGroupOrders) && order.checkoutGroupOrders.length > 0
+      ? order.checkoutGroupOrders
+      : [order];
+    return toBuyerOrderGroupViewModels(sourceOrders)[0] || null;
+  }, [order]);
   const activeOrders = useMemo(() => {
     const email = user.email?.trim().toLowerCase();
     const phone = user.phone?.replace(/\D/g, '');
@@ -342,16 +350,20 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
             </section>
           )}
 
-          {order.checkoutGroupOrders && order.checkoutGroupOrders.length > 1 && (
-            <section className="space-y-2 rounded-2xl border border-blue-100 bg-blue-50 p-3 lg:col-span-4">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-xs font-black uppercase tracking-wider text-blue-900">One combined order · {order.checkoutGroupOrders.length} stores</h2>
-                <span className="text-[10px] font-bold text-blue-700">Single delivery</span>
+          {orderGroup && orderGroup.sellerOrders.length > 1 && (
+            <section className="space-y-2 rounded-2xl border border-blue-100 bg-blue-50 p-3 lg:col-span-4" aria-label="Seller orders in this checkout">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-xs font-black uppercase tracking-wider text-blue-900">One checkout · {orderGroup.sellerOrders.length} stores</h2>
+                <span className="text-[10px] font-bold text-blue-700">{orderGroup.itemCount} items · ₹{orderGroup.totalAmount.toFixed(2)}</span>
               </div>
-              {order.checkoutGroupOrders.map((sellerOrder, index) => (
-                <div key={sellerOrder.id} className="flex items-start justify-between gap-2 rounded-xl bg-white/80 px-3 py-2">
-                  <div className="min-w-0"><p className="text-xs font-bold text-slate-800">Pickup {index + 1}: {sellerOrder.sellerName || sellerOrder.sellerId}</p><p className="text-[11px] text-slate-500">{sellerOrder.sellerAddress || sellerOrder.sellerLocality}</p></div>
-                  <span className="shrink-0 text-[10px] font-bold capitalize text-blue-800">{String(sellerOrder.status).replace(/_/g, ' ')}</span>
+              {orderGroup.sellerOrders.map((sellerOrder, index) => (
+                <div key={sellerOrder.orderId} className="flex min-w-0 items-start justify-between gap-2 rounded-xl bg-white/80 px-3 py-2">
+                  <div className="min-w-0">
+                    <p className="break-words text-xs font-bold text-slate-800">{sellerOrder.sellerName}</p>
+                    <p className="mt-0.5 text-[11px] text-slate-500">Seller order #{sellerOrder.orderId} · {sellerOrder.itemCount} item(s) · {sellerOrder.fulfilmentMode.replace(/_/g, ' ')}</p>
+                    <p className="mt-0.5 text-[10px] text-slate-500">Payment: {sellerOrder.paymentStatus.replace(/_/g, ' ')}</p>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-blue-50 px-2 py-1 text-[10px] font-bold capitalize text-blue-800">{sellerOrder.status.replace(/_/g, ' ')}</span>
                 </div>
               ))}
             </section>
