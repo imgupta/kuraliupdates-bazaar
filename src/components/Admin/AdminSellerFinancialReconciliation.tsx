@@ -58,10 +58,14 @@ export const AdminSellerFinancialReconciliation: React.FC = () => {
       if (orderStatus) params.set('orderStatus', orderStatus);
       if (paymentStatus) params.set('paymentStatus', paymentStatus);
       if (invoiceStatus) params.set('invoiceStatus', invoiceStatus);
+      const summaryParams = new URLSearchParams({ from, to });
+      if (orderStatus) summaryParams.set('orderStatus', orderStatus);
+      if (paymentStatus) summaryParams.set('paymentStatus', paymentStatus);
+      if (invoiceStatus) summaryParams.set('invoiceStatus', invoiceStatus);
       const [result, summaryResult, issueResult] = await Promise.all([
         read(await fetch(API_BASE_URL + '/admin/seller-financial-reconciliation/sellers/' + encodeURIComponent(sellerId) + '/orders?' + params.toString(), { headers: auth(), cache: 'no-store' })),
-        read(await fetch(API_BASE_URL + '/admin/seller-financial-reconciliation/sellers/' + encodeURIComponent(sellerId) + '/summary?' + new URLSearchParams({ from, to }).toString(), { headers: auth(), cache: 'no-store' })),
-        read(await fetch(API_BASE_URL + '/admin/seller-financial-reconciliation/sellers/' + encodeURIComponent(sellerId) + '/issues?' + new URLSearchParams({ from, to }).toString(), { headers: auth(), cache: 'no-store' })),
+        read(await fetch(API_BASE_URL + '/admin/seller-financial-reconciliation/sellers/' + encodeURIComponent(sellerId) + '/summary?' + summaryParams.toString(), { headers: auth(), cache: 'no-store' })),
+        read(await fetch(API_BASE_URL + '/admin/seller-financial-reconciliation/sellers/' + encodeURIComponent(sellerId) + '/issues?' + summaryParams.toString(), { headers: auth(), cache: 'no-store' })),
       ]);
       setOrders(Array.isArray(result.items) ? result.items : []);
       setTotalOrders(Number(result.total || 0));
