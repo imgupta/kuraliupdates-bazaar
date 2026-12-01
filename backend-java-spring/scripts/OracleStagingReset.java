@@ -9,23 +9,14 @@ import java.util.Locale;
 
 /**
  * One-time destructive reset for the dedicated KuraliUpdates Oracle staging schema.
- *
- * Required environment variables:
- * ORACLE_JDBC_URL, ORACLE_USERNAME, ORACLE_PASSWORD
- * KU_STAGING_RESET_CONFIRM=DROP_ALL_TABLES_IN_STAGING
- * KU_STAGING_EXPECTED_SCHEMA=<exact Oracle schema owner>
- * KU_STAGING_EXPECTED_DB_NAME=<expected DB_NAME from SYS_CONTEXT>
- * KU_STAGING_EXPECTED_SERVICE=<expected SERVICE_NAME from SYS_CONTEXT>
- *
- * This drops tables owned by the connected schema only. It does not drop the
- * schema/user, sequences, standalone views, packages, procedures, or the database.
- * Oracle DDL commits implicitly; a failed run can leave a partially emptied schema.
+ * Requires explicit confirmation and exact expected schema/database/service values.
+ * Drops tables owned by the connected schema only; it never drops the schema or database.
+ * Oracle DDL commits implicitly, so a failed run may leave a partially emptied schema.
  */
 public final class OracleStagingReset {
     private static final String CONFIRMATION = "DROP_ALL_TABLES_IN_STAGING";
 
-    private OracleStagingReset() {
-    }
+    private OracleStagingReset() { }
 
     public static void main(String[] args) throws Exception {
         String jdbcUrl = required("ORACLE_JDBC_URL");
@@ -34,36 +25,31 @@ public final class OracleStagingReset {
         String expectedSchema = required("KU_STAGING_EXPECTED_SCHEMA");
         String expectedDbName = required("KU_STAGING_EXPECTED_DB_NAME");
         String expectedService = required("KU_STAGING_EXPECTED_SERVICE");
-        String confirmation = required("KU_STAGING_RESET_CONFIRM");
 
-        if (!"jdbc:oracle:".startsWith(jdbcUrl.substring(0, Math.min(jdbcUrl.length(), 12)))) {
+        if (!jdbcUrl.toLowerCase(Locale.ROOT).startsWith("jdbc:oracle:")) {
             throw new IllegalStateException("ORACLE_JDBC_URL must be an Oracle JDBC URL.");
         }
-        if (!CONFIRMATION.equals(confirmation)) {
+        if (!CONFIRMATION.equals(required("KU_STAGING_RESET_CONFIRM"))) {
             throw new IllegalStateException("Explicit reset confirmation is missing.");
         }
         if (!username.equalsIgnoreCase(expectedSchema)) {
             throw new IllegalStateException(
-                "ORACLE_USERNAME must exactly match KU_STAGING_EXPECTED_SCHEMA."
+                "ORACLE_USERNAME must match KU_STAGING_EXPECTED_SCHEMA."
             );
         }
 
         try (Connection connection = DriverManager.getConnection(jdbcUrl, username, password)) {
             connection.setAutoCommit(true);
             DatabaseIdentity identity = readIdentity(connection);
-
-            requireMatch("connected schema", identity.schema(), expectedSchema);
+            requireMatch("schema", identity.schema(), expectedSchema);
             requireMatch("database name", identity.databaseName(), expectedDbName);
             requireMatch("service name", identity.serviceName(), expectedService);
 
-            System.out.printf(
-                "Verified Oracle target: schema=%s, database=%s, service=%s%n",
-                identity.schema(), identity.databaseName(), identity.serviceName()
-            );
+            System.out.printf("Verified target: schema=%s, database=%s, service=%s%n",
+                identity.schema(), identity.databaseName(), identity.serviceName());
 
             List<String> tables = readTableNames(connection);
             System.out.printf("Tables to drop: %d%n", tables.size());
-
             int dropped = 0;
             for (String table : tables) {
                 String sql = "DROP TABLE " + quoteIdentifier(table)
@@ -73,21 +59,17 @@ public final class OracleStagingReset {
                     dropped++;
                     System.out.println("DROPPED " + table);
                 } catch (Exception exception) {
-                    System.err.printf(
-                        "Stopped after %d successful drops. Failed table: %s. Reason: %s%n",
-                        dropped, table, exception.getMessage()
-                    );
+                    System.err.printf("Stopped after %d drops; failed table %s: %s%n",
+                        dropped, table, exception.getMessage());
                     throw exception;
                 }
             }
 
             int remaining = countTables(connection);
-            System.out.printf("Reset complete. Dropped=%d, remainingTables=%d%n",
+            System.out.printf("Reset finished: dropped=%d, remainingTables=%d%n",
                 dropped, remaining);
             if (remaining != 0) {
-                throw new IllegalStateException(
-                    "Schema still contains tables; inspect USER_TABLES before proceeding."
-                );
+                throw new IllegalStateException("Oracle schema still contains tables.");
             }
         }
     }
@@ -104,9 +86,8 @@ public final class OracleStagingReset {
             if (!result.next()) {
                 throw new IllegalStateException("Could not read Oracle connection identity.");
             }
-            return new DatabaseIdentity(
-                result.getString(1), result.getString(2), result.getString(3)
-            );
+            return new DatabaseIdentity(result.getString(1), result.getString(2),
+                result.getString(3));
         }
     }
 
@@ -124,8 +105,7 @@ public final class OracleStagingReset {
 
     private static int countTables(Connection connection) throws Exception {
         try (Statement statement = connection.createStatement();
-             ResultSet result = statement.executeQuery(
-                 "SELECT COUNT(*) FROM USER_TABLES")) {
+             ResultSet result = statement.executeQuery("SELECT COUNT(*) FROM USER_TABLES")) {
             result.next();
             return result.getInt(1);
         }
@@ -138,19 +118,17 @@ public final class OracleStagingReset {
     private static String required(String name) {
         String value = System.getenv(name);
         if (value == null || value.isBlank()) {
-            throw new IllegalStateException("Required environment variable is missing: " + name);
+            throw new IllegalStateException("Missing required environment variable: " + name);
         }
         return value.trim();
     }
 
     private static void requireMatch(String label, String actual, String expected) {
         if (actual == null || !actual.trim().equalsIgnoreCase(expected.trim())) {
-            throw new IllegalStateException(
-                "Oracle " + label + " mismatch. Actual value does not match the expected staging target."
-            );
+            throw new IllegalStateException("Oracle " + label
+                + " does not match the explicitly expected staging target.");
         }
     }
 
-    private record DatabaseIdentity(String schema, String databaseName, String serviceName) {
-    }
+    private record DatabaseIdentity(String schema, String databaseName, String serviceName) { }
 }
