@@ -258,9 +258,11 @@ export const SellerBillingWorkspace: React.FC = () => {
                     </button>
                   </div>
                 </div>
-                <div className="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-slate-50 p-3 text-xs">
+                <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-3 text-xs sm:grid-cols-3 lg:grid-cols-5">
                   <div><p className="text-slate-600">Total</p><strong className="mt-1 block tabular-nums">{formatSellerBillingMoney(invoice.TOTAL_AMOUNT)}</strong></div>
                   <div><p className="text-slate-600">Paid</p><strong className="mt-1 block tabular-nums">{formatSellerBillingMoney(invoice.PAID_AMOUNT)}</strong></div>
+                  <div><p className="text-slate-600">Credit notes</p><strong className="mt-1 block tabular-nums">{formatSellerBillingMoney(invoice.CREDIT_NOTE_AMOUNT)}</strong></div>
+                  <div><p className="text-slate-600">Debit notes</p><strong className="mt-1 block tabular-nums">{formatSellerBillingMoney(invoice.DEBIT_NOTE_AMOUNT)}</strong></div>
                   <div><p className="text-slate-600">Due</p><strong className="mt-1 block tabular-nums">{formatSellerBillingMoney(invoice.OUTSTANDING_AMOUNT)}</strong></div>
                 </div>
               </article>
