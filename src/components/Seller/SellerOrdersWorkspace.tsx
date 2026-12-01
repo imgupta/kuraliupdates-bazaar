@@ -17,6 +17,7 @@ type SellerOrder = {
   paymentStatus?: string;
   fulfilmentMode?: string;
   deliveryAgentId?: string;
+  combinedDeliveryBatchId?: string;
   items?: Array<{ itemId?: string; productId?: string; title?: string; quantity?: number; unitPrice?: number | string; totalPrice?: number | string }>;
 };
 
@@ -154,6 +155,7 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
             items: order.items,
             totalAmount: order.totalAmount,
             deliveryAgentId: order.deliveryAgentId,
+            combinedDeliveryBatchId: order.combinedDeliveryBatchId,
           });
           return (
             <article key={order.orderId} className="min-w-0 space-y-4 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
