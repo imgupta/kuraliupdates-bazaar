@@ -47,8 +47,18 @@ export interface BuyerOrderGroupViewModel {
   totalAmount: number;
   itemCount: number;
   isMultiSeller: boolean;
+  cancellationEligible: boolean;
   sellerOrders: BuyerSellerOrderViewModel[];
 }
+
+const canCancelSellerOrderSet = (sellerOrders: BuyerSellerOrderViewModel[]): boolean => {
+  const remaining = sellerOrders.filter(item => item.status.toLowerCase() !== 'cancelled');
+  return remaining.length > 0 && remaining.every(item =>
+    ['placed', 'accepted_by_seller'].includes(item.status.toLowerCase())
+      && !['paid', 'payment_confirmed'].includes(item.paymentStatus.toLowerCase())
+      && !item.hasDeliveryAssignment,
+  );
+};
 
 /** One display model for a buyer checkout, retaining each seller order's independent state. */
 export const toBuyerOrderGroupViewModels = (orders: Order[]): BuyerOrderGroupViewModel[] => {
@@ -68,6 +78,12 @@ export const toBuyerOrderGroupViewModels = (orders: Order[]): BuyerOrderGroupVie
       ...toSellerOrderViewModel(child),
       sourceOrder: child,
     }));
+    // Store-pickup orders remain separate cards, but buyer cancellation is
+    // still checkout-wide. Evaluate eligibility against every sibling order.
+    const cancellationChildren = group.checkoutGroupId
+      ? sellerOrders.filter(item => item.sourceOrder?.checkoutGroupId === group.checkoutGroupId).map(item => item.sourceOrder!)
+      : children;
+    const cancellationEligible = canCancelSellerOrderSet(cancellationChildren.map(toSellerOrderViewModel));
     const paymentStates = new Set(sellerOrders.map(item => item.paymentStatus));
     return {
       id: group.id,
@@ -78,17 +94,11 @@ export const toBuyerOrderGroupViewModels = (orders: Order[]): BuyerOrderGroupVie
       totalAmount: Number(group.totalAmount || 0),
       itemCount: sellerOrders.reduce((sum, item) => sum + item.itemCount, 0),
       isMultiSeller: sellerOrders.length > 1,
+      cancellationEligible,
       sellerOrders,
     };
   });
 };
 
-/** Mirrors the buyer cancellation gate: one standalone order or every remaining seller order must be cancellable. */
-export const canCancelBuyerOrderGroup = (group: BuyerOrderGroupViewModel): boolean => {
-  const remaining = group.sellerOrders.filter(item => item.status.toLowerCase() !== 'cancelled');
-  return remaining.length > 0 && remaining.every(item =>
-    ['placed', 'accepted_by_seller'].includes(item.status.toLowerCase())
-      && !['paid', 'payment_confirmed'].includes(item.paymentStatus.toLowerCase())
-      && !item.hasDeliveryAssignment,
-  );
-};
+/** Mirrors the server's all-or-nothing buyer cancellation gate, including store-pickup siblings. */
+export const canCancelBuyerOrderGroup = (group: BuyerOrderGroupViewModel): boolean => group.cancellationEligible;
