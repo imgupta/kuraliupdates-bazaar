@@ -102,9 +102,31 @@ export const useOrderDeliveryOperations = ({
           items: (placement.order.items || []).map((line: any) => ({ ...line })),
         }))
       : [confirmed];
-    const buyerOrder = groupCheckoutOrders(confirmedOrders)[0] || confirmed;
+    const groupedBuyerOrders = groupCheckoutOrders(confirmedOrders);
+    // Delivery checkouts become one buyer-facing group. Store-pickup seller
+    // orders remain independent, but all of them must survive in local history.
+    const independentPickupCheckout = isStorePickupCheckout && confirmedOrders.length > 1;
+    const buyerOrder = groupedBuyerOrders[0] || confirmed;
+    const ordersForContext = independentPickupCheckout ? groupedBuyerOrders : [buyerOrder];
+    const confirmationOrder: Order = independentPickupCheckout ? {
+      ...buyerOrder,
+      checkoutGroupOrders: confirmedOrders,
+      checkoutGroupOrderIds: confirmedOrders.map(order => order.id),
+      sellerIds: [...new Set(confirmedOrders.map(order => order.sellerId).filter(Boolean))],
+      sellerNames: [...new Set(confirmedOrders.map(order => order.sellerName).filter(Boolean))],
+      sellerName: [...new Set(confirmedOrders.map(order => order.sellerName).filter(Boolean))].join(', '),
+      items: confirmedOrders.flatMap(order => order.items || []),
+      subtotal: confirmedOrders.reduce((sum, order) => sum + Number(order.subtotal || 0), 0),
+      itemSubtotal: confirmedOrders.reduce((sum, order) => sum + Number(order.itemSubtotal ?? order.subtotal ?? 0), 0),
+      billDiscountAmount: confirmedOrders.reduce((sum, order) => sum + Number(order.billDiscountAmount || 0), 0),
+      couponDiscountAmount: confirmedOrders.reduce((sum, order) => sum + Number(order.couponDiscountAmount || 0), 0),
+      deliveryFee: 0,
+      totalAmount: confirmedOrders.reduce((sum, order) => sum + Number(order.totalAmount || 0), 0),
+      fulfilmentMode: 'STORE_PICKUP',
+      deliveryOtp: '',
+    } : buyerOrder;
     const replacedIds = new Set(confirmedOrders.map(order => order.id));
-    setOrders(prev => [buyerOrder, ...prev.filter(order =>
+    setOrders(prev => [...ordersForContext, ...prev.filter(order =>
       !replacedIds.has(order.id) && (!buyerOrder.checkoutGroupId || order.checkoutGroupId !== buyerOrder.checkoutGroupId)
     )]);
     if (!isIsolatedCheckout) clearCart();
@@ -112,7 +134,7 @@ export const useOrderDeliveryOperations = ({
     showToast(confirmedOrders.length > 1
       ? `One KuraliUpdates order placed across ${confirmedOrders.length} stores!`
       : `Order #${confirmed.id} placed successfully!`, 'success');
-    return buyerOrder;
+    return confirmationOrder;
   };
 
   const updateOrderStatus = (orderId: string, status: OrderStatus, note?: string) => {
