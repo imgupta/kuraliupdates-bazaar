@@ -1,6 +1,30 @@
 -- PR3: auditable financial configuration review and invoice document metadata.
 -- This migration is additive. All new rules remain disabled and unapproved.
 
+-- Seller platform-fee rules are included in the same maker/reviewer workflow.
+-- Existing active rows are fail-closed until a reviewer records an approval.
+ALTER TABLE SELLER_PLATFORM_FEE_RULES ADD (
+  APPROVED NUMBER(1) DEFAULT 0 NOT NULL,
+  APPROVED_BY VARCHAR2(255),
+  APPROVED_AT TIMESTAMP,
+  REVIEW_STATUS VARCHAR2(20) DEFAULT 'DRAFT' NOT NULL,
+  CHANGE_REASON VARCHAR2(500),
+  EVIDENCE_REFERENCE VARCHAR2(500)
+);
+UPDATE SELLER_PLATFORM_FEE_RULES SET ACTIVE=0, APPROVED=0, REVIEW_STATUS='DRAFT'
+  WHERE ACTIVE=1;
+ALTER TABLE SELLER_PLATFORM_FEE_RULES ADD CONSTRAINT CK_SELLER_PLATFORM_FEE_APPROVAL
+  CHECK (APPROVED IN (0,1) AND (ACTIVE=0 OR APPROVED=1));
+ALTER TABLE SELLER_PLATFORM_FEE_RULES ADD CONSTRAINT CK_SELLER_PLATFORM_FEE_REVIEW
+  CHECK (REVIEW_STATUS IN ('DRAFT','PENDING_APPROVAL','APPROVED','REJECTED','REVOKED'));
+CREATE OR REPLACE TRIGGER TRG_SELLER_PLATFORM_FEE_RULE_IMMUTABLE
+BEFORE UPDATE OF SELLER_ID,FEE_MODEL,FEE_VALUE,EFFECTIVE_FROM ON SELLER_PLATFORM_FEE_RULES
+FOR EACH ROW
+BEGIN
+  RAISE_APPLICATION_ERROR(-20094, 'Seller platform-fee terms are immutable; create a new effective-dated rule');
+END;
+/
+
 -- The G1 contract includes UNRESOLVED supply and UNCONFIGURED price mode.
 -- Replace the V67 inline checks without relying on Oracle-generated constraint names.
 DECLARE
