@@ -11,6 +11,7 @@ export interface BuyerSellerOrderViewModel {
   fulfilmentMode: string;
   itemCount: number;
   totalAmount: number;
+  hasDeliveryAssignment: boolean;
 }
 export interface SellerOrderPresentationInput {
   id: string | number;
@@ -21,6 +22,7 @@ export interface SellerOrderPresentationInput {
   fulfilmentMode?: string;
   items?: Array<{ quantity?: number | string }>;
   totalAmount?: number | string;
+  deliveryAgentId?: string;
 }
 
 /** Shared seller-suborder projection used by buyer grouped views and seller order cards. */
@@ -33,6 +35,7 @@ export const toSellerOrderViewModel = (order: SellerOrderPresentationInput): Buy
   fulfilmentMode: String(order.fulfilmentMode || 'DELIVERY'),
   itemCount: (order.items || []).reduce((sum, item) => sum + Math.max(0, Number(item.quantity) || 0), 0),
   totalAmount: Number(order.totalAmount || 0),
+  hasDeliveryAssignment: Boolean(order.deliveryAgentId),
 });
 export interface BuyerOrderGroupViewModel {
   id: string;
@@ -84,6 +87,7 @@ export const canCancelBuyerOrderGroup = (group: BuyerOrderGroupViewModel): boole
   const remaining = group.sellerOrders.filter(item => item.status.toLowerCase() !== 'cancelled');
   return remaining.length > 0 && remaining.every(item =>
     ['placed', 'accepted_by_seller'].includes(item.status.toLowerCase())
-      && !['paid', 'payment_confirmed'].includes(item.paymentStatus.toLowerCase()),
+      && !['paid', 'payment_confirmed'].includes(item.paymentStatus.toLowerCase())
+      && !item.hasDeliveryAssignment,
   );
 };
