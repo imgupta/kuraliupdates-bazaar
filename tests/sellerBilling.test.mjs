@@ -62,6 +62,9 @@ test('seller platform fee is effective-dated, seller-configured and snapshotted 
  assert.match(ledger,/ENTRY_TYPE/);
  assert.match(ledger,/WHERE NOT EXISTS/);
  assert.match(api,/configurePlatformFee/);
+ assert.match(api,/REVIEW_STATUS/);
+ assert.match(api,/VALUES \(\?,\?,\?,\?,\?,0,\?,\?,0,'DRAFT'/);
+ assert.match(adminUi,/It awaits separate review/);
  assert.match(adminUi,/Configure seller-side platform fee/);
 });
 
