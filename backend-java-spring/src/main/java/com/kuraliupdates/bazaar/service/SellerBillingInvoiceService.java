@@ -260,7 +260,8 @@ public class SellerBillingInvoiceService {
         try {
             invoice=jdbc.queryForMap("""
                 SELECT I.INVOICE_ID,I.SELLER_ID,S.STORE_NAME,I.PERIOD_START,I.PERIOD_END,I.SUBTOTAL,
-                       I.TAX_AMOUNT,I.TOTAL_AMOUNT,I.PAID_AMOUNT,
+                       I.TAX_AMOUNT,I.TOTAL_AMOUNT,I.PAID_AMOUNT,I.DOCUMENT_TYPE,I.TAX_STATUS,
+                       I.STATUTORY_ENABLED,I.ISSUER_TYPE,
                        NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
                             WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0) CREDIT_NOTE_AMOUNT,
                        NVL((SELECT SUM(DN.AMOUNT) FROM SELLER_BILLING_DEBIT_NOTES DN
@@ -292,8 +293,12 @@ public class SellerBillingInvoiceService {
                 y=pdfLine(stream,regular,10,50,y-6,"Due date: "+invoice.get("DUE_DATE")+"   Status: "+invoice.get("STATUS"));
                 y=pdfLine(stream,bold,10,50,y-20,"Charge details");
                 for(Map<String,Object> line:lines) {
+                    String taxStatus=String.valueOf(line.get("TAX_STATUS"));
+                    String taxDetail="CONFIGURED".equals(taxStatus)
+                        ? "CGST "+line.get("CGST_AMOUNT")+" SGST "+line.get("SGST_AMOUNT")+" IGST "+line.get("IGST_AMOUNT")+" CESS "+line.get("CESS_AMOUNT")
+                        : "Tax not assessed";
                     String text=String.valueOf(line.get("SOURCE_TYPE"))+" | Order "+String.valueOf(line.get("ORDER_ID"))
-                        +" | INR "+line.get("LINE_AMOUNT")+" | "+safePdf(String.valueOf(line.get("DESCRIPTION")));
+                        +" | INR "+line.get("LINE_AMOUNT")+" | "+taxDetail+" | "+safePdf(String.valueOf(line.get("DESCRIPTION")));
                     y=pdfLine(stream,regular,8,50,y-5,text.length()>115?text.substring(0,115):text);
                     if(y<90) break;
                 }
@@ -346,7 +351,9 @@ public class SellerBillingInvoiceService {
     @Transactional(readOnly=true)
     public List<Map<String,Object>> invoiceLines(String invoiceId,String sellerId) {
         return jdbc.queryForList("""
-            SELECT L.SOURCE_TYPE,L.SOURCE_ID,L.ORDER_ID,L.DESCRIPTION,L.BASIS_AMOUNT,L.RATE,L.LINE_AMOUNT
+            SELECT L.SOURCE_TYPE,L.SOURCE_ID,L.ORDER_ID,L.DESCRIPTION,L.BASIS_AMOUNT,L.RATE,L.LINE_AMOUNT,
+                   L.TAX_CATEGORY_CODE,L.TAX_STATUS,L.TAXABLE_BASIS_AMOUNT,L.CGST_AMOUNT,
+                   L.SGST_AMOUNT,L.IGST_AMOUNT,L.CESS_AMOUNT,L.TAX_RULE_ID
             FROM SELLER_BILLING_INVOICE_LINES L JOIN SELLER_BILLING_INVOICES I ON I.INVOICE_ID=L.INVOICE_ID
             WHERE L.INVOICE_ID=? AND I.SELLER_ID=? ORDER BY L.CREATED_AT
             """,invoiceId,sellerId);
