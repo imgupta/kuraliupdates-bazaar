@@ -3,7 +3,7 @@ import { AppProvider, useApp } from '../context/AppContext';
 import { Header } from '../components/Header';
 const AuthPageV2 = lazy(() => import('../components/Auth/AuthPageV2').then(module => ({ default: module.AuthPageV2 })));
 const BuyerRegistrationPage = lazy(() => import('../components/Auth/BuyerRegistrationPage').then(module => ({ default: module.BuyerRegistrationPage })));
-const BuyerAccountPage = lazy(() => import('../components/Buyer/BuyerAccountPage').then(module => ({ default: module.BuyerAccountPage })));
+const BuyerAccountPage = lazy(() => import('../features/buyer-account/ui/BuyerAccountPage').then(module => ({ default: module.BuyerAccountPage })));
 import { resolvePortalRoute } from './routing/routeConfig';
 import { buildPortalRedirectUrl } from './routing/portalRedirect';
 import { authorizeRoleRoute } from './routing/roleRouteAccess';
