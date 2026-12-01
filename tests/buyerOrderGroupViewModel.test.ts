@@ -17,8 +17,6 @@ test('retains each seller suborder state and persisted amount inside one buyer c
  assert.equal(groups[0].sellerOrders[1].status,'out_for_delivery');
  assert.equal(groups[0].paymentStatus,'mixed');
  assert.equal(groups[0].totalAmount,400);
- assert.equal(groups[0].revisedPayableTotal,280);
- assert.equal(groups[0].cancelledOrderTotal,120);
  assert.equal(groups[0].originalTotalAmount,400);
  assert.equal(groups[0].cancelledOrderTotal,100);
  assert.equal(groups[0].revisedPayableTotal,300);
