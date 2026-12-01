@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toBuyerOrderGroupViewModels, toSellerOrderViewModel } from '../src/features/buyer-orders/model/orderGroupViewModel';
+import { toBuyerOrderGroupViewModels, toSellerOrderViewModel, canCancelBuyerOrderGroup } from '../src/features/buyer-orders/model/orderGroupViewModel';
 import { groupCheckoutOrders } from '../src/entities/orderGrouping';
 import type { Order, OrderStatus } from '../src/types';
 const makeOrder = (id:string,status:OrderStatus,overrides:Partial<Order>={}):Order => ({
@@ -28,4 +28,19 @@ test('normalizes AppContext orders that are already grouped without collapsing s
 test('seller order cards share the same seller-suborder status and amount projection',()=>{
  const view=toSellerOrderViewModel({id:42,sellerName:'Your store',status:'ACCEPTED_BY_SELLER',paymentStatus:'CONFIRMED',fulfilmentMode:'STORE_PICKUP',items:[{quantity:2},{quantity:3}],totalAmount:'155.50'});
  assert.equal(view.orderId,'42');assert.equal(view.status,'ACCEPTED_BY_SELLER');assert.equal(view.paymentStatus,'CONFIRMED');assert.equal(view.fulfilmentMode,'STORE_PICKUP');assert.equal(view.itemCount,5);assert.equal(view.totalAmount,155.5);
+});
+
+test('allows cancellation for a single eligible order and an all-eligible multi-seller checkout',()=>{
+ const single=toBuyerOrderGroupViewModels([makeOrder('ONE','placed')])[0];
+ const group=toBuyerOrderGroupViewModels([makeOrder('A','placed',{checkoutGroupId:'CHK-C',paymentStatus:'pending_cod'}),makeOrder('B','accepted_by_seller',{checkoutGroupId:'CHK-C',paymentStatus:'pending_cod'})])[0];
+ assert.equal(canCancelBuyerOrderGroup(single),true);
+ assert.equal(canCancelBuyerOrderGroup(group),true);
+});
+test('blocks checkout-wide cancellation when any remaining seller order is fulfilled or paid',()=>{
+ const fulfilled=toBuyerOrderGroupViewModels([makeOrder('A','placed',{checkoutGroupId:'CHK-F'}),makeOrder('B','ready_for_pickup',{checkoutGroupId:'CHK-F'})])[0];
+ const paid=toBuyerOrderGroupViewModels([makeOrder('A','placed',{checkoutGroupId:'CHK-P'}),makeOrder('B','accepted_by_seller',{checkoutGroupId:'CHK-P',paymentStatus:'paid'})])[0];
+ const cancelledSibling=toBuyerOrderGroupViewModels([makeOrder('A','cancelled',{checkoutGroupId:'CHK-M'}),makeOrder('B','out_for_delivery',{checkoutGroupId:'CHK-M'})])[0];
+ assert.equal(canCancelBuyerOrderGroup(fulfilled),false);
+ assert.equal(canCancelBuyerOrderGroup(paid),false);
+ assert.equal(canCancelBuyerOrderGroup(cancelledSibling),false);
 });
