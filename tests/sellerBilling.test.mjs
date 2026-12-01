@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
 const api=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/SellerBillingController.java');
+const financialService=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/AdminFinancialConfigurationService.java');
 const migration=read('../backend-java-spring/src/main/resources/db/migration/V63__seller_prepaid_wallet.sql');
 const sellerUi=read('../src/components/Seller/SellerBillingWorkspace.tsx');
 const sellerNav=read('../src/components/Seller/SellerWorkspaceNavigation.tsx');
@@ -62,6 +63,9 @@ test('seller platform fee is effective-dated, seller-configured and snapshotted 
  assert.match(ledger,/ENTRY_TYPE/);
  assert.match(ledger,/WHERE NOT EXISTS/);
  assert.match(api,/configurePlatformFee/);
+ assert.match(financialService,/REVIEW_STATUS/);
+ assert.match(financialService,/VALUES \(\?,\?,\?,\?,\?,0,\?,\?,0,'DRAFT'/);
+ assert.match(adminUi,/It awaits separate review/);
  assert.match(adminUi,/Configure seller-side platform fee/);
 });
 
@@ -83,4 +87,33 @@ test('seller order workspace renders ledger-backed commission and platform fee d
  assert.match(orders,/KuraliUpdates seller charges/);
  assert.match(orders,/orderCharges/);
  assert.match(orders,/Customer delivery fees and buyer-paid amounts are not seller charges/);
+});
+
+test('seller billing balances and invoice detail include linked debit notes without changing the original statement',()=>{
+ const debitService=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerBillingDebitNoteService.java');
+ const invoiceService=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerBillingInvoiceService.java');
+ assert.match(api,/DEBIT_AMOUNT/);
+ assert.match(api,/DEBIT_NOTE_AMOUNT/);
+ assert.match(api,/I\.DOCUMENT_TYPE,I\.TAX_STATUS,I\.STATUTORY_ENABLED,I\.ISSUER_TYPE/);
+ assert.match(api,/SELLER_BILLING_DEBIT_NOTES/);
+ assert.match(debitService,/UX_SELLER_BILLING_DEBIT_IDEM|IDEMPOTENCY_KEY/);
+ assert.match(debitService,/SET STATUS=\?/);
+ assert.match(invoiceService,/DEBIT_NOTE_AMOUNT/);
+ assert.match(invoiceService,/L\.CGST_AMOUNT/);
+});
+
+test('seller invoice history distinguishes commercial statements from statutory tax invoices',()=>{
+ const invoiceService=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerBillingInvoiceService.java');
+ const sellerTypes=read('../src/features/seller/sellerBillingActions.ts');
+ assert.match(invoiceService,/I\.DOCUMENT_TYPE,I\.TAX_STATUS,I\.STATUTORY_ENABLED,I\.ISSUER_TYPE/);
+ assert.match(sellerTypes,/DOCUMENT_TYPE\?/);
+ assert.match(sellerUi,/Monthly KuraliUpdates commercial statements/);
+ assert.match(sellerUi,/Commercial statement · Not a GST\/tax invoice/);
+});
+
+test('admin financial report outstanding includes linked commercial debit notes',()=>{
+ const report=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerFinancialReportService.java');
+ assert.match(report,/SELLER_BILLING_DEBIT_NOTES/);
+ assert.match(report,/I\.TOTAL_AMOUNT-I\.PAID_AMOUNT-NVL\(CN\.CREDIT_AMOUNT,0\)/);
+ assert.match(report,/NVL\(DN\.DEBIT_AMOUNT,0\)/);
 });

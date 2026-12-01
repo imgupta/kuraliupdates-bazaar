@@ -6,6 +6,7 @@ import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.repository.SellerRepository;
 import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.service.SellerBillingInvoiceService;
+import com.kuraliupdates.bazaar.service.AdminFinancialConfigurationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
@@ -29,6 +30,7 @@ public class SellerBillingController {
     private final SellerRepository sellers;
     private final JdbcTemplate jdbc;
     private final SellerBillingInvoiceService invoiceService;
+    private final AdminFinancialConfigurationService financialConfiguration;
 
     @GetMapping("/sellers/me/billing")
     public Map<String,Object> sellerBilling(@RequestHeader(value="Authorization", required=false) String authorization) {
@@ -57,10 +59,13 @@ public class SellerBillingController {
               SELECT 1 FROM SELLER_BILLING_INVOICE_LINES X WHERE X.SOURCE_TYPE='PLATFORM_FEE' AND X.SOURCE_ID=C.CHARGE_ID)
             """,id);
         BigDecimal invoiceDue=amount("""
-            SELECT NVL(SUM(I.TOTAL_AMOUNT-I.PAID_AMOUNT-NVL(CN.CREDIT_AMOUNT,0)),0)
+            SELECT NVL(SUM(I.TOTAL_AMOUNT-I.PAID_AMOUNT-NVL(CN.CREDIT_AMOUNT,0)
+                           +NVL(DN.DEBIT_AMOUNT,0)),0)
             FROM SELLER_BILLING_INVOICES I
             LEFT JOIN (SELECT INVOICE_ID,SUM(AMOUNT) CREDIT_AMOUNT FROM SELLER_BILLING_CREDIT_NOTES
                        WHERE STATUS='ISSUED' GROUP BY INVOICE_ID) CN ON CN.INVOICE_ID=I.INVOICE_ID
+            LEFT JOIN (SELECT INVOICE_ID,SUM(AMOUNT) DEBIT_AMOUNT FROM SELLER_BILLING_DEBIT_NOTES
+                       WHERE STATUS='ISSUED' GROUP BY INVOICE_ID) DN ON DN.INVOICE_ID=I.INVOICE_ID
             WHERE I.SELLER_ID=? AND I.STATUS IN ('ISSUED','PARTIALLY_PAID')
             """,id);
         BigDecimal grossDue=platformLedger.add(platformFees).add(subscription).add(invoiceDue).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
@@ -194,10 +199,16 @@ public class SellerBillingController {
         }
         Map<String,Object> invoice=jdbc.queryForMap("""
             SELECT I.INVOICE_ID,I.PERIOD_START,I.PERIOD_END,I.SUBTOTAL,I.TAX_AMOUNT,I.TOTAL_AMOUNT,I.PAID_AMOUNT,
+                   I.DOCUMENT_TYPE,I.TAX_STATUS,I.STATUTORY_ENABLED,I.ISSUER_TYPE,
                    NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
                         WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0) CREDIT_NOTE_AMOUNT,
-                   (I.TOTAL_AMOUNT-I.PAID_AMOUNT-NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
-                        WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0)) OUTSTANDING_AMOUNT,
+                   NVL((SELECT SUM(DN.AMOUNT) FROM SELLER_BILLING_DEBIT_NOTES DN
+                        WHERE DN.INVOICE_ID=I.INVOICE_ID AND DN.STATUS='ISSUED'),0) DEBIT_NOTE_AMOUNT,
+                   GREATEST(0,(I.TOTAL_AMOUNT-I.PAID_AMOUNT
+                       -NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
+                             WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0)
+                       +NVL((SELECT SUM(DN.AMOUNT) FROM SELLER_BILLING_DEBIT_NOTES DN
+                             WHERE DN.INVOICE_ID=I.INVOICE_ID AND DN.STATUS='ISSUED'),0))) OUTSTANDING_AMOUNT,
                    I.STATUS,I.DUE_DATE,I.ISSUED_AT
             FROM SELLER_BILLING_INVOICES I WHERE I.INVOICE_ID=? AND I.SELLER_ID=?
             """,invoiceId,seller.getSellerId());
@@ -228,30 +239,13 @@ public class SellerBillingController {
 
     @PutMapping("/admin/seller-billing/sellers/{sellerId}/platform-fee")
     public Map<String,Object> configurePlatformFee(@PathVariable String sellerId,
-            @RequestBody PlatformFeeRequest request,Authentication authentication) {
+            @RequestBody PlatformFeeRequest request, Authentication authentication) {
         requireAdmin(authentication);
-        if(request==null || request.model()==null || !Set.of("FIXED","PERCENTAGE").contains(request.model().toUpperCase(Locale.ROOT))
-                || request.value()==null || request.value().compareTo(BigDecimal.ZERO)<0
-                || request.value().compareTo(new BigDecimal("1000000"))>0
-                || ("PERCENTAGE".equalsIgnoreCase(request.model()) && request.value().compareTo(new BigDecimal("100"))>0))
-            throw new ApiException(HttpStatus.BAD_REQUEST,"Enter a FIXED fee or PERCENTAGE rate within the allowed range");
-        Integer exists=jdbc.queryForObject("SELECT COUNT(*) FROM SELLERS WHERE SELLER_ID=?",Integer.class,sellerId);
-        if(exists==null || exists==0) throw new ApiException(HttpStatus.NOT_FOUND,"Seller not found");
-        LocalDate effective=request.effectiveFrom()==null?LocalDate.now(ZoneId.of("Asia/Kolkata")):request.effectiveFrom();
-        String actor=authentication.getName();
-        jdbc.update("""
-            MERGE INTO SELLER_PLATFORM_FEE_RULES t
-            USING (SELECT ? SELLER_ID,? EFFECTIVE_FROM FROM DUAL) s
-            ON (t.SELLER_ID=s.SELLER_ID AND t.EFFECTIVE_FROM=s.EFFECTIVE_FROM)
-            WHEN MATCHED THEN UPDATE SET t.FEE_MODEL=?,t.FEE_VALUE=?,t.ACTIVE=?,t.UPDATED_BY=?,t.UPDATED_AT=?
-            WHEN NOT MATCHED THEN INSERT (RULE_ID,SELLER_ID,FEE_MODEL,FEE_VALUE,EFFECTIVE_FROM,ACTIVE,UPDATED_BY,UPDATED_AT)
-            VALUES (?,?,?,?,?,?,?,?)
-            """,sellerId,java.sql.Date.valueOf(effective),request.model().toUpperCase(Locale.ROOT),
-                request.value(),request.active()==null?1:request.active()?1:0,actor,LocalDateTime.now(),
-                "fee-"+UUID.randomUUID(),sellerId,request.model().toUpperCase(Locale.ROOT),request.value(),
-                java.sql.Date.valueOf(effective),request.active()==null?1:request.active()?1:0,actor,LocalDateTime.now());
-        return Map.of("sellerId",sellerId,"model",request.model().toUpperCase(Locale.ROOT),
-                "value",request.value(),"effectiveFrom",effective,"active",request.active()==null || request.active());
+        if (request == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Seller platform-fee proposal is required");
+        }
+        return financialConfiguration.createSellerPlatformFeeRule(sellerId, request.model(), request.value(),
+                request.effectiveFrom(), request.changeReason(), request.evidenceReference(), authentication);
     }
 
     private BigDecimal amount(String sql,String sellerId) {
@@ -271,5 +265,5 @@ public class SellerBillingController {
     }
     public record TopupRequest(BigDecimal amount,String method,String reference,String note) {}
     public record TopupDecision(String decision,String note) {}
-    public record PlatformFeeRequest(String model,BigDecimal value,LocalDate effectiveFrom,Boolean active) {}
+    public record PlatformFeeRequest(String model,BigDecimal value,LocalDate effectiveFrom,Boolean active,String changeReason,String evidenceReference) {}
 }

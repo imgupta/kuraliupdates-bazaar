@@ -215,7 +215,9 @@ public class SellerBillingInvoiceService {
         List<Map<String,Object>> invoices=jdbc.queryForList("""
             SELECT I.INVOICE_ID,I.TOTAL_AMOUNT,I.PAID_AMOUNT,
                    NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
-                        WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0) CREDIT_NOTE_AMOUNT
+                        WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0) CREDIT_NOTE_AMOUNT,
+                   NVL((SELECT SUM(DN.AMOUNT) FROM SELLER_BILLING_DEBIT_NOTES DN
+                        WHERE DN.INVOICE_ID=I.INVOICE_ID AND DN.STATUS='ISSUED'),0) DEBIT_NOTE_AMOUNT
             FROM SELLER_BILLING_INVOICES I
             WHERE I.SELLER_ID=? AND I.STATUS IN ('ISSUED','PARTIALLY_PAID')
             ORDER BY I.DUE_DATE,I.ISSUED_AT,I.INVOICE_ID
@@ -226,7 +228,8 @@ public class SellerBillingInvoiceService {
             BigDecimal total=(BigDecimal)invoice.get("TOTAL_AMOUNT");
             BigDecimal paid=(BigDecimal)invoice.get("PAID_AMOUNT");
             BigDecimal creditNoteAmount=(BigDecimal)invoice.get("CREDIT_NOTE_AMOUNT");
-            BigDecimal due=total.subtract(paid).subtract(creditNoteAmount).max(BigDecimal.ZERO).setScale(2,RoundingMode.HALF_UP);
+            BigDecimal debitNoteAmount=(BigDecimal)invoice.get("DEBIT_NOTE_AMOUNT");
+            BigDecimal due=total.add(debitNoteAmount).subtract(paid).subtract(creditNoteAmount).max(BigDecimal.ZERO).setScale(2,RoundingMode.HALF_UP);
             BigDecimal allocation=available.min(due).setScale(2,RoundingMode.HALF_UP);
             if(allocation.signum()<=0) continue;
             String invoiceId=String.valueOf(invoice.get("INVOICE_ID"));
@@ -243,7 +246,7 @@ public class SellerBillingInvoiceService {
                 VALUES (?,?,?,?,?,?)
                 ""","sba-"+UUID.randomUUID(),invoiceId,sellerId,entryId,allocation,LocalDateTime.now());
             BigDecimal paidAfter=paid.add(allocation).setScale(2,RoundingMode.HALF_UP);
-            String status=paidAfter.add(creditNoteAmount).compareTo(total)>=0?"PAID":"PARTIALLY_PAID";
+            String status=paidAfter.add(creditNoteAmount).compareTo(total.add(debitNoteAmount))>=0?"PAID":"PARTIALLY_PAID";
             jdbc.update("UPDATE SELLER_BILLING_INVOICES SET PAID_AMOUNT=?,STATUS=? WHERE INVOICE_ID=?",paidAfter,status,invoiceId);
             available=available.subtract(allocation);
         }
@@ -257,11 +260,16 @@ public class SellerBillingInvoiceService {
         try {
             invoice=jdbc.queryForMap("""
                 SELECT I.INVOICE_ID,I.SELLER_ID,S.STORE_NAME,I.PERIOD_START,I.PERIOD_END,I.SUBTOTAL,
-                       I.TAX_AMOUNT,I.TOTAL_AMOUNT,I.PAID_AMOUNT,
+                       I.TAX_AMOUNT,I.TOTAL_AMOUNT,I.PAID_AMOUNT,I.DOCUMENT_TYPE,I.TAX_STATUS,
+                       I.STATUTORY_ENABLED,I.ISSUER_TYPE,
                        NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
                             WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0) CREDIT_NOTE_AMOUNT,
-                       (I.TOTAL_AMOUNT-I.PAID_AMOUNT-NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
-                            WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0)) OUTSTANDING_AMOUNT,
+                       NVL((SELECT SUM(DN.AMOUNT) FROM SELLER_BILLING_DEBIT_NOTES DN
+                            WHERE DN.INVOICE_ID=I.INVOICE_ID AND DN.STATUS='ISSUED'),0) DEBIT_NOTE_AMOUNT,
+                       GREATEST(0,(I.TOTAL_AMOUNT-I.PAID_AMOUNT-NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
+                            WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0)
+                         +NVL((SELECT SUM(DN.AMOUNT) FROM SELLER_BILLING_DEBIT_NOTES DN
+                            WHERE DN.INVOICE_ID=I.INVOICE_ID AND DN.STATUS='ISSUED'),0))) OUTSTANDING_AMOUNT,
                        I.STATUS,I.DUE_DATE,I.ISSUED_AT
                 FROM SELLER_BILLING_INVOICES I JOIN SELLERS S ON S.SELLER_ID=I.SELLER_ID
                 WHERE I.INVOICE_ID=? AND I.SELLER_ID=?
@@ -270,6 +278,14 @@ public class SellerBillingInvoiceService {
             throw new IllegalArgumentException("Invoice not found");
         }
         List<Map<String,Object>> lines=invoiceLines(invoiceId,sellerId);
+        List<Map<String,Object>> creditNotes=jdbc.queryForList("""
+            SELECT CREDIT_NOTE_ID,AMOUNT,REASON,CREATED_AT FROM SELLER_BILLING_CREDIT_NOTES
+            WHERE INVOICE_ID=? AND SELLER_ID=? AND STATUS='ISSUED' ORDER BY CREATED_AT,CREDIT_NOTE_ID FETCH FIRST 5 ROWS ONLY
+            """,invoiceId,sellerId);
+        List<Map<String,Object>> debitNotes=jdbc.queryForList("""
+            SELECT DEBIT_NOTE_ID,AMOUNT,REASON,CREATED_AT FROM SELLER_BILLING_DEBIT_NOTES
+            WHERE INVOICE_ID=? AND SELLER_ID=? AND STATUS='ISSUED' ORDER BY CREATED_AT,DEBIT_NOTE_ID FETCH FIRST 5 ROWS ONLY
+            """,invoiceId,sellerId);
         try(PDDocument document=new PDDocument(); ByteArrayOutputStream output=new ByteArrayOutputStream()) {
             PDPage page=new PDPage();
             document.addPage(page);
@@ -278,22 +294,42 @@ public class SellerBillingInvoiceService {
                 PDType1Font regular=new PDType1Font(Standard14Fonts.FontName.HELVETICA);
                 float y=750;
                 y=pdfLine(stream,bold,16,50,y,"KURALIUPDATES - SELLER BILLING STATEMENT");
-                y=pdfLine(stream,regular,10,50,y-8,"Pre-tax accounting statement. Not a GST/tax invoice.");
+                y=pdfLine(stream,regular,10,50,y-8,"COMMERCIAL_STATEMENT · Tax status NOT_ASSESSED · Not a GST/tax invoice.");
                 y=pdfLine(stream,bold,12,50,y-22,"Invoice: "+invoice.get("INVOICE_ID"));
                 y=pdfLine(stream,regular,10,50,y-8,"Seller: "+safePdf(String.valueOf(invoice.get("STORE_NAME"))));
                 y=pdfLine(stream,regular,10,50,y-6,"Period: "+invoice.get("PERIOD_START")+" to "+invoice.get("PERIOD_END"));
                 y=pdfLine(stream,regular,10,50,y-6,"Due date: "+invoice.get("DUE_DATE")+"   Status: "+invoice.get("STATUS"));
                 y=pdfLine(stream,bold,10,50,y-20,"Charge details");
                 for(Map<String,Object> line:lines) {
+                    String taxStatus=String.valueOf(line.get("TAX_STATUS"));
+                    String taxDetail="CONFIGURED".equals(taxStatus)
+                        ? "CGST "+line.get("CGST_AMOUNT")+" SGST "+line.get("SGST_AMOUNT")+" IGST "+line.get("IGST_AMOUNT")+" CESS "+line.get("CESS_AMOUNT")
+                        : "Tax not assessed";
                     String text=String.valueOf(line.get("SOURCE_TYPE"))+" | Order "+String.valueOf(line.get("ORDER_ID"))
-                        +" | INR "+line.get("LINE_AMOUNT")+" | "+safePdf(String.valueOf(line.get("DESCRIPTION")));
+                        +" | INR "+line.get("LINE_AMOUNT")+" | "+taxDetail+" | "+safePdf(String.valueOf(line.get("DESCRIPTION")));
                     y=pdfLine(stream,regular,8,50,y-5,text.length()>115?text.substring(0,115):text);
                     if(y<90) break;
+                }
+                if (!creditNotes.isEmpty() && y > 160) {
+                    y=pdfLine(stream,bold,9,50,y-12,"Linked credit notes");
+                    for (Map<String,Object> note : creditNotes) {
+                        String detail="Credit note "+note.get("CREDIT_NOTE_ID")+" | INR "+note.get("AMOUNT")+" | "+safePdf(String.valueOf(note.get("REASON")));
+                        y=pdfLine(stream,regular,8,50,y-4,detail.length()>115?detail.substring(0,115):detail);
+                        if (y<120) break;
+                    }
+                }
+                if (!debitNotes.isEmpty() && y>160) {
+                    y=pdfLine(stream,bold,9,50,y-10,"Linked debit notes");
+                    for (Map<String,Object> note : debitNotes) {
+                        String detail="Debit note "+note.get("DEBIT_NOTE_ID")+" | INR "+note.get("AMOUNT")+" | "+safePdf(String.valueOf(note.get("REASON")));
+                        y=pdfLine(stream,regular,8,50,y-4,detail.length()>115?detail.substring(0,115):detail);
+                        if (y<120) break;
+                    }
                 }
                 y=pdfLine(stream,bold,11,50,y-18,"Subtotal: INR "+invoice.get("SUBTOTAL"));
                 y=pdfLine(stream,regular,9,50,y-7,"Tax assessment: NOT ASSESSED - configuration and CA approval are pending; not zero-rated or exempt.");
                 y=pdfLine(stream,bold,12,50,y-7,"Pre-tax statement total: INR "+invoice.get("TOTAL_AMOUNT"));
-                y=pdfLine(stream,regular,9,50,y-7,"Credit notes: INR "+invoice.get("CREDIT_NOTE_AMOUNT"));
+                y=pdfLine(stream,regular,9,50,y-7,"Credit notes: INR "+invoice.get("CREDIT_NOTE_AMOUNT")+"   Debit notes: INR "+invoice.get("DEBIT_NOTE_AMOUNT"));
                 y=pdfLine(stream,regular,10,50,y-7,"Paid: INR "+invoice.get("PAID_AMOUNT")+"   Net outstanding: INR "+invoice.get("OUTSTANDING_AMOUNT"));
                 pdfLine(stream,regular,8,50,40,"Customer payments are made directly to sellers; this statement records seller platform charges and verified prepaid allocations.");
             }
@@ -324,8 +360,13 @@ public class SellerBillingInvoiceService {
                    I.PAID_AMOUNT,
                    NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
                         WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0) CREDIT_NOTE_AMOUNT,
-                   (I.TOTAL_AMOUNT-I.PAID_AMOUNT-NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
-                        WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0)) OUTSTANDING_AMOUNT,
+                   NVL((SELECT SUM(DN.AMOUNT) FROM SELLER_BILLING_DEBIT_NOTES DN
+                        WHERE DN.INVOICE_ID=I.INVOICE_ID AND DN.STATUS='ISSUED'),0) DEBIT_NOTE_AMOUNT,
+                   GREATEST(0,(I.TOTAL_AMOUNT-I.PAID_AMOUNT-NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
+                        WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0)
+                     +NVL((SELECT SUM(DN.AMOUNT) FROM SELLER_BILLING_DEBIT_NOTES DN
+                        WHERE DN.INVOICE_ID=I.INVOICE_ID AND DN.STATUS='ISSUED'),0))) OUTSTANDING_AMOUNT,
+                   I.DOCUMENT_TYPE,I.TAX_STATUS,I.STATUTORY_ENABLED,I.ISSUER_TYPE,
                    I.STATUS,I.DUE_DATE,I.ISSUED_AT
             FROM SELLER_BILLING_INVOICES I WHERE I.SELLER_ID=?
             ORDER BY I.PERIOD_START DESC
@@ -335,7 +376,9 @@ public class SellerBillingInvoiceService {
     @Transactional(readOnly=true)
     public List<Map<String,Object>> invoiceLines(String invoiceId,String sellerId) {
         return jdbc.queryForList("""
-            SELECT L.SOURCE_TYPE,L.SOURCE_ID,L.ORDER_ID,L.DESCRIPTION,L.BASIS_AMOUNT,L.RATE,L.LINE_AMOUNT
+            SELECT L.SOURCE_TYPE,L.SOURCE_ID,L.ORDER_ID,L.DESCRIPTION,L.BASIS_AMOUNT,L.RATE,L.LINE_AMOUNT,
+                   L.TAX_CATEGORY_CODE,L.TAX_STATUS,L.TAXABLE_BASIS_AMOUNT,L.CGST_AMOUNT,
+                   L.SGST_AMOUNT,L.IGST_AMOUNT,L.CESS_AMOUNT,L.TAX_RULE_ID
             FROM SELLER_BILLING_INVOICE_LINES L JOIN SELLER_BILLING_INVOICES I ON I.INVOICE_ID=L.INVOICE_ID
             WHERE L.INVOICE_ID=? AND I.SELLER_ID=? ORDER BY L.CREATED_AT
             """,invoiceId,sellerId);

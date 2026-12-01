@@ -159,8 +159,9 @@ public class SellerBillingCompletionController {
                 "SELECT NVL(SUM(AMOUNT),0) FROM SELLER_PREPAID_LEDGER WHERE ENTRY_TYPE='CREDIT' AND SELLER_ID=? AND REFERENCE_ID LIKE 'CREDIT_NOTE:"+id+":%'",sellerId);
             BigDecimal creditTotal=amount(
                 "SELECT NVL(SUM(AMOUNT),0) FROM SELLER_BILLING_CREDIT_NOTES WHERE INVOICE_ID=? AND STATUS='ISSUED'",invoiceId);
+            BigDecimal debitTotal=amount("SELECT NVL(SUM(AMOUNT),0) FROM SELLER_BILLING_DEBIT_NOTES WHERE INVOICE_ID=? AND STATUS='ISSUED'",invoiceId);
             BigDecimal outstanding=((BigDecimal)invoice.get("TOTAL_AMOUNT"))
-                .subtract((BigDecimal)invoice.get("PAID_AMOUNT")).subtract(creditTotal).max(BigDecimal.ZERO);
+                .subtract((BigDecimal)invoice.get("PAID_AMOUNT")).subtract(creditTotal).add(debitTotal).max(BigDecimal.ZERO);
             return Map.of("creditNoteId",id,"invoiceId",invoiceId,"amount",value,"prepaidRestored",restored,
                 "outstandingAmount",outstanding,"status","ISSUED","idempotentReplay",true,
                 "message","Credit note already recorded; no second prepaid restoration was created.");
@@ -168,7 +169,8 @@ public class SellerBillingCompletionController {
         BigDecimal issuedBefore=amount(
             "SELECT NVL(SUM(AMOUNT),0) FROM SELLER_BILLING_CREDIT_NOTES WHERE INVOICE_ID=? AND STATUS='ISSUED'",invoiceId);
         BigDecimal total=(BigDecimal)invoice.get("TOTAL_AMOUNT");
-        BigDecimal remaining=total.subtract(issuedBefore).max(BigDecimal.ZERO);
+        BigDecimal debitTotal=amount("SELECT NVL(SUM(AMOUNT),0) FROM SELLER_BILLING_DEBIT_NOTES WHERE INVOICE_ID=? AND STATUS='ISSUED'",invoiceId);
+        BigDecimal remaining=total.add(debitTotal).subtract(issuedBefore).max(BigDecimal.ZERO);
         if(value.compareTo(remaining)>0) throw new ApiException(HttpStatus.CONFLICT,"Credit note exceeds remaining invoice value");
         jdbc.update("INSERT INTO SELLER_BILLING_CREDIT_NOTES (CREDIT_NOTE_ID,INVOICE_ID,SELLER_ID,AMOUNT,REASON,ADMIN_ACTOR,CREATED_AT,STATUS) VALUES (?,?,?,?,?,?,?,'ISSUED')",
             id,invoiceId,sellerId,value,r.reason().trim(),actor.getName(),LocalDateTime.now());
@@ -205,11 +207,11 @@ public class SellerBillingCompletionController {
         BigDecimal paidBefore=(BigDecimal)invoice.get("PAID_AMOUNT");
         BigDecimal paidAfter=paidBefore.subtract(restoredTotal).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
         BigDecimal creditsAfter=issuedBefore.add(value);
-        String status=paidAfter.add(creditsAfter).compareTo(total)>=0?"PAID"
+        String status=paidAfter.add(creditsAfter).compareTo(total.add(debitTotal))>=0?"PAID"
             :paidAfter.signum()>0?"PARTIALLY_PAID":"ISSUED";
         jdbc.update("UPDATE SELLER_BILLING_INVOICES SET PAID_AMOUNT=?,STATUS=? WHERE INVOICE_ID=?",
             paidAfter,status,invoiceId);
-        BigDecimal outstanding=total.subtract(paidAfter).subtract(creditsAfter).max(BigDecimal.ZERO);
+        BigDecimal outstanding=total.subtract(paidAfter).subtract(creditsAfter).add(debitTotal).max(BigDecimal.ZERO);
         return Map.of("creditNoteId",id,"invoiceId",invoiceId,"amount",value,"prepaidRestored",restoredTotal,
             "outstandingAmount",outstanding,"status","ISSUED","idempotentReplay",false,
             "message","Credit note recorded separately; original invoice remains immutable. Allocated prepaid was restored through linked credit ledger entries.");

@@ -38,6 +38,10 @@ export const AdminSellerBillingControls: React.FC = () => {
   const [creditAmount, setCreditAmount] = useState('');
   const [creditReason, setCreditReason] = useState('');
   const [creditNoteKey, setCreditNoteKey] = useState('');
+  const [debitInvoiceId, setDebitInvoiceId] = useState('');
+  const [debitAmount, setDebitAmount] = useState('');
+  const [debitReason, setDebitReason] = useState('');
+  const [debitNoteKey, setDebitNoteKey] = useState('');
   const [infoNotes, setInfoNotes] = useState<Record<string, string>>({});
 
   const refresh = useCallback(async () => {
@@ -123,6 +127,21 @@ export const AdminSellerBillingControls: React.FC = () => {
     finally { setBusy(''); }
   };
 
+  const submitDebitNote = async (event: React.FormEvent) => {
+    event.preventDefault(); setBusy('debit-note'); setError(''); setNotice('');
+    const key = debitNoteKey || crypto.randomUUID();
+    setDebitNoteKey(key);
+    try {
+      const result = await json(await fetch(API_BASE_URL + '/admin/seller-billing/invoices/' + encodeURIComponent(debitInvoiceId.trim()) + '/debit-notes', {
+        method: 'POST', headers: { ...headers(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: Number(debitAmount), reason: debitReason, idempotencyKey: key }),
+      }));
+      setNotice('Commercial debit note ' + result.debitNoteId + ' recorded. Updated outstanding: ' + money(result.outstandingAmount) + '. Original statement remains unchanged.');
+      setDebitAmount(''); setDebitReason(''); setDebitNoteKey('');
+    } catch (e: any) { setError(e.message || 'Unable to issue debit note.'); }
+    finally { setBusy(''); }
+  };
+
   const input = 'mt-1 min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm';
   const button = 'min-h-10 rounded-lg bg-slate-900 px-4 text-xs font-bold text-white disabled:opacity-50';
   return <div className="space-y-4">
@@ -155,7 +174,7 @@ export const AdminSellerBillingControls: React.FC = () => {
         <button disabled={busy === 'instructions'} className={button}>{busy === 'instructions' ? 'Saving…' : 'Save payment instructions'}</button>
       </form>
     </section>
-    <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <form onSubmit={submitAdjustment} className="space-y-3 rounded-2xl border bg-white p-4"><h4 className="text-sm font-extrabold">Audited prepaid adjustment</h4>
         <label className="block text-xs font-semibold">Seller ID<input required className={input} value={sellerId} onChange={e => setSellerId(e.target.value)} /></label>
         <label className="block text-xs font-semibold">Direction<select className={input} value={adjustmentDirection} onChange={e => setAdjustmentDirection(e.target.value)}><option value="CREDIT">Credit</option><option value="DEBIT">Debit</option></select></label>
@@ -168,6 +187,12 @@ export const AdminSellerBillingControls: React.FC = () => {
         <label className="block text-xs font-semibold">Amount (₹)<input required type="number" min="0.01" step="0.01" className={input} value={creditAmount} onChange={e => { setCreditAmount(e.target.value); setCreditNoteKey(''); }} /></label>
         <label className="block text-xs font-semibold">Mandatory reason<textarea required minLength={3} maxLength={500} rows={2} className={input} value={creditReason} onChange={e => { setCreditReason(e.target.value); setCreditNoteKey(''); }} /></label>
         <button className={button} disabled={busy === 'credit-note'}>{busy === 'credit-note' ? 'Issuing…' : 'Issue separate credit note'}</button>
+      </form>
+      <form onSubmit={submitDebitNote} className="space-y-3 rounded-2xl border bg-white p-4"><h4 className="text-sm font-extrabold">Issue commercial debit note</h4><p className="text-xs text-slate-600">Creates an append-only adjustment linked to the original statement. It does not rewrite the invoice or assess GST.</p>
+        <label className="block text-xs font-semibold">Invoice ID<input required className={input} value={debitInvoiceId} onChange={e => { setDebitInvoiceId(e.target.value); setDebitNoteKey(''); }} /></label>
+        <label className="block text-xs font-semibold">Amount (₹)<input required type="number" min="0.01" max="1000000" step="0.01" className={input} value={debitAmount} onChange={e => setDebitAmount(e.target.value)} /></label>
+        <label className="block text-xs font-semibold">Mandatory reason<textarea required minLength={3} maxLength={500} rows={2} className={input} value={debitReason} onChange={e => setDebitReason(e.target.value)} /></label>
+        <button className={button} disabled={busy === 'debit-note'}>{busy === 'debit-note' ? 'Issuing…' : 'Issue separate debit note'}</button>
       </form>
     </section>
   </div>;

@@ -54,7 +54,7 @@ flowchart TD
 
 ## Seller commercial terms and billing
 
-Seller commercial terms are effective-dated and may be commission, subscription or hybrid. The seller can view current terms, ledger and subscription statements. Commission accrual/reversal and prepaid/credit adjustments are backend records. Buyer product payment remains seller-direct; KU does not deduct commission automatically from buyer payment.
+Seller commercial terms are effective-dated and may be commission, subscription or hybrid. The seller can view current terms, ledger and subscription statements. Commission accrual/reversal and prepaid/credit adjustments are backend records. Buyer product payment remains seller-direct; KU does not deduct commission automatically from buyer payment. Monthly commercial statement history now shows total, paid, credit-note amount, debit-note amount and net outstanding separately. Statement PDFs retain the commercial-statement classification; debit notes do not rewrite the original statement.
 
 Admin reconciliation and commercial statements are separate from seller statutory tax invoices. Seller PDF statements are commercial statements, not GST invoices. Tax/fee configuration remains subject to approved legal/accounting decisions. The invoice email outbox exposes status; PENDING does not mean delivered.
 

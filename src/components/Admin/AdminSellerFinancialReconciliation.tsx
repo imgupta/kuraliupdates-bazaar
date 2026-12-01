@@ -27,6 +27,8 @@ export const AdminSellerFinancialReconciliation: React.FC = () => {
   const [paymentStatus, setPaymentStatus] = useState('');
   const [invoiceStatus, setInvoiceStatus] = useState('');
   const [orders, setOrders] = useState<any[]>([]);
+  const [summary, setSummary] = useState<any>(null);
+  const [issues, setIssues] = useState<any[]>([]);
   const [page, setPage] = useState(0);
   const [totalOrders, setTotalOrders] = useState(0);
   const [issuedInvoiceId, setIssuedInvoiceId] = useState('');
@@ -38,15 +40,6 @@ export const AdminSellerFinancialReconciliation: React.FC = () => {
   const [notice, setNotice] = useState('');
 
   const selectedSeller = useMemo(() => sellers.find(row => row.SELLER_ID === sellerId), [sellers, sellerId]);
-  const pageTotals = useMemo(() => orders.reduce((sum, row) => ({
-    productSales: sum.productSales + Number(row.PRODUCT_SUBTOTAL || 0),
-    productGst: sum.productGst + Number(row.PRODUCT_TAX_AMOUNT || 0),
-    delivery: sum.delivery + Number(row.BUYER_DELIVERY_FEE || 0),
-    buyerPlatform: sum.buyerPlatform + Number(row.BUYER_PLATFORM_FEE || 0),
-    serviceGst: sum.serviceGst + Number(row.BUYER_SERVICE_TAX_AMOUNT || 0),
-    commission: sum.commission + Number(row.COMMISSION_NET || 0),
-    sellerFees: sum.sellerFees + Number(row.SELLER_PLATFORM_CHARGES || 0),
-  }), { productSales: 0, productGst: 0, delivery: 0, buyerPlatform: 0, serviceGst: 0, commission: 0, sellerFees: 0 }), [orders]);
   const searchSellers = useCallback(async () => {
     setBusy('search'); setError('');
     try {
@@ -59,15 +52,25 @@ export const AdminSellerFinancialReconciliation: React.FC = () => {
   const loadOrders = useCallback(async (targetPage = page) => {
     if (!sellerId) { setOrders([]); return; }
     if (!from || !to || to < from) { setError('Select a valid reconciliation date range.'); return; }
-    setBusy('orders'); setError(''); setNotice(''); setPreview(null); setExpanded({});
+    setBusy('orders'); setError(''); setNotice(''); setPreview(null); setExpanded({}); setSummary(null); setIssues([]);
     try {
       const params = new URLSearchParams({ from, to, page: String(targetPage), size: '50' });
       if (orderStatus) params.set('orderStatus', orderStatus);
       if (paymentStatus) params.set('paymentStatus', paymentStatus);
       if (invoiceStatus) params.set('invoiceStatus', invoiceStatus);
-      const result = await read(await fetch(API_BASE_URL + '/admin/seller-financial-reconciliation/sellers/' + encodeURIComponent(sellerId) + '/orders?' + params.toString(), { headers: auth(), cache: 'no-store' }));
+      const summaryParams = new URLSearchParams({ from, to });
+      if (orderStatus) summaryParams.set('orderStatus', orderStatus);
+      if (paymentStatus) summaryParams.set('paymentStatus', paymentStatus);
+      if (invoiceStatus) summaryParams.set('invoiceStatus', invoiceStatus);
+      const [result, summaryResult, issueResult] = await Promise.all([
+        read(await fetch(API_BASE_URL + '/admin/seller-financial-reconciliation/sellers/' + encodeURIComponent(sellerId) + '/orders?' + params.toString(), { headers: auth(), cache: 'no-store' })),
+        read(await fetch(API_BASE_URL + '/admin/seller-financial-reconciliation/sellers/' + encodeURIComponent(sellerId) + '/summary?' + summaryParams.toString(), { headers: auth(), cache: 'no-store' })),
+        read(await fetch(API_BASE_URL + '/admin/seller-financial-reconciliation/sellers/' + encodeURIComponent(sellerId) + '/issues?' + summaryParams.toString(), { headers: auth(), cache: 'no-store' })),
+      ]);
       setOrders(Array.isArray(result.items) ? result.items : []);
       setTotalOrders(Number(result.total || 0));
+      setSummary(summaryResult);
+      setIssues(Array.isArray(issueResult) ? issueResult : []);
       setPage(targetPage);
     } catch (e: any) { setError(e.message || 'Unable to load seller orders.'); }
     finally { setBusy(''); }
@@ -80,6 +83,32 @@ export const AdminSellerFinancialReconciliation: React.FC = () => {
       const detail = await read(await fetch(API_BASE_URL + '/admin/seller-financial-reconciliation/sellers/' + encodeURIComponent(sellerId) + '/orders/' + encodeURIComponent(orderId), { headers: auth(), cache: 'no-store' }));
       setExpanded(v => ({ ...v, [orderId]: detail }));
     } catch (e: any) { setError(e.message || 'Unable to load order details.'); }
+    finally { setBusy(''); }
+  };
+
+  const exportAllCsv = async () => {
+    if (!sellerId) return;
+    setBusy('export'); setError('');
+    try {
+      const allRows: any[] = [];
+      const totalPages = Math.ceil(totalOrders / 100);
+      for (let current = 0; current < totalPages; current++) {
+        const params = new URLSearchParams({ from, to, page: String(current), size: '100' });
+        if (orderStatus) params.set('orderStatus', orderStatus);
+        if (paymentStatus) params.set('paymentStatus', paymentStatus);
+        if (invoiceStatus) params.set('invoiceStatus', invoiceStatus);
+        const result = await read(await fetch(API_BASE_URL + '/admin/seller-financial-reconciliation/sellers/' + encodeURIComponent(sellerId) + '/orders?' + params.toString(), { headers: auth(), cache: 'no-store' }));
+        allRows.push(...(Array.isArray(result.items) ? result.items : []));
+        if (!result.items?.length) break;
+      }
+      const columns = ['ORDER_ID','PLACED_AT','ORDER_STATUS','PAYMENT_STATUS','PRODUCT_SUBTOTAL','PRODUCT_TAX_AMOUNT','BUYER_DELIVERY_FEE','BUYER_PLATFORM_FEE','BUYER_SERVICE_TAX_AMOUNT','COMMISSION_NET','SELLER_PLATFORM_CHARGES','INVOICE_ID','INVOICE_STATUS','SNAPSHOT_HASH'];
+      const cell = (value: unknown) => '"' + String(value ?? '').replace(/"/g, '""') + '"';
+      const csv = [columns.join(','), ...allRows.map(row => columns.map(key => cell(row[key])).join(','))].join('\n');
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'seller-reconciliation-' + sellerId + '-' + from + '-to-' + to + '.csv';
+      document.body.appendChild(anchor); anchor.click(); anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice('Exported ' + allRows.length + ' of ' + totalOrders + ' matching rows.');
+    } catch (e: any) { setError(e.message || 'Unable to export reconciliation CSV.'); }
     finally { setBusy(''); }
   };
 
@@ -145,7 +174,15 @@ export const AdminSellerFinancialReconciliation: React.FC = () => {
       <label className="text-xs font-semibold">Invoice status<select className={input} value={invoiceStatus} onChange={e => setInvoiceStatus(e.target.value)}><option value="">All</option><option value="NOT_INVOICED">Not invoiced</option><option value="ISSUED">Issued</option><option value="PARTIALLY_PAID">Partially paid</option><option value="PAID">Paid</option><option value="VOID">Void</option></select></label>
     </div>
     <div className="flex flex-wrap gap-2"><button type="button" disabled={!sellerId || busy === 'orders'} onClick={() => void loadOrders()} className="min-h-10 rounded-lg bg-slate-900 px-4 text-xs font-bold text-white disabled:opacity-50">{busy === 'orders' ? 'Loading…' : 'Load reconciliation'}</button><button type="button" disabled={!sellerId || busy === 'preview'} onClick={() => void loadPreview()} className="min-h-10 rounded-lg border px-4 text-xs font-bold disabled:opacity-50">{busy === 'preview' ? 'Preparing…' : 'Preview monthly statement'}</button></div>
-    {orders.length > 0 && <><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-slate-600">Showing {orders.length} rows on page {page + 1} of {Math.max(1, Math.ceil(totalOrders / 50))} · {totalOrders} matching orders total. Summary cards below cover this page only.</p><div className="flex flex-wrap gap-2"><button type="button" onClick={() => { const columns = ['ORDER_ID','PLACED_AT','ORDER_STATUS','PAYMENT_STATUS','PRODUCT_SUBTOTAL','PRODUCT_TAX_AMOUNT','BUYER_DELIVERY_FEE','BUYER_PLATFORM_FEE','BUYER_SERVICE_TAX_AMOUNT','COMMISSION_NET','SELLER_PLATFORM_CHARGES','INVOICE_ID','INVOICE_STATUS','SNAPSHOT_HASH']; const cell = (value: unknown) => '"' + String(value ?? '').replace(/"/g, '""') + '"'; const csv = [columns.join(','), ...orders.map(row => columns.map(key => cell(row[key])).join(','))].join('\n'); const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'seller-reconciliation-page-' + (page + 1) + '.csv'; document.body.appendChild(anchor); anchor.click(); anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000); }} className="min-h-9 rounded-lg border px-3 text-xs font-bold">Export page CSV</button><button type="button" disabled={page === 0 || busy === 'orders'} onClick={() => void loadOrders(Math.max(0, page - 1))} className="min-h-9 rounded-lg border px-3 text-xs font-bold disabled:opacity-40">Previous</button><button type="button" disabled={(page + 1) * 50 >= totalOrders || busy === 'orders'} onClick={() => void loadOrders(page + 1)} className="min-h-9 rounded-lg border px-3 text-xs font-bold disabled:opacity-40">Next</button></div></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">{[{label:'Product sales',value:pageTotals.productSales},{label:'Product GST',value:pageTotals.productGst},{label:'Delivery',value:pageTotals.delivery},{label:'Buyer platform',value:pageTotals.buyerPlatform},{label:'Service GST',value:pageTotals.serviceGst},{label:'Commission net',value:pageTotals.commission},{label:'Seller fees',value:pageTotals.sellerFees}].map(card => <div key={card.label} className="rounded-lg border bg-slate-50 p-2"><p className="text-[10px] text-slate-500">{card.label}</p><strong className="text-xs">{money(card.value)}</strong></div>)}</div><div className="overflow-x-auto rounded-xl border"><table className="min-w-[1100px] w-full text-left text-xs"><thead className="bg-slate-50"><tr>{['Order / date','Order / payment','Product value','Product GST','Delivery','Buyer platform','Service GST','Commission net','Seller platform charges','Invoice','Snapshot'].map(label => <th key={label} className="p-2 font-bold">{label}</th>)}<th className="p-2">Details</th></tr></thead><tbody>{orders.map(row => <React.Fragment key={row.ORDER_ID}><tr className="border-t align-top"><td className="p-2"><strong>{row.ORDER_ID}</strong><div className="text-slate-500">{row.PLACED_AT ? new Date(row.PLACED_AT).toLocaleDateString('en-IN') : '—'}</div></td><td className="p-2">{row.ORDER_STATUS}<div className="text-slate-500">{row.PAYMENT_STATUS}</div></td><td className="p-2">{money(row.PRODUCT_SUBTOTAL)}</td><td className="p-2">{money(row.PRODUCT_TAX_AMOUNT)}</td><td className="p-2">{money(row.BUYER_DELIVERY_FEE)}</td><td className="p-2">{money(row.BUYER_PLATFORM_FEE)}</td><td className="p-2">{money(row.BUYER_SERVICE_TAX_AMOUNT)}</td><td className="p-2">{money(row.COMMISSION_NET)}</td><td className="p-2">{money(row.SELLER_PLATFORM_CHARGES)}</td><td className="p-2">{row.INVOICE_ID || 'Not invoiced'}<div className="text-slate-500">{row.INVOICE_STATUS || '—'}</div></td><td className="p-2"><span title={row.SNAPSHOT_HASH || 'No snapshot'}>{row.TAX_STATUS || 'No snapshot'}</span></td><td className="p-2"><button type="button" disabled={busy === row.ORDER_ID} onClick={() => void toggleDetail(row.ORDER_ID)} className="font-bold underline">{expanded[row.ORDER_ID] ? 'Hide' : 'View'}</button></td></tr>{expanded[row.ORDER_ID] && <tr className="border-t bg-slate-50"><td colSpan={12} className="p-3"><pre className="max-h-72 overflow-auto whitespace-pre-wrap break-all text-[11px]">{JSON.stringify(expanded[row.ORDER_ID], null, 2)}</pre></td></tr>}</React.Fragment>)}</tbody></table></div></>}
+    {orders.length > 0 && <><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-slate-600">Showing {orders.length} rows on page {page + 1} of {Math.max(1, Math.ceil(totalOrders / 50))} · {totalOrders} matching orders total. Summary cards cover the full selected period.</p><div className="flex flex-wrap gap-2"><button type="button" disabled={busy === 'export'} onClick={() => void exportAllCsv()} className="min-h-9 rounded-lg border px-3 text-xs font-bold disabled:opacity-50">{busy === 'export' ? 'Preparing CSV…' : 'Export all matching CSV'}</button><button type="button" disabled={page === 0 || busy === 'orders'} onClick={() => void loadOrders(Math.max(0, page - 1))} className="min-h-9 rounded-lg border px-3 text-xs font-bold disabled:opacity-40">Previous</button><button type="button" disabled={(page + 1) * 50 >= totalOrders || busy === 'orders'} onClick={() => void loadOrders(page + 1)} className="min-h-9 rounded-lg border px-3 text-xs font-bold disabled:opacity-40">Next</button></div></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">{[{label:'Product sales',value:summary?.PRODUCT_SUBTOTAL},{label:'Product GST',value:summary?.PRODUCT_TAX_AMOUNT},{label:'Delivery',value:summary?.BUYER_DELIVERY_FEE},{label:'Buyer platform',value:summary?.BUYER_PLATFORM_FEE},{label:'Service GST',value:summary?.BUYER_SERVICE_TAX_AMOUNT},{label:'Commission net',value:summary?.COMMISSION_NET},{label:'Seller fees',value:summary?.SELLER_PLATFORM_CHARGES}].map(card => <div key={card.label} className="rounded-lg border bg-slate-50 p-2"><p className="text-[10px] text-slate-500">{card.label}</p><strong className="text-xs">{money(card.value)}</strong></div>)}</div><div className="overflow-x-auto rounded-xl border"><table className="min-w-[1100px] w-full text-left text-xs"><thead className="bg-slate-50"><tr>{['Order / date','Order / payment','Product value','Product GST','Delivery','Buyer platform','Service GST','Commission net','Seller platform charges','Invoice','Snapshot'].map(label => <th key={label} className="p-2 font-bold">{label}</th>)}<th className="p-2">Details</th></tr></thead><tbody>{orders.map(row => <React.Fragment key={row.ORDER_ID}><tr className="border-t align-top"><td className="p-2"><strong>{row.ORDER_ID}</strong><div className="text-slate-500">{row.PLACED_AT ? new Date(row.PLACED_AT).toLocaleDateString('en-IN') : '—'}</div></td><td className="p-2">{row.ORDER_STATUS}<div className="text-slate-500">{row.PAYMENT_STATUS}</div></td><td className="p-2">{money(row.PRODUCT_SUBTOTAL)}</td><td className="p-2">{money(row.PRODUCT_TAX_AMOUNT)}</td><td className="p-2">{money(row.BUYER_DELIVERY_FEE)}</td><td className="p-2">{money(row.BUYER_PLATFORM_FEE)}</td><td className="p-2">{money(row.BUYER_SERVICE_TAX_AMOUNT)}</td><td className="p-2">{money(row.COMMISSION_NET)}</td><td className="p-2">{money(row.SELLER_PLATFORM_CHARGES)}</td><td className="p-2">{row.INVOICE_ID || 'Not invoiced'}<div className="text-slate-500">{row.INVOICE_STATUS || '—'}</div></td><td className="p-2"><span title={row.SNAPSHOT_HASH || 'No snapshot'}>{row.TAX_STATUS || 'No snapshot'}</span></td><td className="p-2"><button type="button" disabled={busy === row.ORDER_ID} onClick={() => void toggleDetail(row.ORDER_ID)} className="font-bold underline">{expanded[row.ORDER_ID] ? 'Hide' : 'View'}</button></td></tr>{expanded[row.ORDER_ID] && <tr className="border-t bg-slate-50"><td colSpan={12} className="p-3"><pre className="max-h-72 overflow-auto whitespace-pre-wrap break-all text-[11px]">{JSON.stringify(expanded[row.ORDER_ID], null, 2)}</pre></td></tr>}</React.Fragment>)}</tbody></table></div></>}
+    {summary && <section className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/40 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-extrabold">Reconciliation issues</h3><span className="text-xs text-slate-600">{issues.length} issue row(s) · {summary.MISSING_SNAPSHOT_COUNT || 0} missing snapshots</span></div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {[['Missing snapshots',summary.MISSING_SNAPSHOT_COUNT],['Tax review',summary.TAX_REVIEW_COUNT],['Commission basis',summary.COMMISSION_BASIS_ISSUE_COUNT],['Order total mismatch',summary.ORDER_TOTAL_MISMATCH_COUNT]].map(([label,value]) => <div key={String(label)} className="rounded-lg border bg-white p-2"><p className="text-[10px] text-slate-500">{label}</p><strong className="text-xs">{Number(value || 0)}</strong></div>)}
+      </div>
+      {issues.length === 0 ? <p className="text-xs text-slate-600">No reconciliation issues were detected for this selected period.</p> : <div className="max-h-56 space-y-2 overflow-auto">{issues.map(issue => <article key={issue.ORDER_ID + ':' + issue.ISSUE_CODE} className="rounded-lg border bg-white p-2 text-xs"><p className="font-bold">{issue.ISSUE_CODE} · {issue.ORDER_ID}</p><p className="mt-1 text-slate-600">{issue.ISSUE_DESCRIPTION}</p></article>)}</div>}
+      <p className="text-[11px] text-slate-500">This panel identifies review exceptions; it does not auto-correct or backfill historical orders.</p>
+    </section>}
     {orders.length === 0 && sellerId && <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">No reconciliation rows loaded for this selection.</p>}
     {preview && <section className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/40 p-3"><div><h3 className="text-sm font-extrabold">Invoice preview · commercial statement only</h3><p className="mt-1 text-xs text-slate-600">{preview.storeName} · {preview.periodStart} to {preview.periodEnd} · {preview.lineCount} source lines</p></div><div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4"><div><p className="text-slate-500">Subtotal</p><strong>{money(preview.subtotal)}</strong></div><div><p className="text-slate-500">Tax assessment</p><strong>{preview.taxAmount == null ? 'Not assessed' : money(preview.taxAmount)}</strong></div><div><p className="text-slate-500">Total</p><strong>{money(preview.totalAmount)}</strong></div><div><p className="text-slate-500">Document</p><strong>Not a GST invoice</strong></div></div><div className="max-h-48 overflow-auto rounded-lg border bg-white"><table className="w-full text-left text-xs"><thead><tr><th className="p-2">Source</th><th className="p-2">Order</th><th className="p-2">Description</th><th className="p-2 text-right">Amount</th></tr></thead><tbody>{(preview.lines || []).map((line: any) => <tr key={line.SOURCE_TYPE + ':' + line.SOURCE_ID} className="border-t"><td className="p-2">{line.SOURCE_TYPE}</td><td className="p-2">{line.ORDER_ID || '—'}</td><td className="p-2">{line.DESCRIPTION}</td><td className="p-2 text-right">{money(line.LINE_AMOUNT)}</td></tr>)}</tbody></table></div>{preview.existingInvoice && <p className="text-xs text-amber-800">An invoice already exists for this seller and period: {preview.existingInvoice.INVOICE_ID}</p>}<p className="text-xs text-slate-600">Tax remains unconfigured/unapproved. This document is a commercial account statement, not a statutory tax invoice. No tax amount is inferred.</p><button type="button" disabled={!preview.canIssue || busy === 'generate'} onClick={() => void generateInvoice()} className="min-h-10 rounded-lg bg-indigo-700 px-4 text-xs font-bold text-white disabled:opacity-50">{busy === 'generate' ? 'Issuing…' : 'Issue selected seller statement'}</button></section>}
     {emailStatus && <div className="rounded-lg border p-3 text-xs"><strong>Email delivery: {emailStatus.STATUS || emailStatus.status}</strong><p className="mt-1 text-slate-600">Delivery is not configured. A pending outbox record is not proof of email delivery; no message is reported as sent.</p>{issuedInvoiceId && <button type="button" disabled={busy === 'pdf'} onClick={() => void downloadPdf(issuedInvoiceId)} className="mt-2 min-h-9 rounded-lg border px-3 font-bold disabled:opacity-50">{busy === 'pdf' ? 'Preparing PDF…' : 'Download commercial statement PDF'}</button>}</div>}
