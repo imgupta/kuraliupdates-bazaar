@@ -37,6 +37,10 @@ Baseline: `main` at `2a2c802756dfad201c33d4fd831ddbfb9dde20eb` (1 December 2026)
 | Complaints | Seller issue/complaint handling | Seller portal complaint workspace | PR6 |
 | Billing | Commercial statements and invoice presentation | Seller billing feature and financial APIs | PR6, presentation only; billing logic is out of scope |
 
+## Multi-order correctness audit
+
+See [Multi-order Gap Audit](./MULTI-ORDER-GAP-AUDIT.md) for source-backed cancellation, pickup, rider claim, OTP, payment, issue and return findings, including decisions that must not be changed in the frontend without approval.
+
 ## Cross-cutting states and interaction checks
 
 - Loading, empty, error/retry, success, partial/stale and unknown mutation outcomes remain visible and understandable in the existing workflows.
