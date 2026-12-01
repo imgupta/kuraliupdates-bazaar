@@ -65,12 +65,12 @@ export const toBuyerOrderGroupViewModels = (orders: Order[]): BuyerOrderGroupVie
   // AppContext stores an already grouped buyer order; API order history may
   // instead return raw seller suborders. Flatten once so both sources project
   // to the exact same seller-level rows without nesting a checkout as a child.
-  const sellerOrders = orders.flatMap(order =>
+  const allSellerOrders = orders.flatMap(order =>
     Array.isArray(order.checkoutGroupOrders) && order.checkoutGroupOrders.length > 0
       ? order.checkoutGroupOrders
       : [order],
   );
-  return groupCheckoutOrders(sellerOrders).map(group => {
+  return groupCheckoutOrders(allSellerOrders).map(group => {
     const children = Array.isArray(group.checkoutGroupOrders) && group.checkoutGroupOrders.length
       ? group.checkoutGroupOrders
       : [group];
@@ -81,7 +81,7 @@ export const toBuyerOrderGroupViewModels = (orders: Order[]): BuyerOrderGroupVie
     // Store-pickup orders remain separate cards, but buyer cancellation is
     // still checkout-wide. Evaluate eligibility against every sibling order.
     const cancellationChildren = group.checkoutGroupId
-      ? sellerOrders.filter(item => item.sourceOrder?.checkoutGroupId === group.checkoutGroupId).map(item => item.sourceOrder!)
+      ? allSellerOrders.filter(order => order.checkoutGroupId === group.checkoutGroupId)
       : children;
     const cancellationEligible = canCancelSellerOrderSet(cancellationChildren.map(toSellerOrderViewModel));
     const paymentStates = new Set(sellerOrders.map(item => item.paymentStatus));
