@@ -350,7 +350,7 @@ class DeliveryTrackingServiceTest {
                 .agentId("AGENT-INACTIVE").userId("rider-id").email("rider@example.com")
                 .status("SUSPENDED").build();
         OrderEntity order = OrderEntity.builder().orderId("ORD-BUYER-TRACK")
-                .buyerEmail("buyer@example.com").deliveryOtp("7314")
+                .buyerEmail("buyer@example.com").status("OUT_FOR_DELIVERY").deliveryOtp("7314")
                 .deliveryAgent(inactiveRider).build();
         when(orderRepository.findById("ORD-BUYER-TRACK")).thenReturn(Optional.of(order));
         when(sessionRepository.findBySessionToken(AuthService.hashSessionToken("buyer-track-token")))
