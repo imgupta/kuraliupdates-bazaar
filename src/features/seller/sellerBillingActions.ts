@@ -27,6 +27,10 @@ export interface SellerBillingInvoice {
   PERIOD_END: string;
   DUE_DATE: string;
   STATUS: string;
+  DOCUMENT_TYPE?: 'COMMERCIAL_STATEMENT' | 'STATUTORY_TAX_INVOICE' | string;
+  TAX_STATUS?: 'NOT_ASSESSED' | 'CONFIGURED' | 'REVIEW_REQUIRED' | string;
+  STATUTORY_ENABLED?: number | boolean;
+  ISSUER_TYPE?: string;
   TOTAL_AMOUNT: BillingAmount;
   PAID_AMOUNT: BillingAmount;
   CREDIT_NOTE_AMOUNT?: BillingAmount;
