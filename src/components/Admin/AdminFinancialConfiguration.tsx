@@ -187,7 +187,7 @@ export const AdminFinancialConfiguration: React.FC = () => {
   const field = (key: string, label: string, required = false, type = 'text', maxLength = 180) => (
     <label key={key} className="block min-w-0 text-xs font-semibold text-slate-700">
       {label}
-      <input required={required} type={type} maxLength={maxLength} value={draft[key] || ''}
+      <input required={required} type={type} step={type === 'number' ? 'any' : undefined} maxLength={maxLength} value={draft[key] || ''}
         onChange={event => set(key, event.target.value)}
         className="mt-1 box-border min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm" />
     </label>
