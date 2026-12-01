@@ -116,7 +116,7 @@ export const BuyerHome: React.FC<BuyerHomeProps> = (props) => {
 
       {/* Keep the order shortcut compact: the previous two-row dock obscured Daily Help content on iPhone Safari. */}
       {((mode === 'shop' && cart.length > 0) || activeOrders.length > 0) && !props.isCheckoutOpen && (
-        <section className="fixed inset-x-0 bottom-0 z-50 px-3 pb-[calc(env(safe-area-inset-bottom)+6px)]" aria-label="Cart and current orders">
+        <section className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-50 px-3 pb-1" aria-label="Cart and current orders">
           <div className="mx-auto flex max-w-screen-xl items-center gap-2 rounded-2xl border border-slate-200 bg-white/95 p-2 shadow-[0_-6px_22px_rgba(15,23,42,0.16)] backdrop-blur-md">
             {activeOrders.length > 0 && (
               <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-emerald-50 px-2.5 py-2" aria-label="Your current orders">
