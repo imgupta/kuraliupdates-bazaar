@@ -74,6 +74,6 @@ test('multi-store pickup checkout keeps all seller orders independent in buyer h
   assert.match(operations, /independentPickupCheckout = isStorePickupCheckout && confirmedOrders\.length > 1/);
   assert.match(operations, /ordersForContext = independentPickupCheckout \? groupedBuyerOrders : \[buyerOrder\]/);
   assert.match(visibility, /order\.fulfilmentMode !== 'STORE_PICKUP'/);
-  assert.match(grouping, /fulfilmentMode === 'STORE_PICKUP'/);
+  assert.match(grouping, /order\.fulfilmentMode !== 'STORE_PICKUP'/);
   assert.match(receipt, /groups\.flatMap\(group => group\.sellerOrders\)/);
 });
