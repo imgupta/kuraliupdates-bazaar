@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { matchesBuyerOrderIdentity, isActiveBuyerOrder, mergeBuyerOrderSnapshots } from '../src/entities/buyerOrderVisibility';
+import { matchesBuyerOrderIdentity, isActiveBuyerOrder, mergeBuyerOrderSnapshots, retainActiveBuyerCheckoutSiblings } from '../src/entities/buyerOrderVisibility';
 import type { Order } from '../src/types';
 import { readFileSync } from 'node:fs';
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -28,6 +28,15 @@ test('active order classification excludes every terminal lifecycle state', () =
     assert.equal(isActiveBuyerOrder(order({ status: status as Order['status'] })), false, status);
   }
   assert.equal(isActiveBuyerOrder(order({ status: 'out_for_delivery' })), true);
+});
+
+test('current orders retain cancelled delivery siblings while a checkout remains active but keep pickup independent',()=>{
+ const cancelledDelivery=order({id:'DELIVERY-CANCELLED',checkoutGroupId:'CHK-ACTIVE',status:'cancelled'});
+ const activeDelivery=order({id:'DELIVERY-ACTIVE',checkoutGroupId:'CHK-ACTIVE',status:'accepted_by_seller'});
+ const cancelledPickup=order({id:'PICKUP-CANCELLED',checkoutGroupId:'CHK-PICKUP-ACTIVE',fulfilmentMode:'STORE_PICKUP',status:'cancelled'});
+ const activePickup=order({id:'PICKUP-ACTIVE',checkoutGroupId:'CHK-PICKUP-ACTIVE',fulfilmentMode:'STORE_PICKUP',status:'ready_for_pickup'});
+ const visible=retainActiveBuyerCheckoutSiblings([cancelledDelivery,activeDelivery,cancelledPickup,activePickup]);
+ assert.deepEqual(visible.map(item=>item.id),['DELIVERY-CANCELLED','DELIVERY-ACTIVE','PICKUP-ACTIVE']);
 });
 
 test('stale list sync preserves only this buyer recent confirmed active local orders', () => {
