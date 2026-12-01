@@ -1,0 +1,296 @@
+package com.kuraliupdates.bazaar.controller;
+
+import com.kuraliupdates.bazaar.dto.financial.*;
+import com.kuraliupdates.bazaar.exception.ApiException;
+import org.springframework.stereotype.Service;
+import com.kuraliupdates.bazaar.financial.contract.FinancialContract;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.*;
+
+/**
+ * Admin authoring and review surface for financial configuration.
+ * Draft creation and approval never activate a rule or change checkout behavior.
+ */
+@Service
+@RequiredArgsConstructor
+public class AdminFinancialConfigurationService {
+    private final JdbcTemplate jdbc;
+
+    public Map<String,Object> list() {
+        Map<String,Object> result = new LinkedHashMap<>();
+        result.put("taxRules", jdbc.queryForList("""
+            SELECT TAX_RULE_ID,TAX_CATEGORY_CODE,CHARGE_CODE,COMPONENT_TYPE,SUPPLY_TYPE,
+                   TAX_APPLICABILITY,TAX_RATE,PRICE_MODE,JURISDICTION_MODE,EFFECTIVE_FROM,
+                   EFFECTIVE_TO,APPROVED,ACTIVE,REVIEW_STATUS,CHANGE_REASON,EVIDENCE_REFERENCE,
+                   APPROVED_BY,APPROVED_AT,CREATED_BY,CREATED_AT
+            FROM GST_TAX_RULES ORDER BY CREATED_AT DESC FETCH FIRST 100 ROWS ONLY
+            """));
+        result.put("buyerPlatformFeeRules", jdbc.queryForList("""
+            SELECT RULE_ID,SCOPE,SCOPE_REFERENCE,FEE_MODEL,FEE_VALUE,FEE_BASIS,TAX_CATEGORY_CODE,
+                   EFFECTIVE_FROM,EFFECTIVE_TO,APPROVED,ACTIVE,REVIEW_STATUS,CHANGE_REASON,
+                   EVIDENCE_REFERENCE,APPROVED_BY,APPROVED_AT,UPDATED_BY,UPDATED_AT
+            FROM BUYER_PLATFORM_FEE_RULES ORDER BY UPDATED_AT DESC FETCH FIRST 100 ROWS ONLY
+            """));
+        result.put("kuTaxProfiles", jdbc.queryForList("""
+            SELECT PROFILE_ID,PROFILE_KEY,EFFECTIVE_FROM,EFFECTIVE_TO,LEGAL_ENTITY_NAME,
+                   REGISTRATION_STATUS,PLACE_OF_SUPPLY,STATE_CODE,INVOICE_SERIES_PREFIX,
+                   EINVOICE_ASSESSMENT,EWAY_BILL_ASSESSMENT,APPROVED,ACTIVE,REVIEW_STATUS,
+                   CHANGE_REASON,EVIDENCE_REFERENCE,APPROVED_BY,APPROVED_AT,UPDATED_BY,UPDATED_AT
+            FROM KU_FINANCIAL_TAX_PROFILE ORDER BY UPDATED_AT DESC FETCH FIRST 50 ROWS ONLY
+            """));
+        result.put("deliveryClassifications", jdbc.queryForList("""
+            SELECT CLASSIFICATION_ID,CLASSIFICATION_KEY,EFFECTIVE_FROM,EFFECTIVE_TO,
+                   SUPPLIER_MODEL,COLLECTOR,BENEFICIARY,REVENUE_RECOGNITION,DELIVERY_PRICE_MODE,
+                   SUPPLIER_REFERENCE,SERVICE_TAX_CATEGORY_CODE,SERVICE_CLASSIFICATION_CODE,
+                   APPROVED,ACTIVE,REVIEW_STATUS,CHANGE_REASON,EVIDENCE_REFERENCE,
+                   APPROVED_BY,APPROVED_AT,UPDATED_BY,UPDATED_AT
+            FROM DELIVERY_FINANCIAL_CLASSIFICATION ORDER BY UPDATED_AT DESC FETCH FIRST 50 ROWS ONLY
+            """));
+        result.put("audit", jdbc.queryForList("""
+            SELECT AUDIT_ID,CONFIGURATION_TYPE,CONFIGURATION_ID,ACTION,ACTOR,REASON,
+                   EVIDENCE_REFERENCE,DBMS_LOB.SUBSTR(SAFE_STATE_JSON,4000,1) SAFE_STATE_JSON,CREATED_AT
+            FROM FINANCIAL_CONFIGURATION_AUDIT ORDER BY CREATED_AT DESC FETCH FIRST 100 ROWS ONLY
+            """));
+        result.put("activationEnabled", false);
+        result.put("notice", "Approval records professional review only. Rules remain inactive; no checkout or invoice tax behavior is enabled.");
+        return result;
+    }
+
+    @Transactional
+    public Map<String,Object> createTaxRule(TaxRuleDraftRequest request, Authentication actor) {
+        requireAdmin(actor);
+        validateDates(request.effectiveFrom(), request.effectiveTo());
+        if (request.taxRate() == null) throw bad("A proposed tax rate must be supplied for review; this does not approve its legal treatment");
+        validateSplit(request.taxComponentSplit());
+        String id = "tax-" + UUID.randomUUID();
+        String componentType = taxComponentType(request.chargeCode());
+        var split = request.taxComponentSplit();
+        jdbc.update("""
+            INSERT INTO GST_TAX_RULES
+            (TAX_RULE_ID,TAX_CATEGORY_CODE,COMPONENT_TYPE,SUPPLY_TYPE,TAX_RATE,PRICE_MODE,
+             JURISDICTION_MODE,EFFECTIVE_FROM,EFFECTIVE_TO,APPROVED,ACTIVE,CREATED_BY,
+             CHARGE_CODE,TAX_APPLICABILITY,CGST_RATE,SGST_RATE,IGST_RATE,CESS_RATE,
+             CLASSIFICATION_CODE,REVIEW_STATUS,CHANGE_REASON,EVIDENCE_REFERENCE)
+            VALUES (?,?,?,?,?,?,?,?,?,0,0,?,?,?,?,?,?,?,?,'DRAFT',?,?)
+            """, id, request.taxCategoryCode().trim().toUpperCase(Locale.ROOT), componentType,
+                request.supplyType().name(), request.taxRate(), request.priceMode().name(),
+                request.jurisdictionMode().name(), java.sql.Date.valueOf(request.effectiveFrom()),
+                sqlDate(request.effectiveTo()), actor.getName(), request.chargeCode().name(),
+                request.taxApplicability().name(), split == null ? null : split.cgstRate(),
+                split == null ? null : split.sgstRate(), split == null ? null : split.igstRate(),
+                split == null ? null : split.cessRate(), blankToNull(request.classificationCode()),
+                request.changeReason().trim(), request.evidenceReference().trim());
+        audit("TAX_RULE", id, "DRAFT_CREATED", actor, request.changeReason(), request.evidenceReference(),
+                "{\"taxCategoryCode\":\"" + json(request.taxCategoryCode()) + "\",\"chargeCode\":\"" + request.chargeCode().name()
+                    + "\",\"supplyType\":\"" + request.supplyType().name() + "\",\"taxApplicability\":\"" + request.taxApplicability().name()
+                    + "\",\"taxRate\":\"" + request.taxRate().toPlainString() + "\",\"priceMode\":\"" + request.priceMode().name()
+                    + "\",\"jurisdictionMode\":\"" + request.jurisdictionMode().name() + "\",\"effectiveFrom\":\"" + request.effectiveFrom()
+                    + "\",\"active\":false}");
+        return Map.of("configurationId", id, "configurationType", "TAX_RULE", "reviewStatus", "DRAFT", "approved", false, "active", false);
+    }
+
+    @Transactional
+    public Map<String,Object> createBuyerFeeRule(BuyerPlatformFeeRuleDraftRequest request, Authentication actor) {
+        requireAdmin(actor);
+        validateDates(request.effectiveFrom(), request.effectiveTo());
+        if (request.feeModel() == FinancialContract.FeeModel.TIERED
+                || request.feeModel() == FinancialContract.FeeModel.UNCONFIGURED) {
+            throw bad("Only fixed or percentage fee drafts are supported by the current persisted rule contract");
+        }
+        if (request.feeValue() == null) throw bad("A proposed fee value is required");
+        if (request.scope() == FinancialContract.FeeScope.UNCONFIGURED
+                || request.basis() == FinancialContract.FeeBasis.UNCONFIGURED) {
+            throw bad("Choose an explicit scope and fee basis; this draft will still remain inactive");
+        }
+        if ((request.scope() == FinancialContract.FeeScope.SELLER
+                || request.scope() == FinancialContract.FeeScope.SELLER_PLAN)
+                && (request.scopeReference() == null || request.scopeReference().isBlank())) {
+            throw bad("Seller-specific fee scope requires a seller or plan reference");
+        }
+        String id = "bpf-" + UUID.randomUUID();
+        jdbc.update("""
+            INSERT INTO BUYER_PLATFORM_FEE_RULES
+            (RULE_ID,FEE_MODEL,FEE_VALUE,EFFECTIVE_FROM,EFFECTIVE_TO,ACTIVE,APPROVED,
+             UPDATED_BY,SCOPE,SCOPE_REFERENCE,FEE_BASIS,TAX_CATEGORY_CODE,
+             CHANGE_REASON,EVIDENCE_REFERENCE,REVIEW_STATUS)
+            VALUES (?,?,?,?,?,0,0,?,?,?,?,?,?,?,'DRAFT')
+            """, id, request.feeModel().name(), request.feeValue(),
+                java.sql.Date.valueOf(request.effectiveFrom()), sqlDate(request.effectiveTo()),
+                actor.getName(), request.scope().name(), blankToNull(request.scopeReference()),
+                request.basis().name(), blankToNull(request.taxCategoryCode()),
+                request.changeReason().trim(), request.evidenceReference().trim());
+        audit("BUYER_PLATFORM_FEE", id, "DRAFT_CREATED", actor, request.changeReason(), request.evidenceReference(),
+                "{\"scope\":\"" + request.scope().name() + "\",\"scopeReference\":\"" + json(request.scopeReference())
+                    + "\",\"feeModel\":\"" + request.feeModel().name() + "\",\"feeValue\":\"" + request.feeValue().toPlainString()
+                    + "\",\"feeBasis\":\"" + request.basis().name() + "\",\"taxCategoryCode\":\"" + json(request.taxCategoryCode())
+                    + "\",\"effectiveFrom\":\"" + request.effectiveFrom() + "\",\"active\":false}");
+        return Map.of("configurationId", id, "configurationType", "BUYER_PLATFORM_FEE", "reviewStatus", "DRAFT", "approved", false, "active", false);
+    }
+
+    @Transactional
+    public Map<String,Object> createKuTaxProfile(KuLegalTaxProfileDraftRequest request, Authentication actor) {
+        requireAdmin(actor);
+        validateDates(request.effectiveFrom(), request.effectiveTo());
+        if (request.registrationStatus() == FinancialContract.TaxRegistrationStatus.UNCONFIGURED) {
+            throw bad("Choose a registration status for the draft; use PENDING when verification is outstanding");
+        }
+        if (request.registrationStatus() == FinancialContract.TaxRegistrationStatus.REGISTERED
+                && (request.gstin() == null || request.gstin().isBlank())) {
+            throw bad("A registered profile requires a GSTIN value for professional verification");
+        }
+        String id = "ku-tax-" + UUID.randomUUID();
+        jdbc.update("""
+            INSERT INTO KU_FINANCIAL_TAX_PROFILE
+            (PROFILE_ID,PROFILE_KEY,EFFECTIVE_FROM,EFFECTIVE_TO,LEGAL_ENTITY_NAME,
+             REGISTRATION_STATUS,GSTIN,PLACE_OF_SUPPLY,APPROVED,UPDATED_BY,
+             REGISTERED_ADDRESS,STATE_CODE,INVOICE_SERIES_PREFIX,COMMISSION_SAC_CODE,
+             BUYER_PLATFORM_FEE_SAC_CODE,SELLER_PLATFORM_FEE_SAC_CODE,DELIVERY_SAC_CODE,
+             EINVOICE_ASSESSMENT,EWAY_BILL_ASSESSMENT,ACTIVE,REVIEW_STATUS,CHANGE_REASON,EVIDENCE_REFERENCE)
+            VALUES (?,'KU',?,?,?,?,?,?,0,?,?,?,?,?,?,?,?,?,?,0,'DRAFT',?,?)
+            """, id, java.sql.Date.valueOf(request.effectiveFrom()), sqlDate(request.effectiveTo()),
+                request.legalEntityName().trim(), request.registrationStatus().name(), blankToNull(request.gstin()),
+                blankToNull(request.placeOfSupply()), actor.getName(), blankToNull(request.registeredAddress()), blankToNull(request.stateCode()),
+                blankToNull(request.invoiceSeriesPrefix()), blankToNull(request.commissionSacCode()),
+                blankToNull(request.buyerPlatformFeeSacCode()), blankToNull(request.sellerPlatformFeeSacCode()),
+                blankToNull(request.deliverySacCode()), request.eInvoiceAssessment().name(),
+                request.eWayBillAssessment().name(), request.changeReason().trim(), request.evidenceReference().trim());
+        audit("KU_TAX_PROFILE", id, "DRAFT_CREATED", actor, request.changeReason(), request.evidenceReference(),
+                "{\"legalEntityName\":\"" + json(request.legalEntityName()) + "\",\"registrationStatus\":\"" + request.registrationStatus().name()
+                    + "\",\"stateCode\":\"" + json(request.stateCode())
+                    + "\",\"invoiceSeriesPrefix\":\"" + json(request.invoiceSeriesPrefix()) + "\",\"commissionSacCode\":\"" + json(request.commissionSacCode())
+                    + "\",\"buyerPlatformFeeSacCode\":\"" + json(request.buyerPlatformFeeSacCode()) + "\",\"sellerPlatformFeeSacCode\":\"" + json(request.sellerPlatformFeeSacCode())
+                    + "\",\"deliverySacCode\":\"" + json(request.deliverySacCode()) + "\",\"eInvoiceAssessment\":\"" + request.eInvoiceAssessment().name()
+                    + "\",\"eWayBillAssessment\":\"" + request.eWayBillAssessment().name() + "\",\"active\":false}");
+        return Map.of("configurationId", id, "configurationType", "KU_TAX_PROFILE", "reviewStatus", "DRAFT", "approved", false, "active", false);
+    }
+
+    @Transactional
+    public Map<String,Object> createDeliveryClassification(DeliveryFinancialClassificationDraftRequest request, Authentication actor) {
+        requireAdmin(actor);
+        validateDates(request.effectiveFrom(), request.effectiveTo());
+        if (request.changeReason().isBlank() || request.evidenceReference().isBlank()) {
+            throw bad("Change reason and evidence reference are required");
+        }
+        if (request.supplierModel() == FinancialContract.SupplierModel.SELLER_SUPPLIED) {
+            throw bad("SELLER_SUPPLIED is not supported by the current V67 supplier-model constraint; no classification was saved");
+        }
+        String id = "delivery-" + UUID.randomUUID();
+        jdbc.update("""
+            INSERT INTO DELIVERY_FINANCIAL_CLASSIFICATION
+            (CLASSIFICATION_ID,CLASSIFICATION_KEY,EFFECTIVE_FROM,EFFECTIVE_TO,SUPPLIER_MODEL,
+             APPROVED,UPDATED_BY,COLLECTOR,BENEFICIARY,REVENUE_RECOGNITION,DELIVERY_PRICE_MODE,
+             SUPPLIER_REFERENCE,SERVICE_TAX_CATEGORY_CODE,SERVICE_CLASSIFICATION_CODE,
+             ACTIVE,REVIEW_STATUS,CHANGE_REASON,EVIDENCE_REFERENCE)
+            VALUES (?,'KU_DELIVERY',?,?,?,?,?,?,?,?,?,?,?,?,0,'DRAFT',?,?)
+            """, id, java.sql.Date.valueOf(request.effectiveFrom()), sqlDate(request.effectiveTo()),
+                request.supplierModel().name(), 0, actor.getName(), request.collector().name(),
+                request.beneficiary().name(), request.revenueRecognition().name(),
+                request.deliveryPriceMode().name(), blankToNull(request.supplierReference()),
+                blankToNull(request.serviceTaxCategoryCode()), blankToNull(request.serviceClassificationCode()),
+                request.changeReason().trim(), request.evidenceReference().trim());
+        audit("DELIVERY_CLASSIFICATION", id, "DRAFT_CREATED", actor, request.changeReason(), request.evidenceReference(),
+                "{\"supplierModel\":\"" + request.supplierModel().name() + "\",\"collector\":\"" + request.collector().name()
+                    + "\",\"beneficiary\":\"" + request.beneficiary().name() + "\",\"revenueRecognition\":\"" + request.revenueRecognition().name()
+                    + "\",\"deliveryPriceMode\":\"" + request.deliveryPriceMode().name() + "\",\"supplierReference\":\"" + json(request.supplierReference())
+                    + "\",\"serviceTaxCategoryCode\":\"" + json(request.serviceTaxCategoryCode()) + "\",\"serviceClassificationCode\":\"" + json(request.serviceClassificationCode())
+                    + "\",\"effectiveFrom\":\"" + request.effectiveFrom() + "\",\"active\":false}");
+        return Map.of("configurationId", id, "configurationType", "DELIVERY_CLASSIFICATION", "reviewStatus", "DRAFT", "approved", false, "active", false);
+    }
+
+    @Transactional
+    public Map<String,Object> decide(String configurationType, String configurationId,
+            FinancialRuleApprovalRequest request, Authentication actor) {
+        requireAdmin(actor);
+        ConfigTable table = ConfigTable.from(configurationType);
+        List<Map<String,Object>> existing = jdbc.queryForList(
+                "SELECT " + table.idColumn + ",REVIEW_STATUS FROM " + table.table
+                        + " WHERE " + table.idColumn + "=? FOR UPDATE", configurationId);
+        if (existing.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "Financial configuration draft not found");
+        String action = request.decision() == FinancialContract.ApprovalDecision.APPROVE ? "APPROVED" : "REJECTED";
+        String currentStatus = String.valueOf(existing.get(0).get("REVIEW_STATUS"));
+        if (action.equals(currentStatus)) {
+            return Map.of("configurationId", configurationId, "configurationType", table.auditType,
+                    "reviewStatus", action, "approved", "APPROVED".equals(action), "active", false,
+                    "idempotentReplay", true);
+        }
+        if (!"DRAFT".equals(currentStatus) && !"PENDING_APPROVAL".equals(currentStatus)) {
+            throw new ApiException(HttpStatus.CONFLICT, "A reviewed configuration cannot be changed; create a new effective-dated draft");
+        }
+        if ("APPROVED".equals(action)) {
+            jdbc.update("UPDATE " + table.table + " SET APPROVED=1,ACTIVE=0,APPROVED_BY=?,APPROVED_AT=?,REVIEW_STATUS='APPROVED' WHERE " + table.idColumn + "=?",
+                    actor.getName(), LocalDateTime.now(), configurationId);
+        } else {
+            jdbc.update("UPDATE " + table.table + " SET APPROVED=0,ACTIVE=0,APPROVED_BY=NULL,APPROVED_AT=NULL,REVIEW_STATUS='REJECTED' WHERE " + table.idColumn + "=?",
+                    configurationId);
+        }
+        audit(table.auditType, configurationId, action, actor, request.reason(), request.evidenceReference(),
+                "{\"reviewStatus\":\"" + action + "\",\"approved\":" + "APPROVED".equals(action) + ",\"active\":false}");
+        return Map.of("configurationId", configurationId, "configurationType", table.auditType,
+                "reviewStatus", action, "approved", "APPROVED".equals(action), "active", false,
+                "notice", "Approval does not activate the rule or change checkout/invoice behavior.");
+    }
+
+    private void audit(String type, String id, String action, Authentication actor, String reason,
+                       String evidence, String safeState) {
+        jdbc.update("""
+            INSERT INTO FINANCIAL_CONFIGURATION_AUDIT
+            (AUDIT_ID,CONFIGURATION_TYPE,CONFIGURATION_ID,ACTION,ACTOR,REASON,EVIDENCE_REFERENCE,SAFE_STATE_JSON,CREATED_AT)
+            VALUES (?,?,?,?,?,?,?,?,?)
+            """, "fca-" + UUID.randomUUID(), type, id, action, actor.getName(),
+                reason.trim(), blankToNull(evidence), safeState, LocalDateTime.now());
+    }
+
+    private String taxComponentType(FinancialContract.ChargeCode code) {
+        return switch (code) {
+            case PRODUCT_GST -> "PRODUCT";
+            case COMMISSION_GST -> "COMMISSION";
+            case BUYER_SERVICE_GST, BUYER_PLATFORM_FEE -> "BUYER_PLATFORM_FEE";
+            case SELLER_PLATFORM_FEE_GST, SELLER_PLATFORM_FEE -> "SELLER_PLATFORM_FEE";
+            case BUYER_DELIVERY_FEE, DELIVERY_PROVIDER_PAYABLE -> "DELIVERY";
+            default -> throw bad("Charge code is not a supported tax-rule component");
+        };
+    }
+
+    private void validateSplit(FinancialContract.TaxComponentSplit split) {
+        if (split == null) return;
+        if (split.cgstRate() == null || split.sgstRate() == null
+                || split.igstRate() == null || split.cessRate() == null) {
+            throw bad("Provide all four tax split rates or leave the split unconfigured");
+        }
+        for (java.math.BigDecimal rate : List.of(split.cgstRate(), split.sgstRate(), split.igstRate(), split.cessRate())) {
+            if (rate.signum() < 0 || rate.compareTo(new java.math.BigDecimal("100")) > 0
+                    || rate.stripTrailingZeros().scale() > 4) {
+                throw bad("Tax component split rates must be between 0 and 100 with at most four decimal places");
+            }
+        }
+    }
+    private void validateDates(LocalDate from, LocalDate to) {
+        if (from == null || (to != null && !to.isAfter(from))) throw bad("Effective-to must be after effective-from");
+    }
+    private java.sql.Date sqlDate(LocalDate value) { return value == null ? null : java.sql.Date.valueOf(value); }
+    private String blankToNull(String value) { return value == null || value.isBlank() ? null : value.trim(); }
+    private String json(String value) {
+        if (value == null) return "";
+        return value.replace("\\", "\\\\").replace("\"", "\\\"")
+                .replace("\r", "\\r").replace("\n", "\\n").replace("\t", "\\t");
+    }
+    private ApiException bad(String message) { return new ApiException(HttpStatus.BAD_REQUEST, message); }
+
+    private record ConfigTable(String table, String idColumn, String auditType) {
+        static ConfigTable from(String type) {
+            return switch (type.trim().toUpperCase(Locale.ROOT)) {
+                case "TAX_RULE" -> new ConfigTable("GST_TAX_RULES", "TAX_RULE_ID", "TAX_RULE");
+                case "BUYER_PLATFORM_FEE" -> new ConfigTable("BUYER_PLATFORM_FEE_RULES", "RULE_ID", "BUYER_PLATFORM_FEE");
+                case "KU_TAX_PROFILE" -> new ConfigTable("KU_FINANCIAL_TAX_PROFILE", "PROFILE_ID", "KU_TAX_PROFILE");
+                case "DELIVERY_CLASSIFICATION" -> new ConfigTable("DELIVERY_FINANCIAL_CLASSIFICATION", "CLASSIFICATION_ID", "DELIVERY_CLASSIFICATION");
+                default -> throw new ApiException(HttpStatus.BAD_REQUEST, "Unsupported financial configuration type");
+            };
+        }
+    }
+}
