@@ -82,4 +82,5 @@ test('group tracking keeps store-pickup orders independent and exposes returns p
  assert.match(page,/filter\(sellerOrder => \['delivered', 'completed'\]\.includes\(sellerOrder\.status\.toLowerCase\(\)\)\)/);
  assert.match(page,/BuyerReturnPanel orderId=\{sellerOrder\.orderId\} items=\{sellerOrder\.sourceOrder\?\.items \|\| \[\]\}/);
  assert.match(page,/orderIds=\{order\.checkoutGroupOrderIds\?\.length \? order\.checkoutGroupOrderIds : \[trackingOrderId\]\}/);
+ assert.match(page,/<BuyerOrderIssuePanel key=\{order\.id\}/);
 });
