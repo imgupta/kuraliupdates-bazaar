@@ -61,6 +61,7 @@ Dropping tables does not automatically remove standalone sequences, views, packa
 ## Status
 
 - [x] Initial migration/entity count audit
+- [x] Repository-derived JPA schema coverage audit added (candidate list; not yet proven complete)
 - [x] Guarded table-reset utility added
 - [ ] Complete JPA table/column/constraint/index coverage
 - [ ] Complete Oracle-specific object inventory
