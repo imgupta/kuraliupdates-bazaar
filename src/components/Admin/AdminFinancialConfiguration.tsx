@@ -37,7 +37,7 @@ const initialDraft: Record<string, string> = {
   feeBasis: 'CONTRACT_DEFINED',
   feeTaxCategoryCode: '',
   sellerId: '',
-  sellerTaxRegime: 'UNCONFIGURED',
+  sellerTaxRegime: '',
   sellerGstin: '',
   sellerLegalName: '',
   sellerRegisteredAddress: '',
@@ -213,9 +213,9 @@ export const AdminFinancialConfiguration: React.FC = () => {
   const select = (key: string, label: string, options: string[]) => (
     <label key={key} className="block min-w-0 text-xs font-semibold text-slate-700">
       {label}
-      <select value={draft[key] || options[0]} onChange={event => set(key, event.target.value)}
+      <select required value={draft[key] || options[0]} onChange={event => set(key, event.target.value)}
         className="mt-1 box-border min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm">
-        {options.map(option => <option key={option} value={option}>{option.replace(/_/g, ' ')}</option>)}
+        {options.map(option => <option key={option} value={option}>{option ? option.replace(/_/g, ' ') : 'Choose…'}</option>)}
       </select>
     </label>
   );
@@ -271,7 +271,7 @@ export const AdminFinancialConfiguration: React.FC = () => {
       </>}
       {kind === 'seller-tax-profile' && <>
         {field('sellerId', 'Seller ID', true, 'text', 64)}
-        {select('sellerTaxRegime', 'Seller tax regime', ['UNCONFIGURED','GST_REGISTERED','NON_GST'])}
+        {select('sellerTaxRegime', 'Seller tax regime', ['', 'GST_REGISTERED','NON_GST'])}
         {field('sellerGstin', 'Seller GSTIN (required when GST registered)', false, 'text', 15)}
         {field('sellerLegalName', 'Seller legal name', false, 'text', 180)}
         {field('sellerRegisteredAddress', 'Seller registered address', false, 'text', 500)}
