@@ -2,6 +2,8 @@ import React from 'react';
 import { CheckCircle2, MapPin, MessageSquare, ShoppingBag, Star, Store, Truck, X } from 'lucide-react';
 import { Product } from '../../types';
 import { formatProductUnitPrice } from '../../utils/productUnitPricing';
+import { Button, IconButton } from '../../shared/ui';
+import { formatINR } from '../../shared/formatters/money';
 
 interface ProductDetailsModalProps {
   product: Product;
@@ -38,14 +40,9 @@ export const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
       <div className="flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
         <div className="flex shrink-0 items-center justify-between border-b px-5 py-4">
           <h2 className="text-lg font-black text-slate-900 sm:text-xl">{product.title}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close product details"
-            className="rounded-lg p-2 text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
-          >
+          <IconButton type="button" label="Close product details" onClick={onClose} className="rounded-lg text-slate-700">
             <X className="h-5 w-5" />
-          </button>
+          </IconButton>
         </div>
 
         <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto md:grid-cols-2">
@@ -61,10 +58,10 @@ export const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
 
           <div className="space-y-5 p-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] sm:p-7">
             <div className="flex items-baseline gap-3">
-              <span className="text-3xl font-black">₹{price}</span>
-              <span className="text-sm text-slate-400 line-through">MRP ₹{product.mrp}</span>
+              <span className="text-3xl font-black">{formatINR(price)}</span>
+              <span className="text-sm text-slate-400 line-through">MRP {formatINR(product.mrp)}</span>
             </div>
-            <p className="text-sm font-bold text-emerald-700">You save ₹{savings} · {product.unit}</p>
+            <p className="text-sm font-bold text-emerald-700">You save {formatINR(savings)} · {product.unit}</p>
             {unitPrice && <p className="text-xs font-semibold text-slate-600">Unit price: {unitPrice}</p>}
 
             <div className="space-y-2 rounded-2xl border bg-slate-50 p-4">
@@ -105,7 +102,7 @@ export const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
                         {item.image ? <img src={item.image} alt="" loading="lazy" className="h-full w-full object-cover" /> : '🛍️'}
                       </span>
                       <span className="block truncate text-[10px] font-bold text-slate-800">{item.title}</span>
-                      <span className="text-[10px] font-black text-amber-700">₹{Math.round(item.sellerPrice * (1 - item.additionalDiscountPercent / 100))}</span>
+                      <span className="text-[10px] font-black text-amber-700">{formatINR(Math.round(item.sellerPrice * (1 - item.additionalDiscountPercent / 100)))}</span>
                     </button>
                   ))}
                 </div>
@@ -114,38 +111,21 @@ export const ProductDetailsModal: React.FC<ProductDetailsModalProps> = ({
             )}
 
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => onCompare(product)} className="rounded-xl border bg-amber-50 py-2.5 text-xs font-bold">
+              <Button type="button" variant="secondary" onClick={() => onCompare(product)} className="min-h-11 rounded-xl border-amber-200 bg-amber-50 py-2.5 text-xs font-bold text-amber-900">
                 Compare sellers
-              </button>
-              <button
-                type="button"
-                onClick={() => onBargain(product)}
-                className="flex items-center justify-center gap-1 rounded-xl border py-2.5 text-xs font-bold"
-              >
-                <MessageSquare className="h-3.5 w-3.5" />
-                Bargain
-              </button>
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => onBargain(product)} className="min-h-11 rounded-xl py-2.5 text-xs font-bold">
+                <MessageSquare className="h-3.5 w-3.5" /> Bargain
+              </Button>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                disabled={product.stock <= 0}
-                onClick={() => onAddToCart(product)}
-                className="flex items-center justify-center gap-1 rounded-xl bg-amber-500 py-3 text-xs font-black text-white disabled:bg-slate-300"
-              >
-                <ShoppingBag className="h-4 w-4" />
-                Add to cart
-              </button>
-              <button
-                type="button"
-                disabled={product.stock <= 0}
-                onClick={() => onBuyNow(product)}
-                className="flex items-center justify-center gap-1 rounded-xl bg-slate-900 py-3 text-xs font-black text-white disabled:bg-slate-300"
-              >
-                <CheckCircle2 className="h-4 w-4" />
-                Buy now
-              </button>
+              <Button type="button" disabled={product.stock <= 0} onClick={() => onAddToCart(product)} className="min-h-12 rounded-xl bg-amber-500 py-3 text-xs font-black text-white hover:bg-amber-600">
+                <ShoppingBag className="h-4 w-4" /> Add to cart
+              </Button>
+              <Button type="button" disabled={product.stock <= 0} onClick={() => onBuyNow(product)} className="min-h-12 rounded-xl bg-slate-900 py-3 text-xs font-black text-white hover:bg-slate-800">
+                <CheckCircle2 className="h-4 w-4" /> Buy now
+              </Button>
             </div>
           </div>
         </div>
