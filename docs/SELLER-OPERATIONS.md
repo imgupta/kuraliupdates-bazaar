@@ -13,6 +13,10 @@ Seller registration drafts are associated with the authenticated user. Seller re
 
 ## Seller workspace
 
+The Seller portal is served at `/seller`. Its navigation groups the existing workflows into Home (Overview), Orders (All orders and Returns & refunds), Products (Inventory, Add/Edit product, Purchase bills and Discounts), Customer issues, and Store & support (Store settings, Billing & prepaid, Payments & refunds and Buyer chats). The selected workspace is persisted in session storage where browser storage is available; the default entry is Overview. These labels and tab IDs are UI navigation only and do not grant access or alter backend authorization.
+
+The Overview highlights orders awaiting acceptance, orders awaiting pickup, low stock and out-of-stock products. Orders provides search/status filters and the existing seller lifecycle/payment/adjustment actions. Inventory provides stock filters and product create/edit/remove actions. Purchase bills retains invoice upload, OCR/manual review and seller-confirmed inventory posting. Payments, returns, complaints and billing remain separate workspaces. Their screens now load on demand with an accessible loading status; the workflows and API clients are unchanged.
+
 The seller portal supports:
 - Store profile, locality/service area, opening status and business information.
 - Product catalogue, category, description, image, MRP, selling price, discount, stock and unit.
