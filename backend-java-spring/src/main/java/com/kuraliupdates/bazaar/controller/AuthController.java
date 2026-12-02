@@ -20,6 +20,8 @@ import org.springframework.http.ResponseCookie;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 
 import java.util.LinkedHashMap;
@@ -32,14 +34,17 @@ import java.util.Map;
 @RequestMapping("/auth")
 @RequiredArgsConstructor
 public class AuthController {
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
     private final AuthService authService;
     private final BuyerAddressService addressService;
     private final PortalHandoffService portalHandoffService;
 
     @PostMapping("/send-otp")
     public ResponseEntity<Map<String, Object>> sendOtp(@Valid @RequestBody SendOtpRequest request) {
+        log.info("auth.event=otp_send_started type={} mode={}", safeLabel(request.type()), safeLabel(request.mode()));
         AuthService.OtpSendResult result =
                 authService.sendOtp(request.identifier(), request.type(), request.mode());
+        log.info("auth.event=otp_send_succeeded type={} mode={}", result.type(), safeLabel(request.mode()));
 
         return ResponseEntity.ok(Map.of(
                 "success", true,
@@ -66,8 +71,12 @@ public class AuthController {
     @PostMapping("/verify-otp")
     public ResponseEntity<Map<String, Object>> verifyOtp(@Valid @RequestBody VerifyOtpRequest request,
                                                          HttpServletRequest httpRequest) {
+        String mode = request.mode() == null ? "LOGIN" : request.mode().trim().toUpperCase(java.util.Locale.ROOT);
+        log.info("auth.event=otp_verify_started mode={}", safeLabel(mode));
         AuthService.AuthResult result = authService.verifyOtp(request,
                 isFirstPartyBrowserOrigin(httpRequest.getHeader(HttpHeaders.ORIGIN)));
+        log.info("auth.event=otp_verify_succeeded mode={} role={}", safeLabel(mode),
+                result.user() == null ? "UNKNOWN" : safeLabel(result.user().role()));
         return authResponse(result, httpRequest);
     }
 
@@ -268,6 +277,12 @@ public class AuthController {
                 "https://admin.kuraliupdates.com", "https://dailyhelp.kuraliupdates.com",
                 "http://localhost:3000", "http://localhost:4200", "http://localhost:5173"
         ).contains(origin);
+    }
+
+    private String safeLabel(String value) {
+        if (value == null || value.isBlank()) return "UNKNOWN";
+        return value.trim().replaceAll("[^A-Za-z0-9_-]", "").substring(0,
+                Math.min(value.trim().replaceAll("[^A-Za-z0-9_-]", "").length(), 24));
     }
 
     private ResponseEntity<Map<String, Object>> userResponse(UserResponse user) {

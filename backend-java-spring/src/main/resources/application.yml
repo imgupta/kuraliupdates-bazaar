@@ -71,8 +71,9 @@ logging:
   level:
     com.zaxxer.hikari: INFO
     com.zaxxer.hikari.HikariConfig: WARN
-    com.zaxxer.hikari.pool.HikariPool: DEBUG
-    org.flywaydb: DEBUG
+    com.zaxxer.hikari.pool.HikariPool: INFO
+    org.flywaydb: INFO
+    com.kuraliupdates.bazaar: INFO
     org.springframework.jdbc: INFO
 
 ku:
