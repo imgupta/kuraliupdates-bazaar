@@ -24,18 +24,22 @@ Baseline: `main` at `2a2c802756dfad201c33d4fd831ddbfb9dde20eb` (1 December 2026)
 | Help | Support and complaint history | `BuyerHelpSupport.tsx` | Empty, submit, error/retry, history | Retained |
 | Daily Help | Service discovery, slots, booking lifecycle | `DailyHelpHome.tsx`, `dailyHelpApi.ts` | Loading, availability, booking, status, OTP presentation | Retained; presentation only |
 
-## Seller portal (inventory baseline for later workstreams)
+## Seller portal (PR5 + PR6 consolidated workstream)
 
-| Area | Screen / capability | Current component / boundary | Planned work |
+| Area | Screen / capability | Current component / boundary | Implementation status |
 |---|---|---|---|
-| Shell | Role navigation and seller portal shell | `features/seller/SellerPortal.tsx`, `components/Header.tsx` | PR5 |
-| Overview | Seller operational summary and attention items | `features/seller/SellerPortal.tsx` | PR5 |
-| Orders | Seller orders workspace and lifecycle actions | `SellerOrdersWorkspace.tsx`, seller feature actions | PR5 |
-| Inventory | Product catalogue and product form | Seller feature components and `sellerProductFormPresentation.ts` | PR5 |
-| Payments | Seller-direct payment status | Seller portal payment workspace | PR6 |
-| Returns | Seller return decisions | Seller portal return workspace | PR6 |
-| Complaints | Seller issue/complaint handling | Seller portal complaint workspace | PR6 |
-| Billing | Commercial statements and invoice presentation | Seller billing feature and financial APIs | PR6, presentation only; billing logic is out of scope |
+| Shell | `/seller` role portal, navigation and persisted active workspace | `features/seller/SellerPortal.tsx`, `components/Seller/SellerWorkspaceNavigation.tsx` | Existing shell retained; workspace state and session key preserved |
+| Overview | Store status, order action queue and inventory attention | `components/Seller/SellerOverviewWorkspace.tsx` | Existing task-first overview retained; now lazy-loaded |
+| Orders | Seller-owned order cards, lifecycle actions, payment decisions and adjustments | `components/Seller/SellerOrdersWorkspace.tsx` | Existing actions retained; now lazy-loaded |
+| Inventory | Product catalogue, stock filters, add/edit/remove product | `components/Seller/SellerInventoryWorkspace.tsx`, Seller product form | Existing actions retained; now lazy-loaded |
+| Purchase invoices | Upload, OCR/manual review, line confirmation and inventory posting | `components/Seller/SellerPurchaseInvoiceWorkspace.tsx`, `sellerPurchaseInvoiceApi.ts` | Existing workflow retained; now lazy-loaded |
+| Payments | Seller-direct payment records, UPI destination and seller-recorded refund actions | `components/Seller/SellerPaymentWorkspace.tsx`, `sellerPaymentsApi.ts` | Existing workflow retained; now lazy-loaded |
+| Returns | Return decision, physical receipt and seller refund evidence | `components/Seller/SellerReturnsWorkspace.tsx`, `sellerReturnsApi.ts` | Existing workflow retained; now lazy-loaded |
+| Complaints | Seller responses and unresolved complaint status | `components/Seller/SellerComplaintsWorkspace.tsx` | Existing workflow retained; now lazy-loaded |
+| Billing | Commercial terms, ledger, prepaid balance and statement presentation | `components/Seller/SellerBillingWorkspace.tsx`, seller billing actions | Existing workflow retained; now lazy-loaded; presentation only, no billing logic change |
+| Remaining PR5/PR6 work | Bounded-context extraction, shell simplification, premium visual pass, accessibility/performance audit and bundle comparison | `features/seller/**`, `shared/ui/**`, seller regression tests | Planned; not claimed complete in this incremental checkpoint |
+
+PR5 and PR6 are being delivered in one PR. This first implementation checkpoint changes chunk loading only; it does not claim that the full Seller redesign or parity sign-off is complete. The eight Seller workspaces load on demand behind an accessible `Suspense` fallback. Navigation tab IDs, session persistence, screen content, API calls and server-owned actions remain unchanged.
 
 ## Multi-order correctness audit
 
