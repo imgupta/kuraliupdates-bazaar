@@ -288,10 +288,10 @@ test('seller product, discount and purchase-bill forms expose visible labels and
   assert.match(portal, /Use 0 when none are available/);
   assert.match(portal, /Product image URL \(optional\)/);
   assert.match(portal, /Product description \(optional\)/);
-  assert.match(discounts, /Minimum bill amount \\(₹\\)/);
+  assert.match(discounts, /Minimum bill amount \(₹\)/);
   assert.match(discounts, /Discount type/);
   assert.match(discounts, /Discount value/);
-  assert.match(discounts, /Description \\(optional\\)/);
+  assert.match(discounts, /Description \(optional\)/);
   assert.match(invoices, /Product name[\s\S]{0,180}aria-label="Manual product name"/);
   assert.match(invoices, /Quantity[\s\S]{0,160}aria-label="Manual quantity"/);
   assert.match(invoices, /Unit cost \(₹\)[\s\S]{0,160}aria-label="Purchase cost"/);
