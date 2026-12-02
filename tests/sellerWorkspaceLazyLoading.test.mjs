@@ -17,21 +17,13 @@ const workspaces = [
 
 test('seller workspaces are split into lazy-loaded chunks', () => {
   for (const name of workspaces) {
-    assert.match(
-      source,
-      new RegExp(`const ${name} = lazy\\(\\(\\) => import\\(`),
-      `${name} must be loaded through React.lazy`,
-    );
-    assert.doesNotMatch(
-      source,
-      new RegExp(`import \\{ ${name} \\} from`),
-      `${name} must not be eagerly imported`,
-    );
+    assert.ok(source.includes(`const ${name} = lazy(() => import(`), `${name} must be loaded through React.lazy`);
+    assert.ok(!source.includes(`import { ${name} } from`), `${name} must not be eagerly imported`);
   }
 });
 
 test('each lazy seller workspace has an accessible loading fallback', () => {
-  assert.match(source, /const SellerWorkspaceLoading[\\s\\S]*?role="status"/);
+  assert.match(source, /const SellerWorkspaceLoading[\s\S]*?role="status"/);
   for (const tab of ['overview', 'orders', 'inventory', 'payments', 'returns', 'complaints', 'purchase', 'billing']) {
     const position = source.indexOf(`activeTab === '${tab}'`);
     assert.notEqual(position, -1, `missing ${tab} workspace`);
@@ -43,6 +35,6 @@ test('each lazy seller workspace has an accessible loading fallback', () => {
 test('seller workspace route and session navigation contract remain present', () => {
   assert.match(source, /kuraliupdates:seller-workspace:v1/);
   assert.match(source, /SELLER_WORKSPACE_TABS/);
-  assert.match(source, /sessionStorage\\.setItem/);
-  assert.match(source, /sessionStorage\\.getItem/);
+  assert.ok(source.includes('sessionStorage.setItem'));
+  assert.ok(source.includes('sessionStorage.getItem'));
 });
