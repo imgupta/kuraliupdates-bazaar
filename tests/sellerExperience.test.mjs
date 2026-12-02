@@ -15,6 +15,7 @@ const payments = read('../src/components/Seller/SellerPaymentWorkspace.tsx');
 const invoices = read('../src/components/Seller/SellerPurchaseInvoiceWorkspace.tsx');
 const discounts = read('../src/components/Seller/SellerDiscountsWorkspace.tsx');
 const chats = read('../src/components/Seller/SellerChatsWorkspace.tsx');
+const settings = read('../src/components/Seller/SellerStoreSettingsWorkspace.tsx');
 const sellerStyles = read('../src/index.css');
 const buyerAdjustments = read('../src/features/buyer-orders/ui/BuyerOrderAdjustmentPanel.tsx');
 const adjustmentService = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerOrderAdjustmentService.java');
@@ -219,6 +220,12 @@ test('seller bargaining inbox keeps the agreed-price and pending-offer context',
   assert.match(chats, /accepted price is applied to the buyer's cart item only/);
   assert.match(chats, /pending/);
   assert.match(chats, /onOpenChat/);
+});
+
+test('seller store settings preserves availability, address verification warning and payments navigation', () => {
+  assert.match(settings, /Closing your store stops new orders/);
+  assert.match(settings, /resets location verification/);
+  assert.match(settings, /onOpenPayments/);
 });
 
 test('seller unavailable-item workflow is accepted-order-only, item-scoped and idempotent', () => {
