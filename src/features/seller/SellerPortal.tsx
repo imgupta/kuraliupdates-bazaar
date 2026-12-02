@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Store, PlusCircle, Package, ShoppingBag, Percent, Trash2, Pencil, RefreshCw, MessageSquare, Wallet, FileText } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PRODUCT_CATEGORIES } from '../../data/initialData';
@@ -6,21 +6,35 @@ import { Product, Seller } from '../../types';
 import { sellerApi } from '../../services/domains/sellerApi';
 import { mapSellerProduct } from '../../entities/sellerProduct';
 import { NegotiationChatModal } from '../../components/Buyer/NegotiationChatModal';
-import { SellerPaymentWorkspace } from '../../components/Seller/SellerPaymentWorkspace';
-import { SellerReturnsWorkspace } from '../../components/Seller/SellerReturnsWorkspace';
-import { SellerComplaintsWorkspace } from '../../components/Seller/SellerComplaintsWorkspace';
-import { SellerPurchaseInvoiceWorkspace } from '../../components/Seller/SellerPurchaseInvoiceWorkspace';
-import { SellerBillingWorkspace } from '../../components/Seller/SellerBillingWorkspace';
+
+
+
+
+
 import { sellerPaymentsApi } from '../../services/domains/sellerPaymentsApi';
 import { SellerAddressEditor } from '../../components/Seller/SellerAddressEditor';
 import { SellerActionButton } from '../../components/Seller/SellerActionButton';
 import { SellerWorkspaceNavigation } from '../../components/Seller/SellerWorkspaceNavigation';
-import { SellerOverviewWorkspace } from '../../components/Seller/SellerOverviewWorkspace';
-import { SellerOrdersWorkspace } from '../../components/Seller/SellerOrdersWorkspace';
-import { SellerInventoryWorkspace } from '../../components/Seller/SellerInventoryWorkspace';
+
+
+
 import { SellerProductPricePreview } from '../../components/Seller/SellerProductPricePreview';
 import { filterSellerOrders, filterSellerProducts, sellerOrderBuckets, sellerStockBuckets } from '../../entities/sellerDashboardSelectors';
+const SellerPaymentWorkspace = lazy(() => import('../../components/Seller/SellerPaymentWorkspace').then(module => ({ default: module.SellerPaymentWorkspace })));
+const SellerReturnsWorkspace = lazy(() => import('../../components/Seller/SellerReturnsWorkspace').then(module => ({ default: module.SellerReturnsWorkspace })));
+const SellerComplaintsWorkspace = lazy(() => import('../../components/Seller/SellerComplaintsWorkspace').then(module => ({ default: module.SellerComplaintsWorkspace })));
+const SellerPurchaseInvoiceWorkspace = lazy(() => import('../../components/Seller/SellerPurchaseInvoiceWorkspace').then(module => ({ default: module.SellerPurchaseInvoiceWorkspace })));
+const SellerBillingWorkspace = lazy(() => import('../../components/Seller/SellerBillingWorkspace').then(module => ({ default: module.SellerBillingWorkspace })));
+const SellerOverviewWorkspace = lazy(() => import('../../components/Seller/SellerOverviewWorkspace').then(module => ({ default: module.SellerOverviewWorkspace })));
+const SellerOrdersWorkspace = lazy(() => import('../../components/Seller/SellerOrdersWorkspace').then(module => ({ default: module.SellerOrdersWorkspace })));
+const SellerInventoryWorkspace = lazy(() => import('../../components/Seller/SellerInventoryWorkspace').then(module => ({ default: module.SellerInventoryWorkspace })));
 
+
+const SellerWorkspaceLoading: React.FC = () => (
+  <div role="status" aria-live="polite" className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+    Loading seller workspace…
+  </div>
+);
 
 const SELLER_WORKSPACE_SESSION_KEY = 'kuraliupdates:seller-workspace:v1';
 const SELLER_WORKSPACE_TABS = ['overview', 'inventory', 'orders', 'add', 'discounts', 'chats', 'payments', 'returns', 'complaints', 'purchase', 'billing', 'settings'] as const;
@@ -617,6 +631,7 @@ export const SellerDashboard: React.FC = () => {
 
 
       {activeTab === 'overview' && (
+        <Suspense fallback={<SellerWorkspaceLoading />}>
         <SellerOverviewWorkspace
           orders={orders}
           awaitingAcceptance={awaitingAcceptance}
@@ -627,6 +642,7 @@ export const SellerDashboard: React.FC = () => {
           onEditProduct={startEdit}
           onFilterOrders={status => { setOrderStatusFilter(status); setActiveTab('orders'); }}
         />
+        </Suspense>
       )}
 
       {activeTab === 'chats' && (
@@ -668,6 +684,7 @@ export const SellerDashboard: React.FC = () => {
       <NegotiationChatModal />
 
       {activeTab === 'inventory' && (
+        <Suspense fallback={<SellerWorkspaceLoading />}>
         <SellerInventoryWorkspace
           products={filteredProducts}
           totalProducts={sellerProducts.length}
@@ -683,6 +700,7 @@ export const SellerDashboard: React.FC = () => {
           onEditProduct={startEdit}
           onRemoveProduct={id => void removeProduct(id)}
         />
+        </Suspense>
       )}
 
       {activeTab === 'add' && (
@@ -754,11 +772,11 @@ export const SellerDashboard: React.FC = () => {
         </section>
       )}
 
-      {activeTab === 'payments' && <SellerPaymentWorkspace />}
-      {activeTab === 'returns' && <SellerReturnsWorkspace />}
-      {activeTab === 'complaints' && <SellerComplaintsWorkspace />}
-      {activeTab === 'purchase' && <SellerPurchaseInvoiceWorkspace />}
-      {activeTab === 'billing' && <SellerBillingWorkspace />}
+      {activeTab === 'payments' && <Suspense fallback={<SellerWorkspaceLoading />}><SellerPaymentWorkspace /></Suspense>}
+      {activeTab === 'returns' && <Suspense fallback={<SellerWorkspaceLoading />}><SellerReturnsWorkspace /></Suspense>}
+      {activeTab === 'complaints' && <Suspense fallback={<SellerWorkspaceLoading />}><SellerComplaintsWorkspace /></Suspense>}
+      {activeTab === 'purchase' && <Suspense fallback={<SellerWorkspaceLoading />}><SellerPurchaseInvoiceWorkspace /></Suspense>}
+      {activeTab === 'billing' && <Suspense fallback={<SellerWorkspaceLoading />}><SellerBillingWorkspace /></Suspense>}
 
       {activeTab === 'settings' && (
         <section className="max-w-3xl space-y-4" aria-labelledby="seller-store-settings-title">
@@ -798,6 +816,7 @@ export const SellerDashboard: React.FC = () => {
       )}
 
       {activeTab === 'orders' && (
+        <Suspense fallback={<SellerWorkspaceLoading />}>
         <SellerOrdersWorkspace
           incomingOrders={incomingOrders}
           completedOrders={completedOrders}
@@ -822,6 +841,7 @@ export const SellerDashboard: React.FC = () => {
           onCompleteRefund={(batchId,reference) => void mutateOrderRefund(batchId,'complete',reference)}
           onFailRefund={(batchId,reason) => void mutateOrderRefund(batchId,'failed',reason)}
         />
+        </Suspense>
       )}
 
       {addressEditorOpen && <SellerAddressEditor seller={seller} saving={addressSaving} onClose={() => setAddressEditorOpen(false)} onSave={saveShopAddress} />}
