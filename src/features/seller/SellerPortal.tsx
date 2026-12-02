@@ -28,6 +28,7 @@ const SellerBillingWorkspace = lazy(() => import('../../components/Seller/Seller
 const SellerOverviewWorkspace = lazy(() => import('../../components/Seller/SellerOverviewWorkspace').then(module => ({ default: module.SellerOverviewWorkspace })));
 const SellerOrdersWorkspace = lazy(() => import('../../components/Seller/SellerOrdersWorkspace').then(module => ({ default: module.SellerOrdersWorkspace })));
 const SellerInventoryWorkspace = lazy(() => import('../../components/Seller/SellerInventoryWorkspace').then(module => ({ default: module.SellerInventoryWorkspace })));
+const SellerDiscountsWorkspace = lazy(() => import('../../components/Seller/SellerDiscountsWorkspace').then(module => ({ default: module.SellerDiscountsWorkspace })));
 
 
 const SellerWorkspaceLoading: React.FC = () => (
@@ -847,26 +848,24 @@ export const SellerDashboard: React.FC = () => {
       {addressEditorOpen && <SellerAddressEditor seller={seller} saving={addressSaving} onClose={() => setAddressEditorOpen(false)} onSave={saveShopAddress} />}
 
       {activeTab === 'discounts' && (
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 max-w-xl space-y-5">
-          <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-2xl bg-amber-50 flex items-center justify-center"><Percent className="w-5 h-5 text-amber-600" /></div><div><h3 className="font-extrabold text-sm">Bill Discount Configuration</h3><p className="text-xs text-slate-500">These rules are stored against your seller account.</p></div></div>
-          <form onSubmit={addDiscount} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="block text-xs font-semibold text-slate-700">Minimum bill amount (₹)
-              <input type="number" min="0" step="1" value={discountMin} onChange={e=>setDiscountMin(e.target.value)} placeholder="e.g. 500" className="mt-1 w-full px-3 py-2 bg-slate-50 border rounded-xl text-xs" />
-            </label>
-            <label className="block text-xs font-semibold text-slate-700">Discount type
-              <select value={discountType} onChange={e=>setDiscountType(e.target.value as any)} className="mt-1 w-full px-3 py-2 bg-slate-50 border rounded-xl text-xs"><option value="percentage">Percentage OFF</option><option value="flat">Flat ₹ OFF</option></select>
-            </label>
-            <label className="block text-xs font-semibold text-slate-700">Discount value ({discountType === 'percentage' ? '%' : '₹'})
-              <input type="number" min="0.01" step="0.01" value={discountValue} onChange={e=>setDiscountValue(e.target.value)} placeholder={discountType === 'percentage' ? 'e.g. 5' : 'e.g. 50'} className="mt-1 w-full px-3 py-2 bg-slate-50 border rounded-xl text-xs" />
-            </label>
-            <label className="block text-xs font-semibold text-slate-700">Description (optional)
-              <input value={discountDescription} onChange={e=>setDiscountDescription(e.target.value)} placeholder="e.g. Weekend offer" className="mt-1 w-full px-3 py-2 bg-slate-50 border rounded-xl text-xs" />
-            </label>
-            <SellerActionButton type="submit" pending={discountActionBusy==='create'} disabled={!isApproved || !!discountActionBusy} pendingLabel="Adding discount…" className="sm:col-span-2 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold">Add Discount Rule</SellerActionButton>
-          </form>
-          <div className="space-y-2">{discounts.length === 0 ? <p className="text-xs text-slate-400 bg-slate-50 rounded-xl p-3">No discount rules configured.</p> : discounts.map(d=><div key={d.ruleId} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border"><div><p className="text-xs font-bold">Orders above ₹{Number(d.minBillAmount).toFixed(0)} → {d.discountPercentage != null ? `${d.discountPercentage}% OFF` : `₹${d.flatDiscount} OFF`}</p><p className="text-[11px] text-slate-500">{d.description}</p></div><SellerActionButton type="button" onClick={() => void removeDiscount(d.ruleId)} disabled={!!discountActionBusy && discountActionBusy !== d.ruleId} pending={discountActionBusy===d.ruleId} pendingLabel="Removing…" className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg"><Trash2 className="w-4 h-4"/></SellerActionButton></div>)}</div>
-        </div>
-      )}
+        <Suspense fallback={<SellerWorkspaceLoading />}>
+          <SellerDiscountsWorkspace
+            discounts={discounts}
+            discountMin={discountMin}
+            discountType={discountType}
+            discountValue={discountValue}
+            discountDescription={discountDescription}
+            discountActionBusy={discountActionBusy}
+            isApproved={isApproved}
+            onDiscountMinChange={setDiscountMin}
+            onDiscountTypeChange={setDiscountType}
+            onDiscountValueChange={setDiscountValue}
+            onDiscountDescriptionChange={setDiscountDescription}
+            onAddDiscount={addDiscount}
+            onRemoveDiscount={ruleId => void removeDiscount(ruleId)}
+          />
+        </Suspense>
+      )}}
     </div>
   );
 };
