@@ -205,8 +205,8 @@ test('seller order alerts remain opt-in and inventory highlights low/out-of-stoc
 });
 
 test('seller payment records expose supported seller-funded refund controls', () => {
-  assert.match(portal, /activeTab === 'payments' && <SellerPaymentWorkspace \/>/);
-  assert.doesNotMatch(portal, /activeTab === 'payments' && <SellerPaymentWorkspace hidePaymentRecords/);
+  assert.match(portal, /activeTab === 'payments' && <Suspense fallback=\{<SellerWorkspaceLoading \/>\}><SellerPaymentWorkspace \/><\/Suspense>/);
+  assert.doesNotMatch(portal, /activeTab === 'payments' && <Suspense[^>]*><SellerPaymentWorkspace hidePaymentRecords/);
   assert.match(payments, /seller-funded refund/);
   assert.match(payments, /Actual bank\/UPI refund reference after sending refund/);
 });
