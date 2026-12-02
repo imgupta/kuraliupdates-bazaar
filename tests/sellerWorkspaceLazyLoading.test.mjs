@@ -14,6 +14,7 @@ const workspaces = [
   'SellerPurchaseInvoiceWorkspace',
   'SellerBillingWorkspace',
   'SellerDiscountsWorkspace',
+  'SellerChatsWorkspace',
 ];
 
 test('seller workspaces are split into lazy-loaded chunks', () => {
@@ -25,7 +26,7 @@ test('seller workspaces are split into lazy-loaded chunks', () => {
 
 test('each lazy seller workspace has an accessible loading fallback', () => {
   assert.match(source, /const SellerWorkspaceLoading[\s\S]*?role="status"/);
-  for (const tab of ['overview', 'orders', 'inventory', 'payments', 'returns', 'complaints', 'purchase', 'billing', 'discounts']) {
+  for (const tab of ['overview', 'orders', 'inventory', 'payments', 'returns', 'complaints', 'purchase', 'billing', 'discounts', 'chats']) {
     const position = source.indexOf(`activeTab === '${tab}'`);
     assert.notEqual(position, -1, `missing ${tab} workspace`);
     const fragment = source.slice(position, position + 420);
