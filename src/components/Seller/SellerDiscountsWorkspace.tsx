@@ -3,7 +3,7 @@ import { Percent, Trash2 } from 'lucide-react';
 import { SellerActionButton } from './SellerActionButton';
 
 type DiscountRule = {
-  ruleId: string | number;
+  ruleId: string;
   minBillAmount: number | string;
   discountPercentage?: number | string | null;
   flatDiscount?: number | string | null;
@@ -23,7 +23,7 @@ type Props = {
   onDiscountValueChange: (value: string) => void;
   onDiscountDescriptionChange: (value: string) => void;
   onAddDiscount: React.FormEventHandler<HTMLFormElement>;
-  onRemoveDiscount: (ruleId: string | number) => void;
+  onRemoveDiscount: (ruleId: string) => void;
 };
 
 export const SellerDiscountsWorkspace: React.FC<Props> = ({
