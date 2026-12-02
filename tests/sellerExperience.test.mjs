@@ -13,6 +13,7 @@ const complaints = read('../src/components/Seller/SellerComplaintsWorkspace.tsx'
 const returns = read('../src/components/Seller/SellerReturnsWorkspace.tsx');
 const payments = read('../src/components/Seller/SellerPaymentWorkspace.tsx');
 const invoices = read('../src/components/Seller/SellerPurchaseInvoiceWorkspace.tsx');
+const discounts = read('../src/components/Seller/SellerDiscountsWorkspace.tsx');
 const sellerStyles = read('../src/index.css');
 const buyerAdjustments = read('../src/features/buyer-orders/ui/BuyerOrderAdjustmentPanel.tsx');
 const adjustmentService = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerOrderAdjustmentService.java');
@@ -273,8 +274,8 @@ test('seller product, discount and purchase-bill forms expose visible labels and
   assert.match(portal, /Product image URL \(optional\)/);
   assert.match(portal, /Product description \(optional\)/);
   assert.match(portal, /Minimum bill amount \(₹\)/);
-  assert.match(portal, /Discount type/);
-  assert.match(portal, /Discount value/);
+  assert.match(discounts, /Discount type/);
+  assert.match(discounts, /Discount value/);
   assert.match(portal, /Description \(optional\)/);
   assert.match(invoices, /Product name[\s\S]{0,180}aria-label="Manual product name"/);
   assert.match(invoices, /Quantity[\s\S]{0,160}aria-label="Manual quantity"/);
