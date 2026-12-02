@@ -21,7 +21,7 @@ test('seller and Admin portals expose complaint workspaces', () => {
   const sellerScreen = read('../src/components/Seller/SellerComplaintsWorkspace.tsx');
   const admin = read('../src/features/admin/AdminPortal.tsx');
   const adminScreen = read('../src/features/admin/AdminComplaintsTab.tsx');
-  assert.match(seller, /activeTab === 'complaints' && <SellerComplaintsWorkspace/);
+  assert.match(seller, /activeTab === 'complaints' && <Suspense fallback=\{<SellerWorkspaceLoading \/>\}><SellerComplaintsWorkspace \/><\/Suspense>/);
   assert.match(sellerScreen, /respondToComplaint/);
   assert.match(admin, /activeAdminTab === 'complaints' && <AdminComplaintsTab/);
   assert.match(adminScreen, /adminApi\.updateOrderIssue/);
