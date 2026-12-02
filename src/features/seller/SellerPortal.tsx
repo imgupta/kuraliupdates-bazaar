@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { Store, PlusCircle, Package, ShoppingBag, Pencil, RefreshCw, MessageSquare, Wallet, FileText } from 'lucide-react';
+import { Store, PlusCircle, Package, ShoppingBag, Pencil, RefreshCw, Wallet, FileText } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PRODUCT_CATEGORIES } from '../../data/initialData';
 import { Product, Seller } from '../../types';
