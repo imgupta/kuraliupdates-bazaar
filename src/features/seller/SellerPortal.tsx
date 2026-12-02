@@ -652,7 +652,7 @@ export const SellerDashboard: React.FC = () => {
         <Suspense fallback={<SellerWorkspaceLoading />}>
           <SellerChatsWorkspace chats={sellerChats} onOpenChat={setActiveChatId} />
         </Suspense>
-      )}}
+      )}
 
       <NegotiationChatModal />
 
@@ -764,7 +764,7 @@ export const SellerDashboard: React.FC = () => {
             onOpenPayments={() => setActiveTab('payments')}
           />
         </Suspense>
-      )}}
+      )}
 
       {activeTab === 'orders' && (
         <Suspense fallback={<SellerWorkspaceLoading />}>
@@ -815,7 +815,7 @@ export const SellerDashboard: React.FC = () => {
             onRemoveDiscount={ruleId => void removeDiscount(ruleId)}
           />
         </Suspense>
-      )}}
+      )}
     </div>
   );
 };
