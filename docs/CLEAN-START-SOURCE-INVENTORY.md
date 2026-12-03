@@ -88,14 +88,10 @@ The following inventories are not yet complete and must be finished before claim
 ## 7. Owner decisions required before implementing policy-dependent behavior
 
 The clean-start plan has no numbered §9 decision list: its §9 is a review/merge gate. The following policy values remain unresolved in the plan and must be confirmed before coding the affected behavior:
-- Maximum active buyer orders, maximum pickup stops, maximum route distance, maximum added detour and maximum delivery-time gap.
-- Whether independent checkout groups may be combined by default at launch.
-- Whether additional orders may be added after the route has started.
-- Per-seller pickup confirmation and OTP rule (recommended: pickup per seller stop; one OTP per checkout group; separate OTP for independent buyer orders).
-- Whether return pickups consume route capacity.
-- Exact isolated Oracle schema and environment for rehearsal. No reset or destructive SQL is authorized.
-
-Proposed defaults (3 buyer orders, 4 pickup stops, 8 km route, 2 km detour) are proposals only and are not implemented or treated as approved settings.
+Implemented route defaults on the PR1 branch: 3 active buyer orders, 4 seller pickup stops, existing 8 km maximum route distance, 2 km additional detour; independent-checkout batching and additions after route start are enabled by Admin switches. These defaults are editable and have not been applied to a live database.
+- Maximum buyer ETA gap is intentionally unset. Admin must choose a value from 1–240 minutes before independent checkout batching is permitted.
+- Whether return pickups consume route capacity remains unresolved; return pickups are not part of the grocery delivery route implementation.
+- Exact isolated Oracle schema and environment for rehearsal remain unresolved. No reset or destructive SQL is authorized.
 
 ## 8. Evidence and limitations
 
@@ -119,19 +115,21 @@ No Oracle dictionary export was available in the initial source review. No datab
 ## 9. PR1 implementation progress (source changes; runtime unverified)
 
 Implemented on the PR1 branch after the inspected baseline:
-- Added V70 route-capacity configuration columns with editable defaults: maximum 3 active buyer orders, 4 seller pickup stops, 2 km additional detour, multi-order batching enabled, independent-checkout batching enabled and additions after route start enabled.
-- Exposed the new settings through the existing Admin delivery configuration API and Admin UI.
-- Serialized rider claims by acquiring a database row lock on the authenticated delivery-agent record before order-row locks.
-- Enforced active buyer-order and seller-pickup-stop limits in both individual and same-checkout claim paths. Same-checkout seller sub-orders count as one buyer order and multiple pickup stops.
-- Enforced Admin switches for multi-order batching, combining independent checkouts and adding after route start.
-- Added a Google Routes road-distance calculation for active seller pickups followed by distinct buyer drop-offs. Adding an independent checkout to an active route fails closed if verified route data is unavailable, exceeds MAX_ROUTE_KM or exceeds MAX_ROUTE_DETOUR_KM.
-- Added a backend regression test for the active buyer-order capacity boundary.
+- V70 adds editable route-capacity and batching switches: maximum 3 active buyer orders, 4 seller pickup stops, 2 km additional detour, batching enabled, independent checkout combination enabled and adding after route start enabled. The existing 8 km maximum route setting is reused.
+- V71 creates DELIVERY_ROUTES, DELIVERY_ROUTE_ORDERS and DELIVERY_ROUTE_STOPS. One OPEN/IN_PROGRESS route per rider is enforced by an Oracle function-based unique index. Route revisions preserve stop IDs and completion timestamps.
+- Admin delivery configuration API/UI exposes route limits and switches. The buyer ETA gap remains nullable and independent-checkout additions fail closed until Admin explicitly sets it.
+- Rider claims, seller pickup confirmation and buyer delivery completion acquire the rider row lock before order locks, serializing route mutations.
+- Individual claims and same-checkout claims attach orders to the rider's persisted route. Seller child orders remain separate pickup stops; checkout children count as one buyer delivery.
+- Independent checkout additions validate active buyer-order count, seller pickup stops, ETA gap, verified road route, total route distance and additional detour. After route start, Google Routes calculation originates from the rider's latest GPS coordinates and excludes already-collected seller stops. Missing ETA, GPS or road-route data fails closed.
+- GET /delivery/route returns the persisted route and ordered stops. Delivery portal displays the backend-owned stop sequence. Route order is deterministic (remaining seller pickups, then distinct buyer drop-offs), not a continuously optimized navigation itinerary.
+- Each independent buyer order retains its own OTP and delivery completion; checkout seller children preserve their existing shared checkout OTP. Financial/order/payment records and immutable payout snapshots are unchanged.
+- Regression tests cover route capacity, ETA compatibility, road-route acceptance and fail-closed route availability.
 
-Not yet implemented / verified:
-- A persisted route/batch aggregate and route revision/stop ordering contract; the existing assigned-jobs API still returns seller-order rows. The new route calculation validates candidate compatibility but does not yet persist an explicit route plan.
-- Delivery time-window / ETA compatibility enforcement. No reliable per-order promised delivery deadline is currently modeled in the inspected entity.
-- Persisted route aggregate/revision/ordered stop list and delivery time-window compatibility. The portal now presents active buyer orders under one “My Active Route” section, but it does not yet render a backend-owned ordered stop list.
-- Automated execution results for V70 against the target Oracle version and complete backend/frontend CI. CI has been triggered for the current head but was still running at the last status check.
-- Full Workstream 0 inventory outside delivery, and identity/catalogue/order/migration deletion proof.
+Remaining / not verified:
+- Return pickup capacity and route handling are not implemented.
+- ETA compatibility uses PLACED_AT + ESTIMATED_DELIVERY_MINS (or Admin's configured estimate); it is not a customer-promised SLA.
+- Full Workstream 0 inventory outside delivery, identity/catalogue/order/migration/dead-code deletion proof, and seller billing plan reconciliation remain incomplete.
+- V70/V71 have not been applied to Oracle. No target Oracle migration rehearsal, live route/API staging test or deployment has been performed.
+- CI on the current branch head is being rerun after regression-test fixes; do not claim it passed until exact-head results are complete.
 
-The initial defaults are now exposed as editable settings. Admin changes govern new claims/additions; existing accepted jobs are not automatically released. No database migration has been applied and no live route was changed.
+No database was connected or changed, no data reset was run, and no deployment was performed.
