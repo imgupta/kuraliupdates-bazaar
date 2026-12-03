@@ -252,3 +252,8 @@ These are the exact declared entity fields and @Column/@JoinColumn mappings read
 
 ### Remaining schema parity checks
 The JPA field map now covers all 22 entity classes. It does not imply every entity field has a corresponding migration in this repository: some initial tables are baseline schema objects. The exhaustive final parity step is to compare this source catalogue against approved read-only Oracle USER_TAB_COLUMNS, USER_CONSTRAINTS, USER_CONS_COLUMNS, USER_INDEXES and Flyway schema history for the named environment. No environment database was queried in this documentation PR.
+
+
+## Proposed clean-start schema strategy
+
+See [Clean-start simplification plan](CLEAN-START-SIMPLIFICATION-PLAN.md) for the proposed fresh-schema baseline, legacy table/column removal inventory and reset rehearsal. This section does not authorize a reset. Existing Flyway migrations must not be rewritten for an environment where they have already been applied; a clean baseline is only for a verified new empty schema, with a separate forward-migration path where history must be retained. The target Oracle database/schema must be explicitly identified and backed up before any destructive operation.
