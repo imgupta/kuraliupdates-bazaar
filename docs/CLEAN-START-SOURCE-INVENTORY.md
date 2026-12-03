@@ -129,7 +129,7 @@ Implemented on the PR1 branch after the inspected baseline:
 Not yet implemented / verified:
 - A persisted route/batch aggregate and route revision/stop ordering contract; the existing assigned-jobs API still returns seller-order rows. The new route calculation validates candidate compatibility but does not yet persist an explicit route plan.
 - Delivery time-window / ETA compatibility enforcement. No reliable per-order promised delivery deadline is currently modeled in the inspected entity.
-- Dedicated route card and grouped stop UI for the delivery portal.
+- Persisted route aggregate/revision/ordered stop list and delivery time-window compatibility. The portal now presents active buyer orders under one “My Active Route” section, but it does not yet render a backend-owned ordered stop list.
 - Automated execution results for V70 against the target Oracle version and complete backend/frontend CI. CI has been triggered for the current head but was still running at the last status check.
 - Full Workstream 0 inventory outside delivery, and identity/catalogue/order/migration deletion proof.
 
