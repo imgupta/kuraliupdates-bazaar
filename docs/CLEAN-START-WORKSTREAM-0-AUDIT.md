@@ -1,0 +1,176 @@
+# Workstream 0 — full source inventory and deletion-proof register
+
+**Baseline:** `main` at `27292fb4fee544561afbb10492de626383e642ef` (4 December 2026).  
+**Status:** Initial cross-domain source audit; not a deletion authorization and not a complete zero-reference sign-off.  
+**Purpose:** Establish the current implementation and its compatibility/dependency boundaries before any clean-start removal work.
+
+## 1. Scope and evidence standard
+
+This audit combines repository-tree inspection, targeted source inspection and repository-wide symbol searches. It covers the current frontend domain boundaries, backend identity/profile resolution, delivery and order lifecycle entry points, direct SQL usage, and Flyway/JPA ownership boundaries.
+
+Evidence labels used below:
+
+- **Confirmed** — directly observed in the named source at this baseline.
+- **Candidate** — plausible simplification, but consumers or data dependencies are not yet proven absent.
+- **Blocked** — must not be removed or changed until the listed evidence exists.
+
+The repository currently contains 819 tracked tree entries, including 299 Java files, 247 TypeScript/TSX files, 32 JavaScript-family files, 52 SQL/XML files and 26 Markdown files. These are tree counts, not counts of active runtime components.
+
+No application code, API, database, migration, secrets, runtime configuration or live data were changed by this audit.
+
+## 2. Current system boundaries
+
+| Layer | Current implementation | Evidence / consequence |
+|---|---|---|
+| Web application | React 19, TypeScript and Vite; Buyer, Seller, Delivery, Daily Help and Admin are role experiences in the shared application | `src/features/*`, route registry and `docs/CURRENT-STATE.md`; do not describe these as independently deployed microfrontends |
+| API | Spring Boot modular monolith under `backend-java-spring` | Controllers/services/repositories are in one deployable backend; do not split services as part of cleanup |
+| Persistence | Oracle with JPA entities plus direct JDBC SQL | `backend-java-spring/pom.xml`, entity package, `JdbcTemplate` call sites and `docs/DATABASE.md`; JPA annotations alone do not define the complete schema |
+| Schema evolution | Flyway SQL and Java migrations | `spring-boot-starter-flyway`, `flyway-database-oracle`, `FlywayRecoveryConfiguration`, migration resources; migration history is operational state, not dead code |
+| Hosting | Vercel web projects; Render backend | Current deployment evidence is separate from source inspection; this PR does not deploy |
+| Integrations | Resend, MSG91, optional Google Cloud Vision, ClamAV, OpenStreetMap fallback and Google Routes when configured | Provider configuration/availability cannot be inferred from source alone |
+
+## 3. Identity and profile compatibility register
+
+| Domain | Confirmed current behavior | Candidate simplification | Required proof before removal |
+|---|---|---|---|
+| Delivery profile | `AuthProfileResolver.findDeliveryProfile` resolves by `USER_ID`, then permits email lookup only for a profile whose `USER_ID` is null/blank. `DeliveryService.findAgentForUser` is a delivery lookup boundary. | Remove email-only profile recovery and require immutable user linkage. | Inventory all delivery profile creation/admin/import/E2E paths; read-only Oracle counts of null `USER_ID`; duplicate email/profile classification; migration and recovery plan; tests proving old records are not orphaned. |
+| Seller profile | `AuthProfileResolver.findSellerProfile` checks user ID, then email, then phone. | Require immutable user ID on every active seller profile. | Seller onboarding, approval, admin linking, E2E fixture and import flows; null/duplicate linkage inventory; explicit policy for legacy sellers. |
+| Daily Help professional | `AuthProfileResolver.findProfessionalProfile` checks user ID, then phone. | Require immutable user ID. | Registration, admin creation/linking, phone changes and legacy provider records; read-only data inventory and regression tests. |
+| Buyer order ownership | `OrderBuyerAccessPolicy.owns(order, user)` uses buyer user ID when present; only orders without an ID use normalized email fallback. The separate email overload still exists. | Remove email ownership for orders after historical orders are linked to stable user IDs. | Enumerate every caller of both overloads; inspect order creation/import/history paths; read-only count and classification of null `BUYER_USER_ID`; prove email reuse/account changes cannot transfer access. |
+| User lookup | `UserRepository` exposes email, phone and email-or-phone lookup as well as immutable-ID lookup. | Do not classify email/phone lookup as obsolete: they may be login/registration identifiers. | Trace each call site by purpose (authentication vs ownership vs profile association); only remove a method when all callers and external contracts are proven absent. |
+
+**Security rule:** an email/phone match must never override a conflicting immutable user ID. Do not weaken this rule to simplify legacy data.
+
+## 4. Order, checkout and delivery lifecycle boundaries
+
+### 4.1 Commercial order boundaries
+
+- `OrderService.placeMultiSellerOrder` creates seller-owned child orders under one transaction and supports an idempotency key/request hash.
+- Seller child orders remain separate records with their own seller, payment, financial snapshots, refund/return and lifecycle facts.
+- `OrderBuyerAccessPolicy` protects buyer ownership; stable buyer IDs are authoritative when present.
+- Store Pickup is explicitly distinguished from delivery and must never be assigned to a rider.
+- Checkout group identity is used for multi-seller grouping, but a checkout group ID may also exist on a single-seller checkout. Consumers must not assume every group ID means multiple seller rows.
+- Buyer grouped-order projections are frontend presentation models. They must not become the source of financial, ownership or lifecycle truth.
+
+**Do not merge commercial orders or ledgers into a route/batch record.** Delivery route grouping is operational only.
+
+### 4.2 Delivery state and API surface
+
+Confirmed source entry points in `DeliveryController` and `DeliveryService`:
+
+| Operation | Endpoint | Current boundary |
+|---|---|---|
+| Current profile | `GET /delivery/me` | Authenticated delivery-role profile |
+| Availability | `PUT /delivery/me/availability` | Changes agent availability; does not release accepted orders |
+| Available jobs | `GET /delivery/jobs/available` | Returns eligible available delivery jobs |
+| Assigned jobs | `GET /delivery/jobs/mine` | Returns active orders assigned to the authenticated agent |
+| Persisted route | `GET /delivery/route` | Returns authenticated agent's persisted route and ordered stops |
+| Claim one order | `POST /delivery/jobs/{orderId}/claim` | Claims one buyer order |
+| Claim checkout group | `POST /delivery/jobs/checkout/{checkoutGroupId}/claim` | Atomically claims seller children belonging to one checkout |
+| Seller pickup | `POST /delivery/jobs/{orderId}/confirm-pickup` | Confirms one seller pickup stop |
+| Resend handover OTP | `POST /delivery/jobs/{orderId}/resend-otp` | Guarded resend operation |
+| Verify handover OTP | `POST /delivery/jobs/{orderId}/verify-otp` | Buyer handover completion boundary |
+
+The persisted route is a projection over distinct commercial orders and stops. PR1 introduced agent-level serialization, configurable route capacity and route persistence; PR2 typed the client contract and aligned the route endpoint. The exact behavior and configuration remain governed by backend service checks, not frontend labels.
+
+### 4.3 Lifecycle invariants to preserve
+
+1. One checkout group represents one buyer checkout/delivery even when it has several seller child orders.
+2. Seller pickup is confirmed per seller order/stop.
+3. Checkout children retain their existing shared handover OTP semantics; unrelated independent buyer orders retain separate OTPs.
+4. OTP is not exposed in general order lists, seller summaries, unclaimed job previews or logs; buyer handover visibility remains stage-gated.
+5. Completing one independent buyer order must not complete another order on the same route.
+6. Store Pickup never enters rider route capacity or claim APIs.
+7. Payout and financial snapshots remain immutable once established; route membership must not recalculate a past order's financial facts.
+8. Cancellation, reassignment, return pickup and failed delivery are separate lifecycle paths and need an explicit route-membership matrix before any cleanup.
+9. Server-side ownership, authorization, transaction atomicity, idempotency and concurrency remain authoritative.
+
+### 4.4 Remaining delivery lifecycle proof
+
+The current delivery audit does not yet prove the complete interaction matrix for cancellation, reassignment, return pickup, partial checkout cancellation, payout reversal, stale route revisions and duplicate completion/retry. Trace every controller/service/repository writer and add synthetic integration tests before deleting or consolidating any of these paths.
+
+## 5. Frontend API and DTO compatibility register
+
+| Boundary | Confirmed current behavior | Disposition |
+|---|---|---|
+| `src/services/api.ts` | Explicitly documented backwards-compatible `bazaarApi` facade re-exporting auth, catalogue and buyer-order domain methods | **Candidate, not deletable.** Search every import and consumer, including tests and E2E; migrate all callers to domain APIs in a separate behavior-preserving change first. |
+| `src/services/domains/*Api.ts` | Domain-specific clients coexist with the shared facade | Keep domain ownership. Inventory duplicate request/response types and endpoints before consolidating. |
+| `src/entities/orderMapping.ts` | `BackendOrder` accepts both `orderId` and `id`, optional status/amount fields, `deliveryAgent: any`, and maps to the shared UI `Order` model | **Candidate compatibility mapper.** It has active consumers in buyer/delivery domains; do not delete until all consumers and backend DTO variants are enumerated and typed. |
+| `src/services/domains/deliveryApi.ts` | Typed delivery DTOs are adapted into the shared order mapper for existing portal UI | PR2 intentionally retained this adapter. Replace only with a coordinated route/task view-model migration and parity tests. |
+| `src/services/apiTypes.ts` | Shared wire types include alternative product names/prices/stock/image/featured fields | **Candidate response-shape compatibility.** Trace backend DTOs, catalogue consumers, saved lists, seller/admin screens and test fixtures before removing any field. |
+| `src/entities/userProfile.ts` | Frontend profile includes optional email, phone, address and role-specific IDs; `mapServerUser` merges partial responses and preserves prior values for nullish fields | Not proven redundant. Trace bootstrap, auth refresh, address and multi-role flows; avoid deleting optional fields based on one response shape. |
+
+Repository-wide code search confirmed multiple consumers for `mapBackendOrder`, `findByEmail`, `findByBuyerEmail`, `JdbcTemplate`, and `Legacy`-named code/comments. A symbol search result is a lead, not a complete call graph; deletion decisions require import/call-site inspection and tests.
+
+## 6. Database and migration dependency boundaries
+
+Confirmed:
+
+- Backend uses Oracle, Spring Data JPA and direct `JdbcTemplate` SQL in application services/controllers.
+- `FlywayRecoveryConfiguration` runs Flyway synchronously during startup and contains a narrowly scoped V30 recovery path. This is active startup behavior, not an unused migration runner.
+- The backend Maven build includes Spring Boot Flyway and Oracle Flyway database support.
+- `docs/DATABASE.md` explicitly warns that JPA mappings do not cover all SQL-created tables/columns and that direct SQL may access tables without entities.
+- Current repository search found at least 69 Java files containing `JdbcTemplate`; this is a broad dependency surface, not 69 redundant services.
+- The schema includes financial, billing, return/refund, privacy, audit, security, onboarding and E2E-control data beyond the core JPA entities.
+
+### Required schema ownership matrix
+
+Before a fresh-schema baseline or Flyway removal, produce a table for **every** database object with:
+- object name and type;
+- creating migration(s), including dynamic/conditional DDL;
+- JPA entity mapping, if any;
+- direct SQL read/write call sites;
+- foreign keys, indexes, triggers, sequences, views and stored program units;
+- runtime owner and retention/legal/security purpose;
+- clean-schema disposition: JPA-owned, Oracle support object, retained Flyway object, or proven obsolete;
+- test and verification evidence.
+
+Applied migrations are immutable. Never rewrite applied history. V70/V71 are forward-only source migrations and are not authorized for execution by this audit. Do not run V13 or any reset utility.
+
+## 7. Dead-code and configuration removal proof
+
+No dead-code deletion is approved by this document. For every proposed removal, attach all of the following:
+
+1. Repository-wide references (including dynamic imports, reflection, route strings, SQL strings, config keys, test fixtures and CI scripts).
+2. Runtime registration points (Spring component scan, dependency injection, route registries, event listeners, schedulers and provider callbacks).
+3. Database/migration references and any historical-data dependency.
+4. Replacement owner and exact consumer migration.
+5. Unit, integration, E2E and security regression evidence.
+6. Build/static-analysis result on the exact commit.
+7. Rollback or forward-recovery plan where persisted state or external providers are involved.
+
+A zero-result text search is not sufficient where names are assembled dynamically or registered through configuration.
+
+## 8. Prioritized findings and next implementation sequence
+
+| Priority | Finding | Next action | Can remove now? |
+|---|---|---|---|
+| P0 | Identity fallback paths exist across seller, delivery, Daily Help and historical buyer orders | Build read-only identity linkage inventory and call-site matrix; add tests for conflicting IDs and legacy null IDs | No |
+| P0 | Oracle schema is jointly owned by JPA, Flyway and direct SQL | Build migration-to-object-to-call-site reconciliation and isolated Oracle rehearsal plan | No |
+| P1 | Delivery lifecycle includes separate checkout-group and independent-order paths plus returns/cancellations/reassignment | Complete lifecycle writer matrix and synthetic negative/idempotency/concurrency coverage | No |
+| P1 | Shared frontend API facade and general order mapper remain compatibility boundaries | Produce import-level dependency graph and migrate consumers before removal | No |
+| P1 | Product/catalogue DTOs carry multiple optional/alternate field names | Trace backend response DTOs and all Buyer/Seller/Admin consumers; classify canonical vs legacy aliases | No |
+| P2 | Repeated JDBC configuration reads and broad query projections may add complexity | Profile actual call paths and query plans; consolidate only with measured equivalence | No |
+| P2 | Unreferenced code/config/docs may exist | Static reference scan plus runtime-registration and migration proof | No |
+
+### Workstream 0 completion gates
+
+- [x] Establish current repository baseline and top-level technology boundaries.
+- [x] Record the principal identity/profile compatibility fallbacks found in source.
+- [x] Record order/checkout/delivery commercial and operational boundaries.
+- [x] Record frontend facade and DTO compatibility candidates.
+- [x] Record Flyway/JPA/direct-SQL schema ownership constraints.
+- [ ] Complete import-level frontend dependency graph and canonical DTO matrix.
+- [ ] Complete backend identity/profile call graph and read-only legacy-linkage counts.
+- [ ] Complete delivery cancellation/reassignment/return/payout lifecycle writer matrix.
+- [ ] Reconcile every migration object with all JDBC/ORM reads and writes.
+- [ ] Produce a candidate-deletion manifest with zero-reference evidence for each item.
+- [ ] Review all findings and approve the final Workstream 0 baseline before Workstreams 3–6 remove compatibility paths.
+
+## 9. Safety boundaries
+
+- This is a source audit, not a live runtime certification.
+- No production or shared staging Oracle reads/writes were performed for this document.
+- No migration was applied, no schema reset was run and no business data was changed.
+- No code path, endpoint, DTO, configuration key, identity fallback, migration or provider integration was deleted.
+- PR1/PR2 delivery implementation is documented as the current source baseline; this audit does not authorize changes to OTP, checkout, payment, payout, tax, seller ownership or order lifecycle semantics.
