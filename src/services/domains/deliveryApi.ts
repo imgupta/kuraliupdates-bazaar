@@ -4,76 +4,110 @@
  * exposes delivery lifecycle operations. Keep server lifecycle state authoritative.
  */
 import { API_BASE_URL } from '../http/apiConfig';
-import { mapBackendOrder } from '../../entities/orderMapping';
+import { mapBackendOrder, type BackendOrder } from '../../entities/orderMapping';
+import type {
+  AvailableDeliveryJobResponse,
+  DeliveryAgentProfile,
+  DeliveryJobResponse,
+  DeliveryRouteResponse,
+} from '../../types/delivery';
 import { trackingApi } from './trackingApi';
 
+const authHeaders = (token: string) => ({ Accept: 'application/json', Authorization: `Bearer ${token}` });
+
+const toOrderMapperInput = (job: DeliveryJobResponse | AvailableDeliveryJobResponse): BackendOrder => {
+  const assigned = 'buyerName' in job;
+  const items = assigned ? job.items.map(item => ({
+    productId: item.productId || '',
+    title: item.title || '',
+    quantity: Number(item.quantity || 0),
+    unitPrice: 0,
+    totalPrice: 0,
+  })) : [];
+  return {
+    orderId: job.orderId,
+    buyerEmail: '',
+    buyerName: assigned ? job.buyerName || '' : '',
+    buyerPhone: assigned ? job.buyerPhone || '' : '',
+    deliveryAddress: assigned ? job.deliveryAddress || '' : '',
+    deliveryLocality: job.deliveryLocality || '',
+    totalAmount: 0,
+    deliveryFee: 0,
+    paymentMethod: 'COD',
+    status: job.status,
+    deliveryAgentId: assigned ? job.deliveryAgentId || undefined : undefined,
+    sellerName: job.sellerName || '',
+    sellerAddress: job.sellerAddress || '',
+    sellerLocality: job.sellerLocality || '',
+    checkoutGroupId: job.checkoutGroupId || undefined,
+    fulfilmentStatus: job.fulfilmentStatus || undefined,
+    fulfilmentMode: job.fulfilmentMode || 'DELIVERY',
+    placedAt: job.placedAt || '',
+    distanceKm: Number(job.distanceKm || 0),
+    items,
+  } as BackendOrder;
+};
+
 export const deliveryApi = {
-  async getCurrentDeliveryAgent(): Promise<any | null> {
+  async getCurrentDeliveryAgent(): Promise<DeliveryAgentProfile | null> {
     try {
       const token = localStorage.getItem('kurali_auth_token');
       if (!token) return null;
-      const res = await fetch(`${API_BASE_URL}/delivery/me`, {
-        headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(`${API_BASE_URL}/delivery/me`, { headers: authHeaders(token) });
       if (!res.ok) return null;
-      return await res.json();
+      return await res.json() as DeliveryAgentProfile;
     } catch (err) {
       console.warn('Backend getCurrentDeliveryAgent failed:', err);
       return null;
     }
   },
 
-
-
-  async setAvailability(available: boolean): Promise<any> {
+  async setAvailability(available: boolean): Promise<DeliveryAgentProfile> {
     const token = localStorage.getItem('kurali_auth_token');
     if (!token) throw new Error('Your delivery session has expired. Please sign in again.');
     const res = await fetch(`${API_BASE_URL}/delivery/me/availability`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` },
+      headers: { ...authHeaders(token), 'Content-Type': 'application/json' },
       body: JSON.stringify({ available }),
     });
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`);
-    return data;
+    return data as DeliveryAgentProfile;
   },
 
-
-
-  async getDeliveryAvailableJobs(): Promise<any[]> {
+  async getDeliveryAvailableJobs(): Promise<ReturnType<typeof mapBackendOrder>[]> {
     const token = localStorage.getItem('kurali_auth_token');
     if (!token) throw new Error('Your delivery session has expired. Please sign in again.');
     const res = await fetch(`${API_BASE_URL}/delivery/jobs/available`, {
-      headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
-      cache: 'no-store',
+      headers: authHeaders(token), cache: 'no-store',
     });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) throw new Error(data?.message || data?.error || `Unable to load available delivery jobs (HTTP ${res.status})`);
-    return (Array.isArray(data) ? data : []).map(mapBackendOrder);
+    const data: unknown = await res.json().catch(() => null);
+    if (!res.ok) throw new Error((data as any)?.message || (data as any)?.error || `Unable to load available delivery jobs (HTTP ${res.status})`);
+    const jobs = Array.isArray(data) ? data as AvailableDeliveryJobResponse[] : [];
+    return jobs.map(job => mapBackendOrder(toOrderMapperInput(job)));
   },
 
-  async getCurrentRoute(): Promise<any> {
+  async getCurrentRoute(): Promise<DeliveryRouteResponse> {
     const token = localStorage.getItem('kurali_auth_token');
     if (!token) throw new Error('Your delivery session has expired. Please sign in again.');
-    const res = await fetch(`${API_BASE_URL}/delivery/route/current`, {
-      headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
-      cache: 'no-store',
+    const res = await fetch(`${API_BASE_URL}/delivery/route`, {
+      headers: authHeaders(token), cache: 'no-store',
     });
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || data?.error || `Unable to load your active route (HTTP ${res.status})`);
-    return data || { active: false, stops: [], orders: [] };
+    return (data || { active: false, stops: [], orders: [] }) as DeliveryRouteResponse;
   },
 
-  async getMyAssignedJobs(): Promise<any[]> {
+  async getMyAssignedJobs(): Promise<ReturnType<typeof mapBackendOrder>[]> {
     const token = localStorage.getItem('kurali_auth_token');
     if (!token) return [];
     const res = await fetch(`${API_BASE_URL}/delivery/jobs/mine`, {
-      headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
-      cache: 'no-store',
+      headers: authHeaders(token), cache: 'no-store',
     });
-    const data = await res.json().catch(() => []);
-    if (!res.ok) throw new Error(data?.message || data?.error || `Unable to load assigned deliveries (HTTP ${res.status})`);
-    return (Array.isArray(data) ? data : []).map(mapBackendOrder);
+    const data: unknown = await res.json().catch(() => []);
+    if (!res.ok) throw new Error((data as any)?.message || (data as any)?.error || `Unable to load assigned deliveries (HTTP ${res.status})`);
+    const jobs = Array.isArray(data) ? data as DeliveryJobResponse[] : [];
+    return jobs.map(job => mapBackendOrder(toOrderMapperInput(job)));
   },
 
   async claimDeliveryJob(orderId: string, agentId: string): Promise<boolean> {
@@ -81,7 +115,7 @@ export const deliveryApi = {
     if (!token) throw new Error('Your delivery session has expired. Please sign in again.');
     const res = await fetch(
       `${API_BASE_URL}/delivery/jobs/${encodeURIComponent(orderId)}/claim?agentId=${encodeURIComponent(agentId)}`,
-      { method: 'POST', headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } }
+      { method: 'POST', headers: authHeaders(token) }
     );
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || data?.error || `Unable to accept this delivery (HTTP ${res.status})`);
@@ -93,23 +127,22 @@ export const deliveryApi = {
     if (!token) throw new Error('Your delivery session has expired. Please sign in again.');
     const res = await fetch(
       `${API_BASE_URL}/delivery/jobs/checkout/${encodeURIComponent(checkoutGroupId)}/claim?agentId=${encodeURIComponent(agentId)}`,
-      { method: 'POST', headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } }
+      { method: 'POST', headers: authHeaders(token) }
     );
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || data?.error || `Unable to accept this combined delivery (HTTP ${res.status})`);
     return true;
   },
 
-  async confirmSellerPickup(orderId: string): Promise<any> {
+  async confirmSellerPickup(orderId: string): Promise<DeliveryJobResponse> {
     const token = localStorage.getItem('kurali_auth_token');
     if (!token) throw new Error('Your delivery session has expired. Please sign in again.');
     const res = await fetch(`${API_BASE_URL}/delivery/jobs/${encodeURIComponent(orderId)}/confirm-pickup`, {
-      method: 'POST',
-      headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+      method: 'POST', headers: authHeaders(token),
     });
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || 'Unable to confirm seller pickup');
-    return data;
+    return data as DeliveryJobResponse;
   },
 
   async verifyDeliveryOtp(orderId: string, otp: string): Promise<{ success: boolean; message: string }> {
@@ -118,7 +151,7 @@ export const deliveryApi = {
       if (!token) return { success: false, message: 'Your session has expired.' };
       const res = await fetch(`${API_BASE_URL}/delivery/jobs/${encodeURIComponent(orderId)}/verify-otp`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` },
+        headers: { ...authHeaders(token), 'Content-Type': 'application/json' },
         body: JSON.stringify({ otp }),
       });
       const data = await res.json().catch(() => ({}));
@@ -133,8 +166,7 @@ export const deliveryApi = {
     const token = localStorage.getItem('kurali_auth_token');
     if (!token) throw new Error('Your delivery session has expired. Please sign in again.');
     const res = await fetch(`${API_BASE_URL}/delivery/jobs/${encodeURIComponent(orderId)}/resend-otp`, {
-      method: 'POST',
-      headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+      method: 'POST', headers: authHeaders(token),
     });
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || 'Unable to resend delivery OTP');
