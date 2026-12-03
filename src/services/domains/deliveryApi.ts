@@ -55,7 +55,7 @@ export const deliveryApi = {
   async getCurrentRoute(): Promise<any> {
     const token = localStorage.getItem('kurali_auth_token');
     if (!token) throw new Error('Your delivery session has expired. Please sign in again.');
-    const res = await fetch(`${API_BASE_URL}/delivery/route`, {
+    const res = await fetch(`${API_BASE_URL}/delivery/route/current`, {
       headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
       cache: 'no-store',
     });
