@@ -325,3 +325,59 @@ These helpers therefore affect login/role discovery and authorization, not just 
 
 The table is a boundary summary, not a substitute for the detailed state-transition tests. In particular, do not treat the absence of an explicit reassignment endpoint as proof that cancellation/route membership cannot be altered through administrative SQL or an operational process.
 
+
+
+## 12. Flyway migration source inventory — first-pass object catalogue
+
+The recursive repository tree contains **59 migration source files**: 47 SQL resource migrations and 12 Java migrations. The following catalogue was built by fetching and scanning migration source files for DDL. It is a source-level inventory, not the final schema ownership matrix: conditional/dynamic DDL, object renames, constraints and pre-existing objects require full migration review and JDBC call-site reconciliation.
+
+| Migration family | Objects / changes identified in migration source | Domain boundary |
+|---|---|---|
+| V14–V15 (Java) | `NEGOTIATION_CHATS`, `CHAT_MESSAGES`; E2E run tagging/indexing for `ORDERS`, `DAILY_HELP_BOOKINGS`, `NEGOTIATION_CHATS`, `USER_SESSIONS` | Bargaining/chat and synthetic-test isolation |
+| V16–V18 (Java) | User-link columns/indexes for `SELLERS`, `DELIVERY_AGENTS`, `DAILY_HELP_PROFESSIONALS`; admin account audit; seller/rider availability changes | Identity, authorization and profile lifecycle |
+| V19–V21 (Java) | Multi-seller delivery/order fields and `DELIVERY_CONFIGURATION`; pickup fulfilment and rider payout snapshots; configurable OTP resend timeout | Checkout, delivery configuration and payout snapshots |
+| V22 (Java) | Bargain lifecycle/status indexing and `BARGAIN_NOTIFICATIONS` | Negotiation and notifications |
+| V22.1–V26 | `SELLER_DOCUMENTS`, `SELLER_SERVICE_AREA_CONFIG`, `SELLER_SERVICE_AREA_CONFIG_HISTORY`, `SELLER_REGISTRATION_DRAFTS`; document quarantine fields | Seller onboarding, service areas and compliance |
+| V27–V30 | `SELLER_ONBOARDING_LEADS`, lead notes/audit, `SELLER_REGISTRATION_OTP_CONFIG`, configuration audit; `AUTH_OTPS` type allowance | Seller lead management and OTP configuration |
+| V31–V36 | `AUTH_PORTAL_HANDOFFS`; E2E fixture tags/indexes; `API_RATE_LIMIT_BUCKETS`; one-default-address constraint; session active-role field; `E2E_CLEANUP_MUTEX` | Auth handoff, API protection, addresses and test isolation |
+| V37–V38 | `SELLER_APPLICATIONS`, application documents and audit; seller/application linking | Shared seller application lifecycle |
+| V39 | `ADMIN_ORDER_EVENTS`, `ADMIN_ORDER_NOTES`, `ADMIN_ORDER_REFUNDS`, `ADMIN_ORDER_NOTICE_OUTBOX` | Admin order operations, refunds and notices |
+| V40 | `KU_PRIVACY_REQUESTS`, `KU_PRIVACY_NOTICE_ACKS`, `KU_COMPLIANCE_CONFIG`, `KU_SECURITY_AUDIT_EVENTS` | Privacy and compliance |
+| V41–V48 | Partner ward numbers; session token hashing; `SECURITY_AUDIT_EVENTS`; `ADMIN_MFA_FACTORS`, `ADMIN_MFA_RECOVERY_CODES`; session idle/absolute expiry; Daily Help completion OTP/override; buyer delivery ETA configuration | Security, admin MFA, Daily Help and delivery ETA |
+| V49–V50 | `SELLER_PAYMENT_DESTINATIONS`, `ORDER_SELLER_PAYMENTS`, `SELLER_PAYMENT_AUDIT`, `ORDER_ISSUES`, `BUYER_CHECKOUT_IDEMPOTENCY`; order payment-status extension | Seller-direct payments, checkout idempotency and order issues |
+| V51–V53 | `SELLER_RETURN_CASES`, `SELLER_RETURN_EVENTS`, `KU_RETURN_POLICIES`, `KU_RETURN_POLICY_EVENTS`; returnability overrides/defaults | Item returns and return-agent pickup |
+| V54–V57 | `SELLER_PURCHASE_INVOICES`, invoice items, `SELLER_COMMERCIAL_TERMS`, `SELLER_COMMISSION_LEDGER`, subscription invoices, prepaid top-up proofs, billing payment instructions/adjustments/credit notes/tax profiles/campaigns, AI usage ledger, billing notice outbox; effective-dated commercial terms and malware scan configuration | Seller commercial plans, billing, ledger and document scanning |
+| V58–V62 | `ORDER_ISSUES`, `ORDER_ISSUE_MESSAGES`, `ORDER_ISSUE_AUDIT`; seller complaint suspension and SLA reminder idempotency; seller order adjustment batches/items/events; complaint policy audit | Complaints, SLA, suspension and item availability/refund |
+| V63–V66 | `SELLER_PREPAID_TOPUPS`, `SELLER_PREPAID_LEDGER`; `SELLER_PLATFORM_FEE_RULES`, `SELLER_ORDER_CHARGES`; seller billing invoices/lines/allocations and related completion objects | Seller wallet, order charges and billing |
+| V67–V69 | `GST_TAX_RULES`, `KU_FINANCIAL_TAX_PROFILE`, `BUYER_PLATFORM_FEE_RULES`, `DELIVERY_FINANCIAL_CLASSIFICATION`, `ORDER_FINANCIAL_SNAPSHOTS`, `ORDER_FINANCIAL_COMPONENTS`, seller tax profile versions, financial configuration audit, billing debit notes and invoice tax components | Financial snapshots, taxes, fees, refunds and invoices |
+| V70–V71 | Delivery configuration capacity fields; `DELIVERY_ROUTES`, `DELIVERY_ROUTE_ORDERS`, `DELIVERY_ROUTE_STOPS` and supporting indexes | Configurable delivery capacity and persisted route projection |
+
+### 12.1 Interpretation limits
+
+- The catalogue names objects directly found in DDL patterns; it does not claim each object is newly created in that migration. Several migrations alter existing tables or add indexes/constraints.
+- Some Java migrations construct SQL dynamically. The full Java source must be reviewed to identify all affected columns and constraints.
+- The SQL scanner can encounter false positives from dynamic SQL tokens (for example a parsed token such as `TO` in V30); these are not treated as object names without manual validation.
+- Migration presence does not prove a migration has been applied in any environment.
+- No Oracle schema history, object catalogue, row count or business data was queried as part of this source inventory.
+
+### 12.2 High-risk object families requiring explicit ownership sign-off
+
+1. **Order and checkout:** `ORDERS`, `ORDER_ITEMS`, checkout idempotency, payment and order issue/refund tables.
+2. **Identity/security:** `USERS`, `USER_SESSIONS`, `AUTH_OTPS`, role-profile links, portal handoffs, MFA and security audit tables.
+3. **Delivery:** `DELIVERY_AGENTS`, `DELIVERY_CONFIGURATION`, route/order/stop tables, rider payout snapshots and return-agent assignment.
+4. **Seller financials:** commercial terms, commission ledger, prepaid wallet, platform fee rules, order charge snapshots, billing invoices/allocations/debit notes and tax profile versions.
+5. **Privacy/compliance:** privacy requests/acknowledgements, compliance configuration, seller documents, malware quarantine and audit trails.
+6. **Operational/test controls:** E2E run tags, cleanup mutex, API rate limit buckets and notice outboxes.
+
+Each family must be reconciled to JPA mappings, SQL read/write call sites, indexes/constraints, operational retention and tests before a clean-start baseline is approved.
+
+### 12.3 Updated migration inventory gates
+
+- [x] Enumerate all 59 migration source paths from the repository tree.
+- [x] Fetch and scan SQL/Java migration source for first-pass DDL object families.
+- [x] Identify major financial, identity, security, delivery, return, privacy and E2E object families.
+- [ ] Review every Java migration's full dynamic SQL and exact column/constraint changes.
+- [ ] Review every SQL migration in full and validate all object names, constraints, indexes and conditional DDL.
+- [ ] Link each table/column/index to every JPA entity and direct SQL read/write call site.
+- [ ] Confirm actual applied versions and schema objects through an approved read-only Oracle verification session.
+- [ ] Complete the isolated clean-schema rehearsal without using a shared or production database.
