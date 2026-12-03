@@ -86,6 +86,77 @@ public class GoogleRoutesService {
                 java.math.RoundingMode.HALF_UP);
     }
 
+    /**
+     * Calculates one ordered multi-order route: every seller pickup first, followed by
+     * each independent buyer drop-off. Missing or unverified coordinates fail closed.
+     */
+    public BigDecimal calculateDeliveryRouteKm(List<OrderEntity> orders) {
+        if (apiKey == null || apiKey.isBlank() || orders == null || orders.isEmpty()) return null;
+        Map<String, OrderEntity> sellerStops = new LinkedHashMap<>();
+        Map<String, OrderEntity> buyerStops = new LinkedHashMap<>();
+        for (OrderEntity order : orders) {
+            if (order.getSeller() == null
+                    || !Boolean.TRUE.equals(order.getSeller().getLocationVerified())
+                    || order.getSeller().getLatitude() == null
+                    || order.getSeller().getLongitude() == null
+                    || order.getDeliveryLatitude() == null
+                    || order.getDeliveryLongitude() == null) return null;
+            sellerStops.putIfAbsent(order.getOrderId(), order);
+            String buyerKey = order.getCheckoutGroupId() == null || order.getCheckoutGroupId().isBlank()
+                    ? order.getOrderId() : order.getCheckoutGroupId();
+            buyerStops.putIfAbsent(buyerKey, order);
+        }
+        List<OrderEntity> sellers = new ArrayList<>(sellerStops.values());
+        List<OrderEntity> buyers = new ArrayList<>(buyerStops.values());
+        if (sellers.isEmpty() || buyers.isEmpty()) return null;
+
+        Map<String, Object> origin = waypoint(sellers.get(0).getSeller().getLatitude(),
+                sellers.get(0).getSeller().getLongitude());
+        OrderEntity lastBuyer = buyers.get(buyers.size() - 1);
+        Map<String, Object> destination = waypoint(lastBuyer.getDeliveryLatitude(), lastBuyer.getDeliveryLongitude());
+        List<Map<String, Object>> intermediates = new ArrayList<>();
+        for (int i = 1; i < sellers.size(); i++) {
+            OrderEntity seller = sellers.get(i);
+            intermediates.add(waypoint(seller.getSeller().getLatitude(), seller.getSeller().getLongitude()));
+        }
+        for (int i = 0; i < buyers.size() - 1; i++) {
+            OrderEntity buyer = buyers.get(i);
+            intermediates.add(waypoint(buyer.getDeliveryLatitude(), buyer.getDeliveryLongitude()));
+        }
+        Map<String, Object> request = new LinkedHashMap<>();
+        request.put("origin", origin);
+        request.put("destination", destination);
+        request.put("intermediates", intermediates);
+        request.put("travelMode", "DRIVE");
+        request.put("optimizeWaypointOrder", false);
+        routeAttempts.increment();
+        long startedAt = System.nanoTime();
+        try {
+            Map<?, ?> response = client.post().uri("/directions/v2:computeRoutes")
+                    .header("X-Goog-Api-Key", apiKey)
+                    .header("X-Goog-FieldMask", "routes.distanceMeters")
+                    .body(request).retrieve().body(Map.class);
+            if (response == null || !(response.get("routes") instanceof List<?> routes) || routes.isEmpty()
+                    || !(routes.get(0) instanceof Map<?, ?> route)
+                    || !(route.get("distanceMeters") instanceof Number metres)) {
+                routeFailures.increment();
+                log.warn("maps_api_usage api=routes outcome=empty_multi_order_response duration_ms={}",
+                        (System.nanoTime() - startedAt) / 1_000_000);
+                return null;
+            }
+            routeSuccesses.increment();
+            log.info("maps_api_usage api=routes outcome=success_multi_order duration_ms={}",
+                    (System.nanoTime() - startedAt) / 1_000_000);
+            return BigDecimal.valueOf(metres.longValue()).divide(BigDecimal.valueOf(1000), 2,
+                    java.math.RoundingMode.HALF_UP);
+        } catch (Exception ex) {
+            routeFailures.increment();
+            log.warn("maps_api_usage api=routes outcome=multi_order_error duration_ms={} error_type={}",
+                    (System.nanoTime() - startedAt) / 1_000_000, ex.getClass().getSimpleName());
+            return null;
+        }
+    }
+
     /** Process-local counters; Google Cloud API Metrics remains the billing source of truth. */
     public Map<String, Long> usageSnapshot() {
         return Map.of("routesAttempts", routeAttempts.sum(), "routesSuccesses", routeSuccesses.sum(),
