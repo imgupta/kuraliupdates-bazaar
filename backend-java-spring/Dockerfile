@@ -10,7 +10,6 @@ FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 COPY --from=builder /app/target/kurali-bazaar-api-1.0.0-SNAPSHOT.jar app.jar
 
-# Render injects PORT at runtime; 10000 is the local/default container port.
+# Render forwards traffic to the runtime PORT (default 10000).
 EXPOSE 10000
-ENV PORT=10000
 ENTRYPOINT ["java", "-jar", "app.jar"]
