@@ -65,3 +65,8 @@ The Buyer experience now exposes Shop, Daily Help, Orders, Account and Help thro
 ## Proposed clean-start simplification
 
 A clean-start plan has been drafted in [Clean-start simplification plan](CLEAN-START-SIMPLIFICATION-PLAN.md). It proposes removing legacy user/product compatibility paths, simplifying domain/API flows and enforcing one active delivery task per agent, with multi-seller checkout handled as one consolidated task. This is a proposal only: no application code, database data/schema or deployment has been changed. The exact Oracle reset target and delivery-task policy require owner confirmation before implementation/destructive work.
+
+
+## Clean-start implementation inventory (PR1 in progress)
+
+The initial source-verified delivery and compatibility inventory is maintained in [Clean-start source inventory](CLEAN-START-SOURCE-INVENTORY.md). It records current delivery claim/OTP/payout behavior, concurrency and query gaps, candidate deletions with proof still required, and unresolved owner decisions. This is an initial delivery-focused Workstream 0 inventory, not a complete codebase-wide deletion manifest. No application behavior, schema, data or deployment changed in this inventory step.
