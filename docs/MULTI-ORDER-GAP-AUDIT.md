@@ -3,7 +3,7 @@
 **Audit date:** 1 December 2026  
 **Branch:** `ui/pr3-buyer-discovery-cart-checkout`  
 **PR:** [#480](https://github.com/imgupta/kuraliupdates-bazaar/pull/480)  
-**Status:** Source-inspected; PR implementation and regression tests added. Exact-head frontend, backend and Docker/maintainability checks pass; dependency/CodeQL/ZAP scans are running. Hosted API smoke is blocked by nine Render `/health/live` timeouts over 180 seconds, so browser E2E did not start. This is not a production or security certification.  
+**Status:** IMPLEMENTATION COMPLETE — PR #480 merged. Its original exact-head run passed frontend, backend, Docker/maintainability and security checks; the original hosted smoke was blocked by Render liveness timeouts. A later integrated run on the PR #485 head passed Browser E2E/read-only smoke, frontend/backend and security checks. Manual visual, keyboard and assistive-technology review remains outstanding. This is not a production or security certification.  
 **Scope:** Buyer multi-seller checkout, Buyer order history/tracking/support, Seller suborder presentation, rider grouping and per-seller return/payment/issue boundaries. This is not a production or security certification.
 
 **Feature ownership:** Catalogue, cart/checkout and checkout orchestration, account, and order-tracking screens now live under `src/features/buyer-catalogue`, `src/features/buyer-cart-checkout`, `src/features/buyer-account/ui` and `src/features/buyer-orders/ui`. Legacy `src/components/Buyer` entry points are compatibility re-exports for older imports.
@@ -98,12 +98,12 @@ Existing backend regression evidence:
 | Rapid duplicate checkout submit | Synchronous in-flight guard with reset in finally | `tests/buyerUiFoundation.test.mjs` |
 | Modal keyboard navigation incomplete | Shared focus trap, Escape close and focus restoration used by Buyer dialogs and shared Modal/Sheet | `tests/buyerUiFoundation.test.mjs` |
 
-## 4. Remaining verification gaps
+## 4. Remaining verification and hardening gaps
 
 | Area | Status | Required verification |
 |---|---|---|
 | 360px / 768px visual and interaction review | Not yet verified | Preview/manual checks for discovery, details, comparison, negotiation, cart, checkout receipt, account and tracking. |
-| Browser E2E on current PR head | Pending | Successful read-only API smoke and authenticated Buyer browser flows. |
+| Browser E2E on original PR #480 head | Original attempt blocked by Render liveness timeouts | Later integrated PR #485 head passed Browser E2E and read-only smoke; this is current integration evidence, not a retroactive rerun of PR #480's original SHA. |
 | Return service negative authorization tests | Not found in the inspected test paths | Add tests for another buyer's order, another seller's item, duplicate/over-quantity return and partial unavailable-item quantity. |
 | Seller cross-tenant negative tests | Source guard observed; explicit negative coverage not confirmed | Verify Seller A cannot read/mutate Seller B order/payment/return through every endpoint. |
 | Delivery OTP split-job behavior | Source behavior observed; business intent unconfirmed | Test combined and individually claimed children, including post-claim cancellation and OTP rotation policy. |
@@ -124,4 +124,4 @@ Existing backend regression evidence:
 - No mutating tests against live/shared business records.
 - Revised payable is the sum of active seller-order snapshots; cancelled seller-order snapshots are separately disclosed. This is not a refund calculation, payment adjustment, or ledger mutation. Retain active delivery-fee snapshots as stored; do not reallocate fees or mutate stored order snapshots.
 - Keep backend ownership checks authoritative; frontend hiding/filtering is not authorization.
-- Treat this audit as source evidence, not proof of deployed runtime behavior.
+- Treat this audit as source evidence plus the specifically identified later CI evidence, not proof of every hosted provider or business transaction. The PR1–PR6 implementation summary is in [PR1–PR6 implementation status](PR1-6-IMPLEMENTATION-STATUS.md).
