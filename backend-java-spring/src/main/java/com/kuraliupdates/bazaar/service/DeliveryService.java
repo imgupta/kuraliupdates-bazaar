@@ -576,24 +576,37 @@ public class DeliveryService {
         Map<String, OrderEntity> byId = allRouteOrders.stream()
                 .collect(java.util.stream.Collectors.toMap(OrderEntity::getOrderId, order -> order));
         allRouteOrders = routeOrderIds.stream().map(byId::get).filter(java.util.Objects::nonNull).toList();
-        jdbc.update("DELETE FROM DELIVERY_ROUTE_STOPS WHERE ROUTE_ID=?", routeId);
         int sequence = 1;
         for (OrderEntity order : allRouteOrders) {
             boolean pickedUp = "PICKED_UP".equalsIgnoreCase(order.getStatus())
                     || "OUT_FOR_DELIVERY".equalsIgnoreCase(order.getStatus())
                     || "DELIVERED".equalsIgnoreCase(order.getStatus());
-            jdbc.update("""
-                    INSERT INTO DELIVERY_ROUTE_STOPS
-                    (STOP_ID, ROUTE_ID, STOP_SEQUENCE, STOP_TYPE, ORDER_ID, BUYER_ORDER_KEY,
-                     LABEL, ADDRESS, LOCALITY, LATITUDE, LONGITUDE, STATUS, COMPLETED_AT)
-                    VALUES (?, ?, ?, 'SELLER_PICKUP', ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, UUID.randomUUID().toString(), routeId, sequence++, order.getOrderId(),
-                    buyerOrderKey(order), order.getSeller() == null ? "Seller pickup" : order.getSeller().getStoreName(),
-                    order.getSeller() == null ? null : order.getSeller().getAddress(),
-                    order.getSeller() == null ? null : order.getSeller().getLocality(),
-                    order.getSeller() == null ? null : order.getSeller().getLatitude(),
-                    order.getSeller() == null ? null : order.getSeller().getLongitude(),
-                    pickedUp ? "COMPLETED" : "PENDING", pickedUp ? LocalDateTime.now() : null);
+            String label = order.getSeller() == null ? "Seller pickup" : order.getSeller().getStoreName();
+            String address = order.getSeller() == null ? null : order.getSeller().getAddress();
+            String locality = order.getSeller() == null ? null : order.getSeller().getLocality();
+            BigDecimal latitude = order.getSeller() == null ? null : order.getSeller().getLatitude();
+            BigDecimal longitude = order.getSeller() == null ? null : order.getSeller().getLongitude();
+            int changed = jdbc.update("""
+                    UPDATE DELIVERY_ROUTE_STOPS
+                       SET STOP_SEQUENCE=?, BUYER_ORDER_KEY=?, LABEL=?, ADDRESS=?, LOCALITY=?,
+                           LATITUDE=?, LONGITUDE=?,
+                           STATUS=CASE WHEN STATUS='COMPLETED' THEN STATUS ELSE ? END,
+                           COMPLETED_AT=CASE WHEN STATUS='COMPLETED' THEN COMPLETED_AT
+                                             WHEN ?='COMPLETED' THEN CURRENT_TIMESTAMP ELSE NULL END
+                     WHERE ROUTE_ID=? AND STOP_TYPE='SELLER_PICKUP' AND ORDER_ID=?
+                    """, sequence, buyerOrderKey(order), label, address, locality, latitude, longitude,
+                    pickedUp ? "COMPLETED" : "PENDING", pickedUp ? "COMPLETED" : "PENDING", routeId, order.getOrderId());
+            if (changed == 0) {
+                jdbc.update("""
+                        INSERT INTO DELIVERY_ROUTE_STOPS
+                        (STOP_ID, ROUTE_ID, STOP_SEQUENCE, STOP_TYPE, ORDER_ID, BUYER_ORDER_KEY,
+                         LABEL, ADDRESS, LOCALITY, LATITUDE, LONGITUDE, STATUS, COMPLETED_AT)
+                        VALUES (?, ?, ?, 'SELLER_PICKUP', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """, UUID.randomUUID().toString(), routeId, sequence, order.getOrderId(),
+                        buyerOrderKey(order), label, address, locality, latitude, longitude,
+                        pickedUp ? "COMPLETED" : "PENDING", pickedUp ? LocalDateTime.now() : null);
+            }
+            sequence++;
         }
         Map<String, OrderEntity> buyerStops = new LinkedHashMap<>();
         allRouteOrders.forEach(order -> buyerStops.putIfAbsent(buyerOrderKey(order), order));
@@ -601,15 +614,28 @@ public class DeliveryService {
             OrderEntity order = entry.getValue();
             boolean delivered = allRouteOrders.stream().filter(item -> buyerOrderKey(item).equals(entry.getKey()))
                     .allMatch(item -> "DELIVERED".equalsIgnoreCase(item.getStatus()));
-            jdbc.update("""
-                    INSERT INTO DELIVERY_ROUTE_STOPS
-                    (STOP_ID, ROUTE_ID, STOP_SEQUENCE, STOP_TYPE, ORDER_ID, BUYER_ORDER_KEY,
-                     LABEL, ADDRESS, LOCALITY, LATITUDE, LONGITUDE, STATUS, COMPLETED_AT)
-                    VALUES (?, ?, ?, 'BUYER_DROPOFF', ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, UUID.randomUUID().toString(), routeId, sequence++, order.getOrderId(),
-                    entry.getKey(), order.getBuyerName(), order.getDeliveryAddress(),
-                    order.getDeliveryLocality(), order.getDeliveryLatitude(), order.getDeliveryLongitude(),
-                    delivered ? "COMPLETED" : "PENDING", delivered ? LocalDateTime.now() : null);
+            String status = delivered ? "COMPLETED" : "PENDING";
+            int changed = jdbc.update("""
+                    UPDATE DELIVERY_ROUTE_STOPS
+                       SET STOP_SEQUENCE=?, LABEL=?, ADDRESS=?, LOCALITY=?, LATITUDE=?, LONGITUDE=?,
+                           STATUS=CASE WHEN STATUS='COMPLETED' THEN STATUS ELSE ? END,
+                           COMPLETED_AT=CASE WHEN STATUS='COMPLETED' THEN COMPLETED_AT
+                                             WHEN ?='COMPLETED' THEN CURRENT_TIMESTAMP ELSE NULL END
+                     WHERE ROUTE_ID=? AND STOP_TYPE='BUYER_DROPOFF' AND ORDER_ID=?
+                    """, sequence, order.getBuyerName(), order.getDeliveryAddress(), order.getDeliveryLocality(),
+                    order.getDeliveryLatitude(), order.getDeliveryLongitude(), status, status, routeId, order.getOrderId());
+            if (changed == 0) {
+                jdbc.update("""
+                        INSERT INTO DELIVERY_ROUTE_STOPS
+                        (STOP_ID, ROUTE_ID, STOP_SEQUENCE, STOP_TYPE, ORDER_ID, BUYER_ORDER_KEY,
+                         LABEL, ADDRESS, LOCALITY, LATITUDE, LONGITUDE, STATUS, COMPLETED_AT)
+                        VALUES (?, ?, ?, 'BUYER_DROPOFF', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """, UUID.randomUUID().toString(), routeId, sequence, order.getOrderId(),
+                        entry.getKey(), order.getBuyerName(), order.getDeliveryAddress(),
+                        order.getDeliveryLocality(), order.getDeliveryLatitude(), order.getDeliveryLongitude(),
+                        status, delivered ? LocalDateTime.now() : null);
+            }
+            sequence++;
         }
     }
 
