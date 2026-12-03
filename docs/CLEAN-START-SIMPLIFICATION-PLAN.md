@@ -1,6 +1,6 @@
 # Clean-start simplification and loophole-removal plan
 
-**Status:** Proposed implementation plan — documentation only. No application code, schema, data or deployment has been changed.
+**Status:** Implementation plan with PR1 source changes in progress. PR1 is draft and not merged; V70/V71 are not applied to Oracle. No live data reset or deployment has been performed.
 **Planning assumption:** Owner intends to clean the target database and recreate users, sellers, products and operational data from scratch. This is not authorization to delete or reset any database.
 
 ## 1. Objective
@@ -9,7 +9,7 @@ Reduce the codebase to the smallest clear implementation of the product we inten
 
 The clean-start work must deliver:
 - One authoritative model for each business workflow.
-- One clear order-delivery task per delivery agent at a time.
+- One active persisted route per delivery agent, containing multiple compatible buyer orders.
 - Atomic checkout consolidation plus configurable route batching of compatible independent buyer orders.
 - Server-enforced ownership, concurrency and lifecycle rules.
 - A fresh database schema/data strategy that does not depend on legacy records.
@@ -269,3 +269,25 @@ Prefer one PR per independently testable workstream, but combine tightly coupled
 - Buyer, Seller, Delivery, Daily Help and Admin critical journeys pass on the fresh schema.
 - Dead code, unused config and obsolete docs are removed or updated with evidence.
 - Actual database reset is performed only after target identity, backup and explicit approval are confirmed.
+
+
+## 9. PR1 implementation status (4 December 2026)
+
+PR1 draft: https://github.com/imgupta/kuraliupdates-bazaar/pull/490
+
+Implemented on the PR1 branch:
+- Rider claims, seller pickup confirmations and buyer delivery completion serialize on the delivery-agent row before order locks.
+- Admin-configurable route capacity and switches: 3 active buyer orders, 4 seller pickup stops, existing 8 km route cap, 2 km additional detour; multi-order batching, independent checkout combination and additions after route start are enabled by editable switches.
+- V70 adds route capacity settings. V71 adds DELIVERY_ROUTES, DELIVERY_ROUTE_ORDERS and DELIVERY_ROUTE_STOPS with one active route per rider, stable stop identity, route revision and route lifecycle.
+- GET /delivery/route exposes persisted ordered stops; the rider portal displays them.
+- Independent checkout additions require verified road-route data, capacity, detour and ETA compatibility. After route start, route calculation starts from the rider's latest GPS coordinates and excludes already-collected seller pickups. Missing GPS/route data fails closed.
+- Maximum buyer ETA gap is intentionally nullable. Admin must explicitly set 1–240 minutes before independent checkout batching is allowed; no arbitrary time-window default is assumed.
+- Checkout seller sub-orders remain separate commercial orders and seller pickup stops; each buyer checkout keeps its existing shared OTP. Independent buyer orders retain separate OTPs and completion.
+
+Boundaries:
+- Stop order is deterministic (remaining seller pickups followed by distinct buyer drop-offs), not a continuously optimized navigation itinerary.
+- ETA comparison uses placed time plus estimated delivery minutes; it is not an SLA or promised-delivery guarantee.
+- Return pickup route capacity, cancellation/reassignment route lifecycle, and full Workstream 0 identity/catalogue/order/dead-code deletion proof remain outstanding.
+- No Oracle migration rehearsal, live staging route test, migration application, database reset or deployment has been performed.
+- PR1 remains draft until exact-head CI passes and V70/V71 receive an isolated Oracle rehearsal/review.
+
