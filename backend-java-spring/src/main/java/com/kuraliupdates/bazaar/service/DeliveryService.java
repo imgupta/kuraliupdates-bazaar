@@ -575,7 +575,8 @@ public class DeliveryService {
         int sequence = 1;
         for (OrderEntity order : allRouteOrders) {
             boolean pickedUp = "PICKED_UP".equalsIgnoreCase(order.getStatus())
-                    || "OUT_FOR_DELIVERY".equalsIgnoreCase(order.getStatus());
+                    || "OUT_FOR_DELIVERY".equalsIgnoreCase(order.getStatus())
+                    || "DELIVERED".equalsIgnoreCase(order.getStatus());
             jdbc.update("""
                     INSERT INTO DELIVERY_ROUTE_STOPS
                     (STOP_ID, ROUTE_ID, STOP_SEQUENCE, STOP_TYPE, ORDER_ID, BUYER_ORDER_KEY,
