@@ -560,6 +560,12 @@ public class DeliveryService {
                     "SELECT TOTAL_DISTANCE_KM FROM DELIVERY_ROUTES WHERE ROUTE_ID=?",
                     BigDecimal.class, routeId);
         }
+        if (distance == null) {
+            BigDecimal storedRouteDistance = active.stream().map(OrderEntity::getDistanceKm)
+                    .filter(java.util.Objects::nonNull).filter(value -> value.signum() > 0)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (storedRouteDistance.signum() > 0) distance = storedRouteDistance;
+        }
         if (distance == null && active.size() == 1) distance = active.get(0).getDistanceKm();
         if (existing.isEmpty()) {
             jdbc.update("""
