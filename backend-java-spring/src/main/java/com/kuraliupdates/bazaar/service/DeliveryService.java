@@ -406,6 +406,30 @@ public class DeliveryService {
             throw new ApiException(HttpStatus.CONFLICT,
                     "Your active route exceeds the configured seller pickup stop limit (" + maxStops + ")");
         }
+        if (!active.isEmpty() && addsIndependentCheckout) {
+            List<OrderEntity> currentRouteOrders = new java.util.ArrayList<>(active);
+            List<OrderEntity> proposedRouteOrders = new java.util.ArrayList<>(active);
+            proposedRouteOrders.addAll(candidateOrders);
+            BigDecimal currentRouteKm = googleRoutesService.calculateDeliveryRouteKm(currentRouteOrders);
+            BigDecimal proposedRouteKm = googleRoutesService.calculateDeliveryRouteKm(proposedRouteOrders);
+            if (currentRouteKm == null || proposedRouteKm == null) {
+                throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                        "A verified road route for this multi-order delivery is unavailable. The order cannot be added safely.");
+            }
+            BigDecimal maxRouteKm = jdbc.queryForObject(
+                    "SELECT MAX_ROUTE_KM FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1", BigDecimal.class);
+            BigDecimal maxDetourKm = jdbc.queryForObject(
+                    "SELECT MAX_ROUTE_DETOUR_KM FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1", BigDecimal.class);
+            if (maxRouteKm != null && proposedRouteKm.compareTo(maxRouteKm) > 0) {
+                throw new ApiException(HttpStatus.CONFLICT,
+                        "Adding this order would exceed the configured total route distance");
+            }
+            BigDecimal addedDistance = proposedRouteKm.subtract(currentRouteKm).max(BigDecimal.ZERO);
+            if (maxDetourKm != null && addedDistance.compareTo(maxDetourKm) > 0) {
+                throw new ApiException(HttpStatus.CONFLICT,
+                        "This order is outside the configured additional route detour");
+            }
+        }
     }
 
     private boolean isActiveDeliveryOrder(OrderEntity order) {
