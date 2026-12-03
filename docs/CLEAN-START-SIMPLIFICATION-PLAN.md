@@ -10,7 +10,7 @@ Reduce the codebase to the smallest clear implementation of the product we inten
 The clean-start work must deliver:
 - One authoritative model for each business workflow.
 - One clear order-delivery task per delivery agent at a time.
-- Atomic consolidated delivery for eligible seller orders belonging to one checkout.
+- Atomic checkout consolidation plus configurable route batching of compatible independent buyer orders.
 - Server-enforced ownership, concurrency and lifecycle rules.
 - A fresh database schema/data strategy that does not depend on legacy records.
 - Fewer API shapes, frontend adapters, fallback branches, configuration reads and duplicate tests.
@@ -19,7 +19,7 @@ The clean-start work must deliver:
 
 ## 2. Source-backed findings and loopholes
 
-### 2.1 Delivery-agent concurrency — confirmed gap
+### 2.1 Delivery-agent concurrency and batching — confirmed gap
 
 Current source inspected:
 - `DeliveryService.availableJobs()` lists unassigned `READY_FOR_PICKUP` seller orders but does not first check whether the authenticated agent already has an active assignment.
@@ -36,7 +36,7 @@ Current source inspected:
 - Pickup is confirmed separately for each seller order; buyer handover OTP verification is a separate operation.
 - `findAgentForUser()` still contains an email-based compatibility fallback for delivery profiles whose `USER_ID` is empty. With a clean user/profile rebuild, this should be removed and a direct immutable `USER_ID` relationship required.
 - Combined route claiming still calculates a route at claim time if the checkout did not persist a positive route snapshot. This legacy fallback should be removed once fresh checkout creation guarantees a validated route snapshot.
-- The current available-job projection is seller-order oriented; a multi-seller checkout can therefore be represented as several rows even though the claim operation is one combined batch. The new API/UI should expose one batch card/task, with seller stops nested under it.
+- The current available-job projection is seller-order oriented; a multi-seller checkout can therefore be represented as several rows even though the claim operation is one combined batch. The new API/UI should expose one route card with buyer orders and seller pickup stops nested under it.
 
 ### 2.3 Other verified simplification opportunities
 
@@ -50,62 +50,109 @@ These are targeted simplification opportunities, not a claim that every compatib
 
 ## 3. Target delivery business rules
 
-### 3.1 One active task per agent
+### 3.1 Configurable multi-order delivery (Swiggy/Zomato-style)
 
-A delivery task is exactly one of:
-1. **Single-order task:** one seller order.
-2. **Consolidated task:** all eligible delivery-mode seller orders in one checkout group, claimed atomically and presented as one task.
+The intended model is **one active route/batch per agent, containing multiple compatible orders**, not one order per agent. The agent may accept another order while already delivering, but only when the new order can safely be added to the existing route and all admin-configured limits remain satisfied.
 
-An agent may own **at most one active task** at any time. A consolidated task may contain multiple seller orders/stops but still counts as one task.
+A delivery task/batch is a route owned by one agent. It can contain:
+- One standalone buyer order.
+- Multiple seller sub-orders from the same checkout.
+- Multiple independent buyer orders accepted sequentially, when they are geographically compatible with the agent's current route.
 
-- If an agent has an active single-order task, reject another single-order claim and reject a new consolidated-task claim.
-- If an agent has an active consolidated task, reject every additional claim.
-- An agent with no active task may accept one eligible single order or one eligible consolidated checkout.
-- Do not allow mixing an already active single order with a new batch, or a batch with an additional standalone order.
-- Once the task reaches the terminal delivered state (or an explicitly authorized cancellation/release), the agent may accept another task.
-- Availability/online status is separate from task capacity. Going offline must not release or cancel an active assignment.
+Each buyer order remains its own commercial order with its own items, buyer, payment, delivery OTP and completion state. The delivery batch is the operational grouping for the agent's route; it must not merge customer orders, invoices, payments or financial ledgers.
 
-**Consolidated checkout eligibility:** at least two seller orders; same checkout group; delivery fulfilment only; all child orders ready for pickup; no child already assigned; within configured seller/route limits; one verified route snapshot; atomic assignment to one agent. Store Pickup orders are excluded and cannot be included in a rider batch.
+Admin must be able to configure at least:
+- Multi-order batching enabled/disabled.
+- Maximum active buyer orders per agent (initial recommended default: 3; admin editable).
+- Maximum total seller pickup stops (initial recommended default: 4; admin editable).
+- Maximum route distance for the batch (initial recommended default: 8 km; admin editable).
+- Maximum additional detour/distance or percentage beyond the agent's current route (initial recommended default: 2 km; admin editable).
+- Maximum delivery time window/delivery-age difference between orders (admin editable; prevents adding an order that would make an earlier order late).
+- Whether independent orders from different checkouts may be combined (enabled by policy; default enabled only when route and timing checks pass).
+- Whether an agent may accept another order while carrying an active route (master switch).
 
-### 3.2 Atomicity and concurrency
+The defaults above are proposals for first configuration, not values to hardcode. Admin settings are authoritative and must be validated server-side. If batching is disabled, an agent may hold only one buyer order at a time, while seller sub-orders within that same checkout may still be represented as one checkout delivery if the business chooses to keep checkout consolidation enabled.
 
-The active-task rule must be enforced by the backend, not only by hiding buttons:
-- Lock the authenticated delivery-agent row before checking active assignments and before any claim.
-- Check active task membership while holding that lock.
-- For consolidated claim, lock all seller orders in deterministic order and validate every child before mutating any child.
-- Assign all batch children in one transaction or assign none.
-- Enforce uniqueness/consistency of one active task for the agent at the database/service boundary where practical; add a database constraint only if the model supports it without making terminal history impossible.
-- Concurrent requests for two different orders by the same agent must result in exactly one successful claim.
-- Two agents racing for the same order/batch must result in exactly one successful claim.
-- Return a conflict response with a clear message when the agent is already busy.
+**Accepting an additional order while en route:**
+1. Agent has an active route with one or more accepted orders.
+2. Backend evaluates the candidate against the current route, pickup/delivery coordinates, stop count, route distance/detour and promised delivery windows.
+3. If all limits pass, backend atomically adds the order to the agent's existing batch and returns the updated ordered stop list.
+4. If any limit fails, reject the addition with a clear reason; do not disturb the active batch.
+5. The agent must never be allowed to self-assign an order that violates admin settings, even if the UI incorrectly displays an Accept button.
 
-### 3.3 Simplified delivery lifecycle
+A candidate may be accepted only if it can be inserted into the route without breaching the maximum active order count, stop count, distance/detour and delivery-time constraints. Route compatibility must be calculated from verified road-route data, not straight-line distance alone. If route data is unavailable, do not add the candidate to an active batch.
 
-Use one task-level lifecycle:
-`READY_FOR_PICKUP → ASSIGNED → PICKED_UP → DELIVERED`
+### 3.2 Batch membership, lifecycle and customer isolation
 
-- `READY_FOR_PICKUP`: seller has completed packing and made the seller order available.
-- `ASSIGNED`: one agent owns the single task or entire consolidated batch.
-- `PICKED_UP`: required seller stop(s) have been collected. For a consolidated batch, per-seller pickup confirmations are stop details; they do not create separate agent tasks.
-- `DELIVERED`: buyer handover OTP succeeds for the task. A batch completes only when the task-level handover is valid and all required child orders are consistent.
-- Cancellation/release is an explicit, authorized transition with inventory, payout and buyer/seller notifications handled exactly once.
+- A batch has one agent, one route plan and multiple independently identifiable buyer orders.
+- One checkout containing multiple seller sub-orders should be treated as one buyer delivery/order for the active-order count, while its seller pickups count toward pickup-stop limits.
+- Independent checkouts may be combined only when admin enables it and the route/time policy passes.
+- Each buyer order keeps its own delivery OTP. Do not reuse one OTP across unrelated customers/orders.
+- Each seller pickup stop is individually confirmed. The batch remains active until all required pickups and buyer handovers are completed or explicitly cancelled/released.
+- Completing one buyer order marks only that order delivered and releases its order slot. The route/batch remains active while other orders are outstanding.
+- The agent can accept another compatible order into the active route after one order completes, subject to the same capacity and route checks.
+- Cancellation, failed delivery, return pickup or reassignment must update batch membership, route and payout exactly once, without accidentally releasing other active orders.
+- Store Pickup orders are never eligible for delivery batches.
 
-Keep seller-specific order status and payment/refund facts where the marketplace requires them, but do not make the delivery agent manage separate lifecycle workflows for each child when the agent is completing one consolidated task.
+### 3.3 Atomicity and concurrency
 
-### 3.4 Simplified delivery-agent experience
+The batch capacity and route policy must be enforced by the backend, not just by hiding buttons:
+- Lock the authenticated delivery-agent row before checking active batch capacity or modifying its route. This serializes concurrent claims for different orders by the same agent.
+- Lock candidate order rows in deterministic order and revalidate readiness, fulfilment mode, ownership and assignment before adding them.
+- For an initial checkout claim, validate and assign all seller sub-orders atomically or assign none.
+- For adding an independent order to an active route, add the order and update the batch route in one transaction or do neither.
+- Ensure two simultaneous requests cannot exceed the configured maximum order/stop count or route limit.
+- Ensure two agents racing for the same order result in exactly one successful assignment.
+- Keep a consistent batch version/route revision so stale app screens cannot overwrite newer stop lists.
+- Return a conflict response with a clear reason such as “Your route is at capacity” or “This order is outside your current route”.
+- Database constraints or a dedicated active-batch record should prevent multiple active route records per agent while allowing multiple active orders within that one batch.
 
-One screen with three sections:
-1. **Available tasks:** single orders and one consolidated card per eligible checkout; show total stops, seller names, destination, distance and payout.
-2. **My active task:** exactly one task; show ordered pickup stops, navigation, pickup confirmation, buyer handover and OTP.
-3. **Completed:** delivered task history and earnings summary.
+### 3.4 Simplified delivery lifecycle
 
-Remove:
-- Separate accept controls for children inside one consolidated checkout.
-- Duplicate batch and child-order action paths in the UI.
-- Manual online/offline controls that imply an agent can accept work while already busy; keep availability as a simple “accepting jobs” switch only when no task is active.
-- Boolean-only claim responses and silent failures; display server rejection reasons.
+Use a batch-level route lifecycle and per-order delivery lifecycle rather than forcing every order to share one status:
 
-Do not add multi-task queues, background assignment, agent capacity scheduling or route optimization beyond the existing verified route limit unless explicitly approved.
+**Batch:** `OPEN → IN_PROGRESS → COMPLETED` (plus explicit `CANCELLED` / `RELEASED` transitions).
+
+**Each buyer order:** `READY_FOR_PICKUP → ASSIGNED → PICKED_UP → OUT_FOR_DELIVERY → DELIVERED` (plus explicit failure/cancellation/return transitions where supported).
+
+- `OPEN`: agent has accepted the first order and the route can accept more orders within policy.
+- `IN_PROGRESS`: pickups/deliveries have started; compatible orders may still be added if admin permits and constraints pass.
+- `COMPLETED`: all orders in the batch are delivered or otherwise explicitly resolved.
+- Seller pickup confirmations remain per stop.
+- Buyer handover OTP is verified separately for each buyer order; completing one order must not complete the others.
+- Cancellation/release is an explicit, authorized transition with inventory, payout, refund and buyer/seller notifications handled exactly once.
+
+Keep seller-specific order status, payment/refund facts and independent buyer order records. Simplify the agent experience around one route with multiple orders, without collapsing distinct customers' order lifecycles.
+
+### 3.5 Simplified delivery-agent experience
+
+One delivery workspace with three sections:
+1. **Available orders:** show eligible single orders and consolidated same-checkout orders; for agents already on a route, show only candidates that backend confirms can be added to that route. Show pickup/delivery stops, approximate route addition, promised time and payout.
+2. **My active route:** one route card with multiple orders, ordered seller pickup/customer delivery stops, navigation and per-order actions. Show remaining capacity and why a candidate cannot be added.
+3. **Completed:** completed orders and earnings summary, with batch/route grouping for history.
+
+Agent actions:
+- Accept first order to open a route.
+- Accept another compatible order to add it to the existing route.
+- Confirm each seller pickup.
+- Deliver each buyer order using that order's own OTP.
+- See route and capacity refresh after every accept, pickup, delivery or cancellation.
+
+Do not expose separate claim buttons for seller child orders within the same checkout. Avoid duplicate batch and child-order action paths. Keep online/offline as a simple accepting-jobs switch; going offline must not cancel or release existing orders. Critical claim/add/deliver failures must show the server's reason rather than silently returning false.
+
+### 3.6 Admin controls and operational safeguards
+
+Admin delivery configuration must have validated bounds and safe defaults:
+- Enable/disable multi-order batching.
+- Maximum active buyer orders per agent.
+- Maximum seller pickup stops per batch.
+- Maximum total route distance.
+- Maximum additional route detour when adding an order.
+- Maximum allowed delivery-window difference / estimated completion time.
+- Enable/disable combining unrelated checkouts.
+- Enable/disable accepting additional orders after the route has started.
+
+Admin changes apply to **new order additions**. Do not silently invalidate or drop orders already accepted. If a setting is reduced below an agent's current batch size, allow the current batch to finish but reject further additions until it is within the new limits. Every setting change should be audited with actor, timestamp and previous/new values.
 
 ## 4. Clean-start simplification across the codebase
 
@@ -162,8 +209,8 @@ Do not use the existing destructive V13 migration as the reset mechanism. Do not
 | Workstream | Scope | Completion criteria |
 |---|---|---|
 | 0. Full source inventory | Build dependency map for legacy fallbacks, compatibility exports, duplicate DTOs, unused code, migration dependencies and all delivery state transitions. | Every proposed deletion has zero live references or an explicit replacement; no guessed cleanup. |
-| 1. Delivery invariant | Agent-row lock, active-task query, one-active-task guard on both single and batch claim, task-level availability projection. | Unit, integration and concurrency tests prove no second task can be claimed. |
-| 2. Delivery UX/API | Typed task DTO, one consolidated card per checkout, one active-task view, simplified pickup/OTP completion. | Single and batch tasks work on mobile and desktop; no child-level duplicate claim actions. |
+| 1. Delivery invariant | Agent-row lock, active-task query, agent-row lock, configurable active-order/stop capacity, route-compatible add-to-batch guard and route-level availability projection. | Unit, integration and concurrency tests prove no second task can be claimed. |
+| 2. Delivery UX/API | Typed task DTO, one route card with multiple buyer orders, compatible-order add-to-route flow, per-order OTP completion. | Single and batch tasks work on mobile and desktop; no child-level duplicate claim actions. |
 | 3. Order/checkout simplification | One canonical checkout/order projection; remove obsolete compatibility adapters and fallback calculations. | Buyer, Seller and Delivery all consume the same typed order/task contract; financial invariants unchanged. |
 | 4. Identity/catalogue cleanup | Remove legacy identity matching and old product/user compatibility code; establish clean onboarding/catalogue. | All profiles link by immutable user ID; new user/product creation works end-to-end. |
 | 5. Dead-code removal | Delete unreferenced code, tests, feature flags, config aliases and docs; simplify service/repository boundaries. | Build, static analysis and test coverage prove no dangling imports/routes/SQL/config references. |
@@ -178,17 +225,17 @@ Prefer one PR per independently testable workstream, but combine tightly coupled
 |---|---|
 | Agent has no active task; one ready single order | Single task is visible and claim succeeds. |
 | Agent has no active task; all children in one checkout are ready and route-valid | One consolidated task card is visible; one claim assigns every child atomically. |
-| Agent has active single order; tries another single order | Rejected with “complete your current delivery first”. |
-| Agent has active single order; tries consolidated batch | Rejected; agent cannot hold two tasks. |
-| Agent has active consolidated batch; tries any other order/batch | Rejected. |
-| Agent claims two different single orders concurrently | Exactly one succeeds. |
+| Agent has active route and candidate fits every configured limit | Accepted into the existing route. |
+| Agent has active route and candidate exceeds distance/detour/time/capacity | Rejected with a clear reason; existing route unchanged. |
+| Agent is at configured order or stop capacity | Further order additions are rejected. |
+| Agent accepts two candidates concurrently near capacity | Backend serializes requests; neither can cause configured capacity to be exceeded. |
 | Two agents claim the same order/batch concurrently | Exactly one succeeds. |
 | One child in a batch is not ready, assigned, cancelled or Store Pickup | Entire batch is unavailable/rejected; no partial assignment. |
 | Route cannot be verified or exceeds configured limit | Batch is not offered/claimed; no silent fallback route. |
 | Agent goes offline while task is active | Assignment remains; task can still be completed. No new task can be claimed. |
-| Batch pickup stops completed in different order | Server tracks each required stop; batch remains one active task until handover completes. |
+| Multiple buyer orders in one route | Each order's pickup, OTP and delivery completion is tracked independently; batch remains active until all are resolved. |
 | Buyer OTP invalid or expired | Task remains active; no order is marked delivered. |
-| Valid buyer handover OTP for batch | All child orders transition consistently to delivered exactly once; task capacity is released. |
+| Valid buyer OTP for one order in a multi-order route | Only that buyer order becomes delivered; its capacity is released while remaining route orders stay active. |
 | Retry/double-submit of claim or completion | Idempotent result or conflict; no duplicate assignment, payout or state transition. |
 
 ## 8. Security and business rules that must not be removed
@@ -206,17 +253,17 @@ Prefer one PR per independently testable workstream, but combine tightly coupled
 
 ## 9. Decisions to confirm before implementation
 
-1. **One active task rule:** this plan interprets your requirement as one task total per agent. A consolidated checkout counts as one task even if it contains multiple seller orders. An agent already carrying a single order cannot accept a new batch until the current task is completed. Confirm if this is intended.
-2. **Batch membership:** should a consolidated task include only seller orders from the same checkout, or may it combine unrelated nearby buyer orders? Default recommendation: same checkout only for the first clean implementation.
-3. **Pickup completion:** should each seller stop still require an individual pickup confirmation, while buyer delivery uses one shared OTP? Default recommendation: yes, because it preserves proof of collection without making the agent manage separate tasks.
-4. **Return pickups:** should return pickup be part of the same one-active-task rule or remain a separately scheduled workflow? Default recommendation: include it in task capacity if a delivery agent is assigned.
-5. **Database target:** which exact Oracle schema/environment is to be rebuilt? No destructive action until this is identified and explicitly approved.
+1. **Batching defaults:** the proposed initial defaults are 3 active buyer orders, 4 seller pickup stops, 8 km total route and 2 km additional detour. These must be editable in Admin, not hardcoded. Confirm or change the defaults before implementation.
+2. **Unrelated checkouts:** plan allows combining independent buyer orders when the admin switch is enabled and route/time checks pass. Confirm whether this should be enabled at launch.
+3. **OTP and pickup:** recommended separate pickup confirmation per seller stop and separate buyer OTP per buyer order. Confirm if desired.
+4. **Return pickups:** recommended to count return pickup work against route capacity where it uses the same agent.
+5. **Database target:** which exact Oracle schema/environment is to be rebuilt? No destructive action until identified and explicitly approved.
 
 ## 10. Definition of done
 
 - The new source has no compatibility behavior kept solely for old users, products or old API consumers.
-- One delivery agent cannot own more than one active delivery task, including under concurrent requests.
-- A multi-seller checkout is offered and accepted as one consolidated task, never as several independently claimable child rows.
+- One delivery agent owns at most one active route/batch; that route may contain multiple buyer orders within admin-configured order, stop, distance, detour and timing limits, including under concurrent requests.
+- A multi-seller checkout is represented as one buyer delivery with seller pickup stops; compatible independent buyer orders may be added to the same route when admin policy permits.
 - All critical delivery states and money/stock mutations are server-authoritative, atomic and tested.
 - Fresh Oracle schema creation and application boot work from an empty schema.
 - Buyer, Seller, Delivery, Daily Help and Admin critical journeys pass on the fresh schema.
