@@ -41,7 +41,8 @@ test('existing seller product validation and approval restrictions remain in pla
   assert.match(portal, /if \(!form\.title\.trim\(\) \|\| !Number\.isFinite\(mrp\) \|\| !Number\.isFinite\(price\) \|\| mrp <= 0 \|\| price <= 0\)/);
   assert.match(portal, /if \(price > mrp\)/);
   assert.match(portal, /if \(discount < 0 \|\| discount > 100 \|\| stock < 0\)/);
-  assert.match(portal, /disabled=\{!isApproved\}/);
+  const form = read('../src/components/Seller/SellerProductFormWorkspace.tsx');
+  assert.match(form, /disabled=\{!isApproved\}/);
 });
 
 test('seller product form keeps accessible field labels and mobile touch targets', () => {
