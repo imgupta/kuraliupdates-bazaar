@@ -123,6 +123,9 @@ public class GoogleRoutesService {
             OrderEntity buyer = buyers.get(i);
             intermediates.add(waypoint(buyer.getDeliveryLatitude(), buyer.getDeliveryLongitude()));
         }
+        // Google Routes supports at most 25 intermediate waypoints. Reject oversized
+        // admin configurations instead of silently dropping required pickup/drop-off stops.
+        if (intermediates.size() > 25) return null;
         Map<String, Object> request = new LinkedHashMap<>();
         request.put("origin", origin);
         request.put("destination", destination);
