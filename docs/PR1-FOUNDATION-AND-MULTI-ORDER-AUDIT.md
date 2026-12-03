@@ -2,7 +2,7 @@
 
 **Baseline:** `main` at `d45ad37404bc475718f3cbb063a778ed06ed0350`  
 **Audit date:** 1 December 2026  
-**Status:** Source-inspected; CI and hosted runtime verification pending  
+**Status:** IMPLEMENTATION COMPLETE — merged as PR #476. Exact-head frontend, backend, browser E2E/read-only smoke and security checks are recorded as passing; hosted/runtime and manual visual sign-off are tracked separately  
 **Scope:** Shared design foundation and a source-backed Buyer/Seller multi-order audit. This PR does not redesign portal screens.
 
 ## 1. Guardrails
@@ -126,12 +126,12 @@ Regression coverage is in `tests/sharedFormatters.test.ts`.
 - [x] Shared currency/date formatters added with regression tests.
 - [x] Buyer/Seller route and component boundaries inspected.
 - [x] Multi-order grouping, cancellation, payment, tracking and OTP boundaries documented.
-- [ ] TypeScript checks and shared formatter tests pass on the exact PR head.
-- [ ] Frontend production build passes on the exact PR head.
-- [ ] Required CI and security checks pass or have explicitly reviewed, contained exceptions.
-- [ ] No deployment or database mutation is performed by PR1.
+- [x] TypeScript checks and shared formatter tests pass on the exact PR head.
+- [x] Frontend production build and required frontend/backend, browser E2E/read-only smoke and security CI checks passed on the merged PR head.
+- [x] Required CI and security checks passed; Playwright report publication was skipped as an optional artifact, not a failed test.
+- [x] No deployment or database mutation was performed by PR1.
 
-## 8. Deferred to PR2
+## 8. Deferred to PR2 — completed by merged PR #477
 
 - Exhaustive mixed-status and store-pickup grouping tests.
 - Full multi-seller lifecycle test matrix using isolated synthetic fixtures.
@@ -140,4 +140,4 @@ Regression coverage is in `tests/sharedFormatters.test.ts`.
 - Partial cancellation, adjustment, return and refund interactions across child orders.
 - Retry/idempotency and concurrency verification for group and child transitions.
 
-Do not start portal redesign work until the PR2 correctness contract is agreed and the relevant regression suite is green.
+PR2 correctness work is complete and merged. Buyer/Seller portal implementation work subsequently proceeded in PR3–PR6; see [PR1–PR6 implementation status](PR1-6-IMPLEMENTATION-STATUS.md).

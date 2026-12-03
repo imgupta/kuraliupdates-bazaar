@@ -48,6 +48,10 @@ See [Daily Help buyer experience](DAILY-HELP-BUYER-EXPERIENCE.md) for the curren
 
 See [Buyer launch readiness audit](BUYER-LAUNCH-READINESS-AUDIT.md) for the current source/evidence separation and the explicit public-launch blockers. Source documentation and passing code checks alone do not approve public launch.
 
+## PR1–PR6 implementation status
+
+The six planned Buyer/Seller UI workstreams are implemented and merged: PR1 #476 (shared UI foundation and audit), PR2 #477 (multi-order correctness and delivery OTP boundary), PR3/PR4 #480 (Buyer discovery/cart/checkout and post-order/account), and PR5/PR6 #485 (Seller workspace extraction, lazy loading and recovery). The PR5/PR6 deployment is READY on Vercel for the Seller portal at commit `d22423ccfa674abba98773b0846405babadccfb1`. Latest integrated CI for that commit passed frontend, backend, Browser E2E/read-only smoke, CodeQL, OWASP ZAP, dependency and final-image checks. Manual authenticated role walkthroughs, responsive screenshots and assistive-technology review remain release sign-off tasks. See [PR1–PR6 implementation status](PR1-6-IMPLEMENTATION-STATUS.md).
+
 ## Current UI foundation and multi-order audit
 
 See [PR1 shared UI foundation and multi-order audit](PR1-FOUNDATION-AND-MULTI-ORDER-AUDIT.md) for the source-backed frontend boundary inventory, design-token foundation and multi-seller checkout audit.

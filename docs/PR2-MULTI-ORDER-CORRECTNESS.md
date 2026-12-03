@@ -1,5 +1,7 @@
 # PR2 — Multi-order correctness and delivery OTP boundary
 
+**Status:** IMPLEMENTATION COMPLETE — merged as PR #477. Exact-head frontend, backend, browser E2E/read-only smoke and security CI checks passed. Follow-up hardening items are listed separately below and do not mean the PR2 scope is unmerged.
+
 **Baseline:** merged PR1 commit `dd5a4cdc396dff5434cd1c360a67a1f1012ae2c6`  
 **Scope:** Buyer checkout grouping invariants, delivery OTP exposure boundary, regression coverage and API contract documentation.  
 **Out of scope:** portal redesign, database/schema migrations, payment/tax rule changes, provider configuration, deployment and shared business-data mutation.
@@ -21,7 +23,14 @@
 - No OTP is added to seller order DTOs, order history DTOs or logs.
 - No schema, migration, Oracle data, secrets, hosting or runtime configuration changes.
 
-## Verification required on exact PR head
+## Verification completed on exact PR head
+
+- [x] Frontend checks and grouping regression suite passed.
+- [x] Backend tests passed.
+- [x] Browser E2E and read-only staging smoke checks passed.
+- [x] Docker/image, complexity, dependency, CodeQL and OWASP ZAP checks passed.
+
+## Follow-up hardening (outside PR2 completion)
 - Frontend TypeScript checks, grouping tests and production build.
 - Backend focused tests and full backend verification suite.
 - Browser lifecycle E2E: no OTP at placement/pre-handover; buyer receives it at pickup; invalid OTP fails; valid OTP completes once; post-delivery tracking hides OTP.
@@ -40,4 +49,4 @@
 | Returns / adjustments | No code change | Dedicated multi-seller partial-return/refund matrix |
 | Idempotency / concurrency | No code change | Extend checkout, cancellation and payment replay tests |
 
-No deployment or database migration is authorized by this PR.
+No deployment or database migration was performed by this PR. The later project deployment state is documented in [Current state](CURRENT-STATE.md).
