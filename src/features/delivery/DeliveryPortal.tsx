@@ -261,6 +261,8 @@ export const DeliveryDashboard: React.FC = () => {
       } else {
         showToast('Unable to claim this delivery job. Refresh the pickup list and try again.', 'error');
       }
+    } catch (error: any) {
+      showToast(error?.message || 'Unable to accept this delivery job.', 'error');
     } finally {
       setClaimingOrderIds(prev => ({ ...prev, [claimKey]: false }));
     }
