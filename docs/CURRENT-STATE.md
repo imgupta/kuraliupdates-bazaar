@@ -62,9 +62,9 @@ See [PR1 shared UI foundation and multi-order audit](PR1-FOUNDATION-AND-MULTI-OR
 The Buyer experience now exposes Shop, Daily Help, Orders, Account and Help through a mobile-first navigation surface. Catalogue, cart/checkout, order and account modules have public bounded-context entry points. Buyer order history uses a shared grouped-order view model that preserves seller-specific status and payment state within a multi-seller checkout. The implementation is presentation-only: no payment/refund, auth/session/OTP, fee/tax, seller billing or backend API semantics are changed. See [UI refactor parity matrix](UI-REFACTOR-PARITY-MATRIX.md).
 
 
-## Proposed clean-start simplification
+## Clean-start simplification
 
-A clean-start plan has been drafted in [Clean-start simplification plan](CLEAN-START-SIMPLIFICATION-PLAN.md). It proposes removing legacy user/product compatibility paths, simplifying domain/API flows and enforcing one active delivery task per agent, with multi-seller checkout handled as one consolidated task. This is a proposal only: no application code, database data/schema or deployment has been changed. The exact Oracle reset target and delivery-task policy require owner confirmation before implementation/destructive work.
+The implementation plan is maintained in [Clean-start simplification plan](CLEAN-START-SIMPLIFICATION-PLAN.md). Delivery uses one persisted route per rider with multiple compatible buyer orders, not a one-order-per-agent limit. PR1 implements configurable route capacity, agent-level claim/pickup/completion serialization, persisted route headers/order links/ordered stops, ETA-gap gating and the rider route UI. V70/V71 are forward-only source migrations and have not been applied to Oracle. No database reset, live data change or deployment has been performed. The complete identity/catalogue/order compatibility deletion audit and isolated Oracle rehearsal remain outstanding.
 
 
 ## Clean-start implementation inventory (PR1 in progress)
