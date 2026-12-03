@@ -373,9 +373,31 @@ public class DeliveryService {
                 "SELECT MAX_ACTIVE_ORDERS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1", Integer.class);
         Integer configuredStops = jdbc.queryForObject(
                 "SELECT MAX_PICKUP_STOPS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1", Integer.class);
+        Integer batchingEnabled = jdbc.queryForObject(
+                "SELECT MULTI_ORDER_BATCHING_ENABLED FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1", Integer.class);
+        Integer independentEnabled = jdbc.queryForObject(
+                "SELECT INDEPENDENT_CHECKOUT_BATCHING_ENABLED FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1", Integer.class);
+        Integer addAfterStartEnabled = jdbc.queryForObject(
+                "SELECT ADD_ORDERS_AFTER_ROUTE_START_ENABLED FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1", Integer.class);
         int maxOrders = configuredOrders == null ? 3 : Math.max(1, Math.min(configuredOrders, 10));
         int maxStops = configuredStops == null ? 4 : Math.max(1, Math.min(configuredStops, 20));
+        if (Integer.valueOf(0).equals(batchingEnabled)) maxOrders = 1;
         int pickupStops = active.size() + candidateOrders.size();
+        Set<String> activeBuyerOrderKeys = active.stream().map(this::buyerOrderKey)
+                .collect(java.util.stream.Collectors.toSet());
+        boolean addsIndependentCheckout = candidateOrders.stream()
+                .map(this::buyerOrderKey).anyMatch(key -> !activeBuyerOrderKeys.contains(key));
+        if (!active.isEmpty() && addsIndependentCheckout && Integer.valueOf(0).equals(independentEnabled)) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "Combining independent buyer checkouts is disabled by Admin");
+        }
+        boolean routeStarted = active.stream().anyMatch(order ->
+                "PICKED_UP".equalsIgnoreCase(order.getStatus())
+                        || "OUT_FOR_DELIVERY".equalsIgnoreCase(order.getStatus()));
+        if (routeStarted && addsIndependentCheckout && Integer.valueOf(0).equals(addAfterStartEnabled)) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "Admin has disabled adding orders after the route has started");
+        }
         if (buyerOrderKeys.size() > maxOrders) {
             throw new ApiException(HttpStatus.CONFLICT,
                     "Your active route is at capacity for buyer orders (" + maxOrders + ")");
