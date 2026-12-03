@@ -44,6 +44,8 @@ See [UI refactor parity matrix](UI-REFACTOR-PARITY-MATRIX.md) for the screen-to-
 
 ## Seller
 
+Seller dashboard route: `/seller` (role-gated by the shared route/session policy). The shell composes Overview, Orders, Inventory, Add/Edit product, Discounts, Buyer chats, Payments & refunds, Returns, Customer issues, Purchase bills, Billing & prepaid, and Store settings. Workspace tab selection is session-persisted where storage is available. All eleven Seller workspaces (Overview, Orders, Inventory, Payments, Returns, Complaints, Purchase Invoice, Billing, Discounts, Buyer chats and Store settings) are lazy-loaded through a shared accessible loading/error boundary; the product form and Seller header are separate components. This is a bundle-loading and maintainability improvement only. It does not change role guards, seller ownership, API contracts, payment/refund rules or billing calculations.
+
 - Registration, draft continuation, business profile and applicable document upload.
 - Admin application/lead CRM review and manual activation.
 - Store profile, service area/availability, catalogue, pricing, discounts and stock.

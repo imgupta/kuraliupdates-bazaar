@@ -1,26 +1,44 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Store, PlusCircle, Package, ShoppingBag, Percent, Trash2, Pencil, RefreshCw, MessageSquare, Wallet, FileText } from 'lucide-react';
+import React, { lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { PRODUCT_CATEGORIES } from '../../data/initialData';
 import { Product, Seller } from '../../types';
 import { sellerApi } from '../../services/domains/sellerApi';
 import { mapSellerProduct } from '../../entities/sellerProduct';
 import { NegotiationChatModal } from '../../components/Buyer/NegotiationChatModal';
-import { SellerPaymentWorkspace } from '../../components/Seller/SellerPaymentWorkspace';
-import { SellerReturnsWorkspace } from '../../components/Seller/SellerReturnsWorkspace';
-import { SellerComplaintsWorkspace } from '../../components/Seller/SellerComplaintsWorkspace';
-import { SellerPurchaseInvoiceWorkspace } from '../../components/Seller/SellerPurchaseInvoiceWorkspace';
-import { SellerBillingWorkspace } from '../../components/Seller/SellerBillingWorkspace';
+
+
+
+
+
 import { sellerPaymentsApi } from '../../services/domains/sellerPaymentsApi';
 import { SellerAddressEditor } from '../../components/Seller/SellerAddressEditor';
 import { SellerActionButton } from '../../components/Seller/SellerActionButton';
 import { SellerWorkspaceNavigation } from '../../components/Seller/SellerWorkspaceNavigation';
-import { SellerOverviewWorkspace } from '../../components/Seller/SellerOverviewWorkspace';
-import { SellerOrdersWorkspace } from '../../components/Seller/SellerOrdersWorkspace';
-import { SellerInventoryWorkspace } from '../../components/Seller/SellerInventoryWorkspace';
-import { SellerProductPricePreview } from '../../components/Seller/SellerProductPricePreview';
-import { filterSellerOrders, filterSellerProducts, sellerOrderBuckets, sellerStockBuckets } from '../../entities/sellerDashboardSelectors';
 
+
+
+import { SellerPortalHeader } from '../../components/Seller/SellerPortalHeader';
+import { SellerProductFormWorkspace } from '../../components/Seller/SellerProductFormWorkspace';
+import { SellerWorkspaceLoader } from '../../components/Seller/SellerWorkspaceLoader';
+import { filterSellerOrders, filterSellerProducts, sellerOrderBuckets, sellerStockBuckets } from '../../entities/sellerDashboardSelectors';
+const SellerPaymentWorkspace = lazy(() => import('../../components/Seller/SellerPaymentWorkspace').then(module => ({ default: module.SellerPaymentWorkspace })));
+const SellerReturnsWorkspace = lazy(() => import('../../components/Seller/SellerReturnsWorkspace').then(module => ({ default: module.SellerReturnsWorkspace })));
+const SellerComplaintsWorkspace = lazy(() => import('../../components/Seller/SellerComplaintsWorkspace').then(module => ({ default: module.SellerComplaintsWorkspace })));
+const SellerPurchaseInvoiceWorkspace = lazy(() => import('../../components/Seller/SellerPurchaseInvoiceWorkspace').then(module => ({ default: module.SellerPurchaseInvoiceWorkspace })));
+const SellerBillingWorkspace = lazy(() => import('../../components/Seller/SellerBillingWorkspace').then(module => ({ default: module.SellerBillingWorkspace })));
+const SellerOverviewWorkspace = lazy(() => import('../../components/Seller/SellerOverviewWorkspace').then(module => ({ default: module.SellerOverviewWorkspace })));
+const SellerOrdersWorkspace = lazy(() => import('../../components/Seller/SellerOrdersWorkspace').then(module => ({ default: module.SellerOrdersWorkspace })));
+const SellerInventoryWorkspace = lazy(() => import('../../components/Seller/SellerInventoryWorkspace').then(module => ({ default: module.SellerInventoryWorkspace })));
+const SellerDiscountsWorkspace = lazy(() => import('../../components/Seller/SellerDiscountsWorkspace').then(module => ({ default: module.SellerDiscountsWorkspace })));
+const SellerChatsWorkspace = lazy(() => import('../../components/Seller/SellerChatsWorkspace').then(module => ({ default: module.SellerChatsWorkspace })));
+const SellerStoreSettingsWorkspace = lazy(() => import('../../components/Seller/SellerStoreSettingsWorkspace').then(module => ({ default: module.SellerStoreSettingsWorkspace })));
+
+
+const SellerWorkspaceLoading: React.FC = () => (
+  <div role="status" aria-live="polite" className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+    Loading seller workspace…
+  </div>
+);
 
 const SELLER_WORKSPACE_SESSION_KEY = 'kuraliupdates:seller-workspace:v1';
 const SELLER_WORKSPACE_TABS = ['overview', 'inventory', 'orders', 'add', 'discounts', 'chats', 'payments', 'returns', 'complaints', 'purchase', 'billing', 'settings'] as const;
@@ -562,41 +580,18 @@ export const SellerDashboard: React.FC = () => {
         </section>
       )}
 
-      <div className="bg-gradient-to-r from-blue-700 via-indigo-700 to-blue-800 rounded-3xl p-6 sm:p-8 text-white shadow-xl">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-white/10 flex items-center justify-center"><Store className="w-8 h-8 text-blue-200" /></div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl sm:text-2xl font-black">{seller?.storeName || 'Your Store'}</h1>
-                <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-white/10 border border-white/20">{sellerStatus}</span>
-              </div>
-              <p className="text-xs text-blue-100 mt-1">Owner: <strong>{seller?.ownerName || user.name}</strong> • Locality: <strong>{seller?.locality || user.locality}</strong></p>
-              {isApproved && (
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <span className={`rounded-full px-3 py-1 text-[11px] font-extrabold ${seller?.storeOpen === false ? 'bg-rose-500/20 text-rose-100' : 'bg-emerald-400/20 text-emerald-100'}`}>
-                    Store {seller?.storeOpen === false ? 'Closed' : 'Open'}
-                  </span>
-                  <span className="text-[10px] text-blue-100">Manage availability and shop details in Store & support.</span>
-                </div>
-              )}
-              {!isApproved && <p className="text-xs text-amber-200 mt-2">Inventory publishing is enabled only after Admin approval.</p>}
-            </div>
-          </div>
-          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-            <SellerActionButton type="button" onClick={() => void load()} pending={refreshing} pendingLabel="Refreshing…" className="min-w-0 flex-1 basis-[calc(50%-0.25rem)] px-3 py-2.5 bg-blue-800/60 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 sm:basis-auto sm:flex-none"><RefreshCw className="w-4 h-4" />Refresh</SellerActionButton>
-            <button onClick={() => { setEditingId(null); setForm(emptyForm); setActiveTab('add'); }} disabled={!isApproved} className="min-w-0 flex-1 basis-[calc(50%-0.25rem)] px-3 py-2.5 bg-white text-blue-800 font-bold rounded-xl text-xs disabled:opacity-50 flex items-center justify-center gap-1.5 sm:basis-auto sm:flex-none"><PlusCircle className="w-4 h-4" />Add Inventory</button>
-            <button type="button" onClick={() => setActiveTab('settings')} className="min-w-0 flex-1 basis-full px-3 py-2.5 bg-blue-800/60 rounded-xl text-xs font-bold sm:basis-auto sm:flex-none">Manage store</button>
-            <button type="button" onClick={() => void enableDesktopAlerts()} aria-pressed={soundAlertsEnabled && desktopAlertsEnabled} className="min-w-0 flex-1 basis-full rounded-xl border border-white/30 bg-white/10 px-3 py-2.5 text-xs font-bold sm:basis-auto sm:flex-none">{soundAlertsEnabled ? (desktopAlertsEnabled ? 'Sound & desktop alerts enabled' : 'Sound alerts enabled') : 'Enable sound & desktop alerts'}</button>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-white/10">
-          <div className="bg-white/10 p-3 rounded-2xl"><span className="text-[10px] uppercase font-bold text-blue-200 block">Listed Products</span><span className="text-xl font-black">{sellerProducts.length}</span></div>
-          <div className="bg-white/10 p-3 rounded-2xl"><span className="text-[10px] uppercase font-bold text-blue-200 block">Total Orders</span><span className="text-xl font-black">{orders.length}</span></div>
-          <div className="bg-white/10 p-3 rounded-2xl"><span className="text-[10px] uppercase font-bold text-blue-200 block">Rating</span><span className="text-xl font-black">★ {seller?.rating || 0}</span></div>
-          <div className="bg-white/10 p-3 rounded-2xl"><span className="text-[10px] uppercase font-bold text-blue-200 block">Store ID</span><span className="text-sm font-black mt-1 block">{seller?.sellerId || '—'}</span></div>
-        </div>
-      </div>
+      <SellerPortalHeader
+        storeName={seller?.storeName || 'Your Store'} status={sellerStatus}
+        ownerName={seller?.ownerName || user.name} locality={seller?.locality || user.locality}
+        isApproved={isApproved} storeOpen={seller?.storeOpen !== false}
+        productCount={sellerProducts.length} orderCount={orders.length} rating={seller?.rating || 0}
+        sellerId={seller?.sellerId} refreshing={refreshing}
+        alertsEnabled={soundAlertsEnabled} desktopAlertsEnabled={desktopAlertsEnabled}
+        onRefresh={() => void load()}
+        onAddInventory={() => { setEditingId(null); setForm(emptyForm); setActiveTab('add'); }}
+        onManageStore={() => setActiveTab('settings')}
+        onEnableAlerts={() => void enableDesktopAlerts()}
+      />
 
       {pendingSellerAlerts.length > 0 && <section aria-live="assertive" aria-label="Seller alerts" className="mb-4 space-y-2 rounded-2xl border-2 border-amber-400 bg-amber-50 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-black text-amber-950">New activity needs your attention</h2><span className="rounded-full bg-amber-200 px-2 py-1 text-[10px] font-extrabold text-amber-950">{pendingSellerAlerts.length} alert{pendingSellerAlerts.length === 1 ? '' : 's'}</span></div>
@@ -617,6 +612,7 @@ export const SellerDashboard: React.FC = () => {
 
 
       {activeTab === 'overview' && (
+        <SellerWorkspaceLoader>
         <SellerOverviewWorkspace
           orders={orders}
           awaitingAcceptance={awaitingAcceptance}
@@ -627,47 +623,19 @@ export const SellerDashboard: React.FC = () => {
           onEditProduct={startEdit}
           onFilterOrders={status => { setOrderStatusFilter(status); setActiveTab('orders'); }}
         />
+        </SellerWorkspaceLoader>
       )}
 
       {activeTab === 'chats' && (
-        <div className="space-y-3">
-          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-            <p className="text-sm font-extrabold text-amber-900">Buyer bargaining inbox</p>
-            <p className="mt-1 text-xs text-amber-800">Open a conversation to reply, counter, accept, or decline a buyer's offer. An accepted price is applied to the buyer's cart item only; your catalogue price is not changed.</p>
-          </div>
-          {sellerChats.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
-              <MessageSquare className="mx-auto mb-3 h-10 w-10 text-slate-300" />
-              <p className="text-sm font-bold text-slate-700">No bargaining chats yet</p>
-              <p className="mt-1 text-xs text-slate-500">Buyer conversations sent to your store appear here across signed-in devices.</p>
-            </div>
-          ) : sellerChats.map(chat => {
-            const pending = chat.messages.filter(message => message.offer?.status === 'pending' && message.offer.senderRole === 'buyer').length;
-            const latest = chat.messages[chat.messages.length - 1];
-            return (
-              <button key={chat.id} onClick={() => setActiveChatId(chat.id)} className="w-full rounded-2xl border border-slate-200 bg-white p-4 text-left transition hover:border-blue-300 hover:shadow-sm">
-                <div className="flex items-start gap-3">
-                  <img src={chat.productImage} alt="" className="h-12 w-12 rounded-xl border border-slate-100 object-cover" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="truncate text-sm font-extrabold text-slate-900">{chat.productTitle}</p>
-                      {pending > 0 && <span className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-extrabold text-amber-800">{pending} offer{pending > 1 ? 's' : ''} to review</span>}
-                    </div>
-                    <p className="mt-1 text-xs text-slate-600">Buyer: {chat.buyerName}</p>
-                    <p className="mt-1 truncate text-xs text-slate-500">{latest?.text || 'Conversation started'}</p>
-                    {chat.currentAgreedPrice != null && <p className="mt-1 text-xs font-bold text-emerald-700">Agreed price: ₹{chat.currentAgreedPrice}</p>}
-                  </div>
-                </div>
-              </button>
-            );
-          })}
-          
-        </div>
+        <SellerWorkspaceLoader>
+          <SellerChatsWorkspace chats={sellerChats} onOpenChat={setActiveChatId} />
+        </SellerWorkspaceLoader>
       )}
 
       <NegotiationChatModal />
 
       {activeTab === 'inventory' && (
+        <SellerWorkspaceLoader>
         <SellerInventoryWorkspace
           products={filteredProducts}
           totalProducts={sellerProducts.length}
@@ -683,121 +651,38 @@ export const SellerDashboard: React.FC = () => {
           onEditProduct={startEdit}
           onRemoveProduct={id => void removeProduct(id)}
         />
+        </SellerWorkspaceLoader>
       )}
 
       {activeTab === 'add' && (
-        <section className="max-w-3xl space-y-4 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6" aria-labelledby="seller-product-form-title">
-          <header>
-            <h2 id="seller-product-form-title" className="text-base font-extrabold text-slate-950">{editingId ? 'Edit product' : 'Add a product'}</h2>
-            <p className="mt-1 text-xs leading-relaxed text-slate-600">Add the details customers need, set your price and keep stock up to date.</p>
-          </header>
-          <form onSubmit={submitProduct} className="space-y-4 text-sm">
-            <fieldset className="space-y-3 rounded-2xl border border-slate-200 p-3 sm:p-4">
-              <legend className="px-1 text-sm font-extrabold text-slate-900">1. Product details</legend>
-              <label className="block text-xs font-semibold text-slate-800">Product name / brand *
-                <input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="e.g. Amul Taaza Milk" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" required />
-              </label>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label className="block text-xs font-semibold text-slate-800">Product category
-                  <select value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm">
-                    {PRODUCT_CATEGORIES.map(category => <option key={category}>{category}</option>)}
-                  </select>
-                </label>
-                <label className="block text-xs font-semibold text-slate-800">Pack size / selling unit
-                  <input value={form.unit} onChange={e => setForm({ ...form, unit: e.target.value })} placeholder="e.g. 1 kg, 500 ml, 1 piece" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" />
-                </label>
-              </div>
-              <label className="block text-xs font-semibold text-slate-800">Product image URL (optional)
-                <input type="url" value={form.image} onChange={e => setForm({ ...form, image: e.target.value })} placeholder="https://…" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" />
-              </label>
-              <label className="block text-xs font-semibold text-slate-800">Product description (optional)
-                <textarea rows={3} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Add product details customers should know" className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm" />
-              </label>
-            </fieldset>
-
-            <fieldset className="space-y-3 rounded-2xl border border-slate-200 p-3 sm:p-4">
-              <legend className="px-1 text-sm font-extrabold text-slate-900">2. Selling price</legend>
-              <p className="text-xs leading-relaxed text-slate-600">Enter the MRP printed on the pack, then your store price. Any extra discount is applied to your store price.</p>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <label className="block text-xs font-semibold text-slate-800">MRP (₹) *
-                  <input type="number" inputMode="decimal" min="0.01" step="0.01" value={form.mrp} onChange={e => setForm({ ...form, mrp: e.target.value })} placeholder="Printed MRP" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" required />
-                </label>
-                <label className="block text-xs font-semibold text-slate-800">Your store price (₹) *
-                  <input type="number" inputMode="decimal" min="0.01" step="0.01" value={form.sellerPrice} onChange={e => setForm({ ...form, sellerPrice: e.target.value })} placeholder="Your price before extra discount" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" required />
-                </label>
-                <label className="block text-xs font-semibold text-slate-800">Extra discount (%)
-                  <input type="number" inputMode="decimal" min="0" max="100" step="0.01" value={form.additionalDiscount} onChange={e => setForm({ ...form, additionalDiscount: e.target.value })} placeholder="0 if none" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" />
-                </label>
-              </div>
-              <SellerProductPricePreview mrp={form.mrp} sellerPrice={form.sellerPrice} additionalDiscountPercent={form.additionalDiscount} />
-            </fieldset>
-
-            <fieldset className="space-y-3 rounded-2xl border border-slate-200 p-3 sm:p-4">
-              <legend className="px-1 text-sm font-extrabold text-slate-900">3. Available stock</legend>
-              <label className="block text-xs font-semibold text-slate-800">Quantity available
-                <input id="seller-product-stock" type="number" inputMode="numeric" min="0" step="1" value={form.stock} onChange={e => setForm({ ...form, stock: e.target.value })} aria-describedby="seller-product-stock-help" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" />
-                <span id="seller-product-stock-help" className="mt-1 block font-normal leading-relaxed text-slate-600">Enter how many units you physically have ready to sell. Use 0 when none are available. Unit: {form.unit.trim() || 'piece'}.</span>
-              </label>
-            </fieldset>
-
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <SellerActionButton type="submit" pending={saving} pendingLabel="Saving product…" disabled={!isApproved} className="min-h-11 flex-1 rounded-xl bg-blue-700 px-4 py-3 font-bold text-white">
-                {editingId ? 'Save product changes' : 'Publish product'}
-              </SellerActionButton>
-              {editingId && (
-                <button type="button" onClick={() => { setEditingId(null); setForm(emptyForm); setActiveTab('inventory'); }} className="min-h-11 rounded-xl border border-slate-300 px-4 py-3 font-bold text-slate-800">
-                  Cancel
-                </button>
-              )}
-            </div>
-          </form>
-        </section>
+        <SellerProductFormWorkspace form={form} editing={!!editingId} saving={saving} isApproved={isApproved}
+          onChange={patch => setForm(current => ({ ...current, ...patch }))} onSubmit={submitProduct}
+          onCancel={() => { setEditingId(null); setForm(emptyForm); setActiveTab('inventory'); }} />
       )}
 
-      {activeTab === 'payments' && <SellerPaymentWorkspace />}
-      {activeTab === 'returns' && <SellerReturnsWorkspace />}
-      {activeTab === 'complaints' && <SellerComplaintsWorkspace />}
-      {activeTab === 'purchase' && <SellerPurchaseInvoiceWorkspace />}
-      {activeTab === 'billing' && <SellerBillingWorkspace />}
+      {activeTab === 'payments' && <SellerWorkspaceLoader><SellerPaymentWorkspace /></SellerWorkspaceLoader>}
+      {activeTab === 'returns' && <SellerWorkspaceLoader><SellerReturnsWorkspace /></SellerWorkspaceLoader>}
+      {activeTab === 'complaints' && <SellerWorkspaceLoader><SellerComplaintsWorkspace /></SellerWorkspaceLoader>}
+      {activeTab === 'purchase' && <SellerWorkspaceLoader><SellerPurchaseInvoiceWorkspace /></SellerWorkspaceLoader>}
+      {activeTab === 'billing' && <SellerWorkspaceLoader><SellerBillingWorkspace /></SellerWorkspaceLoader>}
 
       {activeTab === 'settings' && (
-        <section className="max-w-3xl space-y-4" aria-labelledby="seller-store-settings-title">
-          <header>
-            <h2 id="seller-store-settings-title" className="text-lg font-black text-slate-950">Store settings</h2>
-            <p className="mt-1 text-xs text-slate-500">Manage when customers can place new orders and keep your shop location accurate.</p>
-          </header>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-extrabold text-slate-900">Store availability</h3>
-                <p className="mt-1 text-xs text-slate-500">Closing your store stops new orders. Existing orders can still be completed.</p>
-                <p className="mt-2 text-xs font-bold">Current status: {seller?.storeOpen === false ? 'Closed' : 'Open'}</p>
-              </div>
-              <SellerActionButton type="button" onClick={() => void toggleStoreAvailability()} pending={availabilitySaving} pendingLabel="Updating store…" disabled={!isApproved} className="min-h-11 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white">
-                {seller?.storeOpen === false ? 'Open store' : 'Close store'}
-              </SellerActionButton>
-            </div>
-          </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-extrabold text-slate-900">Shop address</h3>
-                <p className="mt-1 text-xs text-slate-600">{seller?.address || 'Address not available'}</p>
-                <p className="mt-1 text-xs text-slate-500">{seller?.locality || user.locality || 'Locality not available'}</p>
-                <p className="mt-2 text-[11px] text-amber-700">Changing the address resets location verification and may pause delivery until Admin re-verifies it.</p>
-              </div>
-              <button type="button" onClick={() => setAddressEditorOpen(true)} className="min-h-11 rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">Update shop address</button>
-            </div>
-          </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <h3 className="text-sm font-extrabold text-slate-900">Payments and customer support</h3>
-            <p className="mt-1 text-xs text-slate-500">Manage seller-direct UPI details and refund records under Payments & refunds. Customer complaints and buyer bargaining conversations are grouped under Store & support.</p>
-            <button type="button" onClick={() => setActiveTab('payments')} className="mt-3 min-h-10 rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white">Open payments & refunds</button>
-          </div>
-        </section>
+        <SellerWorkspaceLoader>
+          <SellerStoreSettingsWorkspace
+            storeOpen={seller?.storeOpen !== false}
+            address={seller?.address}
+            locality={seller?.locality || user.locality}
+            availabilitySaving={availabilitySaving}
+            isApproved={isApproved}
+            onToggleStore={() => void toggleStoreAvailability()}
+            onEditAddress={() => setAddressEditorOpen(true)}
+            onOpenPayments={() => setActiveTab('payments')}
+          />
+        </SellerWorkspaceLoader>
       )}
 
       {activeTab === 'orders' && (
+        <SellerWorkspaceLoader>
         <SellerOrdersWorkspace
           incomingOrders={incomingOrders}
           completedOrders={completedOrders}
@@ -822,30 +707,29 @@ export const SellerDashboard: React.FC = () => {
           onCompleteRefund={(batchId,reference) => void mutateOrderRefund(batchId,'complete',reference)}
           onFailRefund={(batchId,reason) => void mutateOrderRefund(batchId,'failed',reason)}
         />
+        </SellerWorkspaceLoader>
       )}
 
       {addressEditorOpen && <SellerAddressEditor seller={seller} saving={addressSaving} onClose={() => setAddressEditorOpen(false)} onSave={saveShopAddress} />}
 
       {activeTab === 'discounts' && (
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 max-w-xl space-y-5">
-          <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-2xl bg-amber-50 flex items-center justify-center"><Percent className="w-5 h-5 text-amber-600" /></div><div><h3 className="font-extrabold text-sm">Bill Discount Configuration</h3><p className="text-xs text-slate-500">These rules are stored against your seller account.</p></div></div>
-          <form onSubmit={addDiscount} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="block text-xs font-semibold text-slate-700">Minimum bill amount (₹)
-              <input type="number" min="0" step="1" value={discountMin} onChange={e=>setDiscountMin(e.target.value)} placeholder="e.g. 500" className="mt-1 w-full px-3 py-2 bg-slate-50 border rounded-xl text-xs" />
-            </label>
-            <label className="block text-xs font-semibold text-slate-700">Discount type
-              <select value={discountType} onChange={e=>setDiscountType(e.target.value as any)} className="mt-1 w-full px-3 py-2 bg-slate-50 border rounded-xl text-xs"><option value="percentage">Percentage OFF</option><option value="flat">Flat ₹ OFF</option></select>
-            </label>
-            <label className="block text-xs font-semibold text-slate-700">Discount value ({discountType === 'percentage' ? '%' : '₹'})
-              <input type="number" min="0.01" step="0.01" value={discountValue} onChange={e=>setDiscountValue(e.target.value)} placeholder={discountType === 'percentage' ? 'e.g. 5' : 'e.g. 50'} className="mt-1 w-full px-3 py-2 bg-slate-50 border rounded-xl text-xs" />
-            </label>
-            <label className="block text-xs font-semibold text-slate-700">Description (optional)
-              <input value={discountDescription} onChange={e=>setDiscountDescription(e.target.value)} placeholder="e.g. Weekend offer" className="mt-1 w-full px-3 py-2 bg-slate-50 border rounded-xl text-xs" />
-            </label>
-            <SellerActionButton type="submit" pending={discountActionBusy==='create'} disabled={!isApproved || !!discountActionBusy} pendingLabel="Adding discount…" className="sm:col-span-2 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold">Add Discount Rule</SellerActionButton>
-          </form>
-          <div className="space-y-2">{discounts.length === 0 ? <p className="text-xs text-slate-400 bg-slate-50 rounded-xl p-3">No discount rules configured.</p> : discounts.map(d=><div key={d.ruleId} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border"><div><p className="text-xs font-bold">Orders above ₹{Number(d.minBillAmount).toFixed(0)} → {d.discountPercentage != null ? `${d.discountPercentage}% OFF` : `₹${d.flatDiscount} OFF`}</p><p className="text-[11px] text-slate-500">{d.description}</p></div><SellerActionButton type="button" onClick={() => void removeDiscount(d.ruleId)} disabled={!!discountActionBusy && discountActionBusy !== d.ruleId} pending={discountActionBusy===d.ruleId} pendingLabel="Removing…" className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg"><Trash2 className="w-4 h-4"/></SellerActionButton></div>)}</div>
-        </div>
+        <SellerWorkspaceLoader>
+          <SellerDiscountsWorkspace
+            discounts={discounts}
+            discountMin={discountMin}
+            discountType={discountType}
+            discountValue={discountValue}
+            discountDescription={discountDescription}
+            discountActionBusy={discountActionBusy}
+            isApproved={isApproved}
+            onDiscountMinChange={setDiscountMin}
+            onDiscountTypeChange={setDiscountType}
+            onDiscountValueChange={setDiscountValue}
+            onDiscountDescriptionChange={setDiscountDescription}
+            onAddDiscount={addDiscount}
+            onRemoveDiscount={ruleId => void removeDiscount(ruleId)}
+          />
+        </SellerWorkspaceLoader>
       )}
     </div>
   );

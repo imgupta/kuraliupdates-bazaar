@@ -25,10 +25,11 @@ test('seller product price preview is read-only and announces customer price cha
 
 test('seller product form groups identity, pricing and stock without changing the save payload', () => {
   const portal = read('../src/features/seller/SellerPortal.tsx');
-  assert.match(portal, /1\. Product details/);
-  assert.match(portal, /2\. Selling price/);
-  assert.match(portal, /3\. Available stock/);
-  assert.match(portal, /<SellerProductPricePreview/);
+  const form = read('../src/components/Seller/SellerProductFormWorkspace.tsx');
+  assert.match(form, /1\. Product details/);
+  assert.match(form, /2\. Selling price/);
+  assert.match(form, /3\. Available stock/);
+  assert.match(form, /<SellerProductPricePreview/);
   assert.match(portal, /title: form\.title\.trim\(\), category: form\.category, description: form\.description\.trim\(\)/);
   assert.match(portal, /imageUrl: form\.image\.trim\(\) \|\| null, mrp, sellerPrice: price/);
   assert.match(portal, /additionalDiscountPercent: discount, stock: Math\.floor\(stock\), unit: form\.unit\.trim\(\) \|\| '1 pc'/);
@@ -40,12 +41,13 @@ test('existing seller product validation and approval restrictions remain in pla
   assert.match(portal, /if \(!form\.title\.trim\(\) \|\| !Number\.isFinite\(mrp\) \|\| !Number\.isFinite\(price\) \|\| mrp <= 0 \|\| price <= 0\)/);
   assert.match(portal, /if \(price > mrp\)/);
   assert.match(portal, /if \(discount < 0 \|\| discount > 100 \|\| stock < 0\)/);
-  assert.match(portal, /disabled=\{!isApproved\}/);
+  const form = read('../src/components/Seller/SellerProductFormWorkspace.tsx');
+  assert.match(form, /disabled=\{!isApproved\}/);
 });
 
 test('seller product form keeps accessible field labels and mobile touch targets', () => {
-  const portal = read('../src/features/seller/SellerPortal.tsx');
-  assert.match(portal, /aria-describedby="seller-product-stock-help"/);
-  assert.match(portal, /min-h-11 w-full rounded-xl border border-slate-300/);
-  assert.match(portal, /min-h-11 flex-1 rounded-xl/);
+  const form = read('../src/components/Seller/SellerProductFormWorkspace.tsx');
+  assert.match(form, /aria-describedby="seller-product-stock-help"/);
+  assert.match(form, /min-h-11 w-full min-w-0 rounded-xl border border-slate-300/);
+  assert.match(form, /min-h-11 min-w-0 flex-1 rounded-xl/);
 });

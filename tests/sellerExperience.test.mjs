@@ -13,6 +13,12 @@ const complaints = read('../src/components/Seller/SellerComplaintsWorkspace.tsx'
 const returns = read('../src/components/Seller/SellerReturnsWorkspace.tsx');
 const payments = read('../src/components/Seller/SellerPaymentWorkspace.tsx');
 const invoices = read('../src/components/Seller/SellerPurchaseInvoiceWorkspace.tsx');
+const discounts = read('../src/components/Seller/SellerDiscountsWorkspace.tsx');
+const chats = read('../src/components/Seller/SellerChatsWorkspace.tsx');
+const settings = read('../src/components/Seller/SellerStoreSettingsWorkspace.tsx');
+const productForm = read('../src/components/Seller/SellerProductFormWorkspace.tsx');
+const portalHeader = read('../src/components/Seller/SellerPortalHeader.tsx');
+const workspaceLoader = read('../src/components/Seller/SellerWorkspaceLoader.tsx');
 const sellerStyles = read('../src/index.css');
 const buyerAdjustments = read('../src/features/buyer-orders/ui/BuyerOrderAdjustmentPanel.tsx');
 const adjustmentService = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerOrderAdjustmentService.java');
@@ -45,12 +51,15 @@ test('seller navigation provides four primary sections and contextual mobile/des
 
 test('seller portal uses the shared shell and avoids polling during order mutations', () => {
   assert.match(portal, /SellerWorkspaceNavigation/);
+  assert.match(portal, /SellerPortalHeader/);
+  assert.match(portal, /SellerProductFormWorkspace/);
+  assert.match(portal, /SellerWorkspaceLoader/);
   assert.match(portal, /SellerActionButton/);
   assert.match(portal, /pollingInFlight\.current/);
   assert.match(portal, /orderMutationInFlight\.current/);
   assert.match(portal, /Promise\.allSettled/);
   assert.match(portal, /pending=\{refreshing\}/);
-  assert.match(portal, /Total Orders[\s\S]{0,180}\{orders\.length\}/);
+  assert.match(portalHeader, /Total Orders[\s\S]{0,180}\{orderCount\}/);
 });
 
 test('seller operational workspaces expose visible loading and action feedback', () => {
@@ -205,12 +214,25 @@ test('seller order alerts remain opt-in and inventory highlights low/out-of-stoc
 });
 
 test('seller payment records expose supported seller-funded refund controls', () => {
-  assert.match(portal, /activeTab === 'payments' && <SellerPaymentWorkspace \/>/);
-  assert.doesNotMatch(portal, /activeTab === 'payments' && <SellerPaymentWorkspace hidePaymentRecords/);
+  assert.match(portal, /activeTab === 'payments' && <SellerWorkspaceLoader><SellerPaymentWorkspace \/><\/SellerWorkspaceLoader>/);
+  assert.doesNotMatch(portal, /activeTab === 'payments' && <SellerWorkspaceLoader><SellerPaymentWorkspace hidePaymentRecords/);
   assert.match(payments, /seller-funded refund/);
   assert.match(payments, /Actual bank\/UPI refund reference after sending refund/);
 });
 
+
+test('seller bargaining inbox keeps the agreed-price and pending-offer context', () => {
+  assert.match(chats, /Buyer bargaining inbox/);
+  assert.match(chats, /accepted price is applied to the buyer's cart item only/);
+  assert.match(chats, /pending/);
+  assert.match(chats, /onOpenChat/);
+});
+
+test('seller store settings preserves availability, address verification warning and payments navigation', () => {
+  assert.match(settings, /Closing your store stops new orders/);
+  assert.match(settings, /resets location verification/);
+  assert.match(settings, /onOpenPayments/);
+});
 
 test('seller unavailable-item workflow is accepted-order-only, item-scoped and idempotent', () => {
   assert.match(orders, /ACCEPTED_BY_SELLER: 0/);
@@ -261,21 +283,21 @@ test('item refunds cannot overlap whole-payment refunds or return unavailable qu
 });
 
 test('seller product, discount and purchase-bill forms expose visible labels and stock guidance', () => {
-  assert.match(portal, /Product name \/ brand \*/);
-  assert.match(portal, /Product category/);
-  assert.match(portal, /Pack size \/ selling unit/);
-  assert.match(portal, /MRP \(₹\)/);
-  assert.match(portal, /Your store price \(₹\)/);
-  assert.match(portal, /Extra discount \(%\)/);
-  assert.match(portal, /Quantity available/);
-  assert.match(portal, /id="seller-product-stock-help"/);
-  assert.match(portal, /Use 0 when none are available/);
-  assert.match(portal, /Product image URL \(optional\)/);
-  assert.match(portal, /Product description \(optional\)/);
-  assert.match(portal, /Minimum bill amount \(₹\)/);
-  assert.match(portal, /Discount type/);
-  assert.match(portal, /Discount value/);
-  assert.match(portal, /Description \(optional\)/);
+  assert.match(productForm, /Product name \/ brand \*/);
+  assert.match(productForm, /Product category/);
+  assert.match(productForm, /Pack size \/ selling unit/);
+  assert.match(productForm, /MRP \(₹\)/);
+  assert.match(productForm, /Your store price \(₹\)/);
+  assert.match(productForm, /Extra discount \(%\)/);
+  assert.match(productForm, /Quantity available/);
+  assert.match(productForm, /id="seller-product-stock-help"/);
+  assert.match(productForm, /Use 0 when none are available/);
+  assert.match(productForm, /Product image URL \(optional\)/);
+  assert.match(productForm, /Product description \(optional\)/);
+  assert.match(discounts, /Minimum bill amount \(₹\)/);
+  assert.match(discounts, /Discount type/);
+  assert.match(discounts, /Discount value/);
+  assert.match(discounts, /Description \(optional\)/);
   assert.match(invoices, /Product name[\s\S]{0,180}aria-label="Manual product name"/);
   assert.match(invoices, /Quantity[\s\S]{0,160}aria-label="Manual quantity"/);
   assert.match(invoices, /Unit cost \(₹\)[\s\S]{0,160}aria-label="Purchase cost"/);
@@ -298,4 +320,28 @@ test('shared design tokens are imported globally and preserve seller palette ali
   }
   assert.match(sellerStyles, /--seller-surface: var\(--ku-color-surface\)/);
   assert.match(sellerStyles, /--seller-focus-ring: var\(--ku-color-focus\)/);
+});
+
+
+test('seller shell, product form and lazy workspaces are separated into bounded UI components', () => {
+  assert.match(portal, /<SellerPortalHeader/);
+  assert.match(portal, /<SellerProductFormWorkspace/);
+  assert.match(portal, /<SellerWorkspaceLoader>/);
+  assert.match(portalHeader, /onEnableAlerts/);
+  assert.match(productForm, /onSubmit/);
+  assert.match(productForm, /SellerProductPricePreview/);
+  assert.match(workspaceLoader, /SellerChunkErrorBoundary/);
+  assert.match(workspaceLoader, /getDerivedStateFromError/);
+  assert.match(workspaceLoader, /window\.location\.reload\(\)/);
+  assert.match(workspaceLoader, /role="alert"/);
+});
+
+test('seller layout supports narrow screens, keyboard focus and reduced motion', () => {
+  assert.match(portalHeader, /flex-col[\s\S]*md:flex-row/);
+  assert.match(portalHeader, /grid-cols-2[\s\S]*sm:grid-cols-4/);
+  assert.match(productForm, /grid-cols-1[\s\S]*sm:grid-cols-2/);
+  assert.match(productForm, /sm:grid-cols-3/);
+  assert.match(productForm, /min-w-0/);
+  assert.match(sellerStyles, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(sellerStyles, /:focus-visible/);
 });

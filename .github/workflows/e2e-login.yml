@@ -82,6 +82,8 @@ jobs:
         run: node --test tests/sellerBusinessManagement.test.mjs
       - name: Seller experience regression tests
         run: node --test tests/sellerExperience.test.mjs
+      - name: Seller workspace lazy-loading regression tests
+        run: node --test tests/sellerWorkspaceLazyLoading.test.mjs
       - name: Seller audible alerts regression tests
         run: node --test tests/sellerAudibleAlerts.test.mjs
       - name: Buyer checkout grouping and cancellation regression tests

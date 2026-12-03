@@ -24,18 +24,22 @@ Baseline: `main` at `2a2c802756dfad201c33d4fd831ddbfb9dde20eb` (1 December 2026)
 | Help | Support and complaint history | `BuyerHelpSupport.tsx` | Empty, submit, error/retry, history | Retained |
 | Daily Help | Service discovery, slots, booking lifecycle | `DailyHelpHome.tsx`, `dailyHelpApi.ts` | Loading, availability, booking, status, OTP presentation | Retained; presentation only |
 
-## Seller portal (inventory baseline for later workstreams)
+## Seller portal (PR5 + PR6 consolidated workstream)
 
-| Area | Screen / capability | Current component / boundary | Planned work |
+| Area | Screen / capability | Current component / boundary | Implementation status |
 |---|---|---|---|
-| Shell | Role navigation and seller portal shell | `features/seller/SellerPortal.tsx`, `components/Header.tsx` | PR5 |
-| Overview | Seller operational summary and attention items | `features/seller/SellerPortal.tsx` | PR5 |
-| Orders | Seller orders workspace and lifecycle actions | `SellerOrdersWorkspace.tsx`, seller feature actions | PR5 |
-| Inventory | Product catalogue and product form | Seller feature components and `sellerProductFormPresentation.ts` | PR5 |
-| Payments | Seller-direct payment status | Seller portal payment workspace | PR6 |
-| Returns | Seller return decisions | Seller portal return workspace | PR6 |
-| Complaints | Seller issue/complaint handling | Seller portal complaint workspace | PR6 |
-| Billing | Commercial statements and invoice presentation | Seller billing feature and financial APIs | PR6, presentation only; billing logic is out of scope |
+| Shell | `/seller` role portal, responsive header, navigation and persisted active workspace | `features/seller/SellerPortal.tsx`, `components/Seller/SellerPortalHeader.tsx`, `components/Seller/SellerWorkspaceNavigation.tsx` | Extracted header and navigation boundaries; workspace state and session key preserved |
+| Overview | Store status, order action queue and inventory attention | `components/Seller/SellerOverviewWorkspace.tsx` | Existing task-first overview retained; now lazy-loaded |
+| Orders | Seller-owned order cards, lifecycle actions, payment decisions and adjustments | `components/Seller/SellerOrdersWorkspace.tsx` | Existing actions retained; now lazy-loaded |
+| Inventory | Product catalogue, stock filters, add/edit/remove product | `components/Seller/SellerInventoryWorkspace.tsx`, `components/Seller/SellerProductFormWorkspace.tsx` | Inventory and product form extracted; actions retained; workspace lazy-loaded |
+| Purchase invoices | Upload, OCR/manual review, line confirmation and inventory posting | `components/Seller/SellerPurchaseInvoiceWorkspace.tsx`, `sellerPurchaseInvoiceApi.ts` | Existing workflow retained; now lazy-loaded |
+| Payments | Seller-direct payment records, UPI destination and seller-recorded refund actions | `components/Seller/SellerPaymentWorkspace.tsx`, `sellerPaymentsApi.ts` | Existing workflow retained; now lazy-loaded |
+| Returns | Return decision, physical receipt and seller refund evidence | `components/Seller/SellerReturnsWorkspace.tsx`, `sellerReturnsApi.ts` | Existing workflow retained; now lazy-loaded |
+| Complaints | Seller responses and unresolved complaint status | `components/Seller/SellerComplaintsWorkspace.tsx` | Existing workflow retained; now lazy-loaded |
+| Billing | Commercial terms, ledger, prepaid balance and statement presentation | `components/Seller/SellerBillingWorkspace.tsx`, seller billing actions | Existing workflow retained; now lazy-loaded; presentation only, no billing logic change |
+| Shared loading and recovery | Lazy chunk loading, accessible pending state and failed-chunk recovery | `components/Seller/SellerWorkspaceLoader.tsx`, all 11 lazy workspaces | Implemented; failed chunk shows an accessible error and reload action |
+
+PR5 and PR6 are delivered together in this PR. The Seller shell header, navigation, product form and operational workspaces are separated into focused UI components. All eleven Seller workspaces load on demand through a shared accessible loading and error boundary. A failed lazy chunk presents a recovery message and reload action. Navigation tab IDs, session persistence, screen content, API calls and server-owned actions remain unchanged. Product form and shell layouts use narrow-screen-first grids, `min-w-0` overflow protection and visible focus styles; the shared Seller stylesheet honors reduced-motion preferences. Automated regression coverage checks the responsive class contracts, keyboard-focus styling, reduced-motion styling and lazy-chunk recovery. Hosted visual screenshots and manual assistive-technology review remain release verification tasks; they are not claimed as completed by source-level CI. Production seller-portal build measurement (2026-12-03): primary `portal-seller` entry is 412.93 kB raw / 115.40 kB gzip; the previous consolidated checkpoint measured 411.28 kB / 114.85 kB gzip. The final shell/form extraction therefore adds 1.65 kB raw / 0.55 kB gzip to the entry while keeping all eleven workspaces split into separate lazy chunks. This is a checkpoint-to-checkpoint comparison, not a comparison against the pre-PR5 eager-loading baseline.
 
 ## Multi-order correctness audit
 
