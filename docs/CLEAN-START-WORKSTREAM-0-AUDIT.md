@@ -267,3 +267,26 @@ The facade has known consumers; the mapper has active consumers; buyer cancellat
 - [ ] Reconcile every migration object with all JDBC/ORM reads and writes.
 - [ ] Produce a candidate-deletion manifest with zero-reference evidence for each item.
 - [ ] Review all findings and approve the final Workstream 0 baseline before Workstreams 3–6 remove compatibility paths.
+
+
+### 10.7 Administrative cancellation is a separate writer
+
+A second cancellation writer exists in `AdminOrderController` at `POST /admin/orders/{orderId}/cancel`. It:
+- requires root-admin access;
+- locks the checkout group (or the individual order when no group ID exists);
+- allows only pre-fulfilment states (`PLACED` or `ACCEPTED_BY_SELLER`), COD and unpaid orders;
+- rejects any order with a delivery agent or combined-delivery batch;
+- restores inventory under product-row locks;
+- writes admin audit/order events and queues customer notices.
+
+This is not identical to the buyer cancellation path. Any consolidation must preserve the distinct authorization, payment, fulfilment, inventory-lock and audit/notification rules. The admin order details PATCH also changes buyer contact/address fields; this does not establish that immutable buyer ownership IDs should be rewritten.
+
+### 10.8 Identity tests already present — gaps remain
+
+Confirmed tests in the current main source:
+- `OrderBuyerAccessPolicyTest` covers stable-ID mismatch despite matching email, stable-ID match despite changed email, legacy no-ID email fallback, and case-insensitive email ownership.
+- `AuthProfileResolverTest` covers linked seller precedence, delivery email fallback only to an unlinked legacy profile, and rejection when the authenticated account has no stable ID.
+- `DeliveryServiceTest` covers linked delivery profile precedence, conflicting delivery profile user ID rejection, verified-email fallback to an unlinked legacy profile, and rejection of phone-only authorization.
+
+These tests establish important security behavior and must not be weakened. They do **not** prove that all legacy records have been linked. Additional profile tests are still needed for seller email/phone fallbacks, Daily Help professional user-ID/phone fallback, delivery profile duplication, and database-level null/duplicate linkage counts. No live Oracle data was queried.
+
