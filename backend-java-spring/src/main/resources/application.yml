@@ -11,9 +11,6 @@ spring:
     multipart:
       max-file-size: 5MB
       max-request-size: 6MB
-  main:
-    # Defer non-essential bean creation so the HTTP server can bind within Render's startup window.
-    lazy-initialization: true
   autoconfigure:
     exclude:
       - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
@@ -27,8 +24,8 @@ spring:
       minimum-idle: 1
       idle-timeout: 300000
       connection-timeout: 30000
-      # Let the HTTP listener start even during a transient Oracle outage; Flyway
-      # owns bounded connection retries and keeps business routes unready meanwhile.
+      # Flyway performs bounded synchronous connection retries before the web server starts.
+      # Skip eager pool validation here so transient Oracle connection failures reach that retry policy.
       initialization-fail-timeout: -1
       validation-timeout: 5000
       keepalive-time: 120000
