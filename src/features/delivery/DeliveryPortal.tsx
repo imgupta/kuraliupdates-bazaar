@@ -264,6 +264,7 @@ export const DeliveryDashboard: React.FC = () => {
         const childIds = new Set(job.checkoutGroupOrderIds || [job.id]);
         setLiveAvailableOrders(prev => prev.filter(order => !childIds.has(order.id)));
         await syncWithBackend();
+        setCurrentRoute(await deliveryApi.getCurrentRoute());
       } else {
         showToast('Unable to claim this delivery job. Refresh the pickup list and try again.', 'error');
       }
@@ -282,6 +283,7 @@ export const DeliveryDashboard: React.FC = () => {
       showToast('Seller pickup confirmed. Continue to the next stop.', 'success');
       const assigned = await deliveryApi.getMyAssignedJobs();
       setMyAssignedOrders(assigned as Order[]);
+      setCurrentRoute(await deliveryApi.getCurrentRoute());
       await syncWithBackend();
     } catch (error: any) {
       showToast(error?.message || 'Unable to confirm this seller pickup.', 'error');
@@ -316,6 +318,7 @@ export const DeliveryDashboard: React.FC = () => {
       showToast(res.message, 'success');
       setOtpInputs(prev => ({ ...prev, [inputKey]: '' }));
       await syncWithBackend();
+      setCurrentRoute(await deliveryApi.getCurrentRoute());
     } else {
       showToast(res.message, 'error');
     }
