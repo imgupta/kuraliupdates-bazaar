@@ -1,6 +1,5 @@
 package com.kuraliupdates.bazaar.controller;
 
-import com.kuraliupdates.bazaar.config.DatabaseMigrationState;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.sql.Connection;
@@ -19,14 +18,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class HealthController {
     private final DataSource dataSource;
     private final String renderGitCommit;
-    private final DatabaseMigrationState migrationState;
 
     public HealthController(DataSource dataSource,
-            @Value("${RENDER_GIT_COMMIT:unknown}") String renderGitCommit,
-            DatabaseMigrationState migrationState) {
+            @Value("${RENDER_GIT_COMMIT:unknown}") String renderGitCommit) {
         this.dataSource = dataSource;
         this.renderGitCommit = renderGitCommit;
-        this.migrationState = migrationState;
     }
 
     /**
@@ -44,10 +40,7 @@ public class HealthController {
         return ResponseEntity.ok(response);
     }
 
-    /**
-     * Database readiness. Does not acquire a connection until Flyway has
-     * completed successfully; failure details are intentionally redacted.
-     */
+    /** Database readiness check; Flyway has already completed before the web server starts. */
     @GetMapping({"/health", "/health/ready"})
     @Operation(summary = "Database and migration readiness check")
     public ResponseEntity<Map<String, Object>> checkHealth() {
@@ -55,16 +48,6 @@ public class HealthController {
         response.put("service", "kuraliupdates-bazaar-api");
         response.put("commit", renderGitCommit);
         response.put("timestamp", System.currentTimeMillis());
-        response.put("migration", migrationState.getStatus().name());
-
-        if (!migrationState.isReady()) {
-            response.put("status", "DEGRADED");
-            response.put("database", "NOT_CHECKED");
-            if (migrationState.getFailureType() != null) {
-                response.put("migrationFailureType", migrationState.getFailureType());
-            }
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(response);
-        }
 
         try (Connection connection = dataSource.getConnection()) {
             boolean valid = connection.isValid(3);
