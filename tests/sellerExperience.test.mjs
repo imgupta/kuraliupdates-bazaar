@@ -59,7 +59,7 @@ test('seller portal uses the shared shell and avoids polling during order mutati
   assert.match(portal, /orderMutationInFlight\.current/);
   assert.match(portal, /Promise\.allSettled/);
   assert.match(portal, /pending=\{refreshing\}/);
-  assert.match(portal, /Total Orders[\s\S]{0,180}\{orders\.length\}/);
+  assert.match(portalHeader, /Total Orders[\s\S]{0,180}\{orderCount\}/);
 });
 
 test('seller operational workspaces expose visible loading and action feedback', () => {
@@ -214,7 +214,7 @@ test('seller order alerts remain opt-in and inventory highlights low/out-of-stoc
 });
 
 test('seller payment records expose supported seller-funded refund controls', () => {
-  assert.match(portal, /activeTab === 'payments' && <Suspense fallback=\{<SellerWorkspaceLoading \/>\}><SellerPaymentWorkspace \/><\/Suspense>/);
+  assert.match(portal, /activeTab === 'payments' && <SellerWorkspaceLoader><SellerPaymentWorkspace \/><\/SellerWorkspaceLoader>/);
   assert.doesNotMatch(portal, /activeTab === 'payments' && <SellerWorkspaceLoader><SellerPaymentWorkspace hidePaymentRecords/);
   assert.match(payments, /seller-funded refund/);
   assert.match(payments, /Actual bank\/UPI refund reference after sending refund/);
@@ -283,17 +283,17 @@ test('item refunds cannot overlap whole-payment refunds or return unavailable qu
 });
 
 test('seller product, discount and purchase-bill forms expose visible labels and stock guidance', () => {
-  assert.match(portal, /Product name \/ brand \*/);
-  assert.match(portal, /Product category/);
-  assert.match(portal, /Pack size \/ selling unit/);
-  assert.match(portal, /MRP \(₹\)/);
-  assert.match(portal, /Your store price \(₹\)/);
-  assert.match(portal, /Extra discount \(%\)/);
-  assert.match(portal, /Quantity available/);
-  assert.match(portal, /id="seller-product-stock-help"/);
-  assert.match(portal, /Use 0 when none are available/);
-  assert.match(portal, /Product image URL \(optional\)/);
-  assert.match(portal, /Product description \(optional\)/);
+  assert.match(productForm, /Product name \/ brand \*/);
+  assert.match(productForm, /Product category/);
+  assert.match(productForm, /Pack size \/ selling unit/);
+  assert.match(productForm, /MRP \(₹\)/);
+  assert.match(productForm, /Your store price \(₹\)/);
+  assert.match(productForm, /Extra discount \(%\)/);
+  assert.match(productForm, /Quantity available/);
+  assert.match(productForm, /id="seller-product-stock-help"/);
+  assert.match(productForm, /Use 0 when none are available/);
+  assert.match(productForm, /Product image URL \(optional\)/);
+  assert.match(productForm, /Product description \(optional\)/);
   assert.match(discounts, /Minimum bill amount \(₹\)/);
   assert.match(discounts, /Discount type/);
   assert.match(discounts, /Discount value/);
