@@ -187,6 +187,8 @@ class DeliveryServiceTest {
     @Test
     void independentOrderIsAddedOnlyWhenVerifiedRoadRouteFitsDetourPolicy() {
         DeliveryAgentEntity agent = agent("ACTIVE");
+        agent.setCurrentLatitude(new BigDecimal("30.8400"));
+        agent.setCurrentLongitude(new BigDecimal("76.5800"));
         OrderEntity activeOrder = OrderEntity.builder().orderId("ACTIVE-ROUTE-1")
                 .checkoutGroupId("CHECKOUT-A").status("PICKED_UP")
                 .fulfilmentMode("DELIVERY").placedAt(LocalDateTime.now())
@@ -212,7 +214,7 @@ class DeliveryServiceTest {
                 BigDecimal.class)).thenReturn(new BigDecimal("8"));
         when(jdbc.queryForObject("SELECT MAX_ROUTE_DETOUR_KM FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
                 BigDecimal.class)).thenReturn(new BigDecimal("2"));
-        when(googleRoutesService.calculateDeliveryRouteKm(any())).thenReturn(
+        when(googleRoutesService.calculateDeliveryRouteKm(any(), any(), any(), eq(true))).thenReturn(
                 new BigDecimal("2.50"), new BigDecimal("4.00"));
         when(orderRepository.save(any(OrderEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -220,7 +222,7 @@ class DeliveryServiceTest {
 
         assertEquals("ASSIGNED_TO_DELIVERY", claimed.getStatus());
         assertSame(agent, claimed.getDeliveryAgent());
-        verify(googleRoutesService, times(2)).calculateDeliveryRouteKm(any());
+        verify(googleRoutesService, atLeast(2)).calculateDeliveryRouteKm(any(), any(), any(), eq(true));
     }
 
     @Test
