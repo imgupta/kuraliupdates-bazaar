@@ -16,6 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.junit.jupiter.api.BeforeEach;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -172,6 +173,8 @@ class DeliveryServiceTest {
                 Integer.class)).thenReturn(1);
         when(jdbc.queryForObject("SELECT ADD_ORDERS_AFTER_ROUTE_START_ENABLED FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
                 Integer.class)).thenReturn(1);
+        when(jdbc.queryForObject("SELECT MAX_DELIVERY_WINDOW_GAP_MINS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(45);
 
         ApiException error = assertThrows(ApiException.class,
                 () -> deliveryService.claim("CANDIDATE-4", "AGENT-1", user()));
@@ -186,10 +189,12 @@ class DeliveryServiceTest {
         DeliveryAgentEntity agent = agent("ACTIVE");
         OrderEntity activeOrder = OrderEntity.builder().orderId("ACTIVE-ROUTE-1")
                 .checkoutGroupId("CHECKOUT-A").status("PICKED_UP")
-                .fulfilmentMode("DELIVERY").build();
+                .fulfilmentMode("DELIVERY").placedAt(LocalDateTime.now())
+                .estimatedDeliveryMins(30).build();
         OrderEntity candidate = OrderEntity.builder().orderId("CANDIDATE-ROUTE-2")
                 .checkoutGroupId("CHECKOUT-B").status("READY_FOR_PICKUP")
-                .fulfilmentMode("DELIVERY").build();
+                .fulfilmentMode("DELIVERY").placedAt(LocalDateTime.now())
+                .estimatedDeliveryMins(30).build();
         when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
         when(orderRepository.findLockedByOrderId("CANDIDATE-ROUTE-2")).thenReturn(Optional.of(candidate));
         when(orderRepository.findByDeliveryAgent_AgentId("AGENT-1")).thenReturn(java.util.List.of(activeOrder));
