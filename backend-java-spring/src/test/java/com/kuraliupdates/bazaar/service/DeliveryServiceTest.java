@@ -177,8 +177,6 @@ class DeliveryServiceTest {
                 Integer.class)).thenReturn(1);
         when(jdbc.queryForObject("SELECT MAX_DELIVERY_WINDOW_GAP_MINS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
                 Integer.class)).thenReturn(45);
-        when(jdbc.queryForObject("SELECT MAX_DELIVERY_WINDOW_GAP_MINS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
-                Integer.class)).thenReturn(45);
 
         ApiException error = assertThrows(ApiException.class,
                 () -> deliveryService.claim("CANDIDATE-4", "AGENT-1", user()));
@@ -216,6 +214,8 @@ class DeliveryServiceTest {
                 Integer.class)).thenReturn(1);
         when(jdbc.queryForObject("SELECT ADD_ORDERS_AFTER_ROUTE_START_ENABLED FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
                 Integer.class)).thenReturn(1);
+        when(jdbc.queryForObject("SELECT MAX_DELIVERY_WINDOW_GAP_MINS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(45);
         when(jdbc.queryForObject("SELECT MAX_ROUTE_KM FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
                 BigDecimal.class)).thenReturn(new BigDecimal("8"));
         when(jdbc.queryForObject("SELECT MAX_ROUTE_DETOUR_KM FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
