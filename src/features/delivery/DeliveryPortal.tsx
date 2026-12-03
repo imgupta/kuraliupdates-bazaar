@@ -599,7 +599,9 @@ export const DeliveryDashboard: React.FC = () => {
                     className="w-full py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold rounded-xl text-xs transition-all shadow-sm cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
                   >
                     <Truck className="w-4 h-4" />
-                    <span>{claimingOrderIds[ord.checkoutGroupId || ord.id] ? 'Claiming…' : `Claim ${ord.checkoutGroupOrders?.length || 1} pickup${(ord.checkoutGroupOrders?.length || 1) > 1 ? 's' : ''} (Earn ₹${payout})`}</span>
+                    <span>{claimingOrderIds[ord.checkoutGroupId || ord.id]
+                      ? (myActiveOrders.length > 0 ? 'Adding to route…' : 'Claiming…')
+                      : `${myActiveOrders.length > 0 ? 'Add to active route' : 'Claim'} · ${ord.checkoutGroupOrders?.length || 1} pickup${(ord.checkoutGroupOrders?.length || 1) > 1 ? 's' : ''} · Earn ₹${payout}`}</span>
                   </button>
                 </div>
               );
