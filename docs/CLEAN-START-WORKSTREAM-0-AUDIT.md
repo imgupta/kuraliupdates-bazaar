@@ -290,3 +290,38 @@ Confirmed tests in the current main source:
 
 These tests establish important security behavior and must not be weakened. They do **not** prove that all legacy records have been linked. Additional profile tests are still needed for seller email/phone fallbacks, Daily Help professional user-ID/phone fallback, delivery profile duplication, and database-level null/duplicate linkage counts. No live Oracle data was queried.
 
+
+
+### 10.9 Forward delivery assignment and profile resolution: additional call graph
+
+Further targeted source inspection found:
+
+- The only confirmed Java writes assigning a forward-delivery order to an agent are in `DeliveryService.claim` and `DeliveryService.claimCheckoutGroup`, where `order.setDeliveryAgent(authenticatedAgent)` is followed by the `ASSIGNED_TO_DELIVERY` status and route refresh.
+- `OrderRepository.findByDeliveryAgent_AgentId` is used by `DeliveryService` for active-job and route projections, and by `DeliveryTrackingService` to determine whether an agent has an active delivery.
+- `DeliveryTrackingService` saves delivery-agent location/tracking state, but the inspected call sites do not assign an order to a different agent.
+- `AdminController` lists, approves and rejects delivery-agent profiles. The inspected controller does not expose an order-to-agent reassignment action.
+- `AdminOrderController` cancellation checks reject orders that already have a delivery agent or combined-delivery batch.
+- Frontend `setDeliveryAgent` references appear in legacy context/mock synchronization modules; they are not evidence of a backend reassignment API.
+
+This narrows the current assignment write surface to the two claim methods in `DeliveryService`. It is still a source-level search, not a formal proof against dynamically constructed SQL or external database writers. Before changing assignment semantics, inspect all SQL/migration writers for `ORDERS.DELIVERY_AGENT_ID`, route rebuilds and operational admin scripts.
+
+### 10.10 Auth profile resolver call sites
+
+Repository search confirms `AuthService` uses:
+- `AuthProfileResolver.findSellerProfile` to resolve seller status/profile;
+- `AuthProfileResolver.findDeliveryProfile` and `deliveryProfileExists` to resolve delivery role/status;
+- `AuthProfileResolver.findProfessionalProfile` to resolve Daily Help professional status.
+
+These helpers therefore affect login/role discovery and authorization, not just a UI convenience lookup. Removing fallback behavior can change which roles a user is offered and whether a pending/active profile is recognized. Any change must cover login, role registration, portal handoff, role selection, seller approval and Daily Help provider entry.
+
+### 10.11 Cancellation and return workflow distinction matrix
+
+| Workflow | Owner | Scope | Financial/inventory effect | Delivery relationship |
+|---|---|---|---|---|
+| Buyer cancellation | `OrderService.cancelOrderForBuyer` | Whole checkout group | Restores inventory and cancels eligible unpaid seller-direct payment state; paid orders require refund workflow | Blocked after assignment/fulfilment starts |
+| Admin cancellation | `AdminOrderController.cancel` | Whole checkout group or standalone order | Restores inventory under product locks; emits audit/event/customer notice; COD unpaid only | Rejects assigned or batched orders |
+| Seller return request | `SellerReturnService.request` | Item and requested quantity within one delivered seller order | Creates return case and computes refund amount after discounts/adjustments | May enter separate return-agent pickup lifecycle |
+| Return-agent claim/pickup/handover | `SellerReturnService.claim/pickup/handover` | One return case | Records return logistics and references; seller receipt/refund remains separate | Not a forward-delivery route or buyer handover OTP |
+
+The table is a boundary summary, not a substitute for the detailed state-transition tests. In particular, do not treat the absence of an explicit reassignment endpoint as proof that cancellation/route membership cannot be altered through administrative SQL or an operational process.
+
