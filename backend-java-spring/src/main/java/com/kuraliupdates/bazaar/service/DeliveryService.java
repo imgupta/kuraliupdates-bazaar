@@ -89,11 +89,11 @@ public class DeliveryService {
     public OrderEntity claim(String orderId, String agentId, com.kuraliupdates.bazaar.entity.UserEntity user) {
         DeliveryAgentEntity authenticatedAgent = findAgentForUser(user);
         requireActive(authenticatedAgent);
-        lockAgentForClaim(authenticatedAgent);
         requireAvailable(authenticatedAgent);
         if (!authenticatedAgent.getAgentId().equals(agentId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "You can only claim orders for your own delivery profile");
         }
+        lockAgentForClaim(authenticatedAgent);
 
         // Serialize competing claims so only one active agent can win a READY_FOR_PICKUP order.
         OrderEntity order = orderRepository.findLockedByOrderId(orderId)
@@ -125,11 +125,11 @@ public class DeliveryService {
             com.kuraliupdates.bazaar.entity.UserEntity user) {
         DeliveryAgentEntity agent = findAgentForUser(user);
         requireActive(agent);
-        lockAgentForClaim(agent);
         requireAvailable(agent);
         if (!agent.getAgentId().equals(agentId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "You can only claim jobs for your own delivery profile");
         }
+        lockAgentForClaim(agent);
         Integer batchEnabled = jdbc.queryForObject(
                 "SELECT BATCH_ENABLED FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1", Integer.class);
         if (!Integer.valueOf(1).equals(batchEnabled)) {
@@ -357,8 +357,13 @@ public class DeliveryService {
     private void lockAgentForClaim(DeliveryAgentEntity agent) {
         // Agent-level lock serializes claims for different orders across all app instances.
         // It must be acquired before candidate-order locks to keep lock ordering consistent.
-        jdbc.queryForObject("SELECT AGENT_ID FROM DELIVERY_AGENTS WHERE AGENT_ID = ? FOR UPDATE",
-                String.class, agent.getAgentId());
+        jdbc.query("SELECT AGENT_ID FROM DELIVERY_AGENTS WHERE AGENT_ID = ? FOR UPDATE",
+                (java.sql.ResultSetExtractor<String>) resultSet -> {
+                    if (!resultSet.next()) {
+                        throw new ApiException(HttpStatus.FORBIDDEN, "Delivery profile is no longer available");
+                    }
+                    return resultSet.getString(1);
+                }, agent.getAgentId());
     }
 
     private void assertBatchCapacity(DeliveryAgentEntity agent, List<OrderEntity> candidateOrders) {
