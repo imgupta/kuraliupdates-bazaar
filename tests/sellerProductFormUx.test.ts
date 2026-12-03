@@ -25,10 +25,11 @@ test('seller product price preview is read-only and announces customer price cha
 
 test('seller product form groups identity, pricing and stock without changing the save payload', () => {
   const portal = read('../src/features/seller/SellerPortal.tsx');
-  assert.match(portal, /1\. Product details/);
-  assert.match(portal, /2\. Selling price/);
-  assert.match(portal, /3\. Available stock/);
-  assert.match(portal, /<SellerProductPricePreview/);
+  const form = read('../src/components/Seller/SellerProductFormWorkspace.tsx');
+  assert.match(form, /1\. Product details/);
+  assert.match(form, /2\. Selling price/);
+  assert.match(form, /3\. Available stock/);
+  assert.match(form, /<SellerProductPricePreview/);
   assert.match(portal, /title: form\.title\.trim\(\), category: form\.category, description: form\.description\.trim\(\)/);
   assert.match(portal, /imageUrl: form\.image\.trim\(\) \|\| null, mrp, sellerPrice: price/);
   assert.match(portal, /additionalDiscountPercent: discount, stock: Math\.floor\(stock\), unit: form\.unit\.trim\(\) \|\| '1 pc'/);
