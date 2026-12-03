@@ -224,6 +224,42 @@ class DeliveryServiceTest {
     }
 
     @Test
+    void independentOrderIsRejectedWhenBuyerEtaWindowGapExceedsAdminPolicy() {
+        DeliveryAgentEntity agent = agent("ACTIVE");
+        OrderEntity activeOrder = OrderEntity.builder().orderId("ACTIVE-ETA-1")
+                .checkoutGroupId("CHECKOUT-ETA-A").status("ASSIGNED_TO_DELIVERY")
+                .fulfilmentMode("DELIVERY").placedAt(LocalDateTime.now().minusMinutes(120))
+                .estimatedDeliveryMins(30).build();
+        OrderEntity candidate = OrderEntity.builder().orderId("CANDIDATE-ETA-2")
+                .checkoutGroupId("CHECKOUT-ETA-B").status("READY_FOR_PICKUP")
+                .fulfilmentMode("DELIVERY").placedAt(LocalDateTime.now())
+                .estimatedDeliveryMins(30).build();
+        when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
+        when(orderRepository.findLockedByOrderId("CANDIDATE-ETA-2")).thenReturn(Optional.of(candidate));
+        when(orderRepository.findByDeliveryAgent_AgentId("AGENT-1")).thenReturn(java.util.List.of(activeOrder));
+        when(jdbc.queryForObject("SELECT MAX_ACTIVE_ORDERS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(3);
+        when(jdbc.queryForObject("SELECT MAX_PICKUP_STOPS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(4);
+        when(jdbc.queryForObject("SELECT MULTI_ORDER_BATCHING_ENABLED FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(1);
+        when(jdbc.queryForObject("SELECT INDEPENDENT_CHECKOUT_BATCHING_ENABLED FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(1);
+        when(jdbc.queryForObject("SELECT ADD_ORDERS_AFTER_ROUTE_START_ENABLED FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(1);
+        when(jdbc.queryForObject("SELECT MAX_DELIVERY_WINDOW_GAP_MINS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(45);
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> deliveryService.claim("CANDIDATE-ETA-2", "AGENT-1", user()));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatus());
+        assertTrue(error.getMessage().contains("ETA windows"));
+        verify(googleRoutesService, never()).calculateDeliveryRouteKm(any());
+        verify(orderRepository, never()).save(any());
+    }
+
+    @Test
     void independentOrderIsRejectedWhenVerifiedRoadRouteIsUnavailable() {
         DeliveryAgentEntity agent = agent("ACTIVE");
         OrderEntity activeOrder = OrderEntity.builder().orderId("ACTIVE-ROUTE-1")
