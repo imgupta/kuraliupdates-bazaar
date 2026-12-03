@@ -521,7 +521,11 @@ public class DeliveryService {
         Integer maxGap = jdbc.queryForObject(
                 "SELECT MAX_DELIVERY_WINDOW_GAP_MINS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
                 Integer.class);
-        int allowedGap = maxGap == null ? 45 : Math.max(1, Math.min(maxGap, 240));
+        if (maxGap == null || maxGap < 1) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "Admin must configure the maximum buyer ETA gap before combining independent checkouts");
+        }
+        int allowedGap = Math.min(maxGap, 240);
         if (Duration.between(earliest, latest).toMinutes() > allowedGap) {
             throw new ApiException(HttpStatus.CONFLICT,
                     "The buyer delivery ETA windows are too far apart to combine on one route");
