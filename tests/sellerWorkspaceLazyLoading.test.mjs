@@ -27,12 +27,12 @@ test('seller workspaces are split into lazy-loaded chunks', () => {
 });
 
 test('each lazy seller workspace has an accessible loading fallback', () => {
-  assert.match(source, /const SellerWorkspaceLoading[\s\S]*?role="status"/);
+  assert.match(loader, /const SellerWorkspaceLoading[\s\S]*?role="status"/);
   for (const tab of ['overview', 'orders', 'inventory', 'payments', 'returns', 'complaints', 'purchase', 'billing', 'discounts', 'chats', 'settings']) {
     const position = source.indexOf(`activeTab === '${tab}'`);
     assert.notEqual(position, -1, `missing ${tab} workspace`);
     const fragment = source.slice(position, position + 420);
-    assert.match(fragment, /Suspense fallback=\{<SellerWorkspaceLoading \/>\}/, `${tab} needs a Suspense fallback`);
+    assert.match(fragment, /SellerWorkspaceLoader/, `${tab} needs a loading and error boundary`);
   }
 });
 
