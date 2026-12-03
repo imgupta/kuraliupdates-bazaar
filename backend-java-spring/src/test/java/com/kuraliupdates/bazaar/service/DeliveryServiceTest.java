@@ -182,6 +182,74 @@ class DeliveryServiceTest {
     }
 
     @Test
+    void independentOrderIsAddedOnlyWhenVerifiedRoadRouteFitsDetourPolicy() {
+        DeliveryAgentEntity agent = agent("ACTIVE");
+        OrderEntity activeOrder = OrderEntity.builder().orderId("ACTIVE-ROUTE-1")
+                .checkoutGroupId("CHECKOUT-A").status("PICKED_UP")
+                .fulfilmentMode("DELIVERY").build();
+        OrderEntity candidate = OrderEntity.builder().orderId("CANDIDATE-ROUTE-2")
+                .checkoutGroupId("CHECKOUT-B").status("READY_FOR_PICKUP")
+                .fulfilmentMode("DELIVERY").build();
+        when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
+        when(orderRepository.findLockedByOrderId("CANDIDATE-ROUTE-2")).thenReturn(Optional.of(candidate));
+        when(orderRepository.findByDeliveryAgent_AgentId("AGENT-1")).thenReturn(java.util.List.of(activeOrder));
+        when(jdbc.queryForObject("SELECT MAX_ACTIVE_ORDERS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(3);
+        when(jdbc.queryForObject("SELECT MAX_PICKUP_STOPS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(4);
+        when(jdbc.queryForObject("SELECT MULTI_ORDER_BATCHING_ENABLED FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(1);
+        when(jdbc.queryForObject("SELECT INDEPENDENT_CHECKOUT_BATCHING_ENABLED FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(1);
+        when(jdbc.queryForObject("SELECT ADD_ORDERS_AFTER_ROUTE_START_ENABLED FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(1);
+        when(jdbc.queryForObject("SELECT MAX_ROUTE_KM FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                BigDecimal.class)).thenReturn(new BigDecimal("8"));
+        when(jdbc.queryForObject("SELECT MAX_ROUTE_DETOUR_KM FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                BigDecimal.class)).thenReturn(new BigDecimal("2"));
+        when(googleRoutesService.calculateDeliveryRouteKm(any())).thenReturn(
+                new BigDecimal("2.50"), new BigDecimal("4.00"));
+        when(orderRepository.save(any(OrderEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        OrderEntity claimed = deliveryService.claim("CANDIDATE-ROUTE-2", "AGENT-1", user());
+
+        assertEquals("ASSIGNED_TO_DELIVERY", claimed.getStatus());
+        assertSame(agent, claimed.getDeliveryAgent());
+        verify(googleRoutesService, times(2)).calculateDeliveryRouteKm(any());
+    }
+
+    @Test
+    void independentOrderIsRejectedWhenVerifiedRoadRouteIsUnavailable() {
+        DeliveryAgentEntity agent = agent("ACTIVE");
+        OrderEntity activeOrder = OrderEntity.builder().orderId("ACTIVE-ROUTE-1")
+                .checkoutGroupId("CHECKOUT-A").status("ASSIGNED_TO_DELIVERY")
+                .fulfilmentMode("DELIVERY").build();
+        OrderEntity candidate = OrderEntity.builder().orderId("CANDIDATE-ROUTE-2")
+                .checkoutGroupId("CHECKOUT-B").status("READY_FOR_PICKUP")
+                .fulfilmentMode("DELIVERY").build();
+        when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
+        when(orderRepository.findLockedByOrderId("CANDIDATE-ROUTE-2")).thenReturn(Optional.of(candidate));
+        when(orderRepository.findByDeliveryAgent_AgentId("AGENT-1")).thenReturn(java.util.List.of(activeOrder));
+        when(jdbc.queryForObject("SELECT MAX_ACTIVE_ORDERS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(3);
+        when(jdbc.queryForObject("SELECT MAX_PICKUP_STOPS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(4);
+        when(jdbc.queryForObject("SELECT MULTI_ORDER_BATCHING_ENABLED FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(1);
+        when(jdbc.queryForObject("SELECT INDEPENDENT_CHECKOUT_BATCHING_ENABLED FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(1);
+        when(jdbc.queryForObject("SELECT ADD_ORDERS_AFTER_ROUTE_START_ENABLED FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(1);
+        when(googleRoutesService.calculateDeliveryRouteKm(any())).thenReturn(null);
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> deliveryService.claim("CANDIDATE-ROUTE-2", "AGENT-1", user()));
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.getStatus());
+        verify(orderRepository, never()).save(any());
+    }
+
+    @Test
     void agentCannotClaimOrderAlreadyClaimedOrNotReady() {
         DeliveryAgentEntity agent = agent("ACTIVE");
         OrderEntity order = OrderEntity.builder().orderId("ORD-1").status("PICKED_UP").build();
