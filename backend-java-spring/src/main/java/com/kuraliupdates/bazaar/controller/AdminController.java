@@ -573,6 +573,45 @@ public class AdminController {
     }
 
 
+    @GetMapping("/delivery/route-configuration")
+    @Transactional(readOnly = true)
+    @Operation(summary = "Read configurable multi-order delivery route limits")
+    public ResponseEntity<Map<String, Object>> getDeliveryRouteConfiguration() {
+        return ResponseEntity.ok(jdbcTemplate.queryForMap("""
+                SELECT MAX_ACTIVE_ORDERS AS "maxActiveOrders",
+                       MAX_PICKUP_STOPS AS "maxPickupStops",
+                       MAX_ROUTE_KM AS "maxRouteKm",
+                       MAX_ROUTE_DETOUR_KM AS "maxRouteDetourKm",
+                       MULTI_ORDER_BATCHING_ENABLED AS "multiOrderBatchingEnabled",
+                       INDEPENDENT_CHECKOUT_BATCHING_ENABLED AS "independentCheckoutBatchingEnabled",
+                       ADD_ORDERS_AFTER_ROUTE_START_ENABLED AS "addOrdersAfterRouteStartEnabled",
+                       UPDATED_AT AS "updatedAt"
+                  FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID = 1
+                """));
+    }
+
+    @PutMapping("/delivery/route-configuration")
+    @Transactional
+    @Operation(summary = "Update configurable multi-order delivery route limits")
+    public ResponseEntity<Map<String, Object>> updateDeliveryRouteConfiguration(
+            @RequestBody Map<String, Object> payload) {
+        BigDecimal maxOrders = configDecimal(payload, "maxActiveOrders", BigDecimal.ONE, BigDecimal.TEN);
+        BigDecimal maxStops = configDecimal(payload, "maxPickupStops", BigDecimal.ONE, new BigDecimal("20"));
+        BigDecimal maxRouteDetour = configDecimal(payload, "maxRouteDetourKm", BigDecimal.ZERO, new BigDecimal("20"));
+        int batching = configFlag(payload, "multiOrderBatchingEnabled");
+        int independent = configFlag(payload, "independentCheckoutBatchingEnabled");
+        int addAfterStart = configFlag(payload, "addOrdersAfterRouteStartEnabled");
+        jdbcTemplate.update("""
+                UPDATE DELIVERY_CONFIGURATION
+                   SET MAX_ACTIVE_ORDERS=?, MAX_PICKUP_STOPS=?, MAX_ROUTE_DETOUR_KM=?,
+                       MULTI_ORDER_BATCHING_ENABLED=?, INDEPENDENT_CHECKOUT_BATCHING_ENABLED=?,
+                       ADD_ORDERS_AFTER_ROUTE_START_ENABLED=?, UPDATED_AT=CURRENT_TIMESTAMP
+                 WHERE CONFIG_ID=1
+                """, maxOrders.intValueExact(), maxStops.intValueExact(), maxRouteDetour,
+                batching, independent, addAfterStart);
+        return getDeliveryRouteConfiguration();
+    }
+
     @GetMapping("/delivery/configuration")
     @Transactional(readOnly = true)
     @Operation(summary = "Read multi-seller delivery configuration")
