@@ -44,8 +44,8 @@ test('existing seller product validation and approval restrictions remain in pla
 });
 
 test('seller product form keeps accessible field labels and mobile touch targets', () => {
-  const portal = read('../src/features/seller/SellerPortal.tsx');
-  assert.match(portal, /aria-describedby="seller-product-stock-help"/);
-  assert.match(portal, /min-h-11 w-full rounded-xl border border-slate-300/);
-  assert.match(portal, /min-h-11 flex-1 rounded-xl/);
+  const form = read('../src/components/Seller/SellerProductFormWorkspace.tsx');
+  assert.match(form, /aria-describedby="seller-product-stock-help"/);
+  assert.match(form, /min-h-11 w-full min-w-0 rounded-xl border border-slate-300/);
+  assert.match(form, /min-h-11 min-w-0 flex-1 rounded-xl/);
 });
