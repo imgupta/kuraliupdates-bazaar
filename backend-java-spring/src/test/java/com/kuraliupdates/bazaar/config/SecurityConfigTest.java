@@ -57,8 +57,6 @@ class SecurityConfigTest {
     @org.springframework.test.context.bean.override.mockito.MockitoBean
     private DataSource dataSource;
 
-    @org.springframework.test.context.bean.override.mockito.MockitoBean
-    private DatabaseMigrationState migrationState;
 
     @Test
     void permitsOnlyExplicitPublicEntryPointsWithoutBearerToken() throws Exception {
