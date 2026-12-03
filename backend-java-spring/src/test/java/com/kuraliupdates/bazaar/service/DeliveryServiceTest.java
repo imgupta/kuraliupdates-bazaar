@@ -147,6 +147,41 @@ class DeliveryServiceTest {
     }
 
     @Test
+    void activeRouteCannotExceedConfiguredBuyerOrderCapacity() {
+        DeliveryAgentEntity agent = agent("ACTIVE");
+        OrderEntity candidate = OrderEntity.builder().orderId("CANDIDATE-4")
+                .checkoutGroupId("CHECKOUT-4").status("READY_FOR_PICKUP")
+                .fulfilmentMode("DELIVERY").build();
+        java.util.List<OrderEntity> active = java.util.List.of(
+                OrderEntity.builder().orderId("ACTIVE-1").checkoutGroupId("CHECKOUT-1")
+                        .status("ASSIGNED_TO_DELIVERY").build(),
+                OrderEntity.builder().orderId("ACTIVE-2").checkoutGroupId("CHECKOUT-2")
+                        .status("PICKED_UP").build(),
+                OrderEntity.builder().orderId("ACTIVE-3").checkoutGroupId("CHECKOUT-3")
+                        .status("ASSIGNED_TO_DELIVERY").build());
+        when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
+        when(orderRepository.findLockedByOrderId("CANDIDATE-4")).thenReturn(Optional.of(candidate));
+        when(orderRepository.findByDeliveryAgent_AgentId("AGENT-1")).thenReturn(active);
+        when(jdbc.queryForObject("SELECT MAX_ACTIVE_ORDERS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(3);
+        when(jdbc.queryForObject("SELECT MAX_PICKUP_STOPS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(4);
+        when(jdbc.queryForObject("SELECT MULTI_ORDER_BATCHING_ENABLED FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(1);
+        when(jdbc.queryForObject("SELECT INDEPENDENT_CHECKOUT_BATCHING_ENABLED FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(1);
+        when(jdbc.queryForObject("SELECT ADD_ORDERS_AFTER_ROUTE_START_ENABLED FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(1);
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> deliveryService.claim("CANDIDATE-4", "AGENT-1", user()));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatus());
+        assertTrue(error.getMessage().contains("capacity"));
+        verify(orderRepository, never()).save(any());
+    }
+
+    @Test
     void agentCannotClaimOrderAlreadyClaimedOrNotReady() {
         DeliveryAgentEntity agent = agent("ACTIVE");
         OrderEntity order = OrderEntity.builder().orderId("ORD-1").status("PICKED_UP").build();
