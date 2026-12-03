@@ -470,8 +470,14 @@ public class DeliveryService {
             List<OrderEntity> currentRouteOrders = new java.util.ArrayList<>(active);
             List<OrderEntity> proposedRouteOrders = new java.util.ArrayList<>(active);
             proposedRouteOrders.addAll(candidateOrders);
-            BigDecimal currentRouteKm = googleRoutesService.calculateDeliveryRouteKm(currentRouteOrders);
-            BigDecimal proposedRouteKm = googleRoutesService.calculateDeliveryRouteKm(proposedRouteOrders);
+            BigDecimal currentRouteKm = routeStarted
+                    ? googleRoutesService.calculateDeliveryRouteKm(currentRouteOrders,
+                            agent.getCurrentLatitude(), agent.getCurrentLongitude(), true)
+                    : googleRoutesService.calculateDeliveryRouteKm(currentRouteOrders);
+            BigDecimal proposedRouteKm = routeStarted
+                    ? googleRoutesService.calculateDeliveryRouteKm(proposedRouteOrders,
+                            agent.getCurrentLatitude(), agent.getCurrentLongitude(), true)
+                    : googleRoutesService.calculateDeliveryRouteKm(proposedRouteOrders);
             if (currentRouteKm == null || proposedRouteKm == null) {
                 throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
                         "A verified road route for this multi-order delivery is unavailable. The order cannot be added safely.");
@@ -545,7 +551,15 @@ public class DeliveryService {
         boolean started = active.stream().anyMatch(order -> "PICKED_UP".equalsIgnoreCase(order.getStatus())
                 || "OUT_FOR_DELIVERY".equalsIgnoreCase(order.getStatus()))
                 || (!existing.isEmpty() && existing.get(0).get("startedAt") != null);
-        BigDecimal distance = googleRoutesService.calculateDeliveryRouteKm(active);
+        BigDecimal distance = started
+                ? googleRoutesService.calculateDeliveryRouteKm(active,
+                        agent.getCurrentLatitude(), agent.getCurrentLongitude(), true)
+                : googleRoutesService.calculateDeliveryRouteKm(active);
+        if (distance == null && !existing.isEmpty()) {
+            distance = jdbc.queryForObject(
+                    "SELECT TOTAL_DISTANCE_KM FROM DELIVERY_ROUTES WHERE ROUTE_ID=?",
+                    BigDecimal.class, routeId);
+        }
         if (distance == null && active.size() == 1) distance = active.get(0).getDistanceKm();
         if (existing.isEmpty()) {
             jdbc.update("""
