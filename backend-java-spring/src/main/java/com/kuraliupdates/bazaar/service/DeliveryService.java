@@ -89,6 +89,7 @@ public class DeliveryService {
     public OrderEntity claim(String orderId, String agentId, com.kuraliupdates.bazaar.entity.UserEntity user) {
         DeliveryAgentEntity authenticatedAgent = findAgentForUser(user);
         requireActive(authenticatedAgent);
+        lockAgentForClaim(authenticatedAgent);
         requireAvailable(authenticatedAgent);
         if (!authenticatedAgent.getAgentId().equals(agentId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "You can only claim orders for your own delivery profile");
@@ -104,6 +105,7 @@ public class DeliveryService {
             throw new ApiException(HttpStatus.CONFLICT, "Order is not available for pickup");
         }
 
+        assertBatchCapacity(authenticatedAgent, List.of(order));
         order.setDeliveryAgent(authenticatedAgent);
         order.setStatus("ASSIGNED_TO_DELIVERY");
         order.setCombinedDeliveryBatchId(null);
@@ -123,6 +125,7 @@ public class DeliveryService {
             com.kuraliupdates.bazaar.entity.UserEntity user) {
         DeliveryAgentEntity agent = findAgentForUser(user);
         requireActive(agent);
+        lockAgentForClaim(agent);
         requireAvailable(agent);
         if (!agent.getAgentId().equals(agentId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "You can only claim jobs for your own delivery profile");
@@ -163,6 +166,7 @@ public class DeliveryService {
             throw new ApiException(HttpStatus.CONFLICT,
                     "Combined road route exceeds the configured limit. Claim these seller orders as separate delivery jobs.");
         }
+        assertBatchCapacity(agent, orders);
         String sharedOtp = String.format("%04d", secureRandom.nextInt(10_000));
         LocalDateTime now = LocalDateTime.now();
         BigDecimal groupPayout = configuredPayout("RIDER_BASE_PAYOUT", BigDecimal.valueOf(45))
@@ -348,6 +352,49 @@ public class DeliveryService {
 
         return Map.of("success", true, "message", "Delivery completed and configured rider payout credited.",
                 "completedOrders", deliveryOrders.size());
+    }
+
+    private void lockAgentForClaim(DeliveryAgentEntity agent) {
+        // Agent-level lock serializes claims for different orders across all app instances.
+        // It must be acquired before candidate-order locks to keep lock ordering consistent.
+        jdbc.queryForObject("SELECT AGENT_ID FROM DELIVERY_AGENTS WHERE AGENT_ID = ? FOR UPDATE",
+                String.class, agent.getAgentId());
+    }
+
+    private void assertBatchCapacity(DeliveryAgentEntity agent, List<OrderEntity> candidateOrders) {
+        List<OrderEntity> active = orderRepository.findByDeliveryAgent_AgentId(agent.getAgentId()).stream()
+                .filter(this::isActiveDeliveryOrder)
+                .toList();
+        Set<String> buyerOrderKeys = new java.util.HashSet<>();
+        active.forEach(order -> buyerOrderKeys.add(buyerOrderKey(order)));
+        candidateOrders.forEach(order -> buyerOrderKeys.add(buyerOrderKey(order)));
+
+        Integer configuredOrders = jdbc.queryForObject(
+                "SELECT MAX_ACTIVE_ORDERS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1", Integer.class);
+        Integer configuredStops = jdbc.queryForObject(
+                "SELECT MAX_PICKUP_STOPS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1", Integer.class);
+        int maxOrders = configuredOrders == null ? 3 : Math.max(1, Math.min(configuredOrders, 10));
+        int maxStops = configuredStops == null ? 4 : Math.max(1, Math.min(configuredStops, 20));
+        int pickupStops = active.size() + candidateOrders.size();
+        if (buyerOrderKeys.size() > maxOrders) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "Your active route is at capacity for buyer orders (" + maxOrders + ")");
+        }
+        if (pickupStops > maxStops) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "Your active route exceeds the configured seller pickup stop limit (" + maxStops + ")");
+        }
+    }
+
+    private boolean isActiveDeliveryOrder(OrderEntity order) {
+        return order != null && ("ASSIGNED_TO_DELIVERY".equalsIgnoreCase(order.getStatus())
+                || "PICKED_UP".equalsIgnoreCase(order.getStatus())
+                || "OUT_FOR_DELIVERY".equalsIgnoreCase(order.getStatus()));
+    }
+
+    private String buyerOrderKey(OrderEntity order) {
+        return order.getCheckoutGroupId() == null || order.getCheckoutGroupId().isBlank()
+                ? order.getOrderId() : order.getCheckoutGroupId();
     }
 
     private BigDecimal configuredPayout(String column, BigDecimal fallback) {
