@@ -381,9 +381,12 @@ export const DeliveryDashboard: React.FC = () => {
           <div className="flex items-center gap-2">
             <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></div>
             <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wide">
-              Active Trips En Route ({myActiveOrders.length})
+              My Active Route ({myActiveOrders.length} buyer orders)
             </h3>
           </div>
+          <p className="text-xs text-slate-500">
+            Compatible orders are shown together here. Confirm each seller pickup and complete each buyer order with its own handover OTP.
+          </p>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {myActiveOrders.map(ord => {
