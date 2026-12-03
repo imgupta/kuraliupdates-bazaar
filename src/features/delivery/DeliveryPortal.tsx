@@ -20,6 +20,7 @@ import { deliveryApi } from '../../services/domains/deliveryApi';
 import { LiveOrderMap } from '../../components/shared/LiveOrderMap';
 import { groupCheckoutOrders } from '../../entities/orderGrouping';
 import { DeliveryReturnsWorkspace } from '../../components/Delivery/DeliveryReturnsWorkspace';
+import type { DeliveryRouteResponse } from '../../types/delivery';
 
 
 const uniqueOrdersById = (items: Order[]): Order[] => {
@@ -63,7 +64,7 @@ export const DeliveryDashboard: React.FC = () => {
   const [availabilitySaving, setAvailabilitySaving] = useState(false);
   const [liveAvailableOrders, setLiveAvailableOrders] = useState<Order[]>([]);
   const [myAssignedOrders, setMyAssignedOrders] = useState<Order[]>([]);
-  const [currentRoute, setCurrentRoute] = useState<any>({ active: false, stops: [], orders: [] });
+  const [currentRoute, setCurrentRoute] = useState<DeliveryRouteResponse>({ active: false, stops: [], orders: [] });
   const [resendingOtp, setResendingOtp] = useState<Record<string, boolean>>({});
   const [otpCooldowns, setOtpCooldowns] = useState<Record<string, number>>({});
   const [pickupSaving, setPickupSaving] = useState<Record<string, boolean>>({});
@@ -407,7 +408,7 @@ export const DeliveryDashboard: React.FC = () => {
                 </div>
               </div>
               <ol className="space-y-2">
-                {(currentRoute.stops || []).map((stop: any) => (
+                {(currentRoute.stops || []).map(stop => (
                   <li key={stop.stopId} className="flex items-start gap-3 rounded-xl bg-slate-50 p-3">
                     <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${stop.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}`}>
                       {stop.sequence}
