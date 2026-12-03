@@ -63,6 +63,7 @@ export const DeliveryDashboard: React.FC = () => {
   const [availabilitySaving, setAvailabilitySaving] = useState(false);
   const [liveAvailableOrders, setLiveAvailableOrders] = useState<Order[]>([]);
   const [myAssignedOrders, setMyAssignedOrders] = useState<Order[]>([]);
+  const [currentRoute, setCurrentRoute] = useState<any>({ active: false, stops: [], orders: [] });
   const [resendingOtp, setResendingOtp] = useState<Record<string, boolean>>({});
   const [otpCooldowns, setOtpCooldowns] = useState<Record<string, number>>({});
   const [pickupSaving, setPickupSaving] = useState<Record<string, boolean>>({});
@@ -85,6 +86,7 @@ export const DeliveryDashboard: React.FC = () => {
           deliveryApi.getCurrentDeliveryAgent(),
           deliveryApi.getDeliveryAvailableJobs(),
           deliveryApi.getMyAssignedJobs(),
+          deliveryApi.getCurrentRoute(),
         ]);
         if (agentResult.status === 'fulfilled') setBackendAgent(agentResult.value);
         else console.warn('Unable to refresh delivery-agent profile:', agentResult.reason);
@@ -94,6 +96,10 @@ export const DeliveryDashboard: React.FC = () => {
 
         if (assignedResult.status === 'fulfilled') setMyAssignedOrders(assignedResult.value as Order[]);
         else console.warn('Unable to refresh assigned delivery jobs:', assignedResult.reason);
+        const routeResult = await deliveryApi.getCurrentRoute().then(value => ({ status: 'fulfilled' as const, value }))
+          .catch(reason => ({ status: 'rejected' as const, reason }));
+        if (routeResult.status === 'fulfilled') setCurrentRoute(routeResult.value);
+        else console.warn('Unable to refresh persisted rider route:', routeResult.reason);
 
         try {
           await syncWithBackend();
@@ -387,6 +393,38 @@ export const DeliveryDashboard: React.FC = () => {
           <p className="text-xs text-slate-500">
             Compatible orders are shown together here. Confirm each seller pickup and complete each buyer order with its own handover OTP.
           </p>
+          {currentRoute?.active && (
+            <div className="rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-extrabold uppercase tracking-wide text-emerald-800">Dispatch route plan</p>
+                  <p className="text-[11px] text-slate-500">Route {String(currentRoute.route?.routeId || '').slice(0, 8)} · Revision {currentRoute.route?.revision ?? 1}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm font-black text-slate-900">{currentRoute.route?.totalDistanceKm ?? '—'} km</p>
+                  <p className="text-[10px] text-slate-500">Verified route distance</p>
+                </div>
+              </div>
+              <ol className="space-y-2">
+                {(currentRoute.stops || []).map((stop: any) => (
+                  <li key={stop.stopId} className="flex items-start gap-3 rounded-xl bg-slate-50 p-3">
+                    <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${stop.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}`}>
+                      {stop.sequence}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-slate-900">
+                        {stop.type === 'SELLER_PICKUP' ? 'Pickup · ' : 'Drop-off · '}{stop.label || stop.locality || stop.orderId}
+                      </p>
+                      <p className="text-[11px] text-slate-500">{stop.address || stop.locality || 'Address unavailable'}</p>
+                    </div>
+                    <span className={`shrink-0 text-[10px] font-bold ${stop.status === 'COMPLETED' ? 'text-emerald-700' : 'text-amber-700'}`}>
+                      {stop.status === 'COMPLETED' ? 'Done' : 'Pending'}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {myActiveOrders.map(ord => {
