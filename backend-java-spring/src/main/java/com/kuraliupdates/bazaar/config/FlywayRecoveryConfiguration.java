@@ -12,9 +12,7 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.RejectedExecutionException;
 import java.util.stream.Collectors;
 
 import org.flywaydb.core.Flyway;
@@ -22,22 +20,16 @@ import org.flywaydb.core.api.MigrationInfo;
 import org.flywaydb.core.api.MigrationState;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.boot.flyway.autoconfigure.FlywayMigrationInitializer;
 import org.springframework.boot.flyway.autoconfigure.FlywayMigrationStrategy;
-import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.Ordered;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
 /**
- * Runs Flyway after the servlet container has bound its HTTP port.
+ * Runs Flyway synchronously as part of Spring Boot startup.
  *
- * The listener can therefore satisfy Render's port detection while Oracle
- * connectivity/migration proceeds. MigrationReadinessFilter blocks all
- * application traffic until migration succeeds. The narrowly-scoped V30
+ * Oracle connectivity and schema migrations must complete before the web
+ * application is considered started. Transient connection failures receive
+ * bounded retries; migration errors fail startup. The narrowly-scoped V30
  * recovery remains unchanged and is never broadened automatically.
  */
 @Configuration
@@ -47,65 +39,14 @@ public class FlywayRecoveryConfiguration {
     private static final int MAX_MIGRATION_ATTEMPTS = 4;
     private static final long[] RETRY_BACKOFF_MILLIS = {3_000L, 8_000L, 15_000L};
 
-    @Bean(name = "flywayMigrationExecutor")
-    ThreadPoolTaskExecutor flywayMigrationExecutor() {
-        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-        executor.setCorePoolSize(1);
-        executor.setMaxPoolSize(1);
-        executor.setQueueCapacity(1);
-        executor.setThreadNamePrefix("flyway-startup-migration-");
-        // Allow an in-flight Oracle migration a bounded graceful shutdown window.
-        executor.setWaitForTasksToCompleteOnShutdown(true);
-        executor.setAwaitTerminationSeconds(120);
-        return executor;
-    }
-
     @Bean
-    FlywayMigrationStrategy flywayMigrationStrategy(
-            DatabaseMigrationState migrationState,
-            @Qualifier("flywayMigrationExecutor") Executor executor) {
-        return flyway -> scheduleMigration(flyway, migrationState, executor);
+    FlywayMigrationStrategy flywayMigrationStrategy() {
+        return FlywayRecoveryConfiguration::migrateSynchronously;
     }
 
-    @Bean
-    FilterRegistrationBean<MigrationReadinessFilter> migrationReadinessFilterRegistration(
-            DatabaseMigrationState migrationState) {
-        FilterRegistrationBean<MigrationReadinessFilter> registration =
-                new FilterRegistrationBean<>(new MigrationReadinessFilter(migrationState));
-        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 20);
-        registration.addUrlPatterns("/*");
-        return registration;
-    }
-
-    /**
-     * Global lazy initialization can defer the Flyway initializer. An
-     * ApplicationRunner is invoked after context refresh, when the embedded
-     * server has already bound its port. Its dependency forces Flyway's
-     * initializer to run even when no JPA repository has requested it yet.
-     */
-    @Bean
-    ApplicationRunner ensureFlywayMigrationScheduled(FlywayMigrationInitializer initializer) {
-        return args -> log.info("Flyway migration initializer is active; API readiness remains gated.");
-    }
-
-    static void scheduleMigration(Flyway flyway, DatabaseMigrationState migrationState, Executor executor) {
-        migrationState.markRunning();
-        try {
-            executor.execute(() -> {
-                try {
-                    migrateWithTransientRetry(flyway);
-                    migrationState.markReady();
-                    log.info("Flyway startup migration completed; API readiness gate opened.");
-                } catch (RuntimeException failure) {
-                    migrationState.markFailed(failure);
-                    log.error("Flyway startup migration failed; API remains unready. Safe cause summary: {}",
-                            safeFailureSummary(failure));
-                }
-            });
-        } catch (RejectedExecutionException failure) {
-            migrationState.markFailed(failure);
-            throw failure;
-        }
+    static void migrateSynchronously(Flyway flyway) {
+        migrateWithTransientRetry(flyway);
+        log.info("Flyway startup migration completed; database initialization succeeded.");
     }
 
     /**
