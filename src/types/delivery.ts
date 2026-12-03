@@ -88,5 +88,6 @@ export interface DeliveryAgentProfile {
   phone?: string | null;
   email?: string | null;
   available?: boolean;
+  availableForJobs?: boolean;
   status?: string | null;
 }
