@@ -163,6 +163,8 @@ class DeliveryServiceTest {
         when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
         when(orderRepository.findLockedByOrderId("CANDIDATE-4")).thenReturn(Optional.of(candidate));
         when(orderRepository.findByDeliveryAgent_AgentId("AGENT-1")).thenReturn(active);
+        when(jdbc.queryForObject("SELECT COUNT(*) FROM DELIVERY_ROUTES WHERE AGENT_ID=? AND STATUS='IN_PROGRESS'",
+                Integer.class, "AGENT-1")).thenReturn(0);
         when(jdbc.queryForObject("SELECT MAX_ACTIVE_ORDERS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
                 Integer.class)).thenReturn(3);
         when(jdbc.queryForObject("SELECT MAX_PICKUP_STOPS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
@@ -173,6 +175,8 @@ class DeliveryServiceTest {
                 Integer.class)).thenReturn(1);
         when(jdbc.queryForObject("SELECT ADD_ORDERS_AFTER_ROUTE_START_ENABLED FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
                 Integer.class)).thenReturn(1);
+        when(jdbc.queryForObject("SELECT MAX_DELIVERY_WINDOW_GAP_MINS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(45);
         when(jdbc.queryForObject("SELECT MAX_DELIVERY_WINDOW_GAP_MINS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
                 Integer.class)).thenReturn(45);
 
@@ -200,6 +204,8 @@ class DeliveryServiceTest {
         when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
         when(orderRepository.findLockedByOrderId("CANDIDATE-ROUTE-2")).thenReturn(Optional.of(candidate));
         when(orderRepository.findByDeliveryAgent_AgentId("AGENT-1")).thenReturn(java.util.List.of(activeOrder));
+        when(jdbc.queryForObject("SELECT COUNT(*) FROM DELIVERY_ROUTES WHERE AGENT_ID=? AND STATUS='IN_PROGRESS'",
+                Integer.class, "AGENT-1")).thenReturn(0);
         when(jdbc.queryForObject("SELECT MAX_ACTIVE_ORDERS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
                 Integer.class)).thenReturn(3);
         when(jdbc.queryForObject("SELECT MAX_PICKUP_STOPS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
@@ -239,6 +245,8 @@ class DeliveryServiceTest {
         when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
         when(orderRepository.findLockedByOrderId("CANDIDATE-ETA-2")).thenReturn(Optional.of(candidate));
         when(orderRepository.findByDeliveryAgent_AgentId("AGENT-1")).thenReturn(java.util.List.of(activeOrder));
+        when(jdbc.queryForObject("SELECT COUNT(*) FROM DELIVERY_ROUTES WHERE AGENT_ID=? AND STATUS='IN_PROGRESS'",
+                Integer.class, "AGENT-1")).thenReturn(0);
         when(jdbc.queryForObject("SELECT MAX_ACTIVE_ORDERS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
                 Integer.class)).thenReturn(3);
         when(jdbc.queryForObject("SELECT MAX_PICKUP_STOPS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
@@ -266,13 +274,17 @@ class DeliveryServiceTest {
         DeliveryAgentEntity agent = agent("ACTIVE");
         OrderEntity activeOrder = OrderEntity.builder().orderId("ACTIVE-ROUTE-1")
                 .checkoutGroupId("CHECKOUT-A").status("ASSIGNED_TO_DELIVERY")
-                .fulfilmentMode("DELIVERY").build();
+                .fulfilmentMode("DELIVERY").placedAt(LocalDateTime.now().minusMinutes(2))
+                .estimatedDeliveryMins(30).build();
         OrderEntity candidate = OrderEntity.builder().orderId("CANDIDATE-ROUTE-2")
                 .checkoutGroupId("CHECKOUT-B").status("READY_FOR_PICKUP")
-                .fulfilmentMode("DELIVERY").build();
+                .fulfilmentMode("DELIVERY").placedAt(LocalDateTime.now())
+                .estimatedDeliveryMins(30).build();
         when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
         when(orderRepository.findLockedByOrderId("CANDIDATE-ROUTE-2")).thenReturn(Optional.of(candidate));
         when(orderRepository.findByDeliveryAgent_AgentId("AGENT-1")).thenReturn(java.util.List.of(activeOrder));
+        when(jdbc.queryForObject("SELECT COUNT(*) FROM DELIVERY_ROUTES WHERE AGENT_ID=? AND STATUS='IN_PROGRESS'",
+                Integer.class, "AGENT-1")).thenReturn(0);
         when(jdbc.queryForObject("SELECT MAX_ACTIVE_ORDERS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
                 Integer.class)).thenReturn(3);
         when(jdbc.queryForObject("SELECT MAX_PICKUP_STOPS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
