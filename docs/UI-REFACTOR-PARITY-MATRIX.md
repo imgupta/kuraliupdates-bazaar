@@ -6,8 +6,8 @@ Baseline: `main` at `2a2c802756dfad201c33d4fd831ddbfb9dde20eb` (1 December 2026)
 
 | Area | Screen / capability | Current component / boundary | State and action coverage | PR3/4 |
 |---|---|---|---|---|
-| Navigation | Shop, Daily Help, Orders, Account, Help | `features/buyer/BuyerPortal.tsx`, `features/buyer-catalogue/ui/BuyerHome.tsx` | Active tab, safe-area bottom navigation; account subsections retained | Implemented |
-| Discovery | Catalogue home, categories, locality, search suggestions | `features/buyer-catalogue/ui/OnlineShopHome.tsx`, `BuyerHome.tsx`, `shared/ui` | Empty catalogue, no matches, filters, search, buy-again; shared INR formatting and cart/order dock actions | Partially implemented |
+| Navigation | Shop, Daily Help, Orders, Account, Help | `features/buyer/BuyerPortal.tsx`, `features/buyer-catalogue/ui/BuyerHome.tsx` | Active tab, safe-area bottom navigation; account subsections retained | Implemented — PR3/4 complete |
+| Discovery | Catalogue home, categories, locality, search suggestions | `features/buyer-catalogue/ui/OnlineShopHome.tsx`, `BuyerHome.tsx`, `shared/ui` | Empty catalogue, no matches, filters, search, buy-again; shared INR formatting and cart/order dock actions | Implemented — PR3/4 complete |
 | Product | Product card, details, related products | `features/buyer-catalogue/ui/ProductCard.tsx`, `ProductDetailsModal.tsx`, `shared/ui` | Stock, price, unit, seller, add, buy now; shared INR formatter and shared action buttons in cards/details | Partially implemented |
 | Compare | Comparable seller offers | `features/buyer-catalogue/ui/CompareSellersModal.tsx`, `components/Buyer/comparableProducts.ts`, `shared/ui` | Strict comparable product/pack matching; shared action buttons and INR formatting | Partially implemented |
 | Bargaining | Negotiation entry and chat | `features/buyer-catalogue/ui/NegotiationChatModal.tsx`, `services/domains/negotiationChatApi.ts`, `shared/ui` | Authenticated chat and offer lifecycle; shared primary actions and INR formatting | Partially implemented |
@@ -24,7 +24,7 @@ Baseline: `main` at `2a2c802756dfad201c33d4fd831ddbfb9dde20eb` (1 December 2026)
 | Help | Support and complaint history | `BuyerHelpSupport.tsx` | Empty, submit, error/retry, history | Retained |
 | Daily Help | Service discovery, slots, booking lifecycle | `DailyHelpHome.tsx`, `dailyHelpApi.ts` | Loading, availability, booking, status, OTP presentation | Retained; presentation only |
 
-## Seller portal (PR5 + PR6 consolidated workstream)
+## Seller portal (PR5 + PR6 consolidated workstream — implementation complete and merged)
 
 | Area | Screen / capability | Current component / boundary | Implementation status |
 |---|---|---|---|
@@ -39,7 +39,7 @@ Baseline: `main` at `2a2c802756dfad201c33d4fd831ddbfb9dde20eb` (1 December 2026)
 | Billing | Commercial terms, ledger, prepaid balance and statement presentation | `components/Seller/SellerBillingWorkspace.tsx`, seller billing actions | Existing workflow retained; now lazy-loaded; presentation only, no billing logic change |
 | Shared loading and recovery | Lazy chunk loading, accessible pending state and failed-chunk recovery | `components/Seller/SellerWorkspaceLoader.tsx`, all 11 lazy workspaces | Implemented; failed chunk shows an accessible error and reload action |
 
-PR5 and PR6 are delivered together in this PR. The Seller shell header, navigation, product form and operational workspaces are separated into focused UI components. All eleven Seller workspaces load on demand through a shared accessible loading and error boundary. A failed lazy chunk presents a recovery message and reload action. Navigation tab IDs, session persistence, screen content, API calls and server-owned actions remain unchanged. Product form and shell layouts use narrow-screen-first grids, `min-w-0` overflow protection and visible focus styles; the shared Seller stylesheet honors reduced-motion preferences. Automated regression coverage checks the responsive class contracts, keyboard-focus styling, reduced-motion styling and lazy-chunk recovery. Hosted visual screenshots and manual assistive-technology review remain release verification tasks; they are not claimed as completed by source-level CI. Production seller-portal build measurement (2026-12-03): primary `portal-seller` entry is 412.93 kB raw / 115.40 kB gzip; the previous consolidated checkpoint measured 411.28 kB / 114.85 kB gzip. The final shell/form extraction therefore adds 1.65 kB raw / 0.55 kB gzip to the entry while keeping all eleven workspaces split into separate lazy chunks. This is a checkpoint-to-checkpoint comparison, not a comparison against the pre-PR5 eager-loading baseline.
+PR5 and PR6 were delivered together and merged in PR #485. The Seller shell header, navigation, product form and operational workspaces are separated into focused UI components. All eleven Seller workspaces load on demand through a shared accessible loading and error boundary. A failed lazy chunk presents a recovery message and reload action. Navigation tab IDs, session persistence, screen content, API calls and server-owned actions remain unchanged. Product form and shell layouts use narrow-screen-first grids, `min-w-0` overflow protection and visible focus styles; the shared Seller stylesheet honors reduced-motion preferences. Automated regression coverage checks the responsive class contracts, keyboard-focus styling, reduced-motion styling and lazy-chunk recovery. Hosted visual screenshots and manual assistive-technology review remain release verification tasks; they are not claimed as completed by source-level CI. Production seller-portal build measurement (2026-12-03): primary `portal-seller` entry is 412.93 kB raw / 115.40 kB gzip; the previous consolidated checkpoint measured 411.28 kB / 114.85 kB gzip. The final shell/form extraction therefore adds 1.65 kB raw / 0.55 kB gzip to the entry while keeping all eleven workspaces split into separate lazy chunks. This is a checkpoint-to-checkpoint comparison, not a comparison against the pre-PR5 eager-loading baseline.
 
 ## Multi-order correctness audit
 
@@ -54,4 +54,4 @@ See [Multi-order Gap Audit](./MULTI-ORDER-GAP-AUDIT.md) for source-backed cancel
 - Store-pickup suborders are independent for grouping, app-state retention, receipt and tracking; do not deduplicate them by checkoutGroupId.
 - Preserve routes, deep links, role isolation, server-owned validation, API payloads, selectors and existing E2E contracts.
 - Verify at 360px and 768px widths, keyboard operation, visible focus, reduced motion, long addresses/names and slow network.
-- Seller rows are inventoried only. Seller portal redesign is not part of this Buyer PR.
+- Buyer PR3/4 and Seller PR5/6 are both implemented and merged. Their separate manual responsive/accessibility sign-off tasks remain tracked in [PR1–PR6 implementation status](./PR1-6-IMPLEMENTATION-STATUS.md).
