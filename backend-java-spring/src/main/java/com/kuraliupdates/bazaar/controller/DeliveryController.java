@@ -47,6 +47,13 @@ public class DeliveryController {
         return ResponseEntity.ok(deliveryService.availableJobs(user).stream().map(AvailableDeliveryJobResponse::from).toList());
     }
 
+    @GetMapping("/route")
+    @Transactional(readOnly = true)
+    @Operation(summary = "Get the authenticated rider's persisted active route and ordered stops")
+    public ResponseEntity<Map<String, Object>> getCurrentRoute(Authentication authentication) {
+        return ResponseEntity.ok(deliveryService.currentRoute(requireUser(authentication)));
+    }
+
     @GetMapping("/jobs/mine")
     @Transactional(readOnly = true)
     @Operation(summary = "Get active deliveries assigned to the authenticated delivery partner")
