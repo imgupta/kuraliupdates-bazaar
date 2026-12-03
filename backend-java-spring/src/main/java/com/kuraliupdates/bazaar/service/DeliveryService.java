@@ -199,6 +199,7 @@ public class DeliveryService {
     public OrderEntity confirmSellerPickup(String orderId, com.kuraliupdates.bazaar.entity.UserEntity user) {
         DeliveryAgentEntity agent = findAgentForUser(user);
         requireActive(agent);
+        lockAgentForClaim(agent);
         OrderEntity order = orderRepository.findLockedByOrderId(orderId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Seller order not found"));
         if (order.getDeliveryAgent() == null
@@ -311,6 +312,7 @@ public class DeliveryService {
     public Map<String, Object> verifyDeliveryOtp(String orderId, String enteredOtp, com.kuraliupdates.bazaar.entity.UserEntity user) {
         DeliveryAgentEntity authenticatedAgent = findAgentForUser(user);
         requireActive(authenticatedAgent);
+        lockAgentForClaim(authenticatedAgent);
         if (enteredOtp == null || !enteredOtp.matches("\\d{4}")) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Delivery OTP must be 4 digits");
         }
