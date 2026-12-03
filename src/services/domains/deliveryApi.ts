@@ -52,6 +52,18 @@ export const deliveryApi = {
     return (Array.isArray(data) ? data : []).map(mapBackendOrder);
   },
 
+  async getCurrentRoute(): Promise<any> {
+    const token = localStorage.getItem('kurali_auth_token');
+    if (!token) throw new Error('Your delivery session has expired. Please sign in again.');
+    const res = await fetch(`${API_BASE_URL}/delivery/route`, {
+      headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.message || data?.error || `Unable to load your active route (HTTP ${res.status})`);
+    return data || { active: false, stops: [], orders: [] };
+  },
+
   async getMyAssignedJobs(): Promise<any[]> {
     const token = localStorage.getItem('kurali_auth_token');
     if (!token) return [];
