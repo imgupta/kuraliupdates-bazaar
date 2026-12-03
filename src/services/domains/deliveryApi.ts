@@ -5,6 +5,7 @@
  */
 import { API_BASE_URL } from '../http/apiConfig';
 import { mapBackendOrder } from '../../entities/orderMapping';
+import type { DeliveryRouteResponse } from '../../types/delivery';
 import { trackingApi } from './trackingApi';
 
 export const deliveryApi = {
@@ -23,8 +24,6 @@ export const deliveryApi = {
     }
   },
 
-
-
   async setAvailability(available: boolean): Promise<any> {
     const token = localStorage.getItem('kurali_auth_token');
     if (!token) throw new Error('Your delivery session has expired. Please sign in again.');
@@ -38,8 +37,6 @@ export const deliveryApi = {
     return data;
   },
 
-
-
   async getDeliveryAvailableJobs(): Promise<any[]> {
     const token = localStorage.getItem('kurali_auth_token');
     if (!token) throw new Error('Your delivery session has expired. Please sign in again.');
@@ -52,16 +49,17 @@ export const deliveryApi = {
     return (Array.isArray(data) ? data : []).map(mapBackendOrder);
   },
 
-  async getCurrentRoute(): Promise<any> {
+  async getCurrentRoute(): Promise<DeliveryRouteResponse> {
     const token = localStorage.getItem('kurali_auth_token');
     if (!token) throw new Error('Your delivery session has expired. Please sign in again.');
-    const res = await fetch(`${API_BASE_URL}/delivery/route/current`, {
+    // Keep this path aligned with DeliveryController's @GetMapping("/route").
+    const res = await fetch(`${API_BASE_URL}/delivery/route`, {
       headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
       cache: 'no-store',
     });
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || data?.error || `Unable to load your active route (HTTP ${res.status})`);
-    return data || { active: false, stops: [], orders: [] };
+    return (data || { active: false, stops: [], orders: [] }) as DeliveryRouteResponse;
   },
 
   async getMyAssignedJobs(): Promise<any[]> {
