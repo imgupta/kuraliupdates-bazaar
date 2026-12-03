@@ -1,6 +1,6 @@
 -- Persist one active rider route with independently tracked buyer orders and ordered stops.
 ALTER TABLE DELIVERY_CONFIGURATION ADD (
-    MAX_DELIVERY_WINDOW_GAP_MINS NUMBER(4) DEFAULT 45 NOT NULL
+    MAX_DELIVERY_WINDOW_GAP_MINS NUMBER(4)
 );
 
 CREATE TABLE DELIVERY_ROUTES (
