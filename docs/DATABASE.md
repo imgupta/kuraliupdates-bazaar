@@ -104,7 +104,7 @@ V71 adds:
 
 The route API is GET /delivery/route. The delivery portal reads this endpoint and displays the persisted ordered stops. Order rows remain authoritative for commercial, payment, OTP and per-buyer-order completion state; route tables are dispatch/route projections only.
 
-Route ordering is deterministic: seller pickups first, then distinct buyer drop-offs. It is not a continuously optimized navigation itinerary. ETA compatibility compares PLACED_AT + ESTIMATED_DELIVERY_MINS (or Admin's configured estimate) across distinct buyer orders against MAX_DELIVERY_WINDOW_GAP_MINS. This is an estimate compatibility check, not a promised-delivery SLA. V70/V71 source presence does not prove either migration has been applied to an Oracle environment.
+Route ordering is deterministic: remaining seller pickups first, then distinct buyer drop-offs. After a route starts, distance checks originate from the rider's latest GPS coordinates and omit seller pickups already marked complete; additions fail closed when current rider coordinates are unavailable. It is not a continuously optimized navigation itinerary. ETA compatibility compares PLACED_AT + ESTIMATED_DELIVERY_MINS (or Admin's configured estimate) across distinct buyer orders against MAX_DELIVERY_WINDOW_GAP_MINS. This is an estimate compatibility check, not a promised-delivery SLA. V70/V71 source presence does not prove either migration has been applied to an Oracle environment.
 
 ## Source-confirmed relationship hints
 
