@@ -91,31 +91,50 @@ public class GoogleRoutesService {
      * each independent buyer drop-off. Missing or unverified coordinates fail closed.
      */
     public BigDecimal calculateDeliveryRouteKm(List<OrderEntity> orders) {
+        return calculateDeliveryRouteKm(orders, null, null, false);
+    }
+
+    /**
+     * For a route already in progress, calculate only the remaining seller pickups and
+     * buyer drop-offs from the rider's latest verified GPS position. Missing GPS fails closed.
+     */
+    public BigDecimal calculateDeliveryRouteKm(List<OrderEntity> orders, BigDecimal riderLatitude,
+            BigDecimal riderLongitude, boolean routeStarted) {
         if (apiKey == null || apiKey.isBlank() || orders == null || orders.isEmpty()) return null;
+        if (routeStarted && (riderLatitude == null || riderLongitude == null)) return null;
         Map<String, OrderEntity> sellerStops = new LinkedHashMap<>();
         Map<String, OrderEntity> buyerStops = new LinkedHashMap<>();
         for (OrderEntity order : orders) {
-            if (order.getSeller() == null
-                    || !Boolean.TRUE.equals(order.getSeller().getLocationVerified())
-                    || order.getSeller().getLatitude() == null
-                    || order.getSeller().getLongitude() == null
-                    || order.getDeliveryLatitude() == null
-                    || order.getDeliveryLongitude() == null) return null;
-            sellerStops.putIfAbsent(order.getOrderId(), order);
+            if (order.getDeliveryLatitude() == null || order.getDeliveryLongitude() == null) return null;
+            boolean sellerPickupPending = !routeStarted
+                    || "ASSIGNED_TO_DELIVERY".equalsIgnoreCase(order.getStatus());
+            if (sellerPickupPending) {
+                if (order.getSeller() == null
+                        || !Boolean.TRUE.equals(order.getSeller().getLocationVerified())
+                        || order.getSeller().getLatitude() == null
+                        || order.getSeller().getLongitude() == null) return null;
+                sellerStops.putIfAbsent(order.getOrderId(), order);
+            }
             String buyerKey = order.getCheckoutGroupId() == null || order.getCheckoutGroupId().isBlank()
                     ? order.getOrderId() : order.getCheckoutGroupId();
             buyerStops.putIfAbsent(buyerKey, order);
         }
         List<OrderEntity> sellers = new ArrayList<>(sellerStops.values());
         List<OrderEntity> buyers = new ArrayList<>(buyerStops.values());
-        if (sellers.isEmpty() || buyers.isEmpty()) return null;
+        if (buyers.isEmpty()) return null;
 
-        Map<String, Object> origin = waypoint(sellers.get(0).getSeller().getLatitude(),
-                sellers.get(0).getSeller().getLongitude());
+        Map<String, Object> origin;
+        if (routeStarted) {
+            origin = waypoint(riderLatitude, riderLongitude);
+        } else {
+            if (sellers.isEmpty()) return null;
+            origin = waypoint(sellers.get(0).getSeller().getLatitude(),
+                    sellers.get(0).getSeller().getLongitude());
+        }
         OrderEntity lastBuyer = buyers.get(buyers.size() - 1);
         Map<String, Object> destination = waypoint(lastBuyer.getDeliveryLatitude(), lastBuyer.getDeliveryLongitude());
         List<Map<String, Object>> intermediates = new ArrayList<>();
-        for (int i = 1; i < sellers.size(); i++) {
+        for (int i = routeStarted ? 0 : 1; i < sellers.size(); i++) {
             OrderEntity seller = sellers.get(i);
             intermediates.add(waypoint(seller.getSeller().getLatitude(), seller.getSeller().getLongitude()));
         }
