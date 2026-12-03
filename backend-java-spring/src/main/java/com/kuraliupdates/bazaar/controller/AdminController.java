@@ -597,6 +597,7 @@ public class AdminController {
                        MULTI_ORDER_BATCHING_ENABLED AS "multiOrderBatchingEnabled",
                        INDEPENDENT_CHECKOUT_BATCHING_ENABLED AS "independentCheckoutBatchingEnabled",
                        ADD_ORDERS_AFTER_ROUTE_START_ENABLED AS "addOrdersAfterRouteStartEnabled",
+                       MAX_DELIVERY_WINDOW_GAP_MINS AS "maxDeliveryWindowGapMins",
                        UPDATED_AT AS "updatedAt"
                   FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID = 1
                 """));
@@ -627,7 +628,8 @@ public class AdminController {
                        MAX_ROUTE_DETOUR_KM AS "maxRouteDetourKm",
                        MULTI_ORDER_BATCHING_ENABLED AS "multiOrderBatchingEnabled",
                        INDEPENDENT_CHECKOUT_BATCHING_ENABLED AS "independentCheckoutBatchingEnabled",
-                       ADD_ORDERS_AFTER_ROUTE_START_ENABLED AS "addOrdersAfterRouteStartEnabled"
+                       ADD_ORDERS_AFTER_ROUTE_START_ENABLED AS "addOrdersAfterRouteStartEnabled",
+                       MAX_DELIVERY_WINDOW_GAP_MINS AS "maxDeliveryWindowGapMins"
                   FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1
                 """);
         int maxActiveOrders = optionalConfigDecimal(payload, currentRouteConfig, "maxActiveOrders", BigDecimal.ONE, BigDecimal.TEN).intValueExact();
@@ -636,6 +638,8 @@ public class AdminController {
         int multiOrderBatching = optionalConfigFlag(payload, currentRouteConfig, "multiOrderBatchingEnabled");
         int independentBatching = optionalConfigFlag(payload, currentRouteConfig, "independentCheckoutBatchingEnabled");
         int addAfterStart = optionalConfigFlag(payload, currentRouteConfig, "addOrdersAfterRouteStartEnabled");
+        int maxDeliveryWindowGap = optionalConfigDecimal(payload, currentRouteConfig, "maxDeliveryWindowGapMins",
+                BigDecimal.ONE, new BigDecimal("240")).intValueExact();
         jdbcTemplate.update("""
                 UPDATE DELIVERY_CONFIGURATION
                    SET NEARBY_RADIUS_KM=?, MAX_SELLERS_PER_BATCH=?, MAX_ROUTE_KM=?,
@@ -644,13 +648,14 @@ public class AdminController {
                        FLEXIBLE_FALLBACK=?, STORE_PICKUP_ENABLED=?, OTP_RESEND_TIMEOUT_SECONDS=?, ESTIMATED_DELIVERY_MINS=?,
                        MAX_ACTIVE_ORDERS=?, MAX_PICKUP_STOPS=?, MAX_ROUTE_DETOUR_KM=?,
                        MULTI_ORDER_BATCHING_ENABLED=?, INDEPENDENT_CHECKOUT_BATCHING_ENABLED=?,
-                       ADD_ORDERS_AFTER_ROUTE_START_ENABLED=?, UPDATED_AT=CURRENT_TIMESTAMP
+                       ADD_ORDERS_AFTER_ROUTE_START_ENABLED=?, MAX_DELIVERY_WINDOW_GAP_MINS=?,
+                       UPDATED_AT=CURRENT_TIMESTAMP
                  WHERE CONFIG_ID=1
                 """, radius, maxSellers, maxRoute, customerBase, customerPerKm, riderBase,
                 riderPerKm, wait.intValueExact(), batch, fallback, pickup, otpResendTimeout,
                 estimatedDeliveryMins == 0 ? null : estimatedDeliveryMins,
                 maxActiveOrders, maxPickupStops, maxRouteDetour, multiOrderBatching,
-                independentBatching, addAfterStart);
+                independentBatching, addAfterStart, maxDeliveryWindowGap);
         return getDeliveryConfiguration();
     }
 
