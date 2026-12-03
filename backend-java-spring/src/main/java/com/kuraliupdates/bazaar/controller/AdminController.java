@@ -638,8 +638,24 @@ public class AdminController {
         int multiOrderBatching = optionalConfigFlag(payload, currentRouteConfig, "multiOrderBatchingEnabled");
         int independentBatching = optionalConfigFlag(payload, currentRouteConfig, "independentCheckoutBatchingEnabled");
         int addAfterStart = optionalConfigFlag(payload, currentRouteConfig, "addOrdersAfterRouteStartEnabled");
-        int maxDeliveryWindowGap = optionalConfigDecimal(payload, currentRouteConfig, "maxDeliveryWindowGapMins",
-                BigDecimal.ONE, new BigDecimal("240")).intValueExact();
+        Object etaGapValue = payload.containsKey("maxDeliveryWindowGapMins")
+                ? payload.get("maxDeliveryWindowGapMins") : currentRouteConfig.get("maxDeliveryWindowGapMins");
+        Integer maxDeliveryWindowGap = null;
+        if (etaGapValue instanceof Number etaGapNumber) {
+            BigDecimal etaGap = new BigDecimal(etaGapNumber.toString());
+            if (etaGap.signum() > 0) {
+                if (etaGap.compareTo(BigDecimal.ONE) < 0 || etaGap.compareTo(new BigDecimal("240")) > 0) {
+                    throw new org.springframework.web.server.ResponseStatusException(
+                            org.springframework.http.HttpStatus.BAD_REQUEST,
+                            "maxDeliveryWindowGapMins must be between 1 and 240, or 0 to leave independent batching disabled");
+                }
+                maxDeliveryWindowGap = etaGap.intValueExact();
+            }
+        } else if (etaGapValue != null) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "maxDeliveryWindowGapMins must be numeric or null");
+        }
         jdbcTemplate.update("""
                 UPDATE DELIVERY_CONFIGURATION
                    SET NEARBY_RADIUS_KM=?, MAX_SELLERS_PER_BATCH=?, MAX_ROUTE_KM=?,
