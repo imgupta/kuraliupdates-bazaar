@@ -36,9 +36,57 @@ export interface DeliveryRouteSummary {
 
 export type DeliveryRouteResponse =
   | { active: false; stops: []; orders: [] }
-  | {
-      active: true;
-      route: DeliveryRouteSummary;
-      stops: DeliveryRouteStop[];
-      orders: DeliveryRouteOrder[];
-    };
+  | { active: true; route: DeliveryRouteSummary; stops: DeliveryRouteStop[]; orders: DeliveryRouteOrder[] };
+
+export interface AvailableDeliveryJobResponse {
+  orderId: string;
+  deliveryLocality: string | null;
+  sellerName: string | null;
+  sellerAddress: string | null;
+  sellerLocality: string | null;
+  checkoutGroupId: string | null;
+  fulfilmentStatus: string | null;
+  fulfilmentMode: 'DELIVERY' | 'STORE_PICKUP' | null;
+  status: string;
+  distanceKm: number | null;
+  estimatedDeliveryMins: number | null;
+  placedAt: string | null;
+}
+
+export interface DeliveryJobItemResponse {
+  productId: string | null;
+  title: string | null;
+  quantity: number | null;
+}
+
+export interface DeliveryJobResponse {
+  orderId: string;
+  buyerName: string | null;
+  buyerPhone: string | null;
+  deliveryAddress: string | null;
+  deliveryLocality: string | null;
+  deliveryLatitude: number | null;
+  deliveryLongitude: number | null;
+  sellerName: string | null;
+  sellerAddress: string | null;
+  sellerLocality: string | null;
+  checkoutGroupId: string | null;
+  fulfilmentStatus: string | null;
+  fulfilmentMode: 'DELIVERY' | 'STORE_PICKUP' | null;
+  status: string;
+  deliveryAgentId: string | null;
+  distanceKm: number | null;
+  estimatedDeliveryMins: number | null;
+  placedAt: string | null;
+  updatedAt: string | null;
+  items: DeliveryJobItemResponse[];
+}
+
+export interface DeliveryAgentProfile {
+  agentId: string;
+  fullName?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  available?: boolean;
+  status?: string | null;
+}
