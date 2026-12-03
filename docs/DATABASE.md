@@ -95,7 +95,7 @@ Adds nullable `ADMIN_ORDER_REFUNDS.COMMISSION_REFUND_BASIS`, constrained to non-
 
 ## V70–V71 — configurable multi-order delivery routes
 
-V70 adds Admin-controlled MAX_ACTIVE_ORDERS (default 3), MAX_PICKUP_STOPS (default 4), MAX_ROUTE_DETOUR_KM (default 2), MULTI_ORDER_BATCHING_ENABLED, INDEPENDENT_CHECKOUT_BATCHING_ENABLED, ADD_ORDERS_AFTER_ROUTE_START_ENABLED, and MAX_DELIVERY_WINDOW_GAP_MINS (default 45). V70 does not alter existing order/payment/OTP/payout columns.
+V70 adds Admin-controlled MAX_ACTIVE_ORDERS (default 3), MAX_PICKUP_STOPS (default 4), MAX_ROUTE_DETOUR_KM (default 2), MULTI_ORDER_BATCHING_ENABLED, INDEPENDENT_CHECKOUT_BATCHING_ENABLED, ADD_ORDERS_AFTER_ROUTE_START_ENABLED, and MAX_DELIVERY_WINDOW_GAP_MINS (nullable; Admin must explicitly configure before independent checkout batching is allowed). V70 does not alter existing order/payment/OTP/payout columns.
 
 V71 adds:
 - DELIVERY_ROUTES: one current OPEN/IN_PROGRESS route per rider, enforced by a function-based unique index; stores route status, verified distance snapshot, revision and lifecycle timestamps.
@@ -104,7 +104,7 @@ V71 adds:
 
 The route API is GET /delivery/route. The delivery portal reads this endpoint and displays the persisted ordered stops. Order rows remain authoritative for commercial, payment, OTP and per-buyer-order completion state; route tables are dispatch/route projections only.
 
-Route ordering is deterministic: remaining seller pickups first, then distinct buyer drop-offs. After a route starts, distance checks originate from the rider's latest GPS coordinates and omit seller pickups already marked complete; additions fail closed when current rider coordinates are unavailable. It is not a continuously optimized navigation itinerary. ETA compatibility compares PLACED_AT + ESTIMATED_DELIVERY_MINS (or Admin's configured estimate) across distinct buyer orders against MAX_DELIVERY_WINDOW_GAP_MINS. This is an estimate compatibility check, not a promised-delivery SLA. V70/V71 source presence does not prove either migration has been applied to an Oracle environment.
+Route ordering is deterministic: remaining seller pickups first, then distinct buyer drop-offs. After a route starts, distance checks originate from the rider's latest GPS coordinates and omit seller pickups already marked complete; additions fail closed when current rider coordinates are unavailable. It is not a continuously optimized navigation itinerary. ETA compatibility compares PLACED_AT + ESTIMATED_DELIVERY_MINS (or Admin's configured estimate) across distinct buyer orders against MAX_DELIVERY_WINDOW_GAP_MINS. Independent-checkout additions fail closed until Admin explicitly sets this value. This is an estimate compatibility check, not a promised-delivery SLA. V70/V71 source presence does not prove either migration has been applied to an Oracle environment.
 
 ## Source-confirmed relationship hints
 
