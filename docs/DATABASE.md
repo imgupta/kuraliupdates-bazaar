@@ -106,6 +106,26 @@ The route API is GET /delivery/route. The delivery portal reads this endpoint an
 
 Route ordering is deterministic: remaining seller pickups first, then distinct buyer drop-offs. After a route starts, distance checks originate from the rider's latest GPS coordinates and omit seller pickups already marked complete; additions fail closed when current rider coordinates are unavailable. It is not a continuously optimized navigation itinerary. ETA compatibility compares PLACED_AT + ESTIMATED_DELIVERY_MINS (or Admin's configured estimate) across distinct buyer orders against MAX_DELIVERY_WINDOW_GAP_MINS. Independent-checkout additions fail closed until Admin explicitly sets this value. This is an estimate compatibility check, not a promised-delivery SLA. V70/V71 source presence does not prove either migration has been applied to an Oracle environment.
 
+## V70–V71 migration rehearsal and rollback gate
+
+These migrations are additive but are **not approved for unattended application to a shared Oracle schema**. Oracle DDL can commit implicitly; a failed Flyway migration may leave some DDL objects present and require a reviewed repair before retry.
+
+### Isolated-schema preflight
+1. Confirm the schema is the intended isolated rehearsal target and record the Flyway history, current schema version, Oracle version and current object counts.
+2. Confirm the parent columns exist and match: DELIVERY_AGENTS.AGENT_ID and ORDERS.ORDER_ID are VARCHAR2(64); DELIVERY_CONFIGURATION has exactly one CONFIG_ID=1 row.
+3. Confirm no existing object names collide with DELIVERY_ROUTES, DELIVERY_ROUTE_ORDERS, DELIVERY_ROUTE_STOPS, UX_DELIVERY_ROUTE_ACTIVE_AGENT, IX_DELIVERY_ROUTE_ORDERS_KEY or IX_DELIVERY_ROUTE_STOPS_ROUTE.
+4. Apply V70 and V71 through Flyway only. Do not manually execute only part of a migration in the shared schema.
+5. Verify all new columns, tables, constraints and indexes in USER_TAB_COLUMNS, USER_TABLES, USER_CONSTRAINTS and USER_INDEXES. Verify the active-agent function-based unique index rejects a second OPEN/IN_PROGRESS route for the same AGENT_ID while allowing a new route after the previous one is COMPLETED/CANCELLED.
+6. Run backend integration tests against the isolated Oracle schema, including create route, attach multiple orders, concurrent claim serialization, pickup stop completion, one buyer drop-off completion, route revision, route closure and ETA policy unset/configured behavior.
+7. Verify the rider's persisted route API and Admin configuration read/write using the isolated application deployment. Capture evidence before considering a shared-environment release.
+
+### Rollback and recovery
+- Preferred operational rollback is application rollback plus disabling MULTI_ORDER_BATCHING_ENABLED, INDEPENDENT_CHECKOUT_BATCHING_ENABLED and ADD_ORDERS_AFTER_ROUTE_START_ENABLED in Admin. This stops new route combinations without deleting route history.
+- Do not drop V71 tables or V70/V71 columns after routes have been created; doing so destroys dispatch history and may break a running application version.
+- If a migration fails before any route data exists, stop deployment. Inspect Flyway history and Oracle dictionary objects first. A DBA must prepare and review a schema-specific cleanup/repair script that drops only objects created by the failed migration, in dependency order, and then reconcile Flyway history. Do not blindly run DROP statements or Flyway repair against a shared schema.
+- If route data exists, use a forward corrective migration; do not destructively roll back the route tables.
+- No migration has been applied to staging or production as part of PR #490. No isolated Oracle rehearsal evidence is currently attached; this remains a merge/release gate.
+
 ## Source-confirmed relationship hints
 
 These are entity/JPA relationship observations, not a complete Oracle FK inventory:
