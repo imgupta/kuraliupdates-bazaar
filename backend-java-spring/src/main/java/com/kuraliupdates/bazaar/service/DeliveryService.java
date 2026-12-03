@@ -391,9 +391,7 @@ public class DeliveryService {
         agentRepository.save(agent);
         jdbc.update("""
                 UPDATE DELIVERY_ROUTE_STOPS SET STATUS='COMPLETED', COMPLETED_AT=CURRENT_TIMESTAMP
-                 WHERE ROUTE_ID IN (SELECT ROUTE_ID FROM DELIVERY_ROUTE_ORDERS WHERE ORDER_ID IN
-                       (SELECT ORDER_ID FROM DELIVERY_ROUTE_ORDERS WHERE ROUTE_ID IN
-                           (SELECT ROUTE_ID FROM DELIVERY_ROUTE_ORDERS WHERE ORDER_ID=?)))
+                 WHERE ROUTE_ID IN (SELECT ROUTE_ID FROM DELIVERY_ROUTE_ORDERS WHERE ORDER_ID=?)
                    AND STOP_TYPE='BUYER_DROPOFF' AND BUYER_ORDER_KEY=?
                 """, orderId, buyerOrderKey(order));
         refreshActiveRoute(agent);
@@ -459,10 +457,10 @@ public class DeliveryService {
             throw new ApiException(HttpStatus.CONFLICT,
                     "Your active route exceeds the configured seller pickup stop limit (" + maxStops + ")");
         }
-        List<OrderEntity> timeWindowOrders = new java.util.ArrayList<>(active);
-        timeWindowOrders.addAll(candidateOrders);
-        validateDeliveryWindow(timeWindowOrders);
         if (!active.isEmpty() && addsIndependentCheckout) {
+            List<OrderEntity> timeWindowOrders = new java.util.ArrayList<>(active);
+            timeWindowOrders.addAll(candidateOrders);
+            validateDeliveryWindow(timeWindowOrders);
             List<OrderEntity> currentRouteOrders = new java.util.ArrayList<>(active);
             List<OrderEntity> proposedRouteOrders = new java.util.ArrayList<>(active);
             proposedRouteOrders.addAll(candidateOrders);
@@ -566,9 +564,16 @@ public class DeliveryService {
                           VALUES (source.ROUTE_ID, source.ORDER_ID, source.BUYER_ORDER_KEY)
                     """, routeId, order.getOrderId(), buyerOrderKey(order));
         }
+        List<String> routeOrderIds = jdbc.queryForList(
+                "SELECT ORDER_ID FROM DELIVERY_ROUTE_ORDERS WHERE ROUTE_ID=? ORDER BY ADDED_AT, ORDER_ID",
+                String.class, routeId);
+        List<OrderEntity> allRouteOrders = orderRepository.findAllById(routeOrderIds);
+        Map<String, OrderEntity> byId = allRouteOrders.stream()
+                .collect(java.util.stream.Collectors.toMap(OrderEntity::getOrderId, order -> order));
+        allRouteOrders = routeOrderIds.stream().map(byId::get).filter(java.util.Objects::nonNull).toList();
         jdbc.update("DELETE FROM DELIVERY_ROUTE_STOPS WHERE ROUTE_ID=?", routeId);
         int sequence = 1;
-        for (OrderEntity order : active) {
+        for (OrderEntity order : allRouteOrders) {
             boolean pickedUp = "PICKED_UP".equalsIgnoreCase(order.getStatus())
                     || "OUT_FOR_DELIVERY".equalsIgnoreCase(order.getStatus());
             jdbc.update("""
@@ -585,17 +590,20 @@ public class DeliveryService {
                     pickedUp ? "COMPLETED" : "PENDING", pickedUp ? LocalDateTime.now() : null);
         }
         Map<String, OrderEntity> buyerStops = new LinkedHashMap<>();
-        active.forEach(order -> buyerStops.putIfAbsent(buyerOrderKey(order), order));
+        allRouteOrders.forEach(order -> buyerStops.putIfAbsent(buyerOrderKey(order), order));
         for (Map.Entry<String, OrderEntity> entry : buyerStops.entrySet()) {
             OrderEntity order = entry.getValue();
+            boolean delivered = allRouteOrders.stream().filter(item -> buyerOrderKey(item).equals(entry.getKey()))
+                    .allMatch(item -> "DELIVERED".equalsIgnoreCase(item.getStatus()));
             jdbc.update("""
                     INSERT INTO DELIVERY_ROUTE_STOPS
                     (STOP_ID, ROUTE_ID, STOP_SEQUENCE, STOP_TYPE, ORDER_ID, BUYER_ORDER_KEY,
-                     LABEL, ADDRESS, LOCALITY, LATITUDE, LONGITUDE, STATUS)
-                    VALUES (?, ?, ?, 'BUYER_DROPOFF', ?, ?, ?, ?, ?, ?, ?, 'PENDING')
+                     LABEL, ADDRESS, LOCALITY, LATITUDE, LONGITUDE, STATUS, COMPLETED_AT)
+                    VALUES (?, ?, ?, 'BUYER_DROPOFF', ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, UUID.randomUUID().toString(), routeId, sequence++, order.getOrderId(),
                     entry.getKey(), order.getBuyerName(), order.getDeliveryAddress(),
-                    order.getDeliveryLocality(), order.getDeliveryLatitude(), order.getDeliveryLongitude());
+                    order.getDeliveryLocality(), order.getDeliveryLatitude(), order.getDeliveryLongitude(),
+                    delivered ? "COMPLETED" : "PENDING", delivered ? LocalDateTime.now() : null);
         }
     }
 
