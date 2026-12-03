@@ -8,8 +8,6 @@ import static org.mockito.Mockito.*;
 
 import java.sql.SQLException;
 import java.sql.SQLRecoverableException;
-import java.util.concurrent.Executor;
-import java.util.concurrent.atomic.AtomicReference;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
 import org.flywaydb.core.api.MigrationInfoService;
@@ -20,35 +18,24 @@ import org.junit.jupiter.api.Test;
 class FlywayRecoveryConfigurationTest {
 
     @Test
-    void schedulesMigrationWithoutBlockingTheCallingStartupThread() {
+    void runsMigrationSynchronouslyOnTheCallingStartupThread() {
         Flyway flyway = mock(Flyway.class);
         MigrationInfoService infoService = mock(MigrationInfoService.class);
         when(flyway.info()).thenReturn(infoService);
         when(infoService.all()).thenReturn(new MigrationInfo[0]);
-        DatabaseMigrationState state = new DatabaseMigrationState();
-        AtomicReference<Runnable> queuedTask = new AtomicReference<>();
-        Executor executor = queuedTask::set;
 
-        FlywayRecoveryConfiguration.scheduleMigration(flyway, state, executor);
-
-        assertEquals(DatabaseMigrationState.Status.RUNNING, state.getStatus());
-        verifyNoInteractions(infoService);
-        queuedTask.get().run();
+        FlywayRecoveryConfiguration.migrateSynchronously(flyway);
 
         verify(flyway).migrate();
-        assertEquals(DatabaseMigrationState.Status.READY, state.getStatus());
     }
 
     @Test
-    void migrationFailureKeepsApplicationUnready() {
+    void propagatesMigrationFailureSoSpringBootStartupFails() {
         Flyway flyway = mock(Flyway.class);
         when(flyway.info()).thenThrow(new IllegalStateException("sensitive database details"));
-        DatabaseMigrationState state = new DatabaseMigrationState();
 
-        FlywayRecoveryConfiguration.scheduleMigration(flyway, state, Runnable::run);
-
-        assertEquals(DatabaseMigrationState.Status.FAILED, state.getStatus());
-        assertEquals("IllegalStateException", state.getFailureType());
+        assertThrows(IllegalStateException.class,
+                () -> FlywayRecoveryConfiguration.migrateSynchronously(flyway));
         verify(flyway, never()).migrate();
     }
 
