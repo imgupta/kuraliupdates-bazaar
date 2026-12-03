@@ -29,6 +29,7 @@
 | PUT | `/delivery/me/availability` | Accepting-jobs availability switch |
 | GET | `/delivery/jobs/available` | Available seller-order rows |
 | GET | `/delivery/jobs/mine` | Active assigned seller-order rows |
+| GET | `/delivery/route` | Persisted active rider route with ordered seller pickup and buyer drop-off stops |
 | POST | `/delivery/jobs/{orderId}/claim?agentId=...` | Claim one seller order |
 | POST | `/delivery/jobs/checkout/{checkoutGroupId}/claim?agentId=...` | Claim all seller orders in one combined checkout |
 | POST | `/delivery/jobs/{orderId}/confirm-pickup` | Confirm one seller pickup |
