@@ -14,6 +14,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.UUID;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -118,7 +121,9 @@ public class DeliveryService {
             order.setRiderPayoutSnapshottedAt(LocalDateTime.now());
         }
         order.setUpdatedAt(LocalDateTime.now());
-        return orderRepository.save(order);
+        OrderEntity saved = orderRepository.save(order);
+        refreshActiveRoute(authenticatedAgent);
+        return saved;
     }
 
     @Transactional
@@ -184,7 +189,9 @@ public class DeliveryService {
             order.setRiderPayoutSnapshottedAt(now);
             order.setUpdatedAt(now);
         }
-        return orderRepository.saveAll(orders);
+        List<OrderEntity> saved = orderRepository.saveAll(orders);
+        refreshActiveRoute(agent);
+        return saved;
     }
 
     /** Confirms collection at one seller stop without completing the whole checkout. */
@@ -204,7 +211,39 @@ public class DeliveryService {
         order.setStatus("PICKED_UP");
         order.setFulfilmentStatus("PICKED_UP_BY_RIDER");
         order.setUpdatedAt(LocalDateTime.now());
-        return orderRepository.save(order);
+        OrderEntity saved = orderRepository.save(order);
+        refreshRouteStopForPickup(order);
+        refreshActiveRoute(agent);
+        return saved;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> currentRoute(com.kuraliupdates.bazaar.entity.UserEntity user) {
+        DeliveryAgentEntity agent = findAgentForUser(user);
+        requireActive(agent);
+        List<Map<String, Object>> routes = jdbc.queryForList("""
+                SELECT ROUTE_ID AS "routeId", STATUS AS "status", TOTAL_DISTANCE_KM AS "totalDistanceKm",
+                       ROUTE_REVISION AS "revision", CREATED_AT AS "createdAt", STARTED_AT AS "startedAt"
+                  FROM DELIVERY_ROUTES WHERE AGENT_ID=? AND STATUS IN ('OPEN','IN_PROGRESS')
+                """, agent.getAgentId());
+        if (routes.isEmpty()) return Map.of("active", false, "stops", List.of(), "orders", List.of());
+        Map<String, Object> route = routes.get(0);
+        String routeId = String.valueOf(route.get("routeId"));
+        List<Map<String, Object>> stops = jdbc.queryForList("""
+                SELECT STOP_ID AS "stopId", STOP_SEQUENCE AS "sequence", STOP_TYPE AS "type",
+                       ORDER_ID AS "orderId", BUYER_ORDER_KEY AS "buyerOrderKey", LABEL AS "label",
+                       ADDRESS AS "address", LOCALITY AS "locality", LATITUDE AS "latitude",
+                       LONGITUDE AS "longitude", STATUS AS "status", COMPLETED_AT AS "completedAt"
+                  FROM DELIVERY_ROUTE_STOPS WHERE ROUTE_ID=? ORDER BY STOP_SEQUENCE
+                """, routeId);
+        List<Map<String, Object>> orders = jdbc.queryForList("""
+                SELECT o.ORDER_ID AS "orderId", r.BUYER_ORDER_KEY AS "buyerOrderKey",
+                       o.STATUS AS "status", o.CHECKOUT_GROUP_ID AS "checkoutGroupId",
+                       o.ESTIMATED_DELIVERY_MINS AS "estimatedDeliveryMins", o.PLACED_AT AS "placedAt"
+                  FROM DELIVERY_ROUTE_ORDERS r JOIN ORDERS o ON o.ORDER_ID=r.ORDER_ID
+                 WHERE r.ROUTE_ID=? ORDER BY o.PLACED_AT, o.ORDER_ID
+                """, routeId);
+        return Map.of("active", true, "route", route, "stops", stops, "orders", orders);
     }
 
     @Transactional
@@ -350,6 +389,14 @@ public class DeliveryService {
         agent.setTodayEarnings(agent.getTodayEarnings().add(payout));
         agent.setTotalEarnings(agent.getTotalEarnings().add(payout));
         agentRepository.save(agent);
+        jdbc.update("""
+                UPDATE DELIVERY_ROUTE_STOPS SET STATUS='COMPLETED', COMPLETED_AT=CURRENT_TIMESTAMP
+                 WHERE ROUTE_ID IN (SELECT ROUTE_ID FROM DELIVERY_ROUTE_ORDERS WHERE ORDER_ID IN
+                       (SELECT ORDER_ID FROM DELIVERY_ROUTE_ORDERS WHERE ROUTE_ID IN
+                           (SELECT ROUTE_ID FROM DELIVERY_ROUTE_ORDERS WHERE ORDER_ID=?)))
+                   AND STOP_TYPE='BUYER_DROPOFF' AND BUYER_ORDER_KEY=?
+                """, orderId, buyerOrderKey(order));
+        refreshActiveRoute(agent);
 
         return Map.of("success", true, "message", "Delivery completed and configured rider payout credited.",
                 "completedOrders", deliveryOrders.size());
@@ -412,6 +459,9 @@ public class DeliveryService {
             throw new ApiException(HttpStatus.CONFLICT,
                     "Your active route exceeds the configured seller pickup stop limit (" + maxStops + ")");
         }
+        List<OrderEntity> timeWindowOrders = new java.util.ArrayList<>(active);
+        timeWindowOrders.addAll(candidateOrders);
+        validateDeliveryWindow(timeWindowOrders);
         if (!active.isEmpty() && addsIndependentCheckout) {
             List<OrderEntity> currentRouteOrders = new java.util.ArrayList<>(active);
             List<OrderEntity> proposedRouteOrders = new java.util.ArrayList<>(active);
@@ -436,6 +486,125 @@ public class DeliveryService {
                         "This order is outside the configured additional route detour");
             }
         }
+    }
+
+    private void validateDeliveryWindow(List<OrderEntity> orders) {
+        Map<String, OrderEntity> buyers = new LinkedHashMap<>();
+        orders.forEach(order -> buyers.putIfAbsent(buyerOrderKey(order), order));
+        List<LocalDateTime> expectedDeliveryTimes = buyers.values().stream().map(order -> {
+            if (order.getPlacedAt() == null) return null;
+            Integer eta = order.getEstimatedDeliveryMins();
+            if (eta == null || eta <= 0) {
+                Integer configuredEta = jdbc.queryForObject(
+                        "SELECT ESTIMATED_DELIVERY_MINS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                        Integer.class);
+                eta = configuredEta;
+            }
+            return eta == null || eta <= 0 ? null : order.getPlacedAt().plusMinutes(eta);
+        }).toList();
+        if (expectedDeliveryTimes.stream().anyMatch(java.util.Objects::isNull)) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "Delivery ETA is not available for every order; this route cannot be combined safely");
+        }
+        LocalDateTime earliest = expectedDeliveryTimes.stream().min(LocalDateTime::compareTo).orElseThrow();
+        LocalDateTime latest = expectedDeliveryTimes.stream().max(LocalDateTime::compareTo).orElseThrow();
+        Integer maxGap = jdbc.queryForObject(
+                "SELECT MAX_DELIVERY_WINDOW_GAP_MINS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class);
+        int allowedGap = maxGap == null ? 45 : Math.max(1, Math.min(maxGap, 240));
+        if (Duration.between(earliest, latest).toMinutes() > allowedGap) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "The buyer delivery ETA windows are too far apart to combine on one route");
+        }
+    }
+
+    private void refreshActiveRoute(DeliveryAgentEntity agent) {
+        List<OrderEntity> active = orderRepository.findByDeliveryAgent_AgentId(agent.getAgentId()).stream()
+                .filter(this::isActiveDeliveryOrder)
+                .filter(order -> !"STORE_PICKUP".equalsIgnoreCase(order.getFulfilmentMode()))
+                .toList();
+        List<Map<String, Object>> existing = jdbc.queryForList("""
+                SELECT ROUTE_ID AS "routeId" FROM DELIVERY_ROUTES
+                 WHERE AGENT_ID=? AND STATUS IN ('OPEN','IN_PROGRESS') FOR UPDATE
+                """, agent.getAgentId());
+        if (active.isEmpty()) {
+            if (!existing.isEmpty()) {
+                jdbc.update("""
+                        UPDATE DELIVERY_ROUTES SET STATUS='COMPLETED', COMPLETED_AT=CURRENT_TIMESTAMP,
+                               UPDATED_AT=CURRENT_TIMESTAMP, ROUTE_REVISION=ROUTE_REVISION+1
+                         WHERE ROUTE_ID=?
+                        """, existing.get(0).get("routeId"));
+            }
+            return;
+        }
+        String routeId = existing.isEmpty() ? UUID.randomUUID().toString() : String.valueOf(existing.get(0).get("routeId"));
+        boolean started = active.stream().anyMatch(order -> "PICKED_UP".equalsIgnoreCase(order.getStatus())
+                || "OUT_FOR_DELIVERY".equalsIgnoreCase(order.getStatus()));
+        BigDecimal distance = googleRoutesService.calculateDeliveryRouteKm(active);
+        if (distance == null && active.size() == 1) distance = active.get(0).getDistanceKm();
+        if (existing.isEmpty()) {
+            jdbc.update("""
+                    INSERT INTO DELIVERY_ROUTES (ROUTE_ID, AGENT_ID, STATUS, TOTAL_DISTANCE_KM,
+                        ROUTE_REVISION, CREATED_AT, STARTED_AT, UPDATED_AT)
+                    VALUES (?, ?, ?, ?, 1, CURRENT_TIMESTAMP, ?, CURRENT_TIMESTAMP)
+                    """, routeId, agent.getAgentId(), started ? "IN_PROGRESS" : "OPEN", distance,
+                    started ? LocalDateTime.now() : null);
+        } else {
+            jdbc.update("""
+                    UPDATE DELIVERY_ROUTES SET STATUS=?, TOTAL_DISTANCE_KM=?, ROUTE_REVISION=ROUTE_REVISION+1,
+                           STARTED_AT=CASE WHEN ?=1 AND STARTED_AT IS NULL THEN CURRENT_TIMESTAMP ELSE STARTED_AT END,
+                           UPDATED_AT=CURRENT_TIMESTAMP
+                     WHERE ROUTE_ID=?
+                    """, started ? "IN_PROGRESS" : "OPEN", distance, started ? 1 : 0, routeId);
+        }
+        for (OrderEntity order : active) {
+            jdbc.update("""
+                    MERGE INTO DELIVERY_ROUTE_ORDERS target
+                    USING (SELECT ? ROUTE_ID, ? ORDER_ID, ? BUYER_ORDER_KEY FROM DUAL) source
+                       ON (target.ROUTE_ID=source.ROUTE_ID AND target.ORDER_ID=source.ORDER_ID)
+                     WHEN NOT MATCHED THEN INSERT (ROUTE_ID, ORDER_ID, BUYER_ORDER_KEY)
+                          VALUES (source.ROUTE_ID, source.ORDER_ID, source.BUYER_ORDER_KEY)
+                    """, routeId, order.getOrderId(), buyerOrderKey(order));
+        }
+        jdbc.update("DELETE FROM DELIVERY_ROUTE_STOPS WHERE ROUTE_ID=?", routeId);
+        int sequence = 1;
+        for (OrderEntity order : active) {
+            boolean pickedUp = "PICKED_UP".equalsIgnoreCase(order.getStatus())
+                    || "OUT_FOR_DELIVERY".equalsIgnoreCase(order.getStatus());
+            jdbc.update("""
+                    INSERT INTO DELIVERY_ROUTE_STOPS
+                    (STOP_ID, ROUTE_ID, STOP_SEQUENCE, STOP_TYPE, ORDER_ID, BUYER_ORDER_KEY,
+                     LABEL, ADDRESS, LOCALITY, LATITUDE, LONGITUDE, STATUS, COMPLETED_AT)
+                    VALUES (?, ?, ?, 'SELLER_PICKUP', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, UUID.randomUUID().toString(), routeId, sequence++, order.getOrderId(),
+                    buyerOrderKey(order), order.getSeller() == null ? "Seller pickup" : order.getSeller().getStoreName(),
+                    order.getSeller() == null ? null : order.getSeller().getAddress(),
+                    order.getSeller() == null ? null : order.getSeller().getLocality(),
+                    order.getSeller() == null ? null : order.getSeller().getLatitude(),
+                    order.getSeller() == null ? null : order.getSeller().getLongitude(),
+                    pickedUp ? "COMPLETED" : "PENDING", pickedUp ? LocalDateTime.now() : null);
+        }
+        Map<String, OrderEntity> buyerStops = new LinkedHashMap<>();
+        active.forEach(order -> buyerStops.putIfAbsent(buyerOrderKey(order), order));
+        for (Map.Entry<String, OrderEntity> entry : buyerStops.entrySet()) {
+            OrderEntity order = entry.getValue();
+            jdbc.update("""
+                    INSERT INTO DELIVERY_ROUTE_STOPS
+                    (STOP_ID, ROUTE_ID, STOP_SEQUENCE, STOP_TYPE, ORDER_ID, BUYER_ORDER_KEY,
+                     LABEL, ADDRESS, LOCALITY, LATITUDE, LONGITUDE, STATUS)
+                    VALUES (?, ?, ?, 'BUYER_DROPOFF', ?, ?, ?, ?, ?, ?, ?, 'PENDING')
+                    """, UUID.randomUUID().toString(), routeId, sequence++, order.getOrderId(),
+                    entry.getKey(), order.getBuyerName(), order.getDeliveryAddress(),
+                    order.getDeliveryLocality(), order.getDeliveryLatitude(), order.getDeliveryLongitude());
+        }
+    }
+
+    private void refreshRouteStopForPickup(OrderEntity order) {
+        jdbc.update("""
+                UPDATE DELIVERY_ROUTE_STOPS SET STATUS='COMPLETED', COMPLETED_AT=CURRENT_TIMESTAMP
+                 WHERE ROUTE_ID IN (SELECT ROUTE_ID FROM DELIVERY_ROUTE_ORDERS WHERE ORDER_ID=?)
+                   AND STOP_TYPE='SELLER_PICKUP' AND ORDER_ID=?
+                """, order.getOrderId(), order.getOrderId());
     }
 
     private boolean isActiveDeliveryOrder(OrderEntity order) {
