@@ -113,4 +113,24 @@ Inspected at exact baseline `e3692d39fac4202a48bccb88861a188738816fc7`:
 - `docs/FINANCIAL-AND-ORDER-COMMERCE.md`
 - `docs/DATABASE.md`
 
-No Oracle dictionary export was available in this source review. No database was connected or changed. No migrations, schema, data, payment/refund semantics, OTP behavior, authentication, secrets, hosting or deployments were changed. This document is an initial delivery-focused inventory, not the completed codebase-wide deletion manifest.
+No Oracle dictionary export was available in the initial source review. No database was connected or changed. The subsequent PR1 implementation adds a forward-only Flyway migration (V70) and application code; the migration has not been applied to an environment. No data reset, payment/refund semantics, OTP behavior, authentication, secrets, hosting or deployments were changed. This document is an initial delivery-focused inventory, not the completed codebase-wide deletion manifest.
+
+## 9. PR1 implementation progress (source changes; runtime unverified)
+
+Implemented on the PR1 branch after the inspected baseline:
+- Added V70 route-capacity configuration columns with editable defaults: maximum 3 active buyer orders, 4 seller pickup stops, 2 km additional detour, multi-order batching enabled, independent-checkout batching enabled and additions after route start enabled.
+- Exposed the new settings through the existing Admin delivery configuration API and Admin UI.
+- Serialized rider claims by acquiring a database row lock on the authenticated delivery-agent record before order-row locks.
+- Enforced active buyer-order and seller-pickup-stop limits in both individual and same-checkout claim paths. Same-checkout seller sub-orders count as one buyer order and multiple pickup stops.
+- Enforced Admin switches for multi-order batching, combining independent checkouts and adding after route start.
+- Added a Google Routes road-distance calculation for active seller pickups followed by distinct buyer drop-offs. Adding an independent checkout to an active route fails closed if verified route data is unavailable, exceeds MAX_ROUTE_KM or exceeds MAX_ROUTE_DETOUR_KM.
+- Added a backend regression test for the active buyer-order capacity boundary.
+
+Not yet implemented / verified:
+- A persisted route/batch aggregate and route revision/stop ordering contract; the existing assigned-jobs API still returns seller-order rows. The new route calculation validates candidate compatibility but does not yet persist an explicit route plan.
+- Delivery time-window / ETA compatibility enforcement. No reliable per-order promised delivery deadline is currently modeled in the inspected entity.
+- Dedicated route card and grouped stop UI for the delivery portal.
+- Automated execution results for V70 against the target Oracle version and complete backend/frontend CI. CI has been triggered for the current head but was still running at the last status check.
+- Full Workstream 0 inventory outside delivery, and identity/catalogue/order/migration deletion proof.
+
+The initial defaults are now exposed as editable settings. Admin changes govern new claims/additions; existing accepted jobs are not automatically released. No database migration has been applied and no live route was changed.
