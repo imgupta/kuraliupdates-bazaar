@@ -412,7 +412,7 @@ const AdminDashboardContent: React.FC = () => {
                   ['maxActiveOrders', 'Maximum active buyer orders per rider', 1, 10, 1],
                   ['maxPickupStops', 'Maximum seller pickup stops per route', 1, 20, 1],
                   ['maxRouteDetourKm', 'Maximum additional route detour (km)', 0, 20, 0.5],
-                  ['maxDeliveryWindowGapMins', 'Maximum difference between buyer delivery ETAs (minutes)', 1, 240, 5],
+                  ['maxDeliveryWindowGapMins', 'Maximum difference between buyer delivery ETAs (minutes; 0 blocks independent-order batching until configured)', 1, 240, 5],
                 ] as [string, string, number, number, number][]).map(([key, label, min, max, step]) => (
                   <label key={key} className="block rounded-xl border border-slate-200 bg-white p-4">
                     <span className="block text-xs font-bold text-slate-700 mb-2">{label}</span>
