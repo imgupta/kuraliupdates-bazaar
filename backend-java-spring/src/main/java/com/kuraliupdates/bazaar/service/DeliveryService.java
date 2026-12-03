@@ -442,9 +442,13 @@ public class DeliveryService {
             throw new ApiException(HttpStatus.CONFLICT,
                     "Combining independent buyer checkouts is disabled by Admin");
         }
-        boolean routeStarted = active.stream().anyMatch(order ->
-                "PICKED_UP".equalsIgnoreCase(order.getStatus())
-                        || "OUT_FOR_DELIVERY".equalsIgnoreCase(order.getStatus()));
+        Integer startedRouteCount = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM DELIVERY_ROUTES WHERE AGENT_ID=? AND STATUS='IN_PROGRESS'",
+                Integer.class, agent.getAgentId());
+        boolean routeStarted = Integer.valueOf(1).equals(startedRouteCount)
+                || active.stream().anyMatch(order ->
+                        "PICKED_UP".equalsIgnoreCase(order.getStatus())
+                                || "OUT_FOR_DELIVERY".equalsIgnoreCase(order.getStatus()));
         if (routeStarted && addsIndependentCheckout && Integer.valueOf(0).equals(addAfterStartEnabled)) {
             throw new ApiException(HttpStatus.CONFLICT,
                     "Admin has disabled adding orders after the route has started");
@@ -522,7 +526,7 @@ public class DeliveryService {
                 .filter(order -> !"STORE_PICKUP".equalsIgnoreCase(order.getFulfilmentMode()))
                 .toList();
         List<Map<String, Object>> existing = jdbc.queryForList("""
-                SELECT ROUTE_ID AS "routeId" FROM DELIVERY_ROUTES
+                SELECT ROUTE_ID AS "routeId", STARTED_AT AS "startedAt" FROM DELIVERY_ROUTES
                  WHERE AGENT_ID=? AND STATUS IN ('OPEN','IN_PROGRESS') FOR UPDATE
                 """, agent.getAgentId());
         if (active.isEmpty()) {
@@ -537,7 +541,8 @@ public class DeliveryService {
         }
         String routeId = existing.isEmpty() ? UUID.randomUUID().toString() : String.valueOf(existing.get(0).get("routeId"));
         boolean started = active.stream().anyMatch(order -> "PICKED_UP".equalsIgnoreCase(order.getStatus())
-                || "OUT_FOR_DELIVERY".equalsIgnoreCase(order.getStatus()));
+                || "OUT_FOR_DELIVERY".equalsIgnoreCase(order.getStatus()))
+                || (!existing.isEmpty() && existing.get(0).get("startedAt") != null);
         BigDecimal distance = googleRoutesService.calculateDeliveryRouteKm(active);
         if (distance == null && active.size() == 1) distance = active.get(0).getDistanceKm();
         if (existing.isEmpty()) {
