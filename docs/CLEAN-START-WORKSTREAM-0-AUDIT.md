@@ -174,3 +174,96 @@ A zero-result text search is not sufficient where names are assembled dynamicall
 - No migration was applied, no schema reset was run and no business data was changed.
 - No code path, endpoint, DTO, configuration key, identity fallback, migration or provider integration was deleted.
 - PR1/PR2 delivery implementation is documented as the current source baseline; this audit does not authorize changes to OTP, checkout, payment, payout, tax, seller ownership or order lifecycle semantics.
+
+
+## 10. Follow-up dependency and lifecycle evidence (second pass)
+
+This section records the additional call-site and lifecycle inspection completed after the initial audit. It narrows the next actions but does not authorize removal.
+
+### 10.1 Shared API facade: actual live consumers
+
+The repository code search for `bazaarApi` found the facade imported/used by these current source files:
+
+| Consumer | Observed use | Migration owner |
+|---|---|---|
+| `src/context/useBackendSync.ts` | `checkHealth`, `getMyOrders`, `searchProducts` | `catalogApi` + `buyerOrdersApi` |
+| `src/context/useAuthBootstrap.ts` | `getMe`, `redeemPortalHandoff`, `getRegisteredRoles` | `authApi` |
+| `src/context/useAuthOperations.ts` | `logout` | `authApi` |
+| `src/components/Auth/AuthPageV2.tsx` | Authentication calls through facade | `authApi` |
+| `src/components/Auth/BuyerRegistrationPage.tsx` | Buyer registration/authentication calls | `authApi` |
+| `src/components/Auth/SellerRegistrationWizard.tsx` | Seller registration/authentication calls | `authApi` |
+| `src/components/Header.tsx` | Header authentication/role operations | `authApi` |
+| `src/features/buyer-cart-checkout/ui/CheckoutModal.tsx` | Buyer checkout-facing facade calls | `buyerOrdersApi` or appropriate buyer domain API |
+| `src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts` | `placeOrder` plus delivery domain operations | `buyerOrdersApi` for order placement; `deliveryApi` already owns delivery actions |
+
+Additional test references exist in `tests/portalEntryPoints.test.ts` and `tests/moduleBoundaries.test.ts`. The facade is therefore **not dead code**. A later facade retirement requires moving each listed consumer, preserving the exported `API_BASE_URL` and wire types or relocating those exports with all consumers updated, then removing the facade only after repository-wide import searches and tests pass.
+
+### 10.2 Shared order mapper: confirmed direct consumers
+
+Code search confirms direct use by:
+- `src/services/domains/buyerOrdersApi.ts` for buyer order history.
+- `src/services/domains/deliveryApi.ts` for available/assigned delivery job adaptation.
+- `tests/moduleBoundaries.test.ts` asserts the shared mapper module remains exported.
+
+The mapper is a live cross-domain adapter. The current evidence does not support deleting it. A future replacement should split buyer-order and delivery-task view models and prove field parity for every backend response shape before retiring the shared mapping.
+
+### 10.3 Buyer cancellation semantics
+
+Confirmed source path:
+- `BuyerController` exposes `POST /buyers/orders/{orderId}/cancel` and delegates to `OrderService.cancelOrderForBuyer`.
+- `OrderService.cancelOrderForBuyer` documents and implements cancellation of every seller child order in the buyer's checkout group as one inventory transaction.
+- The service locks the checkout group in deterministic order to avoid deadlocks under concurrent cancellation.
+- It is idempotent for a group whose children are already cancelled.
+- It permits already-cancelled children while checking the remaining children.
+- It rejects cancellation after seller fulfilment/delivery has started, rejects paid orders pending the refund workflow, rejects after delivery assignment, and rejects missing inventory-item state.
+- It cancels eligible unpaid seller-direct payment state and updates order/fulfilment status to cancelled.
+
+**Consequence:** do not simplify cancellation into a per-row status update or reuse it as a delivery route removal operation. Cancellation is a checkout-group transactional inventory/payment action. The full payment/refund and inventory restoration matrix still needs test-level review.
+
+### 10.4 Return pickup is a distinct operational workflow
+
+Confirmed source path:
+- `SellerReturnController` exposes buyer return request and eligibility/history, seller decision/receipt/refund, and delivery-agent available/mine/claim/pickup/handover endpoints.
+- `SellerReturnService.request` locks the commercial order, verifies buyer user ID, requires delivered/completed order status, blocks overlapping admin or seller refund records, checks category/product return policy and time window, subtracts unavailable and previously returned quantities, calculates a net refund amount from the stored order/item amounts and discounts, and inserts a dedicated `SELLER_RETURN_CASES` record plus event.
+- `V51__seller_item_returns_and_agent_pickup.sql` creates `SELLER_RETURN_CASES` and `SELLER_RETURN_EVENTS`, with FKs to orders, order items, sellers and delivery agents, plus buyer/seller/agent/event indexes.
+- `SellerReturnService` has separate `claim`, `pickup` and `handover` operations for a return case; it is not the same as forward delivery pickup or buyer handover OTP.
+
+**Consequence:** return pickup must remain separate from the forward delivery route and its OTP semantics. Return records, seller receipt, original payment mode, refund reference and event history are financially material.
+
+### 10.5 Forward-delivery lifecycle writer map — partial
+
+| Concern | Source entry point found | Current evidence | Remaining proof |
+|---|---|---|---|
+| Single-order claim | `DeliveryService.claim` | Agent lock is acquired before claim; capacity and route refresh checks are present in the service | Inspect every failure/rollback branch and test duplicate/concurrent claims |
+| Checkout-group claim | `DeliveryService.claimCheckoutGroup` | Separate operation exists for atomic seller-child group claim | Complete all-or-none rollback and cross-agent concurrency tests |
+| Seller pickup | `DeliveryService.confirmSellerPickup` | Agent lock and route-stop refresh occur | Enumerate pickup status transitions and duplicate confirmation behavior |
+| Buyer handover | `DeliveryService.verifyDeliveryOtp` | Authenticated agent lock precedes OTP verification | Enumerate final status writes, checkout group completion and retry/idempotency branches |
+| Buyer cancellation | `OrderService.cancelOrderForBuyer` | Checkout group inventory/payment transaction; explicitly blocks cancellation after assignment | Prove no stale route/stop can remain after all allowed cancellation paths |
+| Return claim/pickup/handover | `SellerReturnService.claim/pickup/handover` | Separate return-case state and event path | Enumerate exact status transitions, idempotency and invalid-reference handling |
+| Agent reassignment | No dedicated `reassignDelivery` symbol was returned by the targeted code search | Not established by the search; this is not proof that no admin assignment path exists | Trace all writes to `ORDERS.DELIVERY_AGENT_ID`, admin controllers/services, SQL strings and migrations |
+| Failed delivery / route removal | Not established by this targeted pass | No safe deletion conclusion | Trace status writers and route refresh/rebuild logic, including stale route revision handling |
+
+### 10.6 What can be retired based on this pass?
+
+No production code, API, DTO or schema object has a defensible deletion proof yet.
+
+The facade has known consumers; the mapper has active consumers; buyer cancellation and return pickup are active, distinct business workflows; and direct SQL remains a broad persistence boundary. The next work should be evidence collection and tests, not speculative removal.
+
+## 11. Updated Workstream 0 completion gates
+
+- [x] Establish current repository baseline and top-level technology boundaries.
+- [x] Record principal identity/profile compatibility fallbacks.
+- [x] Record order/checkout/delivery commercial and operational boundaries.
+- [x] Record frontend facade and DTO compatibility candidates.
+- [x] Record Flyway/JPA/direct-SQL schema ownership constraints.
+- [x] Identify current `bazaarApi` facade consumer files from repository code search.
+- [x] Confirm active `mapBackendOrder` consumers.
+- [x] Trace buyer cancellation entry point and checkout-group transaction semantics.
+- [x] Confirm return pickup is a separate case/event workflow with its own migration objects.
+- [ ] Complete import-level frontend dependency graph and canonical DTO matrix, including all facade method exports and API wire aliases.
+- [ ] Complete backend identity/profile call graph and read-only legacy-linkage counts.
+- [ ] Complete all writes to `ORDERS.DELIVERY_AGENT_ID` and the forward-delivery/failed-delivery route-state matrix.
+- [ ] Complete delivery cancellation/reassignment/return/payout lifecycle writer matrix with negative, idempotency and concurrency tests.
+- [ ] Reconcile every migration object with all JDBC/ORM reads and writes.
+- [ ] Produce a candidate-deletion manifest with zero-reference evidence for each item.
+- [ ] Review all findings and approve the final Workstream 0 baseline before Workstreams 3–6 remove compatibility paths.
