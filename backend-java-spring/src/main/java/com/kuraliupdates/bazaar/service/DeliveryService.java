@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.ResultSetExtractor;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -358,7 +359,7 @@ public class DeliveryService {
         // Agent-level lock serializes claims for different orders across all app instances.
         // It must be acquired before candidate-order locks to keep lock ordering consistent.
         jdbc.query("SELECT AGENT_ID FROM DELIVERY_AGENTS WHERE AGENT_ID = ? FOR UPDATE",
-                (java.sql.ResultSetExtractor<String>) resultSet -> {
+                (ResultSetExtractor<String>) resultSet -> {
                     if (!resultSet.next()) {
                         throw new ApiException(HttpStatus.FORBIDDEN, "Delivery profile is no longer available");
                     }
