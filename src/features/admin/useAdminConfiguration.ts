@@ -93,7 +93,7 @@ export const useAdminConfiguration = (
         maxActiveOrders: Number(config.maxActiveOrders ?? 3),
         maxPickupStops: Number(config.maxPickupStops ?? 4),
         maxRouteDetourKm: Number(config.maxRouteDetourKm ?? 2),
-        maxDeliveryWindowGapMins: Number(config.maxDeliveryWindowGapMins ?? 45),
+        maxDeliveryWindowGapMins: Number(config.maxDeliveryWindowGapMins ?? 0),
         multiOrderBatchingEnabled: config.multiOrderBatchingEnabled === true || Number(config.multiOrderBatchingEnabled) === 1,
         independentCheckoutBatchingEnabled: config.independentCheckoutBatchingEnabled === true || Number(config.independentCheckoutBatchingEnabled) === 1,
         addOrdersAfterRouteStartEnabled: config.addOrdersAfterRouteStartEnabled === true || Number(config.addOrdersAfterRouteStartEnabled) === 1,
