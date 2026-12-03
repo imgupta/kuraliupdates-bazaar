@@ -591,6 +591,13 @@ public class AdminController {
                        STORE_PICKUP_ENABLED AS "storePickupEnabled",
                        OTP_RESEND_TIMEOUT_SECONDS AS "otpResendTimeoutSeconds",
                        ESTIMATED_DELIVERY_MINS AS "estimatedDeliveryMins",
+                       MAX_ACTIVE_ORDERS AS "maxActiveOrders",
+                       MAX_PICKUP_STOPS AS "maxPickupStops",
+                       MAX_ROUTE_DETOUR_KM AS "maxRouteDetourKm",
+                       MULTI_ORDER_BATCHING_ENABLED AS "multiOrderBatchingEnabled",
+                       INDEPENDENT_CHECKOUT_BATCHING_ENABLED AS "independentCheckoutBatchingEnabled",
+                       ADD_ORDERS_AFTER_ROUTE_START_ENABLED AS "addOrdersAfterRouteStartEnabled",
+                       MAX_DELIVERY_WINDOW_GAP_MINS AS "maxDeliveryWindowGapMins",
                        UPDATED_AT AS "updatedAt"
                   FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID = 1
                 """));
@@ -615,16 +622,56 @@ public class AdminController {
         int pickup = configFlag(payload, "storePickupEnabled");
         int otpResendTimeout = configDecimal(payload, "otpResendTimeoutSeconds", new BigDecimal("5"), new BigDecimal("300")).intValueExact();
         int estimatedDeliveryMins = configDecimal(payload, "estimatedDeliveryMins", BigDecimal.ZERO, new BigDecimal("360")).intValueExact();
+        Map<String, Object> currentRouteConfig = jdbcTemplate.queryForMap("""
+                SELECT MAX_ACTIVE_ORDERS AS "maxActiveOrders",
+                       MAX_PICKUP_STOPS AS "maxPickupStops",
+                       MAX_ROUTE_DETOUR_KM AS "maxRouteDetourKm",
+                       MULTI_ORDER_BATCHING_ENABLED AS "multiOrderBatchingEnabled",
+                       INDEPENDENT_CHECKOUT_BATCHING_ENABLED AS "independentCheckoutBatchingEnabled",
+                       ADD_ORDERS_AFTER_ROUTE_START_ENABLED AS "addOrdersAfterRouteStartEnabled",
+                       MAX_DELIVERY_WINDOW_GAP_MINS AS "maxDeliveryWindowGapMins"
+                  FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1
+                """);
+        int maxActiveOrders = optionalConfigDecimal(payload, currentRouteConfig, "maxActiveOrders", BigDecimal.ONE, BigDecimal.TEN).intValueExact();
+        int maxPickupStops = optionalConfigDecimal(payload, currentRouteConfig, "maxPickupStops", BigDecimal.ONE, new BigDecimal("20")).intValueExact();
+        BigDecimal maxRouteDetour = optionalConfigDecimal(payload, currentRouteConfig, "maxRouteDetourKm", BigDecimal.ZERO, new BigDecimal("20"));
+        int multiOrderBatching = optionalConfigFlag(payload, currentRouteConfig, "multiOrderBatchingEnabled");
+        int independentBatching = optionalConfigFlag(payload, currentRouteConfig, "independentCheckoutBatchingEnabled");
+        int addAfterStart = optionalConfigFlag(payload, currentRouteConfig, "addOrdersAfterRouteStartEnabled");
+        Object etaGapValue = payload.containsKey("maxDeliveryWindowGapMins")
+                ? payload.get("maxDeliveryWindowGapMins") : currentRouteConfig.get("maxDeliveryWindowGapMins");
+        Integer maxDeliveryWindowGap = null;
+        if (etaGapValue instanceof Number etaGapNumber) {
+            BigDecimal etaGap = new BigDecimal(etaGapNumber.toString());
+            if (etaGap.signum() > 0) {
+                if (etaGap.compareTo(BigDecimal.ONE) < 0 || etaGap.compareTo(new BigDecimal("240")) > 0) {
+                    throw new org.springframework.web.server.ResponseStatusException(
+                            org.springframework.http.HttpStatus.BAD_REQUEST,
+                            "maxDeliveryWindowGapMins must be between 1 and 240, or 0 to leave independent batching disabled");
+                }
+                maxDeliveryWindowGap = etaGap.intValueExact();
+            }
+        } else if (etaGapValue != null) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "maxDeliveryWindowGapMins must be numeric or null");
+        }
         jdbcTemplate.update("""
                 UPDATE DELIVERY_CONFIGURATION
                    SET NEARBY_RADIUS_KM=?, MAX_SELLERS_PER_BATCH=?, MAX_ROUTE_KM=?,
                        CUSTOMER_BASE_FEE=?, CUSTOMER_PER_KM_FEE=?, RIDER_BASE_PAYOUT=?,
                        RIDER_PER_KM_PAYOUT=?, MAX_WAIT_MINUTES=?, BATCH_ENABLED=?,
-                       FLEXIBLE_FALLBACK=?, STORE_PICKUP_ENABLED=?, OTP_RESEND_TIMEOUT_SECONDS=?, ESTIMATED_DELIVERY_MINS=?, UPDATED_AT=CURRENT_TIMESTAMP
+                       FLEXIBLE_FALLBACK=?, STORE_PICKUP_ENABLED=?, OTP_RESEND_TIMEOUT_SECONDS=?, ESTIMATED_DELIVERY_MINS=?,
+                       MAX_ACTIVE_ORDERS=?, MAX_PICKUP_STOPS=?, MAX_ROUTE_DETOUR_KM=?,
+                       MULTI_ORDER_BATCHING_ENABLED=?, INDEPENDENT_CHECKOUT_BATCHING_ENABLED=?,
+                       ADD_ORDERS_AFTER_ROUTE_START_ENABLED=?, MAX_DELIVERY_WINDOW_GAP_MINS=?,
+                       UPDATED_AT=CURRENT_TIMESTAMP
                  WHERE CONFIG_ID=1
                 """, radius, maxSellers, maxRoute, customerBase, customerPerKm, riderBase,
                 riderPerKm, wait.intValueExact(), batch, fallback, pickup, otpResendTimeout,
-                estimatedDeliveryMins == 0 ? null : estimatedDeliveryMins);
+                estimatedDeliveryMins == 0 ? null : estimatedDeliveryMins,
+                maxActiveOrders, maxPickupStops, maxRouteDetour, multiOrderBatching,
+                independentBatching, addAfterStart, maxDeliveryWindowGap);
         return getDeliveryConfiguration();
     }
 
@@ -691,6 +738,29 @@ public class AdminController {
         return ResponseEntity.ok(Map.of("sellerId", sellerId, "latitude", seller.getLatitude() == null ? "" : seller.getLatitude(),
                 "longitude", seller.getLongitude() == null ? "" : seller.getLongitude(), "locationVerified", verified,
                 "reviewStatus", verified ? "APPROVED" : "REJECTED"));
+    }
+
+    private BigDecimal optionalConfigDecimal(Map<String, Object> payload, Map<String, Object> current,
+            String key, BigDecimal min, BigDecimal max) {
+        Object value = payload.containsKey(key) ? payload.get(key) : current.get(key);
+        if (!(value instanceof Number number)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, key + " must be numeric");
+        }
+        BigDecimal parsed = new BigDecimal(number.toString());
+        if (parsed.compareTo(min) < 0 || parsed.compareTo(max) > 0) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, key + " must be between " + min + " and " + max);
+        }
+        return parsed;
+    }
+
+    private int optionalConfigFlag(Map<String, Object> payload, Map<String, Object> current, String key) {
+        Object value = payload.containsKey(key) ? payload.get(key) : current.get(key);
+        if (value instanceof Boolean flag) return flag ? 1 : 0;
+        if (value instanceof Number number && (number.intValue() == 0 || number.intValue() == 1)) return number.intValue();
+        throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.BAD_REQUEST, key + " must be true or false");
     }
 
     private BigDecimal configDecimal(Map<String, Object> payload, String key, BigDecimal min, BigDecimal max) {

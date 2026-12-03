@@ -63,6 +63,7 @@ export const DeliveryDashboard: React.FC = () => {
   const [availabilitySaving, setAvailabilitySaving] = useState(false);
   const [liveAvailableOrders, setLiveAvailableOrders] = useState<Order[]>([]);
   const [myAssignedOrders, setMyAssignedOrders] = useState<Order[]>([]);
+  const [currentRoute, setCurrentRoute] = useState<any>({ active: false, stops: [], orders: [] });
   const [resendingOtp, setResendingOtp] = useState<Record<string, boolean>>({});
   const [otpCooldowns, setOtpCooldowns] = useState<Record<string, number>>({});
   const [pickupSaving, setPickupSaving] = useState<Record<string, boolean>>({});
@@ -81,10 +82,11 @@ export const DeliveryDashboard: React.FC = () => {
       try {
         // Keep the three live reads independent: a failure in the assigned-jobs
         // endpoint must never suppress otherwise valid available pickup jobs.
-        const [agentResult, jobsResult, assignedResult] = await Promise.allSettled([
+        const [agentResult, jobsResult, assignedResult, routeResult] = await Promise.allSettled([
           deliveryApi.getCurrentDeliveryAgent(),
           deliveryApi.getDeliveryAvailableJobs(),
           deliveryApi.getMyAssignedJobs(),
+          deliveryApi.getCurrentRoute(),
         ]);
         if (agentResult.status === 'fulfilled') setBackendAgent(agentResult.value);
         else console.warn('Unable to refresh delivery-agent profile:', agentResult.reason);
@@ -94,6 +96,8 @@ export const DeliveryDashboard: React.FC = () => {
 
         if (assignedResult.status === 'fulfilled') setMyAssignedOrders(assignedResult.value as Order[]);
         else console.warn('Unable to refresh assigned delivery jobs:', assignedResult.reason);
+        if (routeResult.status === 'fulfilled') setCurrentRoute(routeResult.value);
+        else console.warn('Unable to refresh persisted rider route:', routeResult.reason);
 
         try {
           await syncWithBackend();
@@ -258,9 +262,12 @@ export const DeliveryDashboard: React.FC = () => {
         const childIds = new Set(job.checkoutGroupOrderIds || [job.id]);
         setLiveAvailableOrders(prev => prev.filter(order => !childIds.has(order.id)));
         await syncWithBackend();
+        setCurrentRoute(await deliveryApi.getCurrentRoute());
       } else {
         showToast('Unable to claim this delivery job. Refresh the pickup list and try again.', 'error');
       }
+    } catch (error: any) {
+      showToast(error?.message || 'Unable to accept this delivery job.', 'error');
     } finally {
       setClaimingOrderIds(prev => ({ ...prev, [claimKey]: false }));
     }
@@ -274,6 +281,7 @@ export const DeliveryDashboard: React.FC = () => {
       showToast('Seller pickup confirmed. Continue to the next stop.', 'success');
       const assigned = await deliveryApi.getMyAssignedJobs();
       setMyAssignedOrders(assigned as Order[]);
+      setCurrentRoute(await deliveryApi.getCurrentRoute());
       await syncWithBackend();
     } catch (error: any) {
       showToast(error?.message || 'Unable to confirm this seller pickup.', 'error');
@@ -308,6 +316,7 @@ export const DeliveryDashboard: React.FC = () => {
       showToast(res.message, 'success');
       setOtpInputs(prev => ({ ...prev, [inputKey]: '' }));
       await syncWithBackend();
+      setCurrentRoute(await deliveryApi.getCurrentRoute());
     } else {
       showToast(res.message, 'error');
     }
@@ -379,9 +388,44 @@ export const DeliveryDashboard: React.FC = () => {
           <div className="flex items-center gap-2">
             <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></div>
             <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wide">
-              Active Trips En Route ({myActiveOrders.length})
+              My Active Route ({myActiveOrders.length} buyer orders)
             </h3>
           </div>
+          <p className="text-xs text-slate-500">
+            Compatible orders are shown together here. Confirm each seller pickup and complete each buyer order with its own handover OTP.
+          </p>
+          {currentRoute?.active && (
+            <div className="rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-extrabold uppercase tracking-wide text-emerald-800">Dispatch route plan</p>
+                  <p className="text-[11px] text-slate-500">Route {String(currentRoute.route?.routeId || '').slice(0, 8)} · Revision {currentRoute.route?.revision ?? 1}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-sm font-black text-slate-900">{currentRoute.route?.totalDistanceKm ?? '—'} km</p>
+                  <p className="text-[10px] text-slate-500">Verified route distance</p>
+                </div>
+              </div>
+              <ol className="space-y-2">
+                {(currentRoute.stops || []).map((stop: any) => (
+                  <li key={stop.stopId} className="flex items-start gap-3 rounded-xl bg-slate-50 p-3">
+                    <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-black ${stop.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}`}>
+                      {stop.sequence}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-slate-900">
+                        {stop.type === 'SELLER_PICKUP' ? 'Pickup · ' : 'Drop-off · '}{stop.label || stop.locality || stop.orderId}
+                      </p>
+                      <p className="text-[11px] text-slate-500">{stop.address || stop.locality || 'Address unavailable'}</p>
+                    </div>
+                    <span className={`shrink-0 text-[10px] font-bold ${stop.status === 'COMPLETED' ? 'text-emerald-700' : 'text-amber-700'}`}>
+                      {stop.status === 'COMPLETED' ? 'Done' : 'Pending'}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {myActiveOrders.map(ord => {

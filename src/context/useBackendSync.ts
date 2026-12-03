@@ -66,7 +66,7 @@ export const useBackendSync = ({
         isLoading: false,
       });
 
-      await syncDeliveryJobs();
+      if (user.isSignedIn && user.role === 'delivery') await syncDeliveryJobs();
 
       if (user.isSignedIn && user.role === 'buyer') {
         const remoteBuyerOrders = await bazaarApi.getMyOrders();
@@ -139,14 +139,16 @@ export const useBackendSync = ({
         });
       }
 
-      const availableJobs = await deliveryApi.getDeliveryAvailableJobs();
-      setOrders(prev => {
-        const remoteIds = new Set(availableJobs.map(order => order.id));
-        const localWithoutRemoteReadyJobs = prev.filter(
-          order => !(order.status === 'ready_for_pickup' && remoteIds.has(order.id))
-        );
-        return [...availableJobs, ...localWithoutRemoteReadyJobs];
-      });
+      if (user.isSignedIn && user.role === 'delivery') {
+        const availableJobs = await deliveryApi.getDeliveryAvailableJobs();
+        setOrders(prev => {
+          const remoteIds = new Set(availableJobs.map(order => order.id));
+          const localWithoutRemoteReadyJobs = prev.filter(
+            order => !(order.status === 'ready_for_pickup' && remoteIds.has(order.id))
+          );
+          return [...availableJobs, ...localWithoutRemoteReadyJobs];
+        });
+      }
     } catch (err: unknown) {
       console.warn('Backend sync failed:', err);
       setBackendStatus(prev => ({

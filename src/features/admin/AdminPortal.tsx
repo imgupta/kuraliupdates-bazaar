@@ -388,7 +388,7 @@ const AdminDashboardContent: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-extrabold text-slate-900">Delivery, Payout & OTP Settings</h2>
-              <p className="text-xs text-slate-500 mt-1">Changes apply to future checkouts and new OTP requests. The buyer ETA is snapshotted on new delivery orders; existing orders keep their original estimate.</p>
+              <p className="text-xs text-slate-500 mt-1">Changes apply to new rider order additions. Existing accepted deliveries remain assigned; reducing capacity blocks further additions until the route is within the new limits. Buyer ETA is snapshotted on new delivery orders.</p>
             </div>
             <button type="button" onClick={() => void refreshDeliveryConfiguration()} disabled={deliveryConfigLoading} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 disabled:opacity-50">
               <RefreshCw className={`h-4 w-4 ${deliveryConfigLoading ? 'animate-spin' : ''}`} /> Refresh settings
@@ -409,6 +409,10 @@ const AdminDashboardContent: React.FC = () => {
                   ['maxWaitMinutes', 'Maximum wait (minutes)', 0, 120, 1],
                   ['otpResendTimeoutSeconds', 'OTP resend timeout (seconds)', 5, 300, 1],
                   ['estimatedDeliveryMins', 'Buyer delivery ETA (minutes; 0 disables)', 0, 360, 5],
+                  ['maxActiveOrders', 'Maximum active buyer orders per rider', 1, 10, 1],
+                  ['maxPickupStops', 'Maximum seller pickup stops per route', 1, 20, 1],
+                  ['maxRouteDetourKm', 'Maximum additional route detour (km)', 0, 20, 0.5],
+                  ['maxDeliveryWindowGapMins', 'Maximum difference between buyer delivery ETAs (minutes; 0 blocks independent-order batching until configured)', 1, 240, 5],
                 ] as [string, string, number, number, number][]).map(([key, label, min, max, step]) => (
                   <label key={key} className="block rounded-xl border border-slate-200 bg-white p-4">
                     <span className="block text-xs font-bold text-slate-700 mb-2">{label}</span>
@@ -430,6 +434,9 @@ const AdminDashboardContent: React.FC = () => {
                   ['batchEnabled', 'Enable combined rider delivery', 'Eligible multi-seller orders can be claimed as one trip.'],
                   ['flexibleFallback', 'Allow separate-job fallback', 'Keep individual rider jobs available when combined routing is unavailable.'],
                   ['storePickupEnabled', 'Enable store pickup', 'Allow buyers to collect orders directly from sellers.'],
+                  ['multiOrderBatchingEnabled', 'Enable multi-order rider routes', 'Allow one rider to carry multiple compatible buyer orders, subject to route limits.'],
+                  ['independentCheckoutBatchingEnabled', 'Combine independent buyer checkouts', 'Allow compatible orders from different checkouts to share one rider route.'],
+                  ['addOrdersAfterRouteStartEnabled', 'Allow additions after route starts', 'Allow compatible orders to join a route after a seller pickup has begun.'],
                 ] as [string, string, string][]).map(([key, label, description]) => (
                   <label key={key} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 cursor-pointer">
                     <input type="checkbox" checked={Boolean(deliveryConfig[key])} onChange={event => setDeliveryConfig((current: any) => ({ ...current, [key]: event.target.checked }))} className="mt-0.5 h-4 w-4 accent-purple-700" />

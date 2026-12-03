@@ -9,7 +9,7 @@ These documents describe current functionality and current technical contracts. 
 | [All flows end-to-end](ALL-FLOWS-END-TO-END.md) | Deployment, authentication, OTP, OCR, marketplace, delivery, Daily Help and admin diagrams |
 | [Portal-wise functional reference](PORTAL-FUNCTIONAL-REFERENCE.md) | Current role routes, portal capabilities and frontend/backend client map |
 | [Current state](CURRENT-STATE.md) | Concise current product and integration state |
-| [Clean-start simplification plan](CLEAN-START-SIMPLIFICATION-PLAN.md) | Proposed codebase cleanup, delivery-task rules, loophole fixes and safe fresh-schema strategy |
+| [Clean-start simplification plan](CLEAN-START-SIMPLIFICATION-PLAN.md) | Proposed codebase cleanup, delivery-task rules, loophole fixes and safe fresh-schema strategy |\n| [Clean-start source inventory](CLEAN-START-SOURCE-INVENTORY.md) | Initial source-verified delivery workflow, compatibility and deletion-proof inventory; remaining Workstream 0 scope is explicit |
 | [Buyer and Daily Help](BUYER-AND-DAILY-HELP.md) | Current buyer journeys, checkout, tracking, returns and Daily Help |
 | [Seller operations](SELLER-OPERATIONS.md) | Current seller onboarding, CRM, OCR, catalogue, orders, complaints and returns |
 | [Financial and order commerce](FINANCIAL-AND-ORDER-COMMERCE.md) | Current money flow, immutable snapshots, billing, refunds and tax boundaries |

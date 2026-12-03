@@ -43,7 +43,7 @@ The repository also contains financial, billing, refund, privacy, audit and onbo
 
 ## Migration inventory and chronology
 
-The current tree contains 56 migration source files: 44 SQL resource migrations and 12 Java migrations. The exact paths are in the recursive Git tree under backend-java-spring/src/main/resources/db/migration and backend-java-spring/src/main/java/db/migration.
+The current PR1 branch contains 59 migration source files: 47 SQL resource migrations and 12 Java migrations. The exact paths are in the recursive Git tree under backend-java-spring/src/main/resources/db/migration and backend-java-spring/src/main/java/db/migration.
 `backend-java-spring/src/main/resources/db/migration/`.
 
 Important source milestones in the files actually present in the current tree (Java migration versions are summarized in the Java migration catalogue below):
@@ -73,6 +73,9 @@ Important source milestones in the files actually present in the current tree (J
 - V65–V66: seller billing invoices/allocations and billing completion.
 - V67: immutable order financial snapshot foundation.
 - V68: admin refund commission-basis tracking.
+- V69: financial configuration audit and invoice tax components.
+- V70: configurable rider route capacity, detour, batching switches and ETA-window gap.
+- V71: persisted delivery route headers, route-order links and ordered seller-pickup/buyer-drop-off stops.
 
 This is a milestone index, not a substitute for the exact ordered migration filenames or their DDL. Version gaps are intentional/legacy and must not be filled by guessing.
 
@@ -89,6 +92,39 @@ Adds order-time financial snapshot/component storage and frozen commercial terms
 
 ### V68 — admin refund commission basis
 Adds nullable `ADMIN_ORDER_REFUNDS.COMMISSION_REFUND_BASIS`, constrained to non-negative values and not greater than refund amount when present, plus an `(ORDER_ID, STATUS)` lookup index. New admin refund requests explicitly persist product-only refund basis excluding GST and delivery. Historical NULL means unknown/not recorded, not zero. The current docs previously contained conflicting NUMBER(10,2) and NUMBER(12,2) descriptions; the actual V68 migration file is authoritative and must be read before relying on precision. V68 source presence does not prove application to staging/production.
+
+## V70–V71 — configurable multi-order delivery routes
+
+V70 adds Admin-controlled MAX_ACTIVE_ORDERS (default 3), MAX_PICKUP_STOPS (default 4), MAX_ROUTE_DETOUR_KM (default 2), MULTI_ORDER_BATCHING_ENABLED, INDEPENDENT_CHECKOUT_BATCHING_ENABLED, ADD_ORDERS_AFTER_ROUTE_START_ENABLED, and MAX_DELIVERY_WINDOW_GAP_MINS (nullable; Admin must explicitly configure before independent checkout batching is allowed). V70 does not alter existing order/payment/OTP/payout columns.
+
+V71 adds:
+- DELIVERY_ROUTES: one current OPEN/IN_PROGRESS route per rider, enforced by a function-based unique index; stores route status, verified distance snapshot, revision and lifecycle timestamps.
+- DELIVERY_ROUTE_ORDERS: links each seller-order row to its rider route while retaining its buyer-order key; ORDER_ID is unique to prevent one order belonging to multiple routes.
+- DELIVERY_ROUTE_STOPS: stable stop IDs and ordered seller-pickup/buyer-drop-off records with address/coordinates and pending/completed state. Stop identity is unique by route, stop type and order; route revisions update stop sequence without replacing completed stop IDs/timestamps.
+
+The route API is GET /delivery/route. The delivery portal reads this endpoint and displays the persisted ordered stops. Order rows remain authoritative for commercial, payment, OTP and per-buyer-order completion state; route tables are dispatch/route projections only.
+
+Route ordering is deterministic: remaining seller pickups first, then distinct buyer drop-offs. After a route starts, distance checks originate from the rider's latest GPS coordinates and omit seller pickups already marked complete; additions fail closed when current rider coordinates are unavailable. It is not a continuously optimized navigation itinerary. ETA compatibility compares PLACED_AT + ESTIMATED_DELIVERY_MINS (or Admin's configured estimate) across distinct buyer orders against MAX_DELIVERY_WINDOW_GAP_MINS. Independent-checkout additions fail closed until Admin explicitly sets this value. This is an estimate compatibility check, not a promised-delivery SLA. V70/V71 source presence does not prove either migration has been applied to an Oracle environment.
+
+## V70–V71 migration rehearsal and rollback gate
+
+These migrations are additive but are **not approved for unattended application to a shared Oracle schema**. Oracle DDL can commit implicitly; a failed Flyway migration may leave some DDL objects present and require a reviewed repair before retry.
+
+### Isolated-schema preflight
+1. Confirm the schema is the intended isolated rehearsal target and record the Flyway history, current schema version, Oracle version and current object counts.
+2. Confirm the parent columns exist and match: DELIVERY_AGENTS.AGENT_ID and ORDERS.ORDER_ID are VARCHAR2(64); DELIVERY_CONFIGURATION has exactly one CONFIG_ID=1 row.
+3. Confirm no existing object names collide with DELIVERY_ROUTES, DELIVERY_ROUTE_ORDERS, DELIVERY_ROUTE_STOPS, UX_DELIVERY_ROUTE_ACTIVE_AGENT, IX_DELIVERY_ROUTE_ORDERS_KEY or IX_DELIVERY_ROUTE_STOPS_ROUTE.
+4. Apply V70 and V71 through Flyway only. Do not manually execute only part of a migration in the shared schema.
+5. Verify all new columns, tables, constraints and indexes in USER_TAB_COLUMNS, USER_TABLES, USER_CONSTRAINTS and USER_INDEXES. Verify the active-agent function-based unique index rejects a second OPEN/IN_PROGRESS route for the same AGENT_ID while allowing a new route after the previous one is COMPLETED/CANCELLED.
+6. Run backend integration tests against the isolated Oracle schema, including create route, attach multiple orders, concurrent claim serialization, pickup stop completion, one buyer drop-off completion, route revision, route closure and ETA policy unset/configured behavior.
+7. Verify the rider's persisted route API and Admin configuration read/write using the isolated application deployment. Capture evidence before considering a shared-environment release.
+
+### Rollback and recovery
+- Preferred operational rollback is application rollback plus disabling MULTI_ORDER_BATCHING_ENABLED, INDEPENDENT_CHECKOUT_BATCHING_ENABLED and ADD_ORDERS_AFTER_ROUTE_START_ENABLED in Admin. This stops new route combinations without deleting route history.
+- Do not drop V71 tables or V70/V71 columns after routes have been created; doing so destroys dispatch history and may break a running application version.
+- If a migration fails before any route data exists, stop deployment. Inspect Flyway history and Oracle dictionary objects first. A DBA must prepare and review a schema-specific cleanup/repair script that drops only objects created by the failed migration, in dependency order, and then reconcile Flyway history. Do not blindly run DROP statements or Flyway repair against a shared schema.
+- If route data exists, use a forward corrective migration; do not destructively roll back the route tables.
+- No migration has been applied to staging or production as part of PR #490. No isolated Oracle rehearsal evidence is currently attached; this remains a merge/release gate.
 
 ## Source-confirmed relationship hints
 
