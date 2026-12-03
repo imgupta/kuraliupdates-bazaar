@@ -28,18 +28,18 @@ Baseline: `main` at `2a2c802756dfad201c33d4fd831ddbfb9dde20eb` (1 December 2026)
 
 | Area | Screen / capability | Current component / boundary | Implementation status |
 |---|---|---|---|
-| Shell | `/seller` role portal, navigation and persisted active workspace | `features/seller/SellerPortal.tsx`, `components/Seller/SellerWorkspaceNavigation.tsx` | Existing shell retained; workspace state and session key preserved |
+| Shell | `/seller` role portal, responsive header, navigation and persisted active workspace | `features/seller/SellerPortal.tsx`, `components/Seller/SellerPortalHeader.tsx`, `components/Seller/SellerWorkspaceNavigation.tsx` | Extracted header and navigation boundaries; workspace state and session key preserved |
 | Overview | Store status, order action queue and inventory attention | `components/Seller/SellerOverviewWorkspace.tsx` | Existing task-first overview retained; now lazy-loaded |
 | Orders | Seller-owned order cards, lifecycle actions, payment decisions and adjustments | `components/Seller/SellerOrdersWorkspace.tsx` | Existing actions retained; now lazy-loaded |
-| Inventory | Product catalogue, stock filters, add/edit/remove product | `components/Seller/SellerInventoryWorkspace.tsx`, Seller product form | Existing actions retained; now lazy-loaded |
+| Inventory | Product catalogue, stock filters, add/edit/remove product | `components/Seller/SellerInventoryWorkspace.tsx`, `components/Seller/SellerProductFormWorkspace.tsx` | Inventory and product form extracted; actions retained; workspace lazy-loaded |
 | Purchase invoices | Upload, OCR/manual review, line confirmation and inventory posting | `components/Seller/SellerPurchaseInvoiceWorkspace.tsx`, `sellerPurchaseInvoiceApi.ts` | Existing workflow retained; now lazy-loaded |
 | Payments | Seller-direct payment records, UPI destination and seller-recorded refund actions | `components/Seller/SellerPaymentWorkspace.tsx`, `sellerPaymentsApi.ts` | Existing workflow retained; now lazy-loaded |
 | Returns | Return decision, physical receipt and seller refund evidence | `components/Seller/SellerReturnsWorkspace.tsx`, `sellerReturnsApi.ts` | Existing workflow retained; now lazy-loaded |
 | Complaints | Seller responses and unresolved complaint status | `components/Seller/SellerComplaintsWorkspace.tsx` | Existing workflow retained; now lazy-loaded |
 | Billing | Commercial terms, ledger, prepaid balance and statement presentation | `components/Seller/SellerBillingWorkspace.tsx`, seller billing actions | Existing workflow retained; now lazy-loaded; presentation only, no billing logic change |
-| Remaining PR5/PR6 work | Bounded-context extraction, shell simplification, premium visual pass, accessibility/performance audit and bundle comparison | `features/seller/**`, `shared/ui/**`, seller regression tests | Planned; not claimed complete in this incremental checkpoint |
+| Shared loading and recovery | Lazy chunk loading, accessible pending state and failed-chunk recovery | `components/Seller/SellerWorkspaceLoader.tsx`, all 11 lazy workspaces | Implemented; failed chunk shows an accessible error and reload action |
 
-PR5 and PR6 are being delivered in one PR. This first implementation checkpoint changes chunk loading only; it does not claim that the full Seller redesign or parity sign-off is complete. The eight Seller workspaces load on demand behind an accessible `Suspense` fallback. Navigation tab IDs, session persistence, screen content, API calls and server-owned actions remain unchanged.
+PR5 and PR6 are delivered together in this PR. The Seller shell header, navigation, product form and operational workspaces are separated into focused UI components. All eleven Seller workspaces load on demand through a shared accessible loading and error boundary. A failed lazy chunk presents a recovery message and reload action. Navigation tab IDs, session persistence, screen content, API calls and server-owned actions remain unchanged. Product form and shell layouts use narrow-screen-first grids, `min-w-0` overflow protection and visible focus styles; the shared Seller stylesheet honors reduced-motion preferences. Automated regression coverage checks the responsive class contracts, keyboard-focus styling, reduced-motion styling and lazy-chunk recovery. Hosted visual screenshots and manual assistive-technology review remain release verification tasks; they are not claimed as completed by source-level CI.
 
 ## Multi-order correctness audit
 
