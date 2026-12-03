@@ -82,7 +82,7 @@ export const DeliveryDashboard: React.FC = () => {
       try {
         // Keep the three live reads independent: a failure in the assigned-jobs
         // endpoint must never suppress otherwise valid available pickup jobs.
-        const [agentResult, jobsResult, assignedResult] = await Promise.allSettled([
+        const [agentResult, jobsResult, assignedResult, routeResult] = await Promise.allSettled([
           deliveryApi.getCurrentDeliveryAgent(),
           deliveryApi.getDeliveryAvailableJobs(),
           deliveryApi.getMyAssignedJobs(),
@@ -96,8 +96,6 @@ export const DeliveryDashboard: React.FC = () => {
 
         if (assignedResult.status === 'fulfilled') setMyAssignedOrders(assignedResult.value as Order[]);
         else console.warn('Unable to refresh assigned delivery jobs:', assignedResult.reason);
-        const routeResult = await deliveryApi.getCurrentRoute().then(value => ({ status: 'fulfilled' as const, value }))
-          .catch(reason => ({ status: 'rejected' as const, reason }));
         if (routeResult.status === 'fulfilled') setCurrentRoute(routeResult.value);
         else console.warn('Unable to refresh persisted rider route:', routeResult.reason);
 
