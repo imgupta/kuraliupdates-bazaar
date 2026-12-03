@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../src/features/seller/SellerPortal.tsx', import.meta.url), 'utf8');
+const loader = readFileSync(new URL('../src/components/Seller/SellerWorkspaceLoader.tsx', import.meta.url), 'utf8');
 
 const workspaces = [
   'SellerOverviewWorkspace',
@@ -40,4 +41,13 @@ test('seller workspace route and session navigation contract remain present', ()
   assert.match(source, /SELLER_WORKSPACE_TABS/);
   assert.ok(source.includes('sessionStorage.setItem'));
   assert.ok(source.includes('sessionStorage.getItem'));
+});
+
+
+test('lazy chunk failures are surfaced with an accessible full-reload recovery action', () => {
+  assert.match(loader, /class SellerChunkErrorBoundary/);
+  assert.match(loader, /getDerivedStateFromError/);
+  assert.match(loader, /role="alert"/);
+  assert.match(loader, /window\.location\.reload\(\)/);
+  assert.match(loader, /Your saved seller data is not changed/);
 });
