@@ -577,27 +577,22 @@ export const SellerDashboard: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-sm font-extrabold text-amber-950">Seller application · {String(onboardingStatus?.status || seller?.status || 'PENDING').replaceAll('_',' ')}</h2><p className="mt-1 text-xs text-amber-900">Your shop remains inactive until admin approval and verification of applicable documents.</p></div><button type="button" onClick={()=>void load()} className="rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs font-bold text-amber-900">Refresh status</button></div>
           {onboardingError && <p role="alert" className="mt-2 text-xs text-rose-800">{onboardingError}</p>}
           <div className="mt-3 space-y-2">{sellerDocuments.map((doc:any)=><div key={doc.documentId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-3"><div><p className="text-xs font-bold text-slate-800">{String(doc.documentType).replaceAll('_',' ')}</p><p className="text-[10px] text-slate-500">{doc.fileName}</p>{doc.rejectionReason&&<p className="mt-1 text-xs text-rose-700">Correction requested: {doc.rejectionReason}</p>}</div><span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold">{doc.verificationStatus || 'PENDING'}</span></div>)}</div>
-          {sellerDocuments.some((doc:any)=>doc.verificationStatus==='REJECTED') && <div className="mt-3 rounded-xl border border-rose-200 bg-white p-3"><p className="text-xs font-bold">Upload a corrected document</p><div className="mt-2 grid gap-2 sm:grid-cols-3"><select value={documentUploadType} onChange={event=>setDocumentUploadType(event.target.value)} className="min-h-10 rounded-lg border px-2 text-xs"><option value="">Document type</option>{[...new Set(sellerDocuments.filter((doc:any)=>doc.verificationStatus==='REJECTED').map((doc:any)=>doc.documentType))].map((type:any)=><option key={type} value={type}>{String(type).replaceAll('_',' ')}</option>)}</select><input type="file" accept="application/pdf,image/jpeg,image/png" onChange={event=>setDocumentUploadFile(event.target.files?.[0]||null)} className="min-h-10 min-w-0 rounded-lg border p-1 text-xs"/><SellerActionButton type="button" onClick={() => void uploadCorrectionDocument()} disabled={!documentUploadType || !documentUploadFile} pending={documentUploadBusy} pendingLabel="Uploading document…"       <SellerPortalHeader
-        storeName={seller?.storeName || 'Your Store'}
-        status={sellerStatus}
-        ownerName={seller?.ownerName || user.name}
-        locality={seller?.locality || user.locality}
-        isApproved={isApproved}
-        storeOpen={seller?.storeOpen !== false}
-        productCount={sellerProducts.length}
-        orderCount={orders.length}
-        rating={seller?.rating || 0}
-        sellerId={seller?.sellerId}
-        refreshing={refreshing}
-        alertsEnabled={soundAlertsEnabled}
-        desktopAlertsEnabled={desktopAlertsEnabled}
+          {sellerDocuments.some((doc:any)=>doc.verificationStatus==='REJECTED') && <div className="mt-3 rounded-xl border border-rose-200 bg-white p-3"><p className="text-xs font-bold">Upload a corrected document</p><div className="mt-2 grid gap-2 sm:grid-cols-3"><select value={documentUploadType} onChange={event=>setDocumentUploadType(event.target.value)} className="min-h-10 rounded-lg border px-2 text-xs"><option value="">Document type</option>{[...new Set(sellerDocuments.filter((doc:any)=>doc.verificationStatus==='REJECTED').map((doc:any)=>doc.documentType))].map((type:any)=><option key={type} value={type}>{String(type).replaceAll('_',' ')}</option>)}</select><input type="file" accept="application/pdf,image/jpeg,image/png" onChange={event=>setDocumentUploadFile(event.target.files?.[0]||null)} className="min-h-10 min-w-0 rounded-lg border p-1 text-xs"/><SellerActionButton type="button" onClick={() => void uploadCorrectionDocument()} disabled={!documentUploadType || !documentUploadFile} pending={documentUploadBusy} pendingLabel="Uploading document…" className="min-h-10 rounded-lg bg-slate-900 px-3 text-xs font-bold text-white">Upload correction</SellerActionButton></div></div>}
+        </section>
+      )}
+
+      <SellerPortalHeader
+        storeName={seller?.storeName || 'Your Store'} status={sellerStatus}
+        ownerName={seller?.ownerName || user.name} locality={seller?.locality || user.locality}
+        isApproved={isApproved} storeOpen={seller?.storeOpen !== false}
+        productCount={sellerProducts.length} orderCount={orders.length} rating={seller?.rating || 0}
+        sellerId={seller?.sellerId} refreshing={refreshing}
+        alertsEnabled={soundAlertsEnabled} desktopAlertsEnabled={desktopAlertsEnabled}
         onRefresh={() => void load()}
         onAddInventory={() => { setEditingId(null); setForm(emptyForm); setActiveTab('add'); }}
         onManageStore={() => setActiveTab('settings')}
         onEnableAlerts={() => void enableDesktopAlerts()}
-      />font-bold text-blue-200 block">Store ID</span><span className="text-sm font-black mt-1 block">{seller?.sellerId || '—'}</span></div>
-        </div>
-      </div>
+      />
 
       {pendingSellerAlerts.length > 0 && <section aria-live="assertive" aria-label="Seller alerts" className="mb-4 space-y-2 rounded-2xl border-2 border-amber-400 bg-amber-50 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-black text-amber-950">New activity needs your attention</h2><span className="rounded-full bg-amber-200 px-2 py-1 text-[10px] font-extrabold text-amber-950">{pendingSellerAlerts.length} alert{pendingSellerAlerts.length === 1 ? '' : 's'}</span></div>
@@ -661,49 +656,76 @@ export const SellerDashboard: React.FC = () => {
       )}
 
       {activeTab === 'add' && (
-        <section className="max-w-3xl space-y-4 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6" aria-labelledby="seller-product-form-title">
-          <header>
-            <h2 id="seller-product-form-title" className="text-base font-extrabold text-slate-950">{editingId ? 'Edit product' : 'Add a product'}</h2>
-            <p className="mt-1 text-xs leading-relaxed text-slate-600">Add the details customers need, set your price and keep stock up to date.</p>
-          </header>
-          <form onSubmit={submitProduct} className="space-y-4 text-sm">
-            <fieldset className="space-y-3 rounded-2xl border border-slate-200 p-3 sm:p-4">
-              <legend className="px-1 text-sm font-extrabold text-slate-900">1. Product details</legend>
-              <label className="block text-xs font-semibold text-slate-800">Product name / brand *
-                <input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="e.g. Amul Taaza Milk" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" required />
-              </label>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label className="block text-xs font-semibold text-slate-800">Product category
-                  <select value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm">
-                    {PRODUCT_CATEGORIES.map(category => <option key={category}>{category}</option>)}
-                  </select>
-                </label>
-                <label className="block text-xs font-semibold text-slate-800">Pack size / selling unit
-                  <input value={form.unit} onChange={e => setForm({ ...form, unit: e.target.value })} placeholder="e.g. 1 kg, 500 ml, 1 piece" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" />
-                </label>
-              </div>
-              <label className="block text-xs font-semibold text-slate-800">Product image URL (optional)
-                <input type="url" value={form.image} onChange={e => setForm({ ...form, image: e.target.value })} placeholder="https://…" className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm" />
-              </label>
-              <label className="block text-xs font-semibold text-slate-800">Product description (optional)
-                <textarea rows={3} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Add product details customers should know" className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm" />
-              </label>
-            </fieldset>
+        <SellerProductFormWorkspace form={form} editing={!!editingId} saving={saving} isApproved={isApproved}
+          onChange={patch => setForm(current => ({ ...current, ...patch }))} onSubmit={submitProduct}
+          onCancel={() => { setEditingId(null); setForm(emptyForm); setActiveTab('inventory'); }} />
+      )}
 
-            <fieldset className="space-y-3 rounded-2xl border border-slate-200 p-3 sm:p-4">
-              <legend className="px-1 text-sm font-extrabold text-slate-900">2. Selling price</legend>
-              <p className="text-xs leading-relaxed text-slate-600">Enter the MRP printed on the pack, then your store price. Any extra discount is applied to your store price.</p>
-              <div clas      {activeTab === 'add' && (
-        <SellerProductFormWorkspace
-          form={form}
-          editing={!!editingId}
-          saving={saving}
-          isApproved={isApproved}
-          onChange={patch => setForm(current => ({ ...current, ...patch }))}
-          onSubmit={submitProduct}
-          onCancel={() => { setEditingId(null); setForm(emptyForm); setActiveTab('inventory'); }}
+      {activeTab === 'payments' && <SellerWorkspaceLoader><SellerPaymentWorkspace /></SellerWorkspaceLoader>}
+      {activeTab === 'returns' && <SellerWorkspaceLoader><SellerReturnsWorkspace /></SellerWorkspaceLoader>}
+      {activeTab === 'complaints' && <SellerWorkspaceLoader><SellerComplaintsWorkspace /></SellerWorkspaceLoader>}
+      {activeTab === 'purchase' && <SellerWorkspaceLoader><SellerPurchaseInvoiceWorkspace /></SellerWorkspaceLoader>}
+      {activeTab === 'billing' && <SellerWorkspaceLoader><SellerBillingWorkspace /></SellerWorkspaceLoader>}
+
+      {activeTab === 'settings' && (
+        <SellerWorkspaceLoader>
+          <SellerStoreSettingsWorkspace
+            storeOpen={seller?.storeOpen !== false}
+            address={seller?.address}
+            locality={seller?.locality || user.locality}
+            availabilitySaving={availabilitySaving}
+            isApproved={isApproved}
+            onToggleStore={() => void toggleStoreAvailability()}
+            onEditAddress={() => setAddressEditorOpen(true)}
+            onOpenPayments={() => setActiveTab('payments')}
+          />
+        </SellerWorkspaceLoader>
+      )}
+
+      {activeTab === 'orders' && (
+        <SellerWorkspaceLoader>
+        <SellerOrdersWorkspace
+          incomingOrders={incomingOrders}
+          completedOrders={completedOrders}
+          filteredOrders={filteredOrders}
+          sellerPayments={sellerPayments}
+          orderSearch={orderSearch}
+          orderStatusFilter={orderStatusFilter}
+          orderActionBusy={orderActionBusy}
+          paymentActionBusy={paymentActionBusy}
+          onSearchChange={setOrderSearch}
+          onStatusChange={setOrderStatusFilter}
+          onAdvanceOrder={advanceOrder}
+          onDecidePayment={decideOrderPayment}
+          orderAdjustments={orderAdjustments}
+          adjustmentActionBusy={adjustmentActionBusy}
+          onMarkUnavailable={markOrderItemsUnavailable}
+          onRevealRefund={async batchId => {
+            try { return await sellerApi.revealSellerOrderRefundDestination(batchId); }
+            catch (error: any) { showToast(error?.message || 'Unable to reveal refund destination.', 'error'); return {}; }
+          }}
+          onStartRefund={(batchId,version) => void mutateOrderRefund(batchId,'start',version)}
+          onCompleteRefund={(batchId,reference) => void mutateOrderRefund(batchId,'complete',reference)}
+          onFailRefund={(batchId,reason) => void mutateOrderRefund(batchId,'failed',reason)}
         />
-      )}e={setDiscountValue}
+        </SellerWorkspaceLoader>
+      )}
+
+      {addressEditorOpen && <SellerAddressEditor seller={seller} saving={addressSaving} onClose={() => setAddressEditorOpen(false)} onSave={saveShopAddress} />}
+
+      {activeTab === 'discounts' && (
+        <SellerWorkspaceLoader>
+          <SellerDiscountsWorkspace
+            discounts={discounts}
+            discountMin={discountMin}
+            discountType={discountType}
+            discountValue={discountValue}
+            discountDescription={discountDescription}
+            discountActionBusy={discountActionBusy}
+            isApproved={isApproved}
+            onDiscountMinChange={setDiscountMin}
+            onDiscountTypeChange={setDiscountType}
+            onDiscountValueChange={setDiscountValue}
             onDiscountDescriptionChange={setDiscountDescription}
             onAddDiscount={addDiscount}
             onRemoveDiscount={ruleId => void removeDiscount(ruleId)}
