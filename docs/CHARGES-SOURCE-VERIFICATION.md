@@ -1,8 +1,8 @@
 # Unified seller charges — source verification
 
-**Status:** Source verification for PR A; implementation not yet applied.  
-**Verified branch:** `main`  
-**Verified source SHA:** `e7dbc534a305af323de5459f984eb7cffde3e24f`  
+**Status:** PR A implementation branch; changes are unmerged and awaiting CU checks/review.  
+**Implementation branch:** `charges/pr-a-policy-accrual`  
+**Baseline main SHA:** `e7dbc534a305af323de5459f984eb7cffde3e24f`  
 **Verification date:** 6 December 2026
 
 This document records the existing implementation before the unified charges work. It does not certify shared-staging Oracle migration state, provider configuration, settlement or legal/tax treatment.
@@ -105,3 +105,24 @@ No append-only rider payout ledger was found. Current rider compensation is repr
 ## 11. Staging evidence boundary
 
 Source migrations observed through V71. Source inspection does not prove whether V70/V71 or future migrations are applied to shared staging. No shared-staging migration, reset or deployment was performed as part of this verification.
+
+## 12. PR A implementation on the feature branch
+
+The following implementation has been added on `charges/pr-a-policy-accrual`; it is not merged and has not yet been validated by the repository's CU workflow.
+
+- V72 adds immutable delivery-economics columns to `ORDERS`, a nullable `DELIVERY_CONFIGURATION.KU_DELIVERY_COMMISSION_RATE`, a seller delivery-charge ledger and a rider payout ledger. The migration is additive and does not rewrite historical orders or ledger entries.
+- Standalone checkout now calculates the global delivery tariff from a server-derived Google Routes distance, falling back to the existing server-side approximate route calculation and then to the base charge. Client-supplied distance is discarded before pricing.
+- Multi-seller checkout uses the combined route tariff and deterministic subtotal allocation with the final seller receiving the paise remainder. Each seller's free-delivery threshold applies to the buyer-facing fee only; the seller-funded delivery liability remains allocated even when the buyer fee is zero.
+- Checkout snapshots seller delivery liability, the explicitly configured KU commission rate, KU commission and rider payout. The commission rate is nullable and stays `UNCONFIGURED`; an explicit 0% is distinguishable from a missing rate. Rates must be below 100%, and configured rider payout must remain strictly positive.
+- Admins can explicitly configure the commission through `POST /admin/financial-configuration/delivery-commission` with `rate`, `changeReason` and `evidenceReference`. The operation is admin-only and audited. The GET financial-configuration response exposes the current rate/status.
+- At OTP-verified delivery, seller delivery liability is appended idempotently to `SELLER_DELIVERY_CHARGE_LEDGER`. When every delivered order has a configured commission snapshot, rider payout is appended idempotently to `DELIVERY_PAYOUT_LEDGER` and the new calculated amount is credited to the agent. If the rate was unconfigured at checkout, the pre-existing rider payout path remains in use; no rate is invented.
+
+### PR A limitations still requiring resolution/review
+
+- The new payout ledger is currently accrued for the delivered checkout group, not deferred until every independent checkout on a persisted rider route is completed. Route-level aggregation and a once-per-persisted-route payout still need implementation.
+- Seller delivery-charge reversals for seller-caused failures after pickup, and the related refund workflow, are not implemented here. Buyer-caused failure treatment remains unresolved by owner policy.
+- The new seller delivery-charge ledger is not yet integrated into seller invoice generation, prepaid allocation, statements or reconciliation. Those depend on the remaining PR A/PR C work.
+- Product commission retains the existing delivered-and-paid trigger and payment-confirmation retry path. No tax behavior, tax invoice, TCS or TDS behavior is activated.
+- The legacy rider payout remains the operational fallback for orders whose commission rate was not configured when placed. The new ledger is not backfilled for historical orders.
+- CU checks, migration execution, staging state and deployment have not been claimed or performed. The repository's pull-request workflow is the validation gate.
+
