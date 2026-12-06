@@ -78,14 +78,16 @@ const applicationConfigs = walk(resourceRoot)
   .map(file => ({ path: relative(file), source: read(file) }));
 const applicationConfig = applicationConfigs.find(file => file.path.endsWith('/application.yml'))?.source || '';
 const flywayDisabledOverride = applicationConfigs.some(({ source }) =>
-  /flyway:\\s*\\n\\s*enabled:\\s*false/m.test(source)
+  /flyway:\\s*\
+\\s*enabled:\\s*false/m.test(source)
   || /spring\\.flyway\\.enabled\\s*=\\s*false/i.test(source));
 const hibernateDdlGenerationEnabled = applicationConfigs.some(({ source }) =>
   /ddl-auto:\\s*(?:create|create-drop|update)\\b/i.test(source)
   || /spring\\.jpa\\.hibernate\\.ddl-auto\\s*=\\s*(?:create|create-drop|update)\\b/i.test(source));
 const flywayAuthoritative = pom.includes('spring-boot-starter-flyway')
   && pom.includes('flyway-database-oracle')
-  && /flyway:\\s*\\n\\s*enabled:\\s*true/m.test(applicationConfig)
+  && /flyway:\\s*\
+\\s*enabled:\\s*true/m.test(applicationConfig)
   && !flywayDisabledOverride;
 const hibernateDdlDisabled = /ddl-auto:\\s*(?:none|validate)\\b/i.test(applicationConfig)
   && !hibernateDdlGenerationEnabled;
@@ -123,12 +125,16 @@ const report = {
     unversionedMigrations,
     flywayRemainsAuthoritative: flywayAuthoritative,
     hibernateSchemaGenerationDisabled: hibernateDdlDisabled,
-    destructiveResetUtilityAbsent: !destructiveResetUtilityPresent,\n    applicationConfigFilesScanned: applicationConfigs.map(file => file.path),\n    flywayDisabledProfileOverrideAbsent: !flywayDisabledOverride,\n    hibernateSchemaCreationOverrideAbsent: !hibernateDdlGenerationEnabled,
+    destructiveResetUtilityAbsent: !destructiveResetUtilityPresent,
+    applicationConfigFilesScanned: applicationConfigs.map(file => file.path),
+    flywayDisabledProfileOverrideAbsent: !flywayDisabledOverride,
+    hibernateSchemaCreationOverrideAbsent: !hibernateDdlGenerationEnabled,
   },
   limitations: [
     'Lexical source scan only; comments and string literals can create false-positive references.',
     'Dynamically assembled SQL, stored procedures, triggers, external writers and runtime-generated identifiers are not resolved.',
-    'Migration source presence does not prove a migration has been applied in an environment.',\n    'Only checked-in application*.yml/yaml/properties files are scanned; environment variables and external deployment overrides are not visible to this source audit.',
+    'Migration source presence does not prove a migration has been applied in an environment.',
+    'Only checked-in application*.yml/yaml/properties files are scanned; environment variables and external deployment overrides are not visible to this source audit.',
     'This report is not a substitute for full DDL/JPA/JDBC column, index and constraint reconciliation.',
   ],
 };
@@ -145,9 +151,12 @@ if (process.argv.includes('--check')) {
   if (!report.checks.allMigrationsVersioned) failures.push('Unversioned migration files were found: ' + unversionedMigrations.join(', '));
   if (!report.checks.flywayRemainsAuthoritative) failures.push('Flyway SQL/Java migration authority must remain enabled for Oracle.');
   if (!report.checks.hibernateSchemaGenerationDisabled) failures.push('Hibernate schema generation must remain disabled (ddl-auto none/validate).');
-  if (!report.checks.destructiveResetUtilityAbsent) failures.push('A destructive Oracle reset utility must not be merged into the application repository.');\n  if (flywayDisabledOverride) failures.push('A profile-specific application config disables Flyway.');\n  if (hibernateDdlGenerationEnabled) failures.push('A profile-specific application config enables Hibernate schema creation/update.');
+  if (!report.checks.destructiveResetUtilityAbsent) failures.push('A destructive Oracle reset utility must not be merged into the application repository.');
+  if (flywayDisabledOverride) failures.push('A profile-specific application config disables Flyway.');
+  if (hibernateDdlGenerationEnabled) failures.push('A profile-specific application config enables Hibernate schema creation/update.');
   if (failures.length) {
-    console.error(failures.join('\n'));
+    console.error(failures.join('
+'));
     process.exitCode = 1;
   } else {
     console.log('Schema ownership source audit passed: ' + migrations.length + ' migrations, ' + migrationObjects.size + ' discovered object names, V' + versions[0] + '–V' + versions[versions.length - 1] + '.');
