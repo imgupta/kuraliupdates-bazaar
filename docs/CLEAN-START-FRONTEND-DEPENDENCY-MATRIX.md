@@ -119,9 +119,9 @@ src/services/api.ts spreads exactly three objects: authApi, catalogApi, and buye
 |---|---|
 | authApi | getOnboardingStatus, getRegistrationOtpSettings, checkRegistration, sendOtp, verifyOtp, uploadSellerDocument, getMe, logout, createPortalHandoff, redeemPortalHandoff, getRegisteredRoles |
 | catalogApi | checkHealth, searchProducts |
-| buyerOrdersApi | getBuyerDeliveryEstimate, placeOrder, getMyOrders |
+| buyerOrdersApi | getBuyerDeliveryEstimate, placeOrder, getMyOrders, cancelOrder, trackOrder |
 
-The facade separately re-exports API_BASE_URL and the BackendHealthResponse / BackendProduct types. Those exports are not methods and must be tracked independently during migration.
+The facade separately re-exports API_BASE_URL and the BackendHealthResponse / BackendProduct types. Those exports are not methods and must be tracked independently during migration. Repository-wide bazaarApi call-site search did not find direct consumer calls to authApi.uploadSellerDocument, buyerOrdersApi.cancelOrder, or buyerOrdersApi.trackOrder at this baseline; keep them in the export inventory until independent search and test evidence proves they are unused.
 
 ### Test and boundary dependencies
 
