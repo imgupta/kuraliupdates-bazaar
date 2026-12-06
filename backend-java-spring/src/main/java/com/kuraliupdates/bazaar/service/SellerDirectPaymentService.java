@@ -275,7 +275,7 @@ public class SellerDirectPaymentService {
     @Transactional
     public void requestFullRefundForSellerFault(String orderId, String actor) {
         List<Map<String,Object>> rows = jdbc.queryForList(
-                "SELECT PAYMENT_ID,SELLER_ID,PAYMENT_STATUS,REFUND_STATUS,EXPECTED_AMOUNT FROM ORDER_SELLER_PAYMENTS WHERE ORDER_ID=? FOR UPDATE",
+                "SELECT PAYMENT_ID,SELLER_ID,PAYMENT_STATUS,REFUND_STATUS,EXPECTED_AMOUNT,REFUND_AMOUNT FROM ORDER_SELLER_PAYMENTS WHERE ORDER_ID=? FOR UPDATE",
                 orderId);
         if (rows.isEmpty()) return; // COD or a checkout that has no seller-direct UPI payment record.
         Map<String,Object> payment = rows.get(0);
