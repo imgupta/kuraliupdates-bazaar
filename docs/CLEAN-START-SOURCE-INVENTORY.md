@@ -158,7 +158,7 @@ The original inventory above is a historical baseline, not a statement that ever
 - A checkout with multiple seller suborders remains one buyer delivery unit for route capacity, with separate seller pickup stops and the existing checkout-level handover OTP contract.
 - Independent checkout orders on one rider route keep separate OTPs and complete independently.
 - Return cases use `SELLER_RETURN_CASES` and `SELLER_RETURN_EVENTS`; they do not enter forward-delivery route capacity.
-- The schema ownership CI script is lexical only. It does not prove live Oracle dictionary state, dynamically assembled SQL, external writers or provider-side data.
+- The schema ownership CI script is lexical only. It scans checked-in application profile configuration for Flyway-disable and Hibernate-create/update overrides, but does not prove live Oracle dictionary state, dynamically assembled SQL, external writers, environment-variable overrides or provider-side data.
 
 
 ## 8. PR #498 completion-branch reconciliation (6 December 2026)
