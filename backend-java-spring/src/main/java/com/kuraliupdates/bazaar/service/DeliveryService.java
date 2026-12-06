@@ -251,6 +251,9 @@ public class DeliveryService {
     public Map<String, Object> resendDeliveryOtp(String orderId, com.kuraliupdates.bazaar.entity.UserEntity user) {
         DeliveryAgentEntity authenticatedAgent = findAgentForUser(user);
         requireActive(authenticatedAgent);
+        // Keep the same agent-before-order lock order used by claim, pickup and
+        // delivery completion so OTP rotation cannot race route lifecycle changes.
+        lockAgentForClaim(authenticatedAgent);
         OrderEntity order = orderRepository.findLockedByOrderId(orderId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Order not found"));
 

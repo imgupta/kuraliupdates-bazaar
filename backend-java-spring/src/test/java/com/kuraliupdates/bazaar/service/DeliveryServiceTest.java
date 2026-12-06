@@ -951,6 +951,25 @@ class DeliveryServiceTest {
         verify(orderRepository, never()).save(any());
     }
 
+    @Test
+    void resendDeliveryOtpLocksAgentBeforeOrderUsingTheRouteMutationLockOrder() {
+        DeliveryAgentEntity agent = agent("ACTIVE");
+        OrderEntity order = OrderEntity.builder().orderId("RESEND-LOCK-1")
+                .status("ASSIGNED_TO_DELIVERY").deliveryAgent(agent).deliveryOtp("1234").build();
+        when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
+        when(orderRepository.findLockedByOrderId("RESEND-LOCK-1")).thenReturn(Optional.of(order));
+
+        deliveryService.resendDeliveryOtp("RESEND-LOCK-1", user());
+
+        var sequence = inOrder(jdbc, orderRepository);
+        sequence.verify(jdbc).query(
+                org.mockito.ArgumentMatchers.contains("FOR UPDATE"),
+                any(org.springframework.jdbc.core.ResultSetExtractor.class),
+                eq("AGENT-1"));
+        sequence.verify(orderRepository).findLockedByOrderId("RESEND-LOCK-1");
+        verify(orderRepository).save(order);
+    }
+
     private UserEntity user() {
         return UserEntity.builder().userId("rider-user").email("rider@example.com").phone("9876543210").name("Rider").role("DELIVERY").build();
     }
