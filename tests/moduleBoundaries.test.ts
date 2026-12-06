@@ -252,3 +252,46 @@ test('backend connection settings and bootstrap are isolated from AppContext orc
   assert.ok(appContext.includes('const { backendUrl, setBackendUrl, backendStatus, syncWithBackend, refreshBuyerOrders } = useBackendConnection'));
   assert.doesNotMatch(appContext, /useBackendSync|useAuthBootstrap|setBackendStatus/);
 });
+
+
+test('legacy API facade preserves the mapped auth, catalogue and buyer-order exports', () => {
+  const facade = read('../src/services/api.ts');
+  const authApi = read('../src/services/domains/authApi.ts');
+  const catalogApi = read('../src/services/domains/catalogApi.ts');
+  const buyerOrdersApi = read('../src/services/domains/buyerOrdersApi.ts');
+
+  assert.match(facade, /\.\.\.authApi/);
+  assert.match(facade, /\.\.\.catalogApi/);
+  assert.match(facade, /\.\.\.buyerOrdersApi/);
+
+  const owners = [
+    [authApi, ['checkRegistration', 'getRegistrationOtpSettings', 'sendOtp', 'verifyOtp', 'getOnboardingStatus', 'getMe', 'redeemPortalHandoff', 'getRegisteredRoles', 'logout', 'createPortalHandoff']],
+    [catalogApi, ['checkHealth', 'searchProducts']],
+    [buyerOrdersApi, ['getBuyerDeliveryEstimate', 'placeOrder', 'getMyOrders', 'cancelOrder', 'trackOrder']],
+  ] as const;
+
+  for (const [source, methods] of owners) {
+    for (const method of methods) {
+      assert.match(source, new RegExp(`(?:async\\s+)?${method}\\s*\\(`), `domain owner should export ${method}`);
+    }
+  }
+
+  const consumers = [
+    ['../src/context/useBackendSync.ts', ['checkHealth', 'getMyOrders', 'searchProducts']],
+    ['../src/context/useAuthBootstrap.ts', ['getMe', 'redeemPortalHandoff', 'getRegisteredRoles']],
+    ['../src/context/useAuthOperations.ts', ['logout']],
+    ['../src/components/Auth/AuthPageV2.tsx', ['checkRegistration', 'getRegistrationOtpSettings', 'sendOtp', 'verifyOtp', 'getOnboardingStatus']],
+    ['../src/components/Auth/BuyerRegistrationPage.tsx', ['checkRegistration', 'getRegistrationOtpSettings', 'sendOtp', 'verifyOtp']],
+    ['../src/components/Auth/SellerRegistrationWizard.tsx', ['verifyOtp', 'sendOtp', 'getOnboardingStatus', 'checkRegistration']],
+    ['../src/components/Header.tsx', ['createPortalHandoff']],
+    ['../src/features/buyer-cart-checkout/ui/CheckoutModal.tsx', ['getBuyerDeliveryEstimate']],
+    ['../src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts', ['placeOrder']],
+  ] as const;
+
+  for (const [path, methods] of consumers) {
+    const source = read(path);
+    for (const method of methods) {
+      assert.ok(source.includes(`bazaarApi.${method}(`), `${path} should retain the mapped facade call ${method} before migration`);
+    }
+  }
+});
