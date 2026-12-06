@@ -599,7 +599,7 @@ These operations can provision or delete synthetic data. Never call them against
 | POST | `/daily-help/professionals/{professionalId}/jobs/{bookingId}/accept` | DailyHelpController |
 | GET | `/daily-help/professionals/{professionalId}/jobs` | DailyHelpController |
 | GET | `/daily-help/professionals/{professionalId}/earnings` | DailyHelpController |
-| GET/POST | `/delivery/returns/available`, `/delivery/returns/mine` | SellerReturnController |
+| GET | `/delivery/returns/available`, `/delivery/returns/mine` | SellerReturnController |
 | POST | `/delivery/returns/{returnId}/claim`, `/pickup`, `/handover` | SellerReturnController |
 
 ### Seller, onboarding, documents, purchase invoices and commercial records
@@ -669,7 +669,7 @@ These operations can provision or delete synthetic data. Never call them against
 | GET | `/admin/seller-financial-reports/summary` | AdminSellerFinancialReportsController |
 | POST | `/admin/seller-billing/invoices/{invoiceId}/debit-notes` | AdminSellerBillingDebitNoteController |
 | GET | `/admin/seller-billing/topups`, `/admin/seller-billing/topups/{topupId}/proofs[/{proofId}]` | Billing/top-up proof controllers |
-| GET/POST | `/admin/payment-destinations`, `/admin/payment-destinations/order-issues` | AdminSellerPaymentController |
+| GET | `/admin/payment-destinations` | AdminSellerPaymentController |
 | PATCH/PUT/POST | `/admin/payment-destinations/order-issues/{issueId}`, `/complaint-suspension-policy`, `/{sellerId}/cod`, `/{sellerId}/activation`, `/{sellerId}/review` | AdminSellerPaymentController |
 | GET/PUT | `/seller-service-area` | SellerServiceAreaController |
 | GET/PUT | `/admin/seller-registration/otp-settings` | SellerRegistrationOtpConfigController |
@@ -679,11 +679,29 @@ These operations can provision or delete synthetic data. Never call them against
 | GET/POST/PUT | `/privacy/notice-metadata`, `/me/privacy/notice-acknowledgement`, `/me/privacy/requests` | PrivacyComplianceController |
 | GET/PUT | `/admin/privacy/requests`, `/admin/compliance/requirements` | PrivacyComplianceController |
 | GET/POST | `/negotiations`, `/negotiations/notifications`, `/negotiations/{chatId}/messages`, `/negotiations/{chatId}/offers/{offerId}/respond` | NegotiationChatController |
-| GET/POST | `/buyers/orders/{orderId}/financial-summary`, `/sellers/me/orders/{orderId}/financial-summary` | OrderFinancialReadController (read-only financial views) |
+| GET | `/buyers/orders/{orderId}/financial-summary`, `/sellers/me/orders/{orderId}/financial-summary` | OrderFinancialReadController (read-only financial views) |
 | POST | `/analytics/search` | SearchAnalyticsController |
 | GET | `/health/live`, `/health`, `/health/ready` | HealthController |
 | POST | `/e2e/auth/token`, `/e2e/fixtures/prepare/{runId}`, `/e2e/fixtures/portal-handoff-expiry-cleanup/{runId}`, `/e2e/fixtures/rate-limit-probe/{runId}`, `/e2e/cleanup/{runId}` | E2E-only; run-scoped guard |
 | GET | `/e2e/otp/ready`, `/e2e/otp/latest` | E2E-only; shared-run guard |
+
+### Additional billing completion and return routes
+
+| Verb | Path | Controller / purpose |
+|---|---|---|
+| GET | `/sellers/me/billing/payment-instructions` | SellerBillingCompletionController |
+| PUT | `/admin/seller-billing/payment-instructions` | Admin-managed seller payment instructions |
+| POST | `/sellers/me/prepaid-topups/{topupId}/proof` | Seller top-up proof submission |
+| POST | `/admin/seller-billing/topups/{topupId}/request-info` | Admin requests additional top-up information |
+| POST | `/sellers/me/prepaid-topups/{topupId}/resubmit` | Seller resubmits top-up proof |
+| POST | `/admin/seller-billing/sellers/{sellerId}/adjustments` | Admin seller billing adjustment |
+| POST | `/admin/seller-billing/invoices/{invoiceId}/credit-notes` | Admin credit note |
+| POST | `/admin/seller-billing/invoices/{invoiceId}/debit-notes` | Admin debit note |
+| GET | `/admin/seller-billing/topups/{topupId}/proofs`, `/proofs/{proofId}` | Admin top-up proof review/download |
+| GET | `/sellers/me/returns` | Seller return queue |
+| POST | `/sellers/me/returns/{returnId}/decision`, `/receipt`, `/refund` | Seller return decision/receipt/refund |
+
+The Admin financial-configuration controller exposes GET `/admin/financial-configuration`, POST `/admin/financial-configuration/seller-tax-profiles`, `/tax-rules`, `/buyer-platform-fee-rules`, `/ku-tax-profiles`, `/delivery-classifications`, and POST `/{configurationType}/{configurationId}/decision`. The payment-destination controller exposes GET `/admin/payment-destinations`, GET/PATCH complaint issue operations, GET/PUT complaint suspension policy and its history, COD settings and seller activation/review operations. The Delivery return queue paths are GET only; the mutations are POST claim/pickup/handover.
 
 **Known contract nuance:** some paths above share a controller class but have distinct authorization/ownership logic. `GET /auth/csrf` is not a bearer-token substitute; cookie-authenticated browser mutations use the configured CSRF contract. Admin endpoints require the admin security chain and may have additional permission, audit or MFA checks. E2E paths are never product APIs. The two financial-summary routes are GET operations; no mutation route is implied.
 
