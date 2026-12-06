@@ -106,6 +106,21 @@ The route API is GET /delivery/route. The delivery portal reads this endpoint an
 
 Route ordering is deterministic: remaining seller pickups first, then distinct buyer drop-offs. After a route starts, distance checks originate from the rider's latest GPS coordinates and omit seller pickups already marked complete; additions fail closed when current rider coordinates are unavailable. It is not a continuously optimized navigation itinerary. ETA compatibility compares PLACED_AT + ESTIMATED_DELIVERY_MINS (or Admin's configured estimate) across distinct buyer orders against MAX_DELIVERY_WINDOW_GAP_MINS. Independent-checkout additions fail closed until Admin explicitly sets this value. This is an estimate compatibility check, not a promised-delivery SLA. V70/V71 source presence does not prove either migration has been applied to an Oracle environment.
 
+## V72–V75 — seller delivery liability, route payout and seller-fault cancellation
+
+- **V72** adds the nullable Admin-configured `DELIVERY_CONFIGURATION.KU_DELIVERY_COMMISSION_RATE`, immutable per-order delivery economics snapshots, `SELLER_DELIVERY_CHARGE_LEDGER`, and `DELIVERY_PAYOUT_LEDGER`. No historical order snapshots are backfilled or rewritten.
+- **V73** adds nullable `DELIVERY_PAYOUT_LEDGER.ROUTE_ID` and a unique route/entry index so a persisted route can have one payout entry.
+- **V74** extends seller billing invoice-line source types to include delivery charges and delivery reversals.
+- **V75** extends seller delivery ledger types and seller invoice-line source types with `RIDER_PAYOUT_ONLY`. This is used when a seller cancels after confirmed rider pickup: the buyer's full seller-direct payment amount is requested back, the seller is billed only the rider payout attributable to that seller order, and the cancelled order accrues neither seller delivery charge nor KU delivery commission.
+- A seller cancellation from `PICKED_UP` is system-classified as `SELLER_FAULT_CANCELLED_AFTER_PICKUP`. Picked-up inventory is not restored. A confirmed seller-direct UPI refund is mandatory and cannot be rejected, but the seller executes the external transfer; the platform does not mark it completed without the actual reference. COD has no collected payment to refund.
+- Persisted route payout is single-entry and becomes payout-eligible when every route order is delivered or system-classified as seller-caused cancellation after pickup. Remaining active orders in a combined checkout can still be delivered.
+- The automatic classification covers the seller-originated cancellation event after pickup. Subjective reports such as wrong/damaged/expired goods are not inferred without a verified issue/evidence event. Buyer-caused and rider-caused failure policies are unchanged.
+- V72–V75 source presence does not prove any migration has been applied to Oracle staging or production. No shared-environment migration or schema rehearsal is claimed by this source update.
+
+## V72–V75 migration rehearsal and release gate
+
+These migrations change financial snapshots, append-only ledgers and seller invoice source constraints. Before applying them to a shared Oracle environment, rehearse the complete V72–V75 chain in an isolated schema, verify all constraints/indexes and test both configured and legacy route payout paths, seller-fault refund requests, seller invoice inclusion and duplicate/replay behavior. Do not manually execute partial DDL, reset shared staging, or rewrite historical rows. A failed Oracle DDL migration requires dictionary inspection and a reviewed Flyway repair/corrective migration plan.
+
 ## V70–V71 migration rehearsal and rollback gate
 
 These migrations are additive but are **not approved for unattended application to a shared Oracle schema**. Oracle DDL can commit implicitly; a failed Flyway migration may leave some DDL objects present and require a reviewed repair before retry.
@@ -363,6 +378,10 @@ V68__admin_order_refund_commission_basis.sql
 V69__financial_configuration_audit_and_invoice_tax_components.sql
 V70__configurable_delivery_route_capacity.sql
 V71__persisted_delivery_routes.sql
+V72__seller_delivery_liability_and_rider_payout_ledgers.sql
+V73__route_level_delivery_payout_ledger.sql
+V74__seller_delivery_billing_line_types.sql
+V75__seller_fault_cancellation_rider_only_liability.sql
 ```
 
 ### Current persistence domains and source ownership
@@ -372,10 +391,10 @@ V71__persisted_delivery_routes.sql
 | Identity/session | `USERS`, `USER_SESSIONS`, `AUTH_OTPS`, `USER_ADDRESSES`, role-profile tables | Session/user/role binding and saved-address ownership are backend-enforced; session tokens are hashed at rest; OTPs are hashed and short-lived. |
 | Seller onboarding | `SELLER_REGISTRATION_DRAFTS`, seller application/lead tables, `SELLER_DOCUMENTS` | Draft, lead, application, document and active seller profile are separate states/records. |
 | Catalogue/commerce | `SELLERS`, `PRODUCTS`, `BILL_DISCOUNTS`, `ORDERS`, `ORDER_ITEMS` | Seller/product/order entities coexist with JDBC-managed domain tables; order state is not replaced by route projection. |
-| Forward delivery | `DELIVERY_AGENTS`, `DELIVERY_ROUTES`, `DELIVERY_ROUTE_ORDERS`, `DELIVERY_ROUTE_STOPS` | Rider profile and route/stop dispatch projections; `ORDERS` remains commercial/state authority. |
+| Forward delivery | `DELIVERY_AGENTS`, `DELIVERY_ROUTES`, `DELIVERY_ROUTE_ORDERS`, `DELIVERY_ROUTE_STOPS`, `DELIVERY_PAYOUT_LEDGER` | Rider profile and route/stop dispatch projections; route payout is one idempotent ledger entry; `ORDERS` remains commercial/state authority. |
 | Daily Help | `DAILY_HELP_SERVICES`, `DAILY_HELP_PROFESSIONALS`, `DAILY_HELP_PROFESSIONAL_SLOTS`, `DAILY_HELP_BOOKINGS` | Catalogue, provider, slot and booking records have separate lifecycle responsibilities. |
 | Returns/adjustments | `SELLER_RETURN_CASES`, `SELLER_RETURN_EVENTS`, order adjustment/refund records | Return pickup is distinct from forward delivery. Adjustment/refund records append evidence and preserve original order facts. |
-| Seller finance | `ORDER_FINANCIAL_SNAPSHOTS`, `SELLER_COMMERCIAL_TERMS`, `SELLER_PLATFORM_FEE_RULES`, `SELLER_ORDER_CHARGES`, `SELLER_COMMISSION_LEDGER`, subscription/billing invoice and allocation tables, prepaid wallet records | Snapshot-first historical terms and append-only ledger/adjustment model. Commercial statements are not statutory tax invoices. |
+| Seller finance | `ORDER_FINANCIAL_SNAPSHOTS`, `SELLER_COMMERCIAL_TERMS`, `SELLER_PLATFORM_FEE_RULES`, `SELLER_ORDER_CHARGES`, `SELLER_COMMISSION_LEDGER`, `SELLER_DELIVERY_CHARGE_LEDGER`, subscription/billing invoice and allocation tables, prepaid wallet records | Snapshot-first historical terms and append-only ledger/adjustment model. Commercial statements are not statutory tax invoices. |
 | Platform controls | rate-limit buckets, portal handoffs, MFA factors/recovery codes, privacy/compliance records, admin audit, E2E run fixtures | Sensitive operations have dedicated audit/guard records; E2E cleanup is run-scoped. |
 
 ### ORM, JDBC and schema ownership
@@ -383,7 +402,7 @@ V71__persisted_delivery_routes.sql
 - The repository has 22 JPA entity source files and 49 production DTO source files plus 2 DTO test files in the current backend tree. This count excludes records/maps created dynamically and does not mean every persisted table has an entity.
 - A material portion of finance, billing, routes, returns, privacy and audit persistence is accessed through JDBC/native SQL. Entity annotations alone are not a full schema catalogue.
 - Flyway remains the schema authority. Hibernate DDL generation is disabled/validate-only in checked-in application configuration. The schema ownership audit is lexical and cannot detect environment-variable overrides, dynamically assembled SQL, stored procedures, triggers or external writers.
-- V71 introduces persisted route records; V70 introduces configurable route capacity. Route membership/stop tables are dispatch projections and must not be treated as the commercial order source of truth.
+- V71 introduces persisted route records; V70 introduces configurable route capacity. V72–V75 add immutable delivery economics snapshots, seller delivery/rider payout ledgers, route-level payout identity and seller billing source types. Route membership/stop tables remain dispatch projections and must not be treated as the commercial order source of truth.
 - Migration presence, source tests and migration ordering do not prove the migration history or current data state of the shared Oracle database.
 
 ### Required live-schema verification before declaring database parity

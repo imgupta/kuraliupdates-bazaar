@@ -33,6 +33,7 @@ public class DeliveryService {
     private final OrderRepository orderRepository;
     private final JdbcTemplate jdbc;
     private final SellerCommercialLedgerService sellerCommercialLedgerService;
+    private final DeliveryChargeAccountingService deliveryChargeAccountingService;
     private final AtomicInteger resendGuardCleanupCounter = new AtomicInteger();
     private final SecureRandom secureRandom = new SecureRandom();
     private final GoogleRoutesService googleRoutesService;
@@ -329,18 +330,26 @@ public class DeliveryService {
         List<OrderEntity> checkoutOrders = order.getCheckoutGroupId() == null
                 ? List.of(order)
                 : orderRepository.findLockedByCheckoutGroupId(order.getCheckoutGroupId());
-        boolean combinedClaim = checkoutOrders.size() > 1 && checkoutOrders.stream().allMatch(deliveryOrder ->
-                order.getCheckoutGroupId().equals(deliveryOrder.getCombinedDeliveryBatchId())
-                && deliveryOrder.getDeliveryAgent() != null
-                && deliveryOrder.getDeliveryAgent().getAgentId().equals(authenticatedAgent.getAgentId())
-                && enteredOtp.equals(deliveryOrder.getDeliveryOtp())
-                && "PICKED_UP".equals(deliveryOrder.getStatus()));
+        // A seller-fault cancellation after pickup must not strand the other
+        // seller orders in the shared checkout. Exclude cancelled children from
+        // the shared-OTP completion set while retaining them in persisted route
+        // accounting so the rider payout can still settle once the route closes.
+        List<OrderEntity> activeCheckoutOrders = checkoutOrders.stream()
+                .filter(deliveryOrder -> !"CANCELLED".equalsIgnoreCase(deliveryOrder.getStatus()))
+                .toList();
+        boolean combinedClaim = checkoutOrders.size() > 1 && !activeCheckoutOrders.isEmpty()
+                && activeCheckoutOrders.stream().allMatch(deliveryOrder ->
+                    order.getCheckoutGroupId().equals(deliveryOrder.getCombinedDeliveryBatchId())
+                    && deliveryOrder.getDeliveryAgent() != null
+                    && deliveryOrder.getDeliveryAgent().getAgentId().equals(authenticatedAgent.getAgentId())
+                    && enteredOtp.equals(deliveryOrder.getDeliveryOtp())
+                    && "PICKED_UP".equals(deliveryOrder.getStatus()));
         if (order.getCombinedDeliveryBatchId() != null && !combinedClaim) {
             throw new ApiException(HttpStatus.CONFLICT,
-                    "Collect every seller order in this combined route before completing the customer delivery");
+                    "Collect every active seller order in this combined route before completing the customer delivery");
         }
         // Separate-job fallback remains valid: only complete the individually assigned order.
-        List<OrderEntity> deliveryOrders = combinedClaim ? checkoutOrders : List.of(order);
+        List<OrderEntity> deliveryOrders = combinedClaim ? activeCheckoutOrders : List.of(order);
         LocalDateTime deliveredAt = LocalDateTime.now();
         for (OrderEntity deliveryOrder : deliveryOrders) {
             deliveryOrder.setStatus("DELIVERED");
@@ -357,27 +366,58 @@ public class DeliveryService {
             sellerCommercialLedgerService.accrueCommission(deliveryOrder, deliveredAt);
         }
 
-        BigDecimal payout;
-        if (deliveryOrders.stream().allMatch(deliveryOrder -> deliveryOrder.getRiderPayoutSnapshot() != null)) {
-            payout = deliveryOrders.stream().map(OrderEntity::getRiderPayoutSnapshot)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-        } else {
-            // Backward compatibility for orders claimed before payout snapshots were introduced.
-            BigDecimal distance = deliveryOrders.stream().map(OrderEntity::getDistanceKm)
-                    .filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
-            payout = configuredPayout("RIDER_BASE_PAYOUT", BigDecimal.valueOf(45))
-                    .add(distance.multiply(configuredPayout("RIDER_PER_KM_PAYOUT", BigDecimal.valueOf(22))))
-                    .setScale(2, java.math.RoundingMode.HALF_UP);
-            deliveryOrders.forEach(deliveryOrder -> {
-                deliveryOrder.setRiderPayoutSnapshot(BigDecimal.ZERO);
-                deliveryOrder.setRiderPayoutSnapshottedAt(deliveredAt);
-            });
-            deliveryOrders.get(0).setRiderPayoutSnapshot(payout);
+        // Seller delivery liabilities accrue independently at each OTP-verified checkout delivery.
+        deliveryChargeAccountingService.accrueSellerLiabilitiesAtDelivery(deliveryOrders, deliveredAt);
+
+        // Rider payout is a single accrual for the persisted route, not one payout
+        // for every independent checkout attached to that route.
+        String routeId = null;
+        try {
+            routeId = jdbc.queryForObject(
+                    "SELECT ROUTE_ID FROM DELIVERY_ROUTE_ORDERS WHERE ORDER_ID=? FETCH FIRST 1 ROW ONLY",
+                    String.class, orderId);
+        } catch (org.springframework.dao.EmptyResultDataAccessException ignored) {
+            // Legacy delivery rows may not have a persisted route projection.
         }
-        agent.setTotalTrips(agent.getTotalTrips() + 1);
-        agent.setTodayEarnings(agent.getTodayEarnings().add(payout));
-        agent.setTotalEarnings(agent.getTotalEarnings().add(payout));
-        agentRepository.save(agent);
+        List<OrderEntity> routeOrders = List.of();
+        if (routeId != null) {
+            List<String> routeOrderIds = jdbc.queryForList(
+                    "SELECT ORDER_ID FROM DELIVERY_ROUTE_ORDERS WHERE ROUTE_ID=? ORDER BY ADDED_AT, ORDER_ID",
+                    String.class, routeId);
+            routeOrders = orderRepository.findAllById(routeOrderIds);
+        }
+        if (routeOrders.isEmpty()) routeOrders = deliveryOrders;
+
+        BigDecimal payout = routeId == null ? null
+                : deliveryChargeAccountingService.accrueRoutePayoutAndCreditAgent(
+                        routeOrders, agent.getAgentId(), routeId, deliveredAt);
+        boolean routeAccounting = routeId != null && payout != null;
+        if (!routeAccounting) {
+            // Historical deliveries without a persisted route retain the established
+            // per-checkout payout fallback. Persisted routes, including legacy
+            // unconfigured routes, settle once from all route orders in accounting.
+            if (deliveryOrders.stream().allMatch(deliveryOrder -> deliveryOrder.getRiderPayoutSnapshot() != null)) {
+                payout = deliveryOrders.stream().map(OrderEntity::getRiderPayoutSnapshot)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+            } else {
+                BigDecimal distance = deliveryOrders.stream().map(OrderEntity::getDistanceKm)
+                        .filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+                payout = configuredPayout("RIDER_BASE_PAYOUT", BigDecimal.valueOf(45))
+                        .add(distance.multiply(configuredPayout("RIDER_PER_KM_PAYOUT", BigDecimal.valueOf(22))))
+                        .setScale(2, java.math.RoundingMode.HALF_UP);
+                deliveryOrders.forEach(deliveryOrder -> {
+                    deliveryOrder.setRiderPayoutSnapshot(BigDecimal.ZERO);
+                    deliveryOrder.setRiderPayoutSnapshottedAt(deliveredAt);
+                });
+                deliveryOrders.get(0).setRiderPayoutSnapshot(payout);
+            }
+            agent.setTotalTrips(agent.getTotalTrips() + 1);
+            agent.setTodayEarnings(agent.getTodayEarnings().add(payout));
+            agent.setTotalEarnings(agent.getTotalEarnings().add(payout));
+            agentRepository.save(agent);
+        }
+        // For a persisted route, the accounting service credits rider earnings
+        // only when its unique route payout is first created. Zero means pending.
         jdbc.update("""
                 UPDATE DELIVERY_ROUTE_STOPS SET STATUS='COMPLETED', COMPLETED_AT=CURRENT_TIMESTAMP
                  WHERE ROUTE_ID IN (SELECT ROUTE_ID FROM DELIVERY_ROUTE_ORDERS WHERE ORDER_ID=?)
@@ -385,7 +425,10 @@ public class DeliveryService {
                 """, orderId, buyerOrderKey(order));
         refreshActiveRoute(agent);
 
-        return Map.of("success", true, "message", "Delivery completed and configured rider payout credited.",
+        return Map.of("success", true, "message",
+                routeAccounting && payout.signum() == 0
+                        ? "Delivery completed; rider payout remains pending until the persisted route is complete."
+                        : "Delivery completed and rider payout accounting updated.",
                 "completedOrders", deliveryOrders.size());
     }
 

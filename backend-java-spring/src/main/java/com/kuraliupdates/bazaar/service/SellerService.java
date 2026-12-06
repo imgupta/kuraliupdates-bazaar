@@ -40,6 +40,7 @@ public class SellerService {
     private final SellerDirectPaymentService sellerDirectPaymentService;
     private final BillDiscountRepository billDiscountRepository;
     private final JdbcTemplate jdbcTemplate;
+    private final DeliveryChargeAccountingService deliveryChargeAccountingService;
 
     @Transactional(readOnly = true)
     public SellerEntity getCurrentSeller(String token) {
@@ -183,6 +184,7 @@ public class SellerService {
         boolean allowed = switch (current) {
             case "PLACED" -> List.of("ACCEPTED_BY_SELLER", "CANCELLED").contains(next);
             case "ACCEPTED_BY_SELLER" -> List.of("READY_FOR_PICKUP", "CANCELLED").contains(next);
+            case "PICKED_UP" -> "CANCELLED".equals(next);
             default -> false;
         };
         // Cancellation is an idempotent command. The order row is locked above,
@@ -203,13 +205,13 @@ public class SellerService {
                     "This seller suborder cannot be dispatched until its UPI payment is confirmed by the seller");
         }
 
-        if ("CANCELLED".equals(next)) {
+        boolean sellerFaultAfterPickup = "CANCELLED".equals(next) && "PICKED_UP".equals(current);
+        if ("CANCELLED".equals(next) && !sellerFaultAfterPickup) {
             if ("PAID".equalsIgnoreCase(order.getPaymentStatus())) {
                 throw new ApiException(HttpStatus.CONFLICT,
                         "Paid orders require the refund workflow and cannot be cancelled through seller status updates");
             }
-            // Lock products in deterministic ID order and aggregate repeated lines
-            // before restoring stock. Any missing product aborts the whole transaction.
+            // Before rider pickup the stock is still seller-controlled and can be restored.
             Map<String, Integer> restoreQuantities = new TreeMap<>();
             if (order.getItems() != null) {
                 for (OrderItemEntity item : order.getItems()) {
@@ -237,13 +239,67 @@ public class SellerService {
                 order.setPaymentStatus("CANCELLED");
             }
             order.setFulfilmentStatus("CANCELLED");
-            // COD has not been collected; retain PENDING_COD. Cancellation belongs
-            // to order/fulfilment state, not to the payment lifecycle.
+            // COD has not been collected; retain PENDING_COD.
+        }
+        if (sellerFaultAfterPickup) {
+            // A seller cancellation after the rider's recorded pickup is the
+            // trusted system event that classifies this as seller-caused failure.
+            // Do not put picked-up inventory back into sellable stock.
+            order.setFulfilmentStatus("SELLER_FAULT_CANCELLED_AFTER_PICKUP");
         }
 
         order.setStatus(next);
         order.setUpdatedAt(LocalDateTime.now());
         OrderEntity saved = orderRepository.save(order);
+        if (sellerFaultAfterPickup) {
+            LocalDateTime occurredAt = LocalDateTime.now();
+            sellerDirectPaymentService.requestFullRefundForSellerFault(order.getOrderId(), seller.getUserId());
+            List<OrderEntity> sellerCheckoutOrders = order.getCheckoutGroupId() == null
+                    ? List.of(order)
+                    : orderRepository.findByCheckoutGroupIdOrderByPlacedAtAsc(order.getCheckoutGroupId());
+            deliveryChargeAccountingService.accrueSellerRiderPayoutLiabilityAfterSellerFault(
+                    order, sellerCheckoutOrders, occurredAt);
+
+            String routeId = null;
+            try {
+                routeId = jdbcTemplate.queryForObject(
+                        "SELECT ROUTE_ID FROM DELIVERY_ROUTE_ORDERS WHERE ORDER_ID=? FETCH FIRST 1 ROW ONLY",
+                        String.class, order.getOrderId());
+            } catch (org.springframework.dao.EmptyResultDataAccessException ignored) {
+                // Historical/legacy deliveries may not have a persisted route projection.
+            }
+            if (routeId != null) {
+                jdbcTemplate.update("""
+                    UPDATE DELIVERY_ROUTE_STOPS
+                       SET STATUS='SKIPPED',COMPLETED_AT=CURRENT_TIMESTAMP
+                     WHERE ROUTE_ID=? AND ORDER_ID=? AND STOP_TYPE='BUYER_DROPOFF'
+                    """, routeId, order.getOrderId());
+                jdbcTemplate.update("""
+                    UPDATE DELIVERY_ROUTES
+                       SET UPDATED_AT=CURRENT_TIMESTAMP,ROUTE_REVISION=ROUTE_REVISION+1
+                     WHERE ROUTE_ID=?
+                    """, routeId);
+            }
+            if (routeId != null && order.getDeliveryAgent() != null) {
+                List<String> routeOrderIds = jdbcTemplate.queryForList(
+                        "SELECT ORDER_ID FROM DELIVERY_ROUTE_ORDERS WHERE ROUTE_ID=? ORDER BY ADDED_AT,ORDER_ID",
+                        String.class, routeId);
+                List<OrderEntity> routeOrders = orderRepository.findAllById(routeOrderIds);
+                deliveryChargeAccountingService.accrueRoutePayoutAndCreditAgent(
+                        routeOrders, order.getDeliveryAgent().getAgentId(), routeId, occurredAt);
+                jdbcTemplate.update("""
+                    UPDATE DELIVERY_ROUTES SET STATUS='COMPLETED',COMPLETED_AT=CURRENT_TIMESTAMP,
+                           UPDATED_AT=CURRENT_TIMESTAMP
+                     WHERE ROUTE_ID=? AND NOT EXISTS (
+                         SELECT 1 FROM DELIVERY_ROUTE_ORDERS R JOIN ORDERS O ON O.ORDER_ID=R.ORDER_ID
+                          WHERE R.ROUTE_ID=? AND NOT (
+                              O.STATUS='DELIVERED' OR
+                              (O.STATUS='CANCELLED' AND O.FULFILMENT_STATUS='SELLER_FAULT_CANCELLED_AFTER_PICKUP')
+                          )
+                     )
+                    """, routeId, routeId);
+            }
+        }
         // Materialize the response while this transaction is still open. OrderResponse
         // reads lazy order items and related entities.
         return OrderResponse.from(saved);

@@ -46,6 +46,13 @@ public class DeliveryConfigurationService {
         return decimalSetting("CUSTOMER_PER_KM_FEE", BigDecimal.ZERO);
     }
 
+    /** Null means KU delivery commission is intentionally unconfigured; never default it to zero. */
+    public BigDecimal deliveryCommissionRate() {
+        return jdbc.queryForObject(
+                "SELECT KU_DELIVERY_COMMISSION_RATE FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                BigDecimal.class);
+    }
+
     private BigDecimal decimalSetting(String column, BigDecimal fallback) {
         // Column names are private constants at call sites; callers cannot supply SQL fragments.
         BigDecimal value = jdbc.queryForObject(

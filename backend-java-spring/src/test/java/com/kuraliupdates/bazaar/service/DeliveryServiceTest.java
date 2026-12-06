@@ -31,6 +31,7 @@ class DeliveryServiceTest {
     @Mock private JdbcTemplate jdbc;
     @Mock private GoogleRoutesService googleRoutesService;
     @Mock private SellerCommercialLedgerService sellerCommercialLedgerService;
+    @Mock private DeliveryChargeAccountingService deliveryChargeAccountingService;
     @InjectMocks private DeliveryService deliveryService;
 
     @BeforeEach
@@ -350,6 +351,39 @@ class DeliveryServiceTest {
     }
 
     @Test
+    void remainingCombinedCheckoutOrdersCanCompleteAfterSellerFaultCancellation() {
+        DeliveryAgentEntity agent = agent("ACTIVE");
+        OrderEntity sellerFault = OrderEntity.builder()
+                .orderId("BATCH-CANCELLED").checkoutGroupId("CHK-SELLER-FAULT")
+                .combinedDeliveryBatchId("CHK-SELLER-FAULT").status("CANCELLED")
+                .fulfilmentStatus("SELLER_FAULT_CANCELLED_AFTER_PICKUP")
+                .deliveryAgent(agent).deliveryOtp("0042").build();
+        OrderEntity active = OrderEntity.builder()
+                .orderId("BATCH-ACTIVE").checkoutGroupId("CHK-SELLER-FAULT")
+                .combinedDeliveryBatchId("CHK-SELLER-FAULT").status("PICKED_UP")
+                .fulfilmentMode("DELIVERY").deliveryAgent(agent).deliveryOtp("0042")
+                .paymentMethod("COD").paymentStatus("PENDING_COD")
+                .riderPayoutSnapshot(new BigDecimal("25.00")).build();
+        when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
+        when(orderRepository.findLockedForDeliveryVerification("BATCH-ACTIVE")).thenReturn(Optional.of(active));
+        when(orderRepository.findLockedByCheckoutGroupId("CHK-SELLER-FAULT"))
+                .thenReturn(java.util.List.of(sellerFault, active));
+        when(orderRepository.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(agentRepository.save(any(DeliveryAgentEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = deliveryService.verifyDeliveryOtp("BATCH-ACTIVE", "0042", user());
+
+        assertEquals(Boolean.TRUE, response.get("success"));
+        assertEquals("DELIVERED", active.getStatus());
+        assertEquals("CANCELLED", sellerFault.getStatus());
+        assertEquals("SELLER_FAULT_CANCELLED_AFTER_PICKUP", sellerFault.getFulfilmentStatus());
+        assertEquals(1, agent.getTotalTrips());
+        assertEquals(0, new BigDecimal("25.00").compareTo(agent.getTotalEarnings()));
+        verify(orderRepository).saveAll(java.util.List.of(active));
+        verify(sellerCommercialLedgerService).accrueCommission(active, active.getDeliveredAt());
+    }
+
+    @Test
     void storePickupOrdersAreNeverOfferedAsRiderJobs() {
         DeliveryAgentEntity agent = agent("ACTIVE");
         OrderEntity delivery = OrderEntity.builder().orderId("DELIVERY-1").status("READY_FOR_PICKUP")
@@ -464,7 +498,8 @@ class DeliveryServiceTest {
         assertEquals(first.getDeliveryOtp(), second.getDeliveryOtp());
         assertNotEquals("1111", first.getDeliveryOtp());
         DeliveryService secondInstance = new DeliveryService(
-                agentRepository, orderRepository, jdbc, sellerCommercialLedgerService, googleRoutesService);
+                agentRepository, orderRepository, jdbc, sellerCommercialLedgerService,
+                deliveryChargeAccountingService, googleRoutesService);
         ApiException cooldown = assertThrows(ApiException.class,
                 () -> secondInstance.resendDeliveryOtp("BATCH-1", user()));
         assertEquals(HttpStatus.TOO_MANY_REQUESTS, cooldown.getStatus());
@@ -538,7 +573,8 @@ class DeliveryServiceTest {
 
         deliveryService.resendDeliveryOtp("ORD-OTP-MULTI-INSTANCE", user());
         DeliveryService secondInstance = new DeliveryService(
-                agentRepository, orderRepository, jdbc, sellerCommercialLedgerService, googleRoutesService);
+                agentRepository, orderRepository, jdbc, sellerCommercialLedgerService,
+                deliveryChargeAccountingService, googleRoutesService);
         ApiException error = assertThrows(ApiException.class,
                 () -> secondInstance.resendDeliveryOtp("ORD-OTP-MULTI-INSTANCE", user()));
 

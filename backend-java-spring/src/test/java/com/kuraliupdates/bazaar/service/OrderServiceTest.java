@@ -52,6 +52,8 @@ class OrderServiceTest {
         lenient().when(deliveryConfigurationService.nearbyRadiusKm()).thenReturn(BigDecimal.valueOf(5));
         lenient().when(deliveryConfigurationService.maxRouteKm()).thenReturn(BigDecimal.valueOf(8));
         lenient().when(deliveryConfigurationService.estimatedDeliveryMins()).thenReturn(0);
+        lenient().when(deliveryConfigurationService.customerBaseFee()).thenReturn(BigDecimal.valueOf(35));
+        lenient().when(deliveryConfigurationService.customerPerKmFee()).thenReturn(BigDecimal.ZERO);
     }
 
     @Test
@@ -297,7 +299,7 @@ class OrderServiceTest {
         assertEquals(1, result.order().items().size());
         assertEquals(2, result.order().items().get(0).quantity());
         assertEquals(new BigDecimal("40.00"), result.order().subtotal());
-        verify(orderRepository).saveAndFlush(any(OrderEntity.class));
+        verify(orderRepository, times(2)).saveAndFlush(any(OrderEntity.class));
         verify(orderFinancialSnapshotService).capture(any(OrderEntity.class));
     }
 
@@ -365,7 +367,7 @@ class OrderServiceTest {
         assertEquals(new BigDecimal("15.00"), result.order().items().get(0).unitPrice());
         assertEquals(new BigDecimal("20.00"), product.getSellerPrice());
         assertEquals(4, product.getStock());
-        verify(orderRepository).saveAndFlush(any(OrderEntity.class));
+        verify(orderRepository, times(2)).saveAndFlush(any(OrderEntity.class));
     }
 
     @Test
@@ -502,7 +504,7 @@ class OrderServiceTest {
         assertEquals(3, result.order().items().get(0).quantity());
         assertEquals(new BigDecimal("60.00"), result.order().subtotal());
         verify(productRepository, times(1)).findLockedByProductId("P-1");
-        verify(orderRepository).saveAndFlush(any(OrderEntity.class));
+        verify(orderRepository, times(2)).saveAndFlush(any(OrderEntity.class));
     }
 
 

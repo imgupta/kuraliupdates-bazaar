@@ -477,12 +477,21 @@ export const SellerDashboard: React.FC = () => {
   const advanceOrder = async (order: any) => {
     if (orderMutationInFlight.current) return;
     orderMutationInFlight.current = true;
-    const next = String(order.status).toUpperCase() === 'PLACED' ? 'ACCEPTED_BY_SELLER' : 'READY_FOR_PICKUP';
+    const current = String(order.status).toUpperCase();
+    const next = current === 'PLACED' ? 'ACCEPTED_BY_SELLER'
+      : current === 'ACCEPTED_BY_SELLER' ? 'READY_FOR_PICKUP'
+      : current === 'PICKED_UP' ? 'CANCELLED' : null;
+    if (!next) { orderMutationInFlight.current = false; return; }
+    if (next === 'CANCELLED' && !window.confirm(
+      'Cancel this order after rider pickup? The buyer will be refunded the full paid amount and the seller remains responsible only for the rider payout. Continue?'
+    )) { orderMutationInFlight.current = false; return; }
     setOrderActionBusy(String(order.orderId));
     try {
       const saved = await sellerApi.updateSellerOrderStatus(order.orderId, next);
       setOrders(prev => prev.map(o => o.orderId === order.orderId ? saved : o));
-      showToast(next === 'ACCEPTED_BY_SELLER' ? 'Order accepted.' : 'Order marked ready for pickup.', 'success');
+      showToast(next === 'ACCEPTED_BY_SELLER' ? 'Order accepted.'
+        : next === 'READY_FOR_PICKUP' ? 'Order marked ready for pickup.'
+        : 'Seller-fault cancellation recorded. Full buyer refund requested; rider payout remains payable.', 'success');
     } catch (err: any) {
       try { setOrders((await sellerApi.getSellerOrders()) || []); } catch { /* Keep the last known state and require a manual refresh. */ }
       showToast((err?.message || 'Unable to confirm order status.') + ' Orders were refreshed; verify the current status before retrying.', 'error');
