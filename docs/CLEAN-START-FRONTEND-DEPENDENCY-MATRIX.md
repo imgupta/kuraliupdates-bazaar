@@ -88,11 +88,56 @@ Observed compatibility behavior in the mapper:
 ## 6. Safe next implementation sequence
 
 1. The `getBuyerDeliveryEstimate` source trace is complete: `buyerOrdersApi` owns the method and the compatibility facade exports it through object spread.
-2. Build a method-by-method facade consumer matrix, including exact imports and exported method owners.
-3. Add tests that assert domain API parity for each migrated consumer.
-4. Migrate one consumer group at a time to direct domain imports without changing request payloads, timeout behavior, paging, fallback behavior, or side effects.
+2. [x] Build the method-by-method facade consumer matrix, including exact runtime call sites, exported method owners, non-method re-exports and existing test dependencies (section 6.1).
+3. [x] Add source-level regression assertions for facade composition, method ownership and migrated consumer imports; retain behavior-level E2E as a separate gate.
+4. [x] Migrate the buyer checkout consumer group to direct buyerOrdersApi imports. Next, migrate authentication/bootstrap and backend-sync groups only after their targeted regression coverage is in place.
 5. Re-run frontend type-check, unit/module-boundary tests, and E2E coverage.
 6. Only after all imports and compatibility exports have zero consumers, propose a separate PR to retire `src/services/api.ts`.
+
+
+## 6.1 Method-by-method facade consumer matrix
+
+**Evidence baseline:** main after PR #493 merge. This section maps every observed bazaarApi call in the nine runtime consumer files and the facade's three domain owners. It is a source-level inventory; it does not assert that the facade has no dynamic/external consumers.
+
+| Runtime consumer | Exact facade methods observed | Domain owner | Additional dependency / migration guard |
+|---|---|---|---|
+| src/context/useBackendSync.ts | checkHealth, getMyOrders, searchProducts | catalogApi: checkHealth, searchProducts; buyerOrdersApi: getMyOrders | Preserve backend-health fallback, buyer-order sync ordering, catalogue paging/filtering and search analytics side effect. |
+| src/context/useAuthBootstrap.ts | getMe, redeemPortalHandoff, getRegisteredRoles | authApi | Preserve saved-token bootstrap, handoff redemption, role fallback and session sequencing. |
+| src/context/useAuthOperations.ts | logout | authApi | Preserve best-effort remote logout and local cleanup behavior. |
+| src/components/Auth/AuthPageV2.tsx | checkRegistration, getRegistrationOtpSettings, sendOtp, verifyOtp, getOnboardingStatus | authApi | Preserve email/mobile OTP settings, LOGIN vs REGISTER modes, timeout messages, verification payloads and onboarding status checks. |
+| src/components/Auth/BuyerRegistrationPage.tsx | checkRegistration, getRegistrationOtpSettings, sendOtp, verifyOtp | authApi | Preserve BUYER role, normalized contact values, conditional email/mobile OTP and registration payload. |
+| src/components/Auth/SellerRegistrationWizard.tsx | verifyOtp, sendOtp, getOnboardingStatus, checkRegistration | authApi | Also imports API_BASE_URL through the facade; move the value import separately to http/apiConfig without changing seller-service-area fetch behavior or registration payloads. |
+| src/components/Header.tsx | createPortalHandoff | authApi | Preserve target-role normalization, handoff failure behavior and redirect flow. |
+| src/features/buyer-cart-checkout/ui/CheckoutModal.tsx | getBuyerDeliveryEstimate | buyerOrdersApi | Migrated in this PR to a direct buyerOrdersApi import; preserve null/no-token behavior and fail/ETA display handling. |
+| src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts | placeOrder | buyerOrdersApi | Migrated in this PR to a direct buyerOrdersApi import; preserve single-seller vs multi-seller endpoint/payload selection, idempotency key/fingerprint and order placement error handling. |
+
+### Facade export inventory
+
+src/services/api.ts spreads exactly three objects: authApi, catalogApi, and buyerOrdersApi.
+
+| Domain owner | Methods exported through the facade at this baseline |
+|---|---|
+| authApi | getOnboardingStatus, getRegistrationOtpSettings, checkRegistration, sendOtp, verifyOtp, uploadSellerDocument, getMe, logout, createPortalHandoff, redeemPortalHandoff, getRegisteredRoles |
+| catalogApi | checkHealth, searchProducts |
+| buyerOrdersApi | getBuyerDeliveryEstimate, placeOrder, getMyOrders, cancelOrder, trackOrder |
+
+The facade separately re-exports API_BASE_URL and the BackendHealthResponse / BackendProduct types. Those exports are not methods and must be tracked independently during migration. Repository-wide bazaarApi call-site search did not find direct consumer calls to authApi.uploadSellerDocument, buyerOrdersApi.cancelOrder, or buyerOrdersApi.trackOrder at this baseline; keep them in the export inventory until independent search and test evidence proves they are unused.
+
+### Test and boundary dependencies
+
+- tests/portalEntryPoints.test.ts contains source assertions for legacy bazaarApi.getRegistrationOtpSettings() and bazaarApi.sendOtp(...) usage. Update those assertions alongside the relevant consumer migration; do not simply delete the coverage.
+- tests/moduleBoundaries.test.ts protects the rule that seller/admin/provider domain APIs do not depend on the legacy facade and checks the API config export. Preserve or strengthen these boundary assertions.
+- The existing test references do not prove runtime behavior for every facade method. Add focused parity/consumer tests before migrating the authentication and checkout groups.
+
+### Migration readiness
+
+- [x] Exact facade call sites and method owners mapped for all nine runtime consumer files found by repository search.
+- [x] API_BASE_URL value and shared response-type re-exports distinguished from facade methods.
+- [x] Existing source-level test dependencies identified.
+- [x] Add source-level facade-composition, domain-method-owner and consumer-import regression assertions; buyer checkout direct imports are explicitly guarded (these assertions do not replace behavior-level E2E coverage).
+- [x] Migrate the buyer checkout consumer group (delivery estimate and order placement) to direct buyerOrdersApi imports without changing request payloads or method behavior.
+- [ ] Migrate remaining authentication/bootstrap and backend-sync consumers in separate domain-coherent changes, preserving fallback semantics, side effects and timeout behavior.
+- [ ] Re-run full frontend type-check, unit/module-boundary tests, builds and browser E2E before considering facade retirement.
 
 ## 7. Explicit non-goals
 

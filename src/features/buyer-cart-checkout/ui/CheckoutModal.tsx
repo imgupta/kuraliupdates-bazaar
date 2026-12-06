@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useApp } from '../../../context/AppContext';
-import { bazaarApi } from '../../../services/api';
+import { buyerOrdersApi } from '../../../services/domains/buyerOrdersApi';
 import { buyerPaymentsApi } from '../../../services/domains/buyerPaymentsApi';
 import type { CartItem, Order } from '../../../types';
 import { getCheckoutDeliveryLocation } from '../../../entities/checkoutDeliveryLocation';
@@ -48,7 +48,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
 
   useEffect(() => {
     let active = true;
-    void bazaarApi.getBuyerDeliveryEstimate()
+    void buyerOrdersApi.getBuyerDeliveryEstimate()
       .then(minutes => { if (active) setConfiguredDeliveryEta(minutes); })
       .catch(() => { if (active) setConfiguredDeliveryEta(null); });
     return () => { active = false; };
