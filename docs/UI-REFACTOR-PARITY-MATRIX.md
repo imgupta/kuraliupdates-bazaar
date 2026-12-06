@@ -1,5 +1,7 @@
 # Buyer and Seller UI refactor parity matrix
 
+> **Historical evidence snapshot — not the current implementation reference.** This document records findings, test/deployment observations or component status at the baseline/date stated below. For current source behavior, use [Current State](CURRENT-STATE.md), [All Flows](ALL-FLOWS-END-TO-END.md), [API](API.md), [Database](DATABASE.md) and [Portal Functional Reference](PORTAL-FUNCTIONAL-REFERENCE.md). Revalidate any finding against current `main` before using it to change code. Historical CI/runtime results remain tied to their original commit and date.
+
 Baseline: `main` at `2a2c802756dfad201c33d4fd831ddbfb9dde20eb` (1 December 2026). This inventory maps current components and public workflows. Catalogue, cart/checkout and checkout orchestration now live under `features/buyer-catalogue`, `features/buyer-cart-checkout/ui` and `features/buyer-cart-checkout/hooks`; old `components/Buyer` and context paths are compatibility re-exports. “Existing” means source is present; hosted/runtime verification is tracked separately.
 
 ## Buyer portal

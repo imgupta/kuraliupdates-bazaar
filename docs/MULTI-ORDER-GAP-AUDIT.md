@@ -1,5 +1,7 @@
 # Multi-order gap audit — PR3 / PR4
 
+> **Historical evidence snapshot — not the current implementation reference.** This document records findings, test/deployment observations or component status at the baseline/date stated below. For current source behavior, use [Current State](CURRENT-STATE.md), [All Flows](ALL-FLOWS-END-TO-END.md), [API](API.md), [Database](DATABASE.md) and [Portal Functional Reference](PORTAL-FUNCTIONAL-REFERENCE.md). Revalidate any finding against current `main` before using it to change code. Historical CI/runtime results remain tied to their original commit and date.
+
 **Audit date:** 1 December 2026  
 **Branch:** `ui/pr3-buyer-discovery-cart-checkout`  
 **PR:** [#480](https://github.com/imgupta/kuraliupdates-bazaar/pull/480)  

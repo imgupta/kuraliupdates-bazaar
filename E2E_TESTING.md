@@ -60,3 +60,22 @@ The target must explicitly be the owner-designated staging environment. Authenti
 ## Evidence
 
 For each meaningful staging run, record the tested SHA, frontend/backend deployment SHAs, target environment, whether Oracle-backed transactions executed, and passed/failed/skipped results. A skipped test is not a pass. CI success does not prove external email delivery, SMS delivery, OCR accuracy, malware scanner availability, bank refund settlement or legal compliance.
+
+
+## Current workflow inventory (6 December 2026)
+
+The repository currently defines these GitHub Actions workflows under `.github/workflows/`:
+
+| Workflow | Purpose / safety boundary |
+|---|---|
+| `e2e-login.yml` | Browser login and portal E2E entry workflow |
+| `phase1-staging-transactional-e2e.yml` | Staging transactional lifecycle E2E; requires verified staging configuration and run-scoped synthetic fixtures |
+| `staging-role-fixture-preflight.yml` | Readiness/preflight for role-specific staging fixtures |
+| `staging-buyer-token-smoke.yml` | Buyer token smoke workflow; inspect exact run mode before use |
+| `oracle-staging-portal-handoff-concurrency.yml` | Oracle staging portal-handoff concurrency checks |
+| `oracle-staging-transaction-recovery.yml` | Oracle staging transaction recovery checks |
+| `quality-gates.yml` | Repository quality gates |
+| `security-scans.yml` | Security/dependency/source scanning |
+| `ios-app-check.yml` | iOS app source/build check; not evidence of web portal readiness |
+
+A workflow filename is not proof that it ran or passed. Record the exact workflow run, head SHA, environment, job conclusions and skipped/cancelled steps. Oracle/staging workflows are not permission to mutate shared data: inspect their guards and target configuration before dispatch. Use only the owner-designated shared staging environment with synthetic run-scoped fixtures for authorized mutating E2E. The web-first product scope does not imply iOS release readiness.

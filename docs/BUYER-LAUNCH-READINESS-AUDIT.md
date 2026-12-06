@@ -1,5 +1,7 @@
 # Buyer launch readiness audit
 
+> **Historical evidence snapshot — not the current implementation reference.** This document records findings, test/deployment observations or component status at the baseline/date stated below. For current source behavior, use [Current State](CURRENT-STATE.md), [All Flows](ALL-FLOWS-END-TO-END.md), [API](API.md), [Database](DATABASE.md) and [Portal Functional Reference](PORTAL-FUNCTIONAL-REFERENCE.md). Revalidate any finding against current `main` before using it to change code. Historical CI/runtime results remain tied to their original commit and date.
+
 **Baseline:** `main` at `e2a51b8087a340dedf33cfcd7114b68ecd8d7d0c` (PR #478 merge)  
 **Assessment date:** 1 December 2026  
 **Disposition:** NOT APPROVED FOR PUBLIC BUYER LAUNCH

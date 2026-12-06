@@ -1,32 +1,50 @@
 # Documentation index
 
-These documents describe current functionality and current technical contracts. They are maintained in place; do not create date-stamped implementation reports or duplicate feature plans.
+This is the canonical map of maintained documentation. Markdown in this repository is the source of truth; update the existing domain reference when implementation changes instead of creating another overlapping feature document.
 
 | Document | Purpose |
 |---|---|
-| [README](../README.md) | Product summary, stack and repository map |
-| [Architecture](../ARCHITECTURE.md) | System boundaries, hosting, modules and invariants |
-| [All flows end-to-end](ALL-FLOWS-END-TO-END.md) | Deployment, authentication, OTP, OCR, marketplace, delivery, Daily Help and admin diagrams |
-| [Portal-wise functional reference](PORTAL-FUNCTIONAL-REFERENCE.md) | Current role routes, portal capabilities and frontend/backend client map |
-| [Current state](CURRENT-STATE.md) | Concise current product and integration state |
-| [Clean-start simplification plan](CLEAN-START-SIMPLIFICATION-PLAN.md) | Proposed codebase cleanup, delivery-task rules, loophole fixes and safe fresh-schema strategy |\n| [Clean-start source inventory](CLEAN-START-SOURCE-INVENTORY.md) | Initial source-verified delivery workflow, compatibility and deletion-proof inventory; remaining Workstream 0 scope is explicit |
-| [Buyer and Daily Help](BUYER-AND-DAILY-HELP.md) | Current buyer journeys, checkout, tracking, returns and Daily Help |
-| [Seller operations](SELLER-OPERATIONS.md) | Current seller onboarding, CRM, OCR, catalogue, orders, complaints and returns |
-| [Financial and order commerce](FINANCIAL-AND-ORDER-COMMERCE.md) | Current money flow, immutable snapshots, billing, refunds and tax boundaries |
-| [API](API.md) | Backend routes, DTOs, auth and request/response contracts |
-| [Database](DATABASE.md) | Oracle entities, Flyway schema and migration safety |
-| [Security and compliance](SECURITY-AND-COMPLIANCE.md) | Current security controls, privacy boundaries and compliance dependencies |
-| [Testing and release](TESTING-AND-RELEASE.md) | Current test strategy, staging safety and deployment verification |
-| [Maps cost controls](MAPS_API_COST_OPTIMIZATION.md) | Current map loading, routing and usage-cost controls |
-| [Tracking sponsor](TRACKING-SPONSOR-SETUP.md) | Optional Buyer order-tracking sponsorship configuration |
+| [README](../README.md) | Product summary, stack, repository map and local quality gates |
+| [Current state](CURRENT-STATE.md) | Concise source baseline, implemented capabilities, boundaries and open verification gates |
+| [Architecture](../ARCHITECTURE.md) | Runtime topology, module boundaries, integrations and invariants |
+| [Deployment](../DEPLOYMENT.md) | Vercel/Render/Oracle topology, configuration and release safety |
+| [Portal functional reference](PORTAL-FUNCTIONAL-REFERENCE.md) | Routes, role capabilities and frontend/backend client map |
+| [All flows end-to-end](ALL-FLOWS-END-TO-END.md) | Cross-role sequences for authentication, commerce, delivery, Daily Help and administration |
+| [Buyer and Daily Help](BUYER-AND-DAILY-HELP.md) | Buyer discovery, checkout, tracking, returns and Daily Help journeys |
+| [Seller operations](SELLER-OPERATIONS.md) | Seller onboarding, CRM, catalogue, orders, complaints, returns and billing workflows |
+| [Financial and order commerce](FINANCIAL-AND-ORDER-COMMERCE.md) | Seller-direct payment, immutable snapshots, fees, commission, refunds, billing and tax boundaries |
+| [API](API.md) | Backend routes, DTOs, authentication and request/response contracts |
+| [Validation reference](VALIDATION-REFERENCE.md) | UI input rules, backend DTO/service validation, validation parity and known gaps |
+| [Database](DATABASE.md) | Oracle entities, Flyway migration inventory and schema safety |
+| [Security and compliance](SECURITY-AND-COMPLIANCE.md) | Security controls, privacy boundaries and compliance dependencies |
+| [Testing and release](TESTING-AND-RELEASE.md) | Test strategy, staging safety and deployment verification |
 | [Development](DEVELOPMENT.md) | Local development and coding workflow |
-| [E2E testing](../E2E_TESTING.md) | Test harness operation and safety |
+| [Maps cost controls](MAPS_API_COST_OPTIMIZATION.md) | Map loading, routing and usage-cost controls |
+| [Tracking sponsor setup](TRACKING-SPONSOR-SETUP.md) | Optional Buyer order-tracking sponsorship |
+| [Workstream 0 audit](CLEAN-START-WORKSTREAM-0-AUDIT.md) | Cross-domain source inventory and deletion-proof register; candidates are not deletion authorization |
+| [Backend lifecycle/schema audit](CLEAN-START-BACKEND-LIFECYCLE-AND-SCHEMA-AUDIT.md) | Identity, delivery/order lifecycle and schema ownership crosswalk |
+| [Frontend API dependency matrix](CLEAN-START-FRONTEND-DEPENDENCY-MATRIX.md) | Domain API ownership, DTO compatibility and retired-facade proof |
+| [Clean-start simplification plan](CLEAN-START-SIMPLIFICATION-PLAN.md) | Remaining simplification goals, sequencing and safety gates |
+| [Codebase documentation standard](CODEBASE-DOCUMENTATION-STANDARD.md) | Required source/evidence distinction and documentation maintenance rules |
+| [Engineering operating standard](ENGINEERING-OPERATING-STANDARD.md) | Engineering, security, review and release governance |
+| [India PR governance](INDIA-PR-GOVERNANCE.md) | Mandatory PR assessment and India-specific governance |
+| [E2E testing](../E2E_TESTING.md) | Browser test harness, staging safeguards and synthetic fixture rules |
 
-## Documentation rules
+## Maintenance rules
 
-- Describe only behavior present in current source or clearly label configuration-dependent behavior.
-- Do not include PR numbers, commit dates, historical implementation timelines or old test/deployment results in functional references.
-- Keep one canonical reference per domain; update it when code changes.
-- Keep API and database docs technical; keep product docs focused on what each role can do.
-- Remove obsolete flows and superseded designs rather than preserving them as active functionality.
-- Separate source implementation, automated test evidence, hosted runtime evidence and legal/provider approval.
+- Describe implemented behavior from current source; label configuration-dependent behavior and plans explicitly.
+- Keep product behavior in role/domain references, API contracts in API.md, and persistence contracts in DATABASE.md.
+- Keep audits as evidence registers only while they contain unique, current findings or unresolved proof requirements.
+- Do not preserve stale PR status, old branch baselines or historical test results in current functional references.
+- Do not delete migrations, security boundaries, compatibility paths, or financial/audit records merely because they appear old. Require consumer/data proof.
+- Distinguish source implementation, automated test evidence, hosted runtime evidence and legal/provider approval.
+
+
+## Source traceability rule
+
+For each material feature, keep the end-to-end sequence in [All flows end-to-end](ALL-FLOWS-END-TO-END.md), exact controller paths in [API](API.md), persistence/migration details in [Database](DATABASE.md), role/component ownership in [Portal functional reference](PORTAL-FUNCTIONAL-REFERENCE.md), and money movement/snapshot rules in [Financial and order commerce](FINANCIAL-AND-ORDER-COMMERCE.md). Update these canonical references in the same PR as code. Do not create a second feature document when one of these already owns the subject.
+
+
+## Historical audit interpretation
+
+Documents with an explicit historical snapshot banner preserve evidence and unresolved proof requirements from their stated source baseline. They are not authoritative descriptions of current behavior. Current implementation references are `CURRENT-STATE.md`, `ALL-FLOWS-END-TO-END.md`, `API.md`, `DATABASE.md`, `PORTAL-FUNCTIONAL-REFERENCE.md` and the applicable buyer/seller/finance/security domain references.

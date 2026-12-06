@@ -1,5 +1,7 @@
 # Workstream 0 — full source inventory and deletion-proof register
 
+> **Historical evidence snapshot — not the current implementation reference.** This document records findings, test/deployment observations or component status at the baseline/date stated below. For current source behavior, use [Current State](CURRENT-STATE.md), [All Flows](ALL-FLOWS-END-TO-END.md), [API](API.md), [Database](DATABASE.md) and [Portal Functional Reference](PORTAL-FUNCTIONAL-REFERENCE.md). Revalidate any finding against current `main` before using it to change code. Historical CI/runtime results remain tied to their original commit and date.
+
 **Baseline:** `main` at `27292fb4fee544561afbb10492de626383e642ef` (4 December 2026).  
 **Status:** Initial cross-domain source audit; not a deletion authorization and not a complete zero-reference sign-off.  
 **Purpose:** Establish the current implementation and its compatibility/dependency boundaries before any clean-start removal work.

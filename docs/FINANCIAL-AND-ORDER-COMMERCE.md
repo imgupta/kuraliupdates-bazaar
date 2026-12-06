@@ -54,3 +54,35 @@ The code contains draft tax/legal profile and fee configuration models, immutabl
 - Refund commission basis and linked reversals
 
 See [API](API.md), [Database](DATABASE.md), [Seller operations](SELLER-OPERATIONS.md) and [end-to-end flows](ALL-FLOWS-END-TO-END.md) for implementation boundaries.
+
+
+## Source-level flow and financial invariants (6 December 2026)
+
+### Buyer order and payment
+
+- Single-seller and multi-seller checkout have separate controller paths. Multi-seller checkout creates seller-owned suborders tied by a checkout-group identifier; the group is not a combined seller ledger or one shared payment settlement.
+- Browser sends an idempotency key and correlation ID. The server remains authoritative for order IDs, seller ownership, item price, stock, discount, negotiated offer, delivery eligibility and persisted financial components.
+- Buyer product funds move directly to the seller. A UTR/payment reference is buyer-submitted evidence; seller decision/refund records are operational evidence and not independently verified bank settlement.
+- Product GST, KU commission and tax on KU commission, platform charges, delivery charges and seller commercial fees are separate concepts. Their payer/supplier/beneficiary/tax treatment must come from approved persisted configuration, not assumptions based on a UI label.
+
+### Snapshot, ledger and correction
+
+- Snapshot-capable order paths copy effective-dated seller commercial terms and applicable seller platform fee rule into `ORDER_FINANCIAL_SNAPSHOTS`. A later rule change must not rewrite that order-time record.
+- Paid-order commission accrual and platform-fee accrual use snapshots first. Legacy fallbacks remain for orders without a snapshot; their coverage and safety have not been proven by a live database query.
+- Refund commission reversal is a separate negative ledger row. Item unavailability, refund destination, refund processing, credit/debit note and prepaid allocation are separate records/events.
+- Seller billing invoice/statement generation uses eligible unbilled source rows and source identity to avoid duplicate billing. Preview is read-only; issuance is a separate mutation. Prepaid credits are allocated oldest-due-first under seller-level serialization.
+- Seller subscription invoices, seller commercial statements and customer order receipts are different document/transaction types.
+- Current seller statement tax status is NOT_ASSESSED. No statutory GST tax invoice generation or current GST calculation should be inferred from nullable tax-component columns or draft tax rules.
+
+### Admin configuration workflow
+
+1. Admin submits a draft rule with reason/evidence and actor attribution.
+2. The draft is persisted and audited with its configuration type and effective-date constraints.
+3. Approval/rejection is a separate decision action and audit record.
+4. Approval does not itself activate a rule; active state and applicable order-time selection are separate.
+5. Current persisted contract supports FIXED and PERCENTAGE buyer platform fee drafts. TIERED is rejected until tiers persistence exists. SELLER_SUPPLIED delivery supplier model is rejected by the current V67 constraint.
+6. Existing legacy V64 seller platform-fee rules retain their historical active/inactive behavior and are identified as legacy. New seller platform fee rules default inactive pending separate review.
+
+### What must not be claimed
+
+No live Oracle row counts, historical snapshot coverage, actual bank settlement, seller payment confirmation, GST/CA approval, statutory invoice issuance, external email delivery or production financial correctness was verified by this repository source review.
