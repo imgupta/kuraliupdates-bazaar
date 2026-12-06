@@ -168,10 +168,10 @@ The following source changes are now present on the PR #498 feature branch. They
 | Area | PR #498 source change | Verification boundary |
 |---|---|---|
 | Delivery OTP resend concurrency | Locks the authenticated rider row before the order row, preserving the rider-first lock order used by forward-delivery mutations | Mockito regression test verifies rider-row lock precedes order-row lock |
-| Available-job dispatch | Replaces repeated checkout-group reads with one JPQL repository projection; multi-seller checkout children are withheld unless every child is ready, unassigned and delivery-mode | H2 test currently proves the JPQL executes against the JPA model; it does not yet fixture-test every group permutation |
+| Available-job dispatch | Replaces repeated checkout-group reads with one JPQL repository projection; multi-seller checkout children are withheld unless every child is ready, unassigned and delivery-mode | H2 fixtures cover standalone and one-child jobs, partial/full multi-seller readiness, assigned siblings, store pickup and non-ready orders |
 | Browser completion authority | Removes client-estimated payout and optimistic order/rider financial mutations after OTP verification | Static regression guard checks backend verification and portal refresh path |
 | Independent delivery completion | Keeps independent buyer orders separate while preserving atomic completion for a true combined seller checkout | Existing service tests cover separate seller jobs and combined checkout; new source guard records the route-stop key and completion semantics |
-| Route closure and stop identity | Route completion is performed only when no active forward-delivery orders remain; stop updates are keyed by route, stop type and order identity | New static regression guard; not a database-backed lifecycle integration test |
+| Route closure and stop identity | Route completion is performed only when no active forward-delivery orders remain; stop updates are keyed by route, stop type and order identity | H2 fixture tests plus static regression guards; not a database-backed route lifecycle integration test |
 | Seller returns | Claim, pickup and seller handover now lock the rider row before the return-case row | New static regression guard verifies lock order and that return service does not join forward route tables |
 
 ### Delivery API compatibility remains deliberately deferred
