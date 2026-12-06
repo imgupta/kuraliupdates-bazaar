@@ -358,18 +358,40 @@ public class DeliveryService {
             sellerCommercialLedgerService.accrueCommission(deliveryOrder, deliveredAt);
         }
 
-        // Seller delivery liabilities are always accrued at verified delivery.
-        // A rider payout from the new ledger is used only when a commission rate was
-        // explicitly configured and snapshotted at checkout; otherwise retain the
-        // pre-existing payout behavior without inventing a KU commission rate.
-        BigDecimal payout = deliveryChargeAccountingService.accrueAtDelivery(
-                deliveryOrders, agent.getAgentId(), deliveredAt);
-        if (payout == null) {
+        // Seller delivery liabilities accrue independently at each OTP-verified checkout delivery.
+        deliveryChargeAccountingService.accrueSellerLiabilitiesAtDelivery(deliveryOrders, deliveredAt);
+
+        // Rider payout is a single accrual for the persisted route, not one payout
+        // for every independent checkout attached to that route.
+        String routeId = null;
+        try {
+            routeId = jdbc.queryForObject(
+                    "SELECT ROUTE_ID FROM DELIVERY_ROUTE_ORDERS WHERE ORDER_ID=? FETCH FIRST 1 ROW ONLY",
+                    String.class, orderId);
+        } catch (org.springframework.dao.EmptyResultDataAccessException ignored) {
+            // Legacy delivery rows may not have a persisted route projection.
+        }
+        List<OrderEntity> routeOrders = List.of();
+        if (routeId != null) {
+            List<String> routeOrderIds = jdbc.queryForList(
+                    "SELECT ORDER_ID FROM DELIVERY_ROUTE_ORDERS WHERE ROUTE_ID=? ORDER BY ADDED_AT, ORDER_ID",
+                    String.class, routeId);
+            routeOrders = orderRepository.findAllById(routeOrderIds);
+        }
+        if (routeOrders.isEmpty()) routeOrders = deliveryOrders;
+
+        BigDecimal payout = routeId == null ? null
+                : deliveryChargeAccountingService.accrueRoutePayoutAtCompletion(
+                        routeOrders, agent.getAgentId(), routeId, deliveredAt);
+        boolean routeAccounting = payout != null;
+        if (!routeAccounting) {
+            // Backward compatibility: orders with no explicit KU commission rate
+            // retain the existing rider payout policy and are not assigned an
+            // invented rate or written into the new configured payout ledger.
             if (deliveryOrders.stream().allMatch(deliveryOrder -> deliveryOrder.getRiderPayoutSnapshot() != null)) {
                 payout = deliveryOrders.stream().map(OrderEntity::getRiderPayoutSnapshot)
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
             } else {
-                // Backward compatibility for orders claimed before payout snapshots were introduced.
                 BigDecimal distance = deliveryOrders.stream().map(OrderEntity::getDistanceKm)
                         .filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
                 payout = configuredPayout("RIDER_BASE_PAYOUT", BigDecimal.valueOf(45))
@@ -382,10 +404,14 @@ public class DeliveryService {
                 deliveryOrders.get(0).setRiderPayoutSnapshot(payout);
             }
         }
-        agent.setTotalTrips(agent.getTotalTrips() + 1);
-        agent.setTodayEarnings(agent.getTodayEarnings().add(payout));
-        agent.setTotalEarnings(agent.getTotalEarnings().add(payout));
-        agentRepository.save(agent);
+        // A configured route accrues only when every linked order is delivered.
+        // Zero means this checkout was delivered but the route is still in progress.
+        if (!routeAccounting || payout.signum() > 0) {
+            agent.setTotalTrips(agent.getTotalTrips() + 1);
+            agent.setTodayEarnings(agent.getTodayEarnings().add(payout));
+            agent.setTotalEarnings(agent.getTotalEarnings().add(payout));
+            agentRepository.save(agent);
+        }
         jdbc.update("""
                 UPDATE DELIVERY_ROUTE_STOPS SET STATUS='COMPLETED', COMPLETED_AT=CURRENT_TIMESTAMP
                  WHERE ROUTE_ID IN (SELECT ROUTE_ID FROM DELIVERY_ROUTE_ORDERS WHERE ORDER_ID=?)
