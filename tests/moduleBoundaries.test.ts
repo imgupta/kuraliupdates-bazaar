@@ -265,7 +265,7 @@ test('legacy API facade preserves the mapped auth, catalogue and buyer-order exp
   assert.match(facade, /\.\.\.buyerOrdersApi/);
 
   const owners = [
-    [authApi, ['checkRegistration', 'getRegistrationOtpSettings', 'sendOtp', 'verifyOtp', 'getOnboardingStatus', 'getMe', 'redeemPortalHandoff', 'getRegisteredRoles', 'logout', 'createPortalHandoff']],
+    [authApi, ['checkRegistration', 'getRegistrationOtpSettings', 'sendOtp', 'verifyOtp', 'getOnboardingStatus', 'getMe', 'redeemPortalHandoff', 'getRegisteredRoles', 'logout', 'createPortalHandoff', 'uploadSellerDocument']],
     [catalogApi, ['checkHealth', 'searchProducts']],
     [buyerOrdersApi, ['getBuyerDeliveryEstimate', 'placeOrder', 'getMyOrders', 'cancelOrder', 'trackOrder']],
   ] as const;
@@ -284,8 +284,6 @@ test('legacy API facade preserves the mapped auth, catalogue and buyer-order exp
     ['../src/components/Auth/BuyerRegistrationPage.tsx', ['checkRegistration', 'getRegistrationOtpSettings', 'sendOtp', 'verifyOtp']],
     ['../src/components/Auth/SellerRegistrationWizard.tsx', ['verifyOtp', 'sendOtp', 'getOnboardingStatus', 'checkRegistration']],
     ['../src/components/Header.tsx', ['createPortalHandoff']],
-    ['../src/features/buyer-cart-checkout/ui/CheckoutModal.tsx', ['getBuyerDeliveryEstimate']],
-    ['../src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts', ['placeOrder']],
   ] as const;
 
   for (const [path, methods] of consumers) {
@@ -294,4 +292,13 @@ test('legacy API facade preserves the mapped auth, catalogue and buyer-order exp
       assert.ok(source.includes(`bazaarApi.${method}(`), `${path} should retain the mapped facade call ${method} before migration`);
     }
   }
+
+  const checkout = read('../src/features/buyer-cart-checkout/ui/CheckoutModal.tsx');
+  const orderOperations = read('../src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts');
+  assert.ok(checkout.includes("from '../../../services/domains/buyerOrdersApi'"));
+  assert.ok(checkout.includes('buyerOrdersApi.getBuyerDeliveryEstimate('));
+  assert.doesNotMatch(checkout, /bazaarApi/);
+  assert.ok(orderOperations.includes("from '../../../services/domains/buyerOrdersApi'"));
+  assert.ok(orderOperations.includes('buyerOrdersApi.placeOrder('));
+  assert.doesNotMatch(orderOperations, /bazaarApi/);
 });
