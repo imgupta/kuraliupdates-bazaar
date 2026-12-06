@@ -65,6 +65,21 @@ const versionOf = file => {
   return match ? Number(match[1].replace('_', '.')) : null;
 };
 const versions = migrations.map(versionOf).filter(value => value !== null).sort((a, b) => a - b);
+const versionCounts = new Map();
+for (const version of versions) versionCounts.set(version, (versionCounts.get(version) || 0) + 1);
+const duplicateMigrationVersions = [...versionCounts.entries()]
+  .filter(([, count]) => count > 1)
+  .map(([version]) => version);
+const unversionedMigrations = migrations.filter(file => versionOf(file) === null).map(relative);
+const pom = read(path.join(repositoryRoot, 'backend-java-spring/pom.xml'));
+const applicationConfig = read(path.join(repositoryRoot, 'backend-java-spring/src/main/resources/application.yml'));
+const flywayAuthoritative = pom.includes('spring-boot-starter-flyway')
+  && pom.includes('flyway-database-oracle')
+  && /flyway:\\s*\\n\\s*enabled:\\s*true/m.test(applicationConfig);
+const hibernateDdlDisabled = /ddl-auto:\\s*(?:none|validate)\\b/.test(applicationConfig);
+const destructiveResetUtilityPresent = fs.existsSync(
+  path.join(repositoryRoot, 'backend-java-spring/scripts/OracleStagingReset.java')
+);
 const requiredObjects = ['ORDERS', 'DELIVERY_ROUTES', 'DELIVERY_ROUTE_ORDERS', 'DELIVERY_ROUTE_STOPS'];
 const missingObjects = requiredObjects.filter(name => !migrationObjects.has(name));
 const deliveryService = 'backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/DeliveryService.java';
@@ -90,6 +105,13 @@ const report = {
     deliveryRouteTablesReferencedByDeliveryService: missingDeliveryReferences.length === 0,
     missingDeliveryServiceReferences: missingDeliveryReferences,
     ordersMappedByOrderEntity: orderEntityMapped,
+    migrationVersionsUnique: duplicateMigrationVersions.length === 0,
+    duplicateMigrationVersions,
+    allMigrationsVersioned: unversionedMigrations.length === 0,
+    unversionedMigrations,
+    flywayRemainsAuthoritative: flywayAuthoritative,
+    hibernateSchemaGenerationDisabled: hibernateDdlDisabled,
+    destructiveResetUtilityAbsent: !destructiveResetUtilityPresent,
   },
   limitations: [
     'Lexical source scan only; comments and string literals can create false-positive references.',
@@ -107,6 +129,11 @@ if (process.argv.includes('--check')) {
   if (!report.checks.requiredObjectsPresent) failures.push('Required order/route objects are missing from migration source.');
   if (!report.checks.deliveryRouteTablesReferencedByDeliveryService) failures.push('DeliveryService route-table SQL references are incomplete.');
   if (!report.checks.ordersMappedByOrderEntity) failures.push('OrderEntity @Table mapping for ORDERS was not found.');
+  if (!report.checks.migrationVersionsUnique) failures.push('Duplicate Flyway migration versions were found: ' + duplicateMigrationVersions.join(', '));
+  if (!report.checks.allMigrationsVersioned) failures.push('Unversioned migration files were found: ' + unversionedMigrations.join(', '));
+  if (!report.checks.flywayRemainsAuthoritative) failures.push('Flyway SQL/Java migration authority must remain enabled for Oracle.');
+  if (!report.checks.hibernateSchemaGenerationDisabled) failures.push('Hibernate schema generation must remain disabled (ddl-auto none/validate).');
+  if (!report.checks.destructiveResetUtilityAbsent) failures.push('A destructive Oracle reset utility must not be merged into the application repository.');
   if (failures.length) {
     console.error(failures.join('\n'));
     process.exitCode = 1;
