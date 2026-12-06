@@ -190,11 +190,15 @@ public class OrderService {
                 }
                 allocatedSoFar = allocatedSoFar.add(allocatedFee);
                 snapshotDeliveryEconomics(saved, allocatedFee, commissionRate);
-                saved.setDeliveryFee(allocatedFee);
-                saved.setIsFreeDelivery(allocatedFee.signum() == 0 ? 1 : 0);
+                BigDecimal sellerFreeDeliveryThreshold = saved.getSeller().getMinOrderForFreeDelivery() == null
+                        ? BigDecimal.valueOf(499) : saved.getSeller().getMinOrderForFreeDelivery();
+                BigDecimal buyerDeliveryFee = saved.getSubtotal().compareTo(sellerFreeDeliveryThreshold) >= 0
+                        ? BigDecimal.ZERO.setScale(2) : allocatedFee;
+                saved.setDeliveryFee(buyerDeliveryFee);
+                saved.setIsFreeDelivery(buyerDeliveryFee.signum() == 0 ? 1 : 0);
                 BigDecimal discounts = (saved.getBillDiscountAmount() == null ? BigDecimal.ZERO : saved.getBillDiscountAmount())
                         .add(saved.getCouponDiscountAmount() == null ? BigDecimal.ZERO : saved.getCouponDiscountAmount());
-                saved.setTotalAmount(saved.getSubtotal().subtract(discounts).add(allocatedFee).setScale(2, RoundingMode.HALF_UP));
+                saved.setTotalAmount(saved.getSubtotal().subtract(discounts).add(buyerDeliveryFee).setScale(2, RoundingMode.HALF_UP));
             }
             orderRepository.saveAll(savedOrders);
         }
