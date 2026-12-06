@@ -62,7 +62,6 @@ class AuthProfileResolverTest {
         assertTrue(AuthProfileResolver.findDeliveryProfile(user, deliveryAgentRepository).isEmpty());
         verifyNoInteractions(deliveryAgentRepository);
     }
-}
 
     @Test
     void sellerContactFallbackCannotResolveAProfileLinkedToAnotherAccount() {
@@ -129,3 +128,4 @@ class AuthProfileResolverTest {
         assertTrue(AuthProfileResolver.findProfessionalProfile(user, dailyHelpProfessionalRepository).isEmpty());
         verifyNoInteractions(dailyHelpProfessionalRepository);
     }
+}
