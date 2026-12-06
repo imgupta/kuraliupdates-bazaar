@@ -38,17 +38,43 @@ public class DeliveryChargeAccountingService {
     }
 
     /**
+     * Seller-caused cancellation after confirmed rider pickup is a payout-eligible
+     * terminal state. The rider retains the earned payout; the seller's delivery
+     * charge and KU commission are not accrued for that cancelled order.
+     */
+    @Transactional
+    public void accrueSellerRiderPayoutLiabilityAfterSellerFault(OrderEntity order, LocalDateTime occurredAt) {
+        if (order == null || order.getSeller() == null) return;
+        BigDecimal payout = order.getRiderPayoutAmountSnapshot();
+        if (payout == null) payout = order.getRiderPayoutSnapshot();
+        if (payout == null || payout.signum() <= 0) return;
+        jdbc.update("""
+            INSERT INTO SELLER_DELIVERY_CHARGE_LEDGER
+                (LEDGER_ID,SELLER_ID,ORDER_ID,ENTRY_TYPE,AMOUNT,DESCRIPTION,REFERENCE_ID,CREATED_AT)
+            SELECT ?,?,?, 'RIDER_PAYOUT_ONLY',?,?,?,?
+            FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM SELLER_DELIVERY_CHARGE_LEDGER
+                              WHERE ORDER_ID=? AND ENTRY_TYPE='RIDER_PAYOUT_ONLY')
+            """, "sdl-" + UUID.randomUUID(), order.getSeller().getSellerId(), order.getOrderId(),
+                payout, "Seller liability for rider payout after seller-caused cancellation " + order.getOrderId(),
+                order.getOrderId(), occurredAt, order.getOrderId());
+    }
+
+    /**
      * Returns null when the route uses legacy/unconfigured economics, zero while any
-     * route order remains undelivered, or the single route payout once every order
-     * on the persisted route is delivered. The route unique key protects retries.
+     * route order remains payout-ineligible, or the single route payout once every
+     * order is delivered or system-classified as seller-caused cancellation after pickup.
+     * The route unique key protects retries.
      */
     @Transactional
     public BigDecimal accrueRoutePayoutAtCompletion(List<OrderEntity> routeOrders, String agentId,
             String routeId, LocalDateTime occurredAt) {
         if (routeOrders == null || routeOrders.isEmpty() || routeId == null || routeId.isBlank()) return null;
-        boolean allDelivered = routeOrders.stream().allMatch(order ->
-                "DELIVERED".equalsIgnoreCase(order.getStatus()));
-        if (!allDelivered) return BigDecimal.ZERO.setScale(2);
+        boolean allPayoutEligible = routeOrders.stream().allMatch(order ->
+                "DELIVERED".equalsIgnoreCase(order.getStatus())
+                || ("CANCELLED".equalsIgnoreCase(order.getStatus())
+                    && "SELLER_FAULT_CANCELLED_AFTER_PICKUP".equalsIgnoreCase(order.getFulfilmentStatus())));
+        if (!allPayoutEligible) return BigDecimal.ZERO.setScale(2);
 
         boolean allConfigured = routeOrders.stream().allMatch(order ->
                 ("CONFIGURED".equals(order.getDeliveryEconomicsStatus())
