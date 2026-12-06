@@ -274,6 +274,11 @@ public class SellerService {
                        SET STATUS='SKIPPED',COMPLETED_AT=CURRENT_TIMESTAMP
                      WHERE ROUTE_ID=? AND ORDER_ID=? AND STOP_TYPE='BUYER_DROPOFF'
                     """, routeId, order.getOrderId());
+                jdbcTemplate.update("""
+                    UPDATE DELIVERY_ROUTES
+                       SET UPDATED_AT=CURRENT_TIMESTAMP,ROUTE_REVISION=ROUTE_REVISION+1
+                     WHERE ROUTE_ID=?
+                    """, routeId);
             }
             if (routeId != null && order.getDeliveryAgent() != null) {
                 List<String> routeOrderIds = jdbcTemplate.queryForList(
@@ -284,7 +289,7 @@ public class SellerService {
                         routeOrders, order.getDeliveryAgent().getAgentId(), routeId, occurredAt);
                 jdbcTemplate.update("""
                     UPDATE DELIVERY_ROUTES SET STATUS='COMPLETED',COMPLETED_AT=CURRENT_TIMESTAMP,
-                           UPDATED_AT=CURRENT_TIMESTAMP,ROUTE_REVISION=ROUTE_REVISION+1
+                           UPDATED_AT=CURRENT_TIMESTAMP
                      WHERE ROUTE_ID=? AND NOT EXISTS (
                          SELECT 1 FROM DELIVERY_ROUTE_ORDERS R JOIN ORDERS O ON O.ORDER_ID=R.ORDER_ID
                           WHERE R.ROUTE_ID=? AND NOT (
