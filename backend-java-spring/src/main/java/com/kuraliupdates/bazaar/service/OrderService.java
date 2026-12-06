@@ -416,6 +416,8 @@ public class OrderService {
         // Standalone checkout uses the same server-side route tariff as multi-seller checkout.
         // The seller-funded liability is independent of the buyer's free-delivery threshold.
         if (enforceDeliveryRadius) {
+            // Do not trust client-supplied distance for delivery pricing or payout.
+            saved.setDistanceKm(null);
             BigDecimal roadKm = googleRoutesService.calculateCombinedRouteKm(List.of(saved));
             if (roadKm == null) roadKm = approximateCombinedRouteKm(List.of(saved));
             if (roadKm != null) saved.setDistanceKm(roadKm);
