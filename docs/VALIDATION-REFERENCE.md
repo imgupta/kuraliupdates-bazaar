@@ -289,3 +289,40 @@ When adding or modifying a field, document:
 - exact error status/message category;
 - valid/boundary/invalid/unauthorized/replay/concurrency tests;
 - any intentional UI/backend difference and why it exists.
+
+
+## 16. Source files used for this validation map
+
+### Frontend controls and validators
+
+| Concern | Source files |
+|---|---|
+| Buyer registration and OTP UI | `src/components/Auth/BuyerRegistrationPage.tsx`, `src/services/domains/authApi.ts` |
+| Seller registration rules and wizard | `src/entities/sellerRegistrationValidation.ts`, `src/components/Auth/SellerRegistrationWizard.tsx`, `src/services/domains/sellerOnboardingApi.ts` |
+| Map coordinate validation | `src/components/Auth/LocationPicker.tsx`, `src/entities/checkoutDeliveryLocation.ts` |
+| Checkout and client-side pricing preview | `src/features/buyer-cart-checkout/ui/CheckoutModal.tsx`, `src/entities/checkoutPricing.ts`, `src/entities/checkoutOrderDraft.ts` |
+| Seller product and discount forms | `src/features/seller/SellerPortal.tsx`, `src/components/Seller/SellerProductFormWorkspace.tsx`, `src/features/seller/sellerProductFormPresentation.ts` |
+| Daily Help buyer/professional booking | `src/components/Buyer/DailyHelpHome.tsx`, `src/entities/dailyHelpScheduling.ts`, `src/features/daily-help/DailyHelpPortal.tsx` |
+| Buyer returns and delivery return proof | `src/features/buyer-orders/ui/BuyerReturnPanel.tsx`, `src/components/Delivery/DeliveryReturnsWorkspace.tsx` |
+| Seller purchase bill review | `src/components/Seller/SellerPurchaseInvoiceWorkspace.tsx` |
+| Admin MFA and registration OTP controls | `src/features/admin/AdminMfaGate.tsx`, `src/components/Admin/SellerRegistrationOtpConfig.tsx` |
+
+### Backend request contracts, controllers and services
+
+| Concern | Source files |
+|---|---|
+| OTP/session/registration | `dto/auth/SendOtpRequest.java`, `VerifyOtpRequest.java`, `ProfileUpdateRequest.java`, `AuthController.java`, `AuthService.java`, `OtpService.java`, `OtpAttemptService.java`, `ApiRateLimitService.java` |
+| Saved addresses | `dto/address/AddressRequest.java`, `AuthController.java`, `BuyerAddressService.java` |
+| Buyer checkout | `dto/order/PlaceOrderRequest.java`, `MultiSellerCheckoutRequest.java`, `OrderItemRequest.java`, `BuyerController.java`, `OrderService.java` |
+| Seller catalogue | `dto/seller/SellerProductRequest.java`, `SellerDiscountRequest.java`, `SellerController.java`, `SellerService.java` |
+| Seller onboarding/documents | `SellerApplicationController.java`, `SellerOnboardingLeadService.java`, `SellerDocumentController.java`, `ClamAvMalwareScanner.java` |
+| Purchase invoices | `SellerBusinessController.java`, `SellerInvoiceLineParser.java`, `SellerInvoiceOcrService.java` |
+| Daily Help | `dto/dailyhelp/DailyHelpBookingRequest.java`, `DailyHelpSlotRequest.java`, `DailyHelpStartRequest.java`, `DailyHelpCompleteRequest.java`, `DailyHelpController.java`, `DailyHelpService.java` |
+| Delivery and returns | `DeliveryController.java`, `DeliveryService.java`, `SellerReturnController.java`, `SellerReturnService.java`, `DeliveryOtpResendGuard.java` |
+| Finance/top-ups/privacy | `dto/financial/*DraftRequest.java`, `AdminFinancialConfigurationController.java`, `AdminFinancialConfigurationService.java`, `SellerBillingController.java`, `PrivacyComplianceController.java` |
+
+### Tests reviewed
+
+Frontend: `tests/sellerRegistrationValidation.test.ts`, `tests/sellerProductFormUx.test.ts`, `tests/checkoutDeliveryLocation.test.ts`, plus relevant buyer checkout, Daily Help, return, billing and portal tests.
+
+Backend: `AuthRequestNormalizerTest`, `AuthRegistrationCheckTest`, `OtpServiceTest`, `OtpAttemptServiceTest`, `OtpAttemptServiceJdbcTest`, `ApiRateLimitServiceTest`, `BuyerAddressServiceTest`, `OrderServiceTest`, `SellerServiceTest`, `DailyHelpServiceTest`, `DeliveryServiceTest`, `SellerReturnServiceTest`, `SellerReturnServiceRefundGuardTest`, `SellerDocumentControllerTest`, `SellerInvoiceOcrServiceTest`, `AdminFinancialConfigurationServiceTest` and related controller/security tests.
