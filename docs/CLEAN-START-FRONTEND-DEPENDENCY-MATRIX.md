@@ -88,7 +88,7 @@ Observed compatibility behavior in the mapper:
 ## 6. Safe next implementation sequence
 
 1. The `getBuyerDeliveryEstimate` source trace is complete: `buyerOrdersApi` owns the method and the compatibility facade exports it through object spread.
-2. Build a method-by-method facade consumer matrix, including exact imports and exported method owners.
+2. [x] Build the method-by-method facade consumer matrix, including exact runtime call sites, exported method owners, non-method re-exports and existing test dependencies (section 6.1).
 3. Add tests that assert domain API parity for each migrated consumer.
 4. Migrate one consumer group at a time to direct domain imports without changing request payloads, timeout behavior, paging, fallback behavior, or side effects.
 5. Re-run frontend type-check, unit/module-boundary tests, and E2E coverage.
