@@ -99,7 +99,7 @@ public class DeliveryChargeAccountingService {
      * Legacy snapshots are used only when the configured economics path is unavailable.
      */
     @Transactional
-    public BigDecimal accrueRoutePayoutAtSellerFault(List<OrderEntity> routeOrders, String agentId,
+    public BigDecimal accrueRoutePayoutAndCreditAgent(List<OrderEntity> routeOrders, String agentId,
             String routeId, LocalDateTime occurredAt) {
         if (routeId == null || routeId.isBlank()) return null;
         Integer existing = jdbc.queryForObject(
