@@ -61,14 +61,9 @@ public class DeliveryChargeAccountingService {
     }
 
     /**
-     * Returns null when the route uses legacy/unconfigured economics, zero while any
-     * route order remains payout-ineligible, or the single route payout once every
-     * order is delivered or system-classified as seller-caused cancellation after pickup.
-     * The route unique key protects retries.
-     */
-    /**
      * Completes a route whose final terminal event is a seller-caused cancellation.
      * Rider earnings are credited only when this call creates the unique route payout.
+     * Legacy snapshots are used only when the configured economics path is unavailable.
      */
     @Transactional
     public BigDecimal accrueRoutePayoutAtSellerFault(List<OrderEntity> routeOrders, String agentId,
