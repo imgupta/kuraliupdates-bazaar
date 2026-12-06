@@ -41,6 +41,7 @@ class SellerServiceTest {
     @Mock private SellerDirectPaymentService sellerDirectPaymentService;
     @Mock private BillDiscountRepository billDiscountRepository;
     @Mock private JdbcTemplate jdbcTemplate;
+    @Mock private DeliveryChargeAccountingService deliveryChargeAccountingService;
     @InjectMocks private SellerService sellerService;
 
     @Test
@@ -96,6 +97,29 @@ class SellerServiceTest {
         assertEquals("CANCELLED", order.getFulfilmentStatus());
         assertEquals("PENDING_COD", order.getPaymentStatus());
         verify(orderRepository).save(order);
+    }
+
+    @Test
+    void sellerCancellationAfterRiderPickupRequestsFullRefundAndChargesOnlyRiderPayout() {
+        SellerEntity seller = approvedSeller("SELLER-1");
+        OrderEntity order = order(seller, "PICKED_UP");
+        order.setPaymentMethod("UPI");
+        order.setPaymentStatus("PAID");
+        order.setRiderPayoutAmountSnapshot(new BigDecimal("40.00"));
+        order.setSellerDeliveryChargeSnapshot(new BigDecimal("70.00"));
+        stubSeller(seller);
+        when(orderRepository.findLockedByOrderId("ORD-1")).thenReturn(Optional.of(order));
+        when(orderRepository.save(any(OrderEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        OrderResponse updated = sellerService.updateOrderStatus(TOKEN, "ORD-1", "CANCELLED");
+
+        assertEquals("CANCELLED", updated.status());
+        assertEquals("SELLER_FAULT_CANCELLED_AFTER_PICKUP", order.getFulfilmentStatus());
+        verify(sellerDirectPaymentService).requestFullRefundForSellerFault("ORD-1", null);
+        verify(deliveryChargeAccountingService).accrueSellerRiderPayoutLiabilityAfterSellerFault(
+                order, any());
+        verify(productRepository, never()).findLockedByProductId(anyString());
+        verify(sellerDirectPaymentService, never()).cancelUnpaidPaymentForOrder("ORD-1");
     }
 
     @Test
