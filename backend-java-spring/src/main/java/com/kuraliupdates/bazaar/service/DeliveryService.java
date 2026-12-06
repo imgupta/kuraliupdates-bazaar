@@ -389,13 +389,13 @@ public class DeliveryService {
         if (routeOrders.isEmpty()) routeOrders = deliveryOrders;
 
         BigDecimal payout = routeId == null ? null
-                : deliveryChargeAccountingService.accrueRoutePayoutAtCompletion(
+                : deliveryChargeAccountingService.accrueRoutePayoutAndCreditAgent(
                         routeOrders, agent.getAgentId(), routeId, deliveredAt);
-        boolean routeAccounting = payout != null;
+        boolean routeAccounting = routeId != null && payout != null;
         if (!routeAccounting) {
-            // Backward compatibility: orders with no explicit KU commission rate
-            // retain the existing rider payout policy and are not assigned an
-            // invented rate or written into the new configured payout ledger.
+            // Historical deliveries without a persisted route retain the established
+            // per-checkout payout fallback. Persisted routes, including legacy
+            // unconfigured routes, settle once from all route orders in accounting.
             if (deliveryOrders.stream().allMatch(deliveryOrder -> deliveryOrder.getRiderPayoutSnapshot() != null)) {
                 payout = deliveryOrders.stream().map(OrderEntity::getRiderPayoutSnapshot)
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -411,16 +411,13 @@ public class DeliveryService {
                 });
                 deliveryOrders.get(0).setRiderPayoutSnapshot(payout);
             }
-        }
-        // A configured route accrues only when every linked order is delivered or
-        // system-classified as seller-caused cancellation after confirmed pickup.
-        // Zero means this checkout completed but the persisted route is still in progress.
-        if (!routeAccounting || payout.signum() > 0) {
             agent.setTotalTrips(agent.getTotalTrips() + 1);
             agent.setTodayEarnings(agent.getTodayEarnings().add(payout));
             agent.setTotalEarnings(agent.getTotalEarnings().add(payout));
             agentRepository.save(agent);
         }
+        // For a persisted route, the accounting service credits rider earnings
+        // only when its unique route payout is first created. Zero means pending.
         jdbc.update("""
                 UPDATE DELIVERY_ROUTE_STOPS SET STATUS='COMPLETED', COMPLETED_AT=CURRENT_TIMESTAMP
                  WHERE ROUTE_ID IN (SELECT ROUTE_ID FROM DELIVERY_ROUTE_ORDERS WHERE ORDER_ID=?)
@@ -428,7 +425,10 @@ public class DeliveryService {
                 """, orderId, buyerOrderKey(order));
         refreshActiveRoute(agent);
 
-        return Map.of("success", true, "message", "Delivery completed and configured rider payout credited.",
+        return Map.of("success", true, "message",
+                routeAccounting && payout.signum() == 0
+                        ? "Delivery completed; rider payout remains pending until the persisted route is complete."
+                        : "Delivery completed and rider payout accounting updated.",
                 "completedOrders", deliveryOrders.size());
     }
 
