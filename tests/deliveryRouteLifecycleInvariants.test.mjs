@@ -14,7 +14,8 @@ function section(startMarker, endMarker) {
 
 test('independent buyer orders complete independently while combined seller checkout remains atomic', () => {
   const verify = section('public Map<String, Object> verifyDeliveryOtp', 'private void lockAgentForClaim');
-  assert.match(verify, /List<OrderEntity> deliveryOrders = combinedClaim \? checkoutOrders : List\.of\(order\)/);
+  assert.match(verify, /List<OrderEntity> activeCheckoutOrders = checkoutOrders\\.stream\\(\\)[\\s\\S]*?filter\\(deliveryOrder -> !"CANCELLED"\\.equalsIgnoreCase\\(deliveryOrder\\.getStatus\\(\\)\\)\\)/);
+  assert.match(verify, /List<OrderEntity> deliveryOrders = combinedClaim \\? activeCheckoutOrders : List\\.of\\(order\\)/);
   assert.match(verify, /if \(combinedClaim\) orderRepository\.saveAll\(deliveryOrders\);\s*else orderRepository\.save\(order\)/);
   assert.match(verify, /if \(order\.getCombinedDeliveryBatchId\(\) != null && !combinedClaim\)/);
 });
