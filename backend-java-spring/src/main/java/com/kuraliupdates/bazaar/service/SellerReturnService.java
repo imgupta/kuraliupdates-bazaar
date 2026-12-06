@@ -138,6 +138,9 @@ public class SellerReturnService {
         DeliveryAgentEntity agent=agent(user);
         if(!"ACTIVE".equalsIgnoreCase(agent.getStatus()) || Boolean.FALSE.equals(agent.getAvailableForJobs()))
             throw new ApiException(HttpStatus.FORBIDDEN,"An approved, available delivery profile is required");
+        // Keep rider-owned return mutations in the same agent-before-case lock order
+        // as forward delivery. Returns remain a separate lifecycle and route.
+        lockAgentForReturnMutation(agent);
         Map<String,Object> c=locked(returnId,null);
         requireStatus(c,"APPROVED");
         jdbc.update("UPDATE SELLER_RETURN_CASES SET DELIVERY_AGENT_ID=?,STATUS='PICKUP_ASSIGNED',UPDATED_AT=? WHERE RETURN_ID=?",agent.getAgentId(),LocalDateTime.now(),returnId);
@@ -153,7 +156,9 @@ public class SellerReturnService {
 
     @Transactional
     public Map<String,Object> pickup(String returnId,String reference,UserEntity user) {
-        DeliveryAgentEntity a=agent(user); Map<String,Object> c=locked(returnId,null); assignedTo(c,a);
+        DeliveryAgentEntity a=agent(user);
+        lockAgentForReturnMutation(a);
+        Map<String,Object> c=locked(returnId,null); assignedTo(c,a);
         requireStatus(c,"PICKUP_ASSIGNED"); requireReference(reference,"Collection proof/reference");
         jdbc.update("UPDATE SELLER_RETURN_CASES SET STATUS='PICKED_UP',PICKUP_REFERENCE=?,UPDATED_AT=? WHERE RETURN_ID=?",reference.trim(),LocalDateTime.now(),returnId);
         event(returnId,user.getUserId(),"DELIVERY","RETURN_COLLECTED","PICKUP_ASSIGNED","PICKED_UP",reference,null);
@@ -162,7 +167,9 @@ public class SellerReturnService {
 
     @Transactional
     public Map<String,Object> handover(String returnId,String reference,UserEntity user) {
-        DeliveryAgentEntity a=agent(user); Map<String,Object> c=locked(returnId,null); assignedTo(c,a);
+        DeliveryAgentEntity a=agent(user);
+        lockAgentForReturnMutation(a);
+        Map<String,Object> c=locked(returnId,null); assignedTo(c,a);
         requireStatus(c,"PICKED_UP"); requireReference(reference,"Seller handover proof/reference");
         jdbc.update("UPDATE SELLER_RETURN_CASES SET STATUS='HANDED_TO_SELLER',SELLER_RECEIPT_REFERENCE=?,UPDATED_AT=? WHERE RETURN_ID=?",reference.trim(),LocalDateTime.now(),returnId);
         event(returnId,user.getUserId(),"DELIVERY","RETURN_HANDED_TO_SELLER","PICKED_UP","HANDED_TO_SELLER",reference,null);
@@ -209,6 +216,14 @@ public class SellerReturnService {
     private Map<String,Object> buyerCase(String id,String buyer){return one("SELECT RETURN_ID AS \"returnId\",ORDER_ID AS \"orderId\",ITEM_ID AS \"itemId\",QUANTITY AS \"quantity\",RETURN_AMOUNT AS \"returnAmount\",ORIGINAL_PAYMENT_METHOD AS \"originalPaymentMethod\",STATUS AS \"status\",REASON AS \"reason\" FROM SELLER_RETURN_CASES WHERE RETURN_ID=? AND BUYER_USER_ID=?",id,buyer);}
     private Map<String,Object> sellerCase(String id,String seller){return one("SELECT RETURN_ID AS \"returnId\",ORDER_ID AS \"orderId\",ITEM_ID AS \"itemId\",QUANTITY AS \"quantity\",RETURN_AMOUNT AS \"returnAmount\",ORIGINAL_PAYMENT_METHOD AS \"originalPaymentMethod\",STATUS AS \"status\",REASON AS \"reason\",SELLER_DECISION_REASON AS \"sellerDecisionReason\",SELLER_RECEIPT_REFERENCE AS \"sellerReceiptReference\",ACCEPTED_QUANTITY AS \"acceptedQuantity\",SELLER_CONDITION AS \"sellerCondition\",REFUND_METHOD AS \"refundMethod\",REFUND_REFERENCE AS \"refundReference\" FROM SELLER_RETURN_CASES WHERE RETURN_ID=? AND SELLER_ID=?",id,seller);}
     private Map<String,Object> deliveryCase(String id,String agent){return one("SELECT RETURN_ID AS \"returnId\",ORDER_ID AS \"orderId\",SELLER_ID AS \"sellerId\",STATUS AS \"status\",PICKUP_REFERENCE AS \"pickupReference\" FROM SELLER_RETURN_CASES WHERE RETURN_ID=? AND DELIVERY_AGENT_ID=?",id,agent);}
+    private void lockAgentForReturnMutation(DeliveryAgentEntity agent) {
+        // Agent first, then return case: consistent with forward-delivery rider
+        // mutations and serialized across application instances by Oracle row locks.
+        jdbc.queryForObject(
+                "SELECT AGENT_ID FROM DELIVERY_AGENTS WHERE AGENT_ID=? FOR UPDATE",
+                String.class, agent.getAgentId());
+    }
+
     private Map<String,Object> locked(String id,String seller){try{return seller==null?one("SELECT * FROM SELLER_RETURN_CASES WHERE RETURN_ID=? FOR UPDATE",id):one("SELECT * FROM SELLER_RETURN_CASES WHERE RETURN_ID=? AND SELLER_ID=? FOR UPDATE",id,seller);}catch(ApiException e){throw e;}}
     private Map<String,Object> one(String sql,Object... args){try{return jdbc.queryForMap(sql,args);}catch(org.springframework.dao.EmptyResultDataAccessException e){throw new ApiException(HttpStatus.NOT_FOUND,"Return case or related order was not found");}}
     private DeliveryAgentEntity agent(UserEntity user){return agents.findByUserId(user.getUserId()).orElseThrow(()->new ApiException(HttpStatus.NOT_FOUND,"Delivery profile not found"));}
