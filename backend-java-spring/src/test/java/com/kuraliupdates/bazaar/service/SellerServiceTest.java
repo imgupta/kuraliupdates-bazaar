@@ -28,6 +28,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -117,7 +118,7 @@ class SellerServiceTest {
         assertEquals("SELLER_FAULT_CANCELLED_AFTER_PICKUP", order.getFulfilmentStatus());
         verify(sellerDirectPaymentService).requestFullRefundForSellerFault("ORD-1", null);
         verify(deliveryChargeAccountingService).accrueSellerRiderPayoutLiabilityAfterSellerFault(
-                order, any());
+                eq(order), eq(List.of(order)), any());
         verify(productRepository, never()).findLockedByProductId(anyString());
         verify(sellerDirectPaymentService, never()).cancelUnpaidPaymentForOrder("ORD-1");
     }
