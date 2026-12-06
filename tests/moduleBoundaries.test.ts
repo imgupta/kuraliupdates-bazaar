@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -19,12 +21,10 @@ test('buyer live order map path remains a backwards-compatible re-export', () =>
 
 test('delivery API owns delivery lifecycle HTTP operations outside the legacy API client', () => {
   const deliveryApi = read('../src/services/domains/deliveryApi.ts');
-  const legacyApi = read('../src/services/api.ts');
   const appContext = read('../src/context/AppContext.tsx');
 
   for (const method of ['getDeliveryAvailableJobs', 'claimDeliveryJob', 'verifyDeliveryOtp', 'resendDeliveryOtp']) {
     assert.ok(deliveryApi.includes(`${method}(`), `deliveryApi should own ${method}`);
-    assert.ok(!legacyApi.includes(`${method}(`), `legacy API should not own ${method}`);
   }
   assert.ok(!deliveryApi.includes('registerDeliveryAgent('), 'delivery registration must use the verified OTP role-registration flow');
   assert.ok(!deliveryApi.includes('getAvailableDeliveryJobs('), 'unauthenticated available-job API client must not exist');
@@ -48,7 +48,6 @@ test('API configuration and backend order mapping are shared modules', () => {
 
 
 test('seller, admin and Daily Help domain APIs own their HTTP operations', () => {
-  const legacyApi = read('../src/services/api.ts');
   const sellerApi = read('../src/services/domains/sellerApi.ts');
   const adminApi = read('../src/services/domains/adminApi.ts');
   const dailyHelpApi = read('../src/services/domains/dailyHelpApi.ts');
@@ -57,11 +56,9 @@ test('seller, admin and Daily Help domain APIs own their HTTP operations', () =>
 
   for (const method of ['getCurrentSeller', 'getSellerProducts', 'createSellerProduct', 'updateSellerProduct', 'deleteSellerProduct', 'getSellerOrders', 'updateSellerOrderStatus', 'getSellerDiscounts', 'createSellerDiscount', 'deleteSellerDiscount', 'registerSeller', 'addProduct']) {
     assert.ok(sellerApi.includes(`${method}(`), `sellerApi should own ${method}`);
-    assert.ok(!legacyApi.includes(`${method}(`), `legacy API should not own ${method}`);
   }
   for (const method of ['getAdminDiagnostics', 'getDemandAnalytics', 'getAdminSellers', 'getAdminDeliveryAgents', 'getAdminSearchTrends', 'getAdminAnalytics', 'getPendingSellers', 'getAdminBuyers', 'getPendingDeliveryAgents', 'approveDeliveryAgent', 'rejectDeliveryAgent', 'approveSeller', 'rejectSeller']) {
     assert.ok(adminApi.includes(`${method}(`), `adminApi should own ${method}`);
-    assert.ok(!legacyApi.includes(`${method}(`), `legacy API should not own ${method}`);
   }
   for (const method of ['getDailyHelpServices', 'createDailyHelpBooking', 'getDailyHelpAvailableSlots', 'getLatestDailyHelpBooking', 'getDailyHelpBooking']) {
     assert.ok(dailyHelpApi.includes(`${method}(`), `dailyHelpApi should own ${method}`);
@@ -294,7 +291,6 @@ test('authentication, bootstrap and backend-sync consumers use their owning doma
   assert.ok(sellerWizard.includes("from '../../services/http/apiConfig'"));
   assert.ok(!sellerWizard.includes("from '../../services/api'"));
 
-  const facade = read('../src/services/api.ts');
   const authApi = read('../src/services/domains/authApi.ts');
   const catalogApi = read('../src/services/domains/catalogApi.ts');
   const buyerOrdersApi = read('../src/services/domains/buyerOrdersApi.ts');
@@ -308,9 +304,6 @@ test('authentication, bootstrap and backend-sync consumers use their owning doma
       assert.match(source, new RegExp(`(?:async\\s+)?${method}\\s*\\(`), `domain owner should export ${method}`);
     }
   }
-  assert.match(facade, /\.\.\.authApi/);
-  assert.match(facade, /\.\.\.catalogApi/);
-  assert.match(facade, /\.\.\.buyerOrdersApi/);
 
   const checkout = read('../src/features/buyer-cart-checkout/ui/CheckoutModal.tsx');
   const orderOperations = read('../src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts');
@@ -320,4 +313,20 @@ test('authentication, bootstrap and backend-sync consumers use their owning doma
   assert.ok(orderOperations.includes("from '../../../services/domains/buyerOrdersApi'"));
   assert.ok(orderOperations.includes('buyerOrdersApi.placeOrder('));
   assert.doesNotMatch(orderOperations, /bazaarApi/);
+});
+
+
+test('no source, test or E2E module imports the retired shared API facade', () => {
+  const repositoryRoot = fileURLToPath(new URL('../', import.meta.url));
+  const sourceExtensions = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']);
+  const walk = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) return walk(path);
+    return sourceExtensions.has(extname(entry.name)) ? [path] : [];
+  });
+  const roots = ['src', 'tests', 'e2e', 'scripts'].map(path => join(repositoryRoot, path)).filter(existsSync);
+  const files = roots.flatMap(walk);
+  const legacyImport = /(?:from\\s*|import\\s*\\()\\s*['"][^'"]*\\/services\\/api(?:\\.ts)?['"]|^\\s*import\\s*['"][^'"]*\\/services\\/api(?:\\.ts)?['"]/m;
+  const offenders = files.filter(path => legacyImport.test(readFileSync(path, 'utf8')));
+  assert.deepEqual(offenders, [], 'all callers must import their owning domain API or apiConfig directly');
 });

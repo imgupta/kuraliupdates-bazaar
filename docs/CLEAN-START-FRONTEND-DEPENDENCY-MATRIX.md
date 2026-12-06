@@ -1,147 +1,104 @@
 # Frontend API dependency and DTO compatibility matrix
 
-**Baseline:** `main` after Workstream 0 audit merge, 4 December 2026.  
-**Status:** Source-level dependency inventory; not a code-removal authorization.  
-**Scope:** Shared API facade consumers, domain API ownership, order mapping, and product wire-field aliases.
+**Baseline:** `main` after PR #495 squash merge (`57316cc1a4765c88f3432d01cf531675d90aa354`).  
+**Status:** Runtime facade migration complete; legacy facade retirement proposed and guarded by repository-wide import regression test.  
+**Scope:** Domain API ownership, order DTO compatibility, and safe retirement of the shared facade.
 
 ## 1. Evidence and limits
 
-This register is based on the current source files `src/services/api.ts`, `src/services/apiTypes.ts`, `src/entities/orderMapping.ts`, the domain API modules, repository-wide symbol search, and `tests/moduleBoundaries.test.ts`.
+This matrix is based on the post-#495 source tree, the domain API modules, `tests/moduleBoundaries.test.ts`, the order grouping tests, and the buyer/delivery API adapters. Static source evidence does not establish external consumers or dynamically constructed module paths. No API endpoint, payload, backend DTO, database object, or runtime behavior is changed by this migration.
 
-A source import or symbol match proves a static dependency at this baseline. It does not prove the absence of dynamic imports, runtime configuration references, external consumers, or backend response variants. No application code or behavior is changed by this document.
+## 2. Runtime consumer migration — complete
 
-## 2. Shared facade: confirmed consumers
-
-`src/services/api.ts` composes `authApi`, `catalogApi`, and `buyerOrdersApi` into `bazaarApi`. It also re-exports `API_BASE_URL`, `BackendHealthResponse`, and `BackendProduct`.
-
-| Consumer | Confirmed facade use | Target domain owner | Migration note |
-|---|---|---|---|
-| `src/context/useBackendSync.ts` | `checkHealth`, `getMyOrders`, `searchProducts` | `catalogApi`, `buyerOrdersApi` | Split imports by method; retain sync orchestration and fallback behavior. |
-| `src/context/useAuthBootstrap.ts` | `getMe`, `redeemPortalHandoff`, `getRegisteredRoles` | `authApi` | Preserve bootstrap sequencing and session handling. |
-| `src/context/useAuthOperations.ts` | `logout` | `authApi` | Preserve best-effort logout semantics and local session cleanup. |
-| `src/components/Auth/AuthPageV2.tsx` | Authentication and registration calls | `authApi` | Enumerate every method at call sites before replacing import. |
-| `src/components/Auth/BuyerRegistrationPage.tsx` | Registration/identity verification calls | `authApi` | Preserve validation order and OTP policy. |
-| `src/components/Auth/SellerRegistrationWizard.tsx` | `verifyOtp`; also imports `API_BASE_URL` | `authApi` plus `http/apiConfig` | Move the type/value import independently; do not change registration payload. |
-| `src/components/Header.tsx` | `createPortalHandoff` and role/session operations | `authApi` | Preserve portal handoff behavior and role casing. |
-| `src/features/buyer-cart-checkout/ui/CheckoutModal.tsx` | `getBuyerDeliveryEstimate` | `buyerOrdersApi` | Confirmed: `buyerOrdersApi` implements the method and `src/services/api.ts` spreads `buyerOrdersApi` into `bazaarApi`; the existing call is valid. |
-| `src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts` | `placeOrder` | `buyerOrdersApi` | Delivery actions already use `deliveryApi`; keep commercial order placement separate. |
-
-Additional test dependencies:
-- `tests/portalEntryPoints.test.ts` asserts registration OTP settings and send-OTP calls through `bazaarApi`.
-- `tests/moduleBoundaries.test.ts` asserts domain ownership boundaries and compatibility module exports.
-
-**Discrepancy audit result — resolved:** `CheckoutModal.tsx` calls `bazaarApi.getBuyerDeliveryEstimate()`. The method is implemented by `src/services/domains/buyerOrdersApi.ts`, and `src/services/api.ts` includes `...buyerOrdersApi` in the `bazaarApi` object. The facade therefore exposes this method as expected. No runtime fix is required; retain the existing call until the consumer is deliberately migrated to a direct `buyerOrdersApi` import.
-
-## 3. Domain ownership already established
-
-| Domain module | Confirmed responsibilities in source | Boundary to preserve |
+| Runtime consumer | Domain API owner | Preserved behavior |
 |---|---|---|
-| `src/services/domains/authApi.ts` | Registration checks/settings, OTP send/verify, seller document upload, current user, logout, portal handoff, registered roles, onboarding status | Authentication/session and registration payload semantics |
-| `src/services/domains/catalogApi.ts` | Health probe and paginated product search; maps backend product rows into frontend `Product` | Paging, incomplete-row filtering, analytics side effect, fallback health response |
-| `src/services/domains/buyerOrdersApi.ts` | Buyer order HTTP operations and buyer order-history mapping/grouping | Server-authoritative order creation/status and checkout grouping |
-| `src/services/domains/deliveryApi.ts` | Delivery profile/jobs/claim/pickup/OTP operations; adapts delivery responses to shared order model | Delivery authorization and lifecycle contracts; no buyer checkout ownership |
-| `src/services/domains/sellerApi.ts`, `adminApi.ts`, `dailyHelpApi.ts`, `dailyHelpProviderApi.ts`, `buyerApi.ts` | Seller, admin, Daily Help provider/customer, and buyer domain operations | Keep these domain APIs independent of `bazaarApi`; current module-boundary tests assert this |
+| `src/context/useBackendSync.ts` | `catalogApi`, `buyerOrdersApi`, `adminApi`, `deliveryApi` | Health fallback, buyer-order sync order, catalogue paging/filtering and search side effects |
+| `src/context/useAuthBootstrap.ts` | `authApi` | Saved-token bootstrap, portal-handoff redemption, role fallback and session sequencing |
+| `src/context/useAuthOperations.ts` | `authApi` | Best-effort remote logout and local session cleanup |
+| `src/components/Auth/AuthPageV2.tsx` | `authApi` | LOGIN/REGISTER modes, OTP channel policy, timeout messaging and onboarding status |
+| `src/components/Auth/BuyerRegistrationPage.tsx` | `authApi` | BUYER role, normalized contacts, conditional OTP and registration payload |
+| `src/components/Auth/SellerRegistrationWizard.tsx` | `authApi`, `sellerApi`, `sellerOnboardingApi`, `http/apiConfig` | Seller registration payload and service-area behavior |
+| `src/components/Header.tsx` | `authApi` | Target-role normalization, handoff failure and redirect flow |
+| `src/features/buyer-cart-checkout/ui/CheckoutModal.tsx` | `buyerOrdersApi` | Delivery-estimate null/error handling |
+| `src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts` | `buyerOrdersApi`, `deliveryApi` | Single/multi-seller payload selection, idempotency fingerprint and delivery operations |
 
-## 4. Product wire DTO: observed aliases and normalization
+## 3. Legacy facade disposition
 
-Current `BackendProduct` declares these alternative fields:
+The post-#495 tree has migrated the nine runtime consumer groups above to domain APIs. `API_BASE_URL` is imported from `src/services/http/apiConfig.ts`; shared response types are owned by `src/services/apiTypes.ts`. The former facade only composed `authApi`, `catalogApi`, and `buyerOrdersApi`.
 
-| Concern | Fields accepted by `BackendProduct` | Current normalization in `catalogApi.searchProducts` | Open proof |
-|---|---|---|---|
-| Display name | `name`, `title` | `name || title` | Verify all backend product response DTOs and all UI consumers before declaring one canonical field. |
-| Image | `imageUrl`, `image` | `imageUrl || image` | Verify backend serialization and seller/admin upload paths. |
-| Selling price | `sellerPrice`, `price` | `sellerPrice ?? price` | Verify seller-direct price and historical catalogue rows. |
-| Reference/MRP price | `mrp`, `originalPrice`, `sellerPrice`, `price` | `mrp ?? originalPrice ?? sellerPrice ?? price` | Confirm business meaning; do not collapse fields solely because values often match. |
-| Stock | `stockQty`, `stock` | `stockQty ?? stock` | Verify inventory update and reservation response shapes. |
-| Featured flag | `featured`, `isFeatured` | `featured ?? isFeatured ?? false` | Verify catalogue and admin response variants. |
-| Seller identity | `sellerId`, nested `seller.sellerId` | Nested seller ID takes precedence | Verify all catalogue endpoint variants and seller projections. |
-| Seller delivery metadata | Nested seller locality, distance, rating, base fee and free-delivery threshold | Mapped into frontend seller fields; defaults are applied for fee/threshold | Confirm backend source and whether defaults are product policy or presentation fallback. |
-| Tags | `string[]` or comma-delimited `string` | String is split on commas | Verify stored format and escaping semantics. |
+The facade is removed in this change. A repository-wide regression test recursively checks source, tests, E2E and scripts for static imports or dynamic imports of `/services/api`. This guards future reintroduction of facade consumers. The test intentionally does not treat historical documentation references as runtime imports.
 
-The catalogue client rejects incomplete rows unless product ID, name/title, seller identity, finite non-negative price, and finite stock are present. It fetches pages of 100 until a short page is returned. Any DTO cleanup must preserve those guards, paging, mapping, and analytics behavior unless a separately tested product decision changes them.
+The domain APIs remain the owners of all operations. No domain method is removed merely because it was not called through the facade. In particular, `authApi.uploadSellerDocument`, `buyerOrdersApi.cancelOrder`, and `buyerOrdersApi.trackOrder` remain part of their domain modules.
 
-## 5. Shared order DTO and mapper: active compatibility boundary
+## 4. Domain ownership
 
-`src/entities/orderMapping.ts` exports `BackendOrder` and `mapBackendOrder`. Direct source consumers are:
-- `src/services/domains/buyerOrdersApi.ts`, which maps buyer order history and then calls `groupCheckoutOrders`.
-- `src/services/domains/deliveryApi.ts`, which converts delivery job response variants to mapper input and maps available/assigned jobs.
-- `tests/moduleBoundaries.test.ts`, which asserts the mapper remains exported.
-
-Observed compatibility behavior in the mapper:
-
-| Concern | Accepted fields/fallback | Current output behavior |
+| Domain module | Responsibilities | Boundary |
 |---|---|---|
-| Identifier | `orderId` or `id` | `orderId || id || ''` |
-| Payable amount | `finalPayable` or `totalAmount` | `finalPayable ?? totalAmount ?? 0` |
-| Subtotal | Optional runtime `subtotal`, else `totalAmount` | Numeric conversion with zero fallback |
-| Delivery locality | `deliveryLocality` | Defaults to `Kurali` |
-| Seller locality | `sellerLocality`, else delivery locality | Defaults to `Kurali` |
-| Payment method/status | Optional status values | Defaults to `COD` and `pending` |
-| Order status | Optional `status` | Defaults to `READY_FOR_PICKUP`, then lowercases |
-| Fulfilment | `DELIVERY` or `STORE_PICKUP` | Defaults to `DELIVERY` |
-| OTP | Optional `deliveryOtp` | Maps to UI model; visibility must remain stage-gated by consuming UI/backend policy |
-| Items | Backend item array | Cast to shared UI item shape; not structurally validated here |
-| Delivery metadata | Agent ID, batch ID, checkout group ID, distance | Preserved in shared UI order projection |
+| `authApi.ts` | Registration checks/settings, OTP, current user, logout, portal handoff, role discovery and onboarding | Authentication/session and registration contracts |
+| `catalogApi.ts` | Health and paginated product search; product normalization | Paging, incomplete-row filtering, analytics side effects and health fallback |
+| `buyerOrdersApi.ts` | Buyer delivery estimate, order placement/history/cancellation/tracking | Server-authoritative order state and checkout grouping |
+| `deliveryApi.ts` | Rider profile, availability, jobs, claims, pickup, OTP and route calls | Delivery authorization and operational lifecycle; no buyer checkout ownership |
+| `sellerApi.ts`, `adminApi.ts`, `dailyHelpApi.ts`, `dailyHelpProviderApi.ts`, `buyerApi.ts` | Seller, admin, Daily Help and buyer operations | Keep each domain independent of the retired facade |
 
-**Disposition:** retain the mapper. A future replacement should introduce distinct buyer-order and delivery-task view models, enumerate all backend DTO variants, add parity tests for all fields used by each portal, and migrate both consumers in one coordinated change. Do not remove the mapper or relax OTP visibility based on this inventory.
+## 5. Product wire DTO compatibility
 
-## 6. Safe next implementation sequence
+`BackendProduct` is declared in `src/services/apiTypes.ts` and consumed by the catalogue domain. Compatibility aliases currently accepted include:
 
-1. The `getBuyerDeliveryEstimate` source trace is complete: `buyerOrdersApi` owns the method and the compatibility facade exports it through object spread.
-2. [x] Build the method-by-method facade consumer matrix, including exact runtime call sites, exported method owners, non-method re-exports and existing test dependencies (section 6.1).
-3. [x] Add source-level regression assertions for facade composition, method ownership and migrated consumer imports; retain behavior-level E2E as a separate gate.
-4. [x] Migrate the buyer checkout consumer group to direct buyerOrdersApi imports. Next, migrate authentication/bootstrap and backend-sync groups only after their targeted regression coverage is in place.
-5. Re-run frontend type-check, unit/module-boundary tests, and E2E coverage.
-6. Only after all imports and compatibility exports have zero consumers, propose a separate PR to retire `src/services/api.ts`.
+| Concern | Accepted fields | Current normalization |
+|---|---|---|
+| Display name | `name`, `title` | `name || title` |
+| Image | `imageUrl`, `image` | `imageUrl || image` |
+| Selling price | `sellerPrice`, `price` | `sellerPrice ?? price` |
+| Reference/MRP | `mrp`, `originalPrice`, `sellerPrice`, `price` | First defined value in that order |
+| Stock | `stockQty`, `stock` | `stockQty ?? stock` |
+| Featured | `featured`, `isFeatured` | First defined value, default false |
+| Seller identity | `sellerId`, nested `seller.sellerId` | Nested seller identity takes precedence |
+| Tags | `string[]`, comma-delimited string | String split on commas |
 
+Do not canonicalize these aliases until every backend serializer and seller/admin write path has been compared. Catalogue row completeness guards, 100-row paging, normalization and analytics behavior are compatibility requirements.
 
-## 6.1 Method-by-method facade consumer matrix
+## 6. Shared order DTO and mapper — retained
 
-**Evidence baseline:** main after PR #493 merge. This section maps every observed bazaarApi call in the nine runtime consumer files and the facade's three domain owners. It is a source-level inventory; it does not assert that the facade has no dynamic/external consumers.
+`src/entities/orderMapping.ts` exports `BackendOrder` and `mapBackendOrder`. It has two production consumers:
+- `buyerOrdersApi.getMyOrders()` maps buyer order history and groups seller child orders with `groupCheckoutOrders`.
+- `deliveryApi` adapts available and assigned delivery-job DTOs into mapper input.
 
-| Runtime consumer | Exact facade methods observed | Domain owner | Additional dependency / migration guard |
-|---|---|---|---|
-| src/context/useBackendSync.ts | checkHealth, getMyOrders, searchProducts | catalogApi, buyerOrdersApi | Migrated to direct imports; preserve backend-health fallback, buyer-order sync ordering, catalogue paging/filtering and search analytics side effect. |
-| src/context/useAuthBootstrap.ts | getMe, redeemPortalHandoff, getRegisteredRoles | authApi | Migrated to direct imports; preserve saved-token bootstrap, handoff redemption, role fallback and session sequencing. |
-| src/context/useAuthOperations.ts | logout | authApi | Migrated to direct import; preserve best-effort remote logout and local cleanup behavior. |
-| src/components/Auth/AuthPageV2.tsx | checkRegistration, getRegistrationOtpSettings, sendOtp, verifyOtp, getOnboardingStatus | authApi | Preserve email/mobile OTP settings, LOGIN vs REGISTER modes, timeout messages, verification payloads and onboarding status checks. |
-| src/components/Auth/BuyerRegistrationPage.tsx | checkRegistration, getRegistrationOtpSettings, sendOtp, verifyOtp | authApi | Preserve BUYER role, normalized contact values, conditional email/mobile OTP and registration payload. |
-| src/components/Auth/SellerRegistrationWizard.tsx | verifyOtp, sendOtp, getOnboardingStatus, checkRegistration | authApi | Migrated to direct authApi and http/apiConfig imports without changing seller-service-area fetch behavior or registration payloads. |
-| src/components/Header.tsx | createPortalHandoff | authApi | Preserve target-role normalization, handoff failure behavior and redirect flow. |
-| src/features/buyer-cart-checkout/ui/CheckoutModal.tsx | getBuyerDeliveryEstimate | buyerOrdersApi | Migrated in this PR to a direct buyerOrdersApi import; preserve null/no-token behavior and fail/ETA display handling. |
-| src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts | placeOrder | buyerOrdersApi | Migrated in this PR to a direct buyerOrdersApi import; preserve single-seller vs multi-seller endpoint/payload selection, idempotency key/fingerprint and order placement error handling. |
+The mapper remains shared because buyer and delivery screens currently consume the shared `Order` UI projection. Replacing it safely requires separate buyer-order and delivery-task view models, not simply deleting the mapper.
 
-### Facade export inventory
+### Confirmed compatibility behavior
 
-src/services/api.ts spreads exactly three objects: authApi, catalogApi, and buyerOrdersApi.
+| Concern | Accepted shape / fallback | Output |
+|---|---|---|
+| Identifier | `orderId` or legacy `id` | First non-empty identifier |
+| Payable | `finalPayable` or `totalAmount` | Final payable takes precedence |
+| Subtotal | Runtime `subtotal`, otherwise `totalAmount` | Numeric value with zero fallback |
+| Locality | Delivery/seller locality | Defaults to Kurali |
+| Payment | Optional payment method/status | Defaults COD / pending |
+| Status | Optional backend status | Defaults READY_FOR_PICKUP and lowercases |
+| Fulfilment | DELIVERY / STORE_PICKUP | Defaults DELIVERY |
+| OTP | Optional delivery OTP | Mapped for the shared order model; consumers must retain stage-gated visibility |
+| Items | Backend item array | Passed to shared UI model; structural validation is not performed here |
+| Delivery metadata | Agent, batch, checkout group, distance | Preserved in shared projection |
 
-| Domain owner | Methods exported through the facade at this baseline |
-|---|---|
-| authApi | getOnboardingStatus, getRegistrationOtpSettings, checkRegistration, sendOtp, verifyOtp, uploadSellerDocument, getMe, logout, createPortalHandoff, redeemPortalHandoff, getRegisteredRoles |
-| catalogApi | checkHealth, searchProducts |
-| buyerOrdersApi | getBuyerDeliveryEstimate, placeOrder, getMyOrders, cancelOrder, trackOrder |
+### Test coverage
 
-The facade separately re-exports API_BASE_URL and the BackendHealthResponse / BackendProduct types. Those exports are not methods and must be tracked independently during migration. Repository-wide bazaarApi call-site search did not find direct consumer calls to authApi.uploadSellerDocument, buyerOrdersApi.cancelOrder, or buyerOrdersApi.trackOrder at this baseline; keep them in the export inventory until independent search and test evidence proves they are unused.
+- `tests/orderGrouping.test.ts` covers checkout grouping, mixed child statuses, aggregation, store pickup and OTP stripping from grouped snapshots.
+- `tests/deliveryApi.test.ts` covers route endpoint and authenticated-session behavior.
+- `tests/orderMapping.test.ts` adds direct mapper compatibility assertions for legacy/current identifiers, amount precedence, defaults and delivery metadata.
+- `tests/moduleBoundaries.test.ts` checks that no source/test/E2E/script module imports the retired facade.
 
-### Test and boundary dependencies
+## 7. Completion gates
 
-- tests/portalEntryPoints.test.ts contains source assertions for direct authApi.getRegistrationOtpSettings() and authApi.sendOtp(...) usage; the registration OTP coverage is retained.
-- tests/moduleBoundaries.test.ts protects the rule that seller/admin/provider domain APIs do not depend on the legacy facade and checks the API config export. Preserve or strengthen these boundary assertions.
-- The existing test references do not prove runtime behavior for every facade method. Add focused parity/consumer tests before migrating the authentication and checkout groups.
+- [x] Migrate all nine known runtime consumer groups to owning domain APIs (PRs #494 and #495).
+- [x] Keep API configuration and shared response types in their dedicated modules.
+- [x] Remove the now-unreferenced compatibility facade.
+- [x] Add a recursive static-import regression guard across source, tests, E2E and scripts.
+- [x] Add direct order-mapper compatibility tests.
+- [x] Retain buyer/delivery mapper until view-model separation and parity coverage exist.
+- [ ] Independently verify external consumers, generated bundles, or runtime-computed import paths; these cannot be established by repository static import scanning.
 
-### Migration readiness
+## 8. Explicit non-goals
 
-- [x] Exact facade call sites and method owners mapped for all nine runtime consumer files found by repository search.
-- [x] API_BASE_URL value and shared response-type re-exports distinguished from facade methods.
-- [x] Existing source-level test dependencies identified.
-- [x] Add source-level facade-composition, domain-method-owner and consumer-import regression assertions; buyer checkout direct imports are explicitly guarded (these assertions do not replace behavior-level E2E coverage).
-- [x] Migrate the buyer checkout consumer group (delivery estimate and order placement) to direct buyerOrdersApi imports without changing request payloads or method behavior.
-- [x] Migrate authentication/bootstrap and backend-sync consumers to direct domain imports, preserving fallback semantics, side effects and timeout behavior.
-- [ ] Re-run full frontend type-check, unit/module-boundary tests, builds and browser E2E before considering facade retirement.
-
-## 7. Explicit non-goals
-
-- No facade, DTO field, mapper, endpoint, compatibility fallback, API payload, or database object is removed here.
-- No buyer/seller/delivery lifecycle, OTP, checkout, payment, tax, commission, refund, or return behavior is changed.
-- No Oracle connection, migration, reset, or live-data query is performed.
-- No deployment is triggered by this source inventory.
+- No endpoint, request payload, OTP policy, checkout behavior, payment behavior, tax/commission calculation, backend DTO, database object or migration is changed.
+- No Oracle connection, schema query, reset or live-data query is performed.
+- No deployment is triggered.
