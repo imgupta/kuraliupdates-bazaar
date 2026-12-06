@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { AlertCircle, ArrowRight, CheckCircle2, Loader2, Store } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { KURALI_LOCALITIES } from '../../data/initialData';
-import { API_BASE_URL, bazaarApi } from '../../services/api';
+import { API_BASE_URL } from '../../services/http/apiConfig';
+import { authApi } from '../../services/domains/authApi';
 import { DeliveryLocation, LocationPicker } from './LocationPicker';
 import { sellerApi } from '../../services/domains/sellerApi';
 import { sellerOnboardingApi } from '../../services/domains/sellerOnboardingApi';
@@ -199,7 +200,7 @@ export const SellerRegistrationWizard: React.FC = () => {
 
   const submitRegistration = async () => {
     if (!leadId || !contactVerified) throw new Error('Verify both email and mobile before completing seller registration');
-    const response = await bazaarApi.verifyOtp({
+    const response = await authApi.verifyOtp({
       mode: 'REGISTER', name: name.trim(), role: 'seller', locality, address,
       storeName: storeName.trim(), category, businessType,
       registeredBusinessName: registeredBusinessName.trim() || name.trim(),
@@ -289,19 +290,19 @@ export const SellerRegistrationWizard: React.FC = () => {
     try {
       if (!otpStep) {
         if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) throw new Error('Enter the email address registered with KuraliUpdates');
-        const sent = await bazaarApi.sendOtp(email.trim().toLowerCase(), 'EMAIL', 'LOGIN');
+        const sent = await authApi.sendOtp(email.trim().toLowerCase(), 'EMAIL', 'LOGIN');
         if (!sent.success) throw new Error(sent.message || 'Unable to send sign-in OTP');
         setOtpStep(true);
         showToast('Sign-in code sent to your email', 'info');
         return;
       }
       if (otp.replace(/\\D/g, '').length !== 6) throw new Error('Enter the complete six-digit email OTP');
-      const response = await bazaarApi.verifyOtp({
+      const response = await authApi.verifyOtp({
         mode: 'LOGIN', identifier: email.trim().toLowerCase(),
         otp: otp.replace(/\\D/g, ''), type: 'EMAIL', role: 'SELLER',
       });
       if (!response.success || !response.token || !response.user) throw new Error(response.message || 'OTP verification failed');
-      const approval = await bazaarApi.getOnboardingStatus(response.token, 'SELLER');
+      const approval = await authApi.getOnboardingStatus(response.token, 'SELLER');
       const result = loginWithOtp({
         identifier: email.trim().toLowerCase(), email: email.trim().toLowerCase(),
         token: response.token, serverUser: response.user,
@@ -347,7 +348,7 @@ export const SellerRegistrationWizard: React.FC = () => {
         const normalizedPhone = phone.replace(/\D/g, '');
         let activeLeadId = leadId;
         if (!activeLeadId) {
-          const check = await bazaarApi.checkRegistration(normalizedEmail, normalizedPhone, 'SELLER');
+          const check = await authApi.checkRegistration(normalizedEmail, normalizedPhone, 'SELLER');
           if (!check.success) throw new Error(check.message || 'Unable to validate account details');
           const lead = await sellerOnboardingApi.start(name.trim(), normalizedEmail, normalizedPhone);
           activeLeadId = lead.leadId;
