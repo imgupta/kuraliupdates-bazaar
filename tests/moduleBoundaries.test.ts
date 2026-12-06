@@ -295,6 +295,19 @@ test('authentication, bootstrap and backend-sync consumers use their owning doma
   assert.ok(!sellerWizard.includes("from '../../services/api'"));
 
   const facade = read('../src/services/api.ts');
+  const authApi = read('../src/services/domains/authApi.ts');
+  const catalogApi = read('../src/services/domains/catalogApi.ts');
+  const buyerOrdersApi = read('../src/services/domains/buyerOrdersApi.ts');
+  const owners = [
+    [authApi, ['checkRegistration', 'getRegistrationOtpSettings', 'sendOtp', 'verifyOtp', 'getOnboardingStatus', 'getMe', 'redeemPortalHandoff', 'getRegisteredRoles', 'logout', 'createPortalHandoff', 'uploadSellerDocument']],
+    [catalogApi, ['checkHealth', 'searchProducts']],
+    [buyerOrdersApi, ['getBuyerDeliveryEstimate', 'placeOrder', 'getMyOrders', 'cancelOrder', 'trackOrder']],
+  ] as const;
+  for (const [source, methods] of owners) {
+    for (const method of methods) {
+      assert.match(source, new RegExp(`(?:async\\s+)?${method}\\s*\\(`), `domain owner should export ${method}`);
+    }
+  }
   assert.match(facade, /\.\.\.authApi/);
   assert.match(facade, /\.\.\.catalogApi/);
   assert.match(facade, /\.\.\.buyerOrdersApi/);
