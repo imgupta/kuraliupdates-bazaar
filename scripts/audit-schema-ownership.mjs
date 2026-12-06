@@ -74,22 +74,20 @@ const unversionedMigrations = migrations.filter(file => versionOf(file) === null
 const pom = read(path.join(repositoryRoot, 'backend-java-spring/pom.xml'));
 const resourceRoot = path.join(repositoryRoot, 'backend-java-spring/src/main/resources');
 const applicationConfigs = walk(resourceRoot)
-  .filter(file => /^application(?:-[^.]+)?\\.(?:yml|yaml|properties)$/i.test(path.basename(file)))
+  .filter(file => /^application(?:-[^.]+)?\.(?:yml|yaml|properties)$/i.test(path.basename(file)))
   .map(file => ({ path: relative(file), source: read(file) }));
 const applicationConfig = applicationConfigs.find(file => file.path.endsWith('/application.yml'))?.source || '';
 const flywayDisabledOverride = applicationConfigs.some(({ source }) =>
-  /flyway:\\s*\
-\\s*enabled:\\s*false/m.test(source)
-  || /spring\\.flyway\\.enabled\\s*=\\s*false/i.test(source));
+  /flyway:\s*\n\s*enabled:\s*false/m.test(source)
+  || /spring\.flyway\.enabled\s*=\s*false/i.test(source));
 const hibernateDdlGenerationEnabled = applicationConfigs.some(({ source }) =>
-  /ddl-auto:\\s*(?:create|create-drop|update)\\b/i.test(source)
-  || /spring\\.jpa\\.hibernate\\.ddl-auto\\s*=\\s*(?:create|create-drop|update)\\b/i.test(source));
+  /ddl-auto:\s*(?:create|create-drop|update)\b/i.test(source)
+  || /spring\.jpa\.hibernate\.ddl-auto\s*=\s*(?:create|create-drop|update)\b/i.test(source));
 const flywayAuthoritative = pom.includes('spring-boot-starter-flyway')
   && pom.includes('flyway-database-oracle')
-  && /flyway:\\s*\
-\\s*enabled:\\s*true/m.test(applicationConfig)
+  && /flyway:\s*\n\s*enabled:\s*true/m.test(applicationConfig)
   && !flywayDisabledOverride;
-const hibernateDdlDisabled = /ddl-auto:\\s*(?:none|validate)\\b/i.test(applicationConfig)
+const hibernateDdlDisabled = /ddl-auto:\s*(?:none|validate)\b/i.test(applicationConfig)
   && !hibernateDdlGenerationEnabled;
 const destructiveResetUtilityPresent = fs.existsSync(
   path.join(repositoryRoot, 'backend-java-spring/scripts/OracleStagingReset.java')
