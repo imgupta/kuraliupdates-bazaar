@@ -1,0 +1,120 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const migrationRoots = [
+  'backend-java-spring/src/main/resources/db/migration',
+  'backend-java-spring/src/main/java/db/migration',
+];
+const runtimeRoot = 'backend-java-spring/src/main/java';
+
+const walk = directory => {
+  if (!fs.existsSync(directory)) return [];
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+    const fullPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) return walk(fullPath);
+    return [fullPath];
+  });
+};
+const relative = file => path.relative(repositoryRoot, file).split(path.sep).join('/');
+const read = file => fs.readFileSync(file, 'utf8');
+const migrations = migrationRoots.flatMap(root => walk(path.join(repositoryRoot, root)))
+  .filter(file => /\.sql$|\.java$/i.test(file))
+  .sort();
+const runtimeSources = walk(path.join(repositoryRoot, runtimeRoot))
+  .filter(file => file.endsWith('.java') && !file.includes('/db/migration/'));
+
+const patterns = [
+  /\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"([^"]+)"|([A-Z][A-Z0-9_$#]*))/gi,
+  /\bALTER\s+TABLE\s+(?:ONLY\s+)?(?:"([^"]+)"|([A-Z][A-Z0-9_$#]*))/gi,
+  /\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:"[^"]+"|[A-Z][A-Z0-9_$#]*)\s+ON\s+(?:"([^"]+)"|([A-Z][A-Z0-9_$#]*))/gi,
+  /\bREFERENCES\s+(?:"([^"]+)"|([A-Z][A-Z0-9_$#]*))/gi,
+  /\b(?:INSERT\s+INTO|MERGE\s+INTO|DELETE\s+FROM|UPDATE)\s+(?:"([^"]+)"|([A-Z][A-Z0-9_$#]*))/gi,
+];
+const migrationObjects = new Map();
+for (const file of migrations) {
+  const source = read(file);
+  for (const pattern of patterns) {
+    pattern.lastIndex = 0;
+    for (const match of source.matchAll(pattern)) {
+      const name = String(match[1] || match[2] || '').toUpperCase();
+      if (!name) continue;
+      if (!migrationObjects.has(name)) migrationObjects.set(name, new Set());
+      migrationObjects.get(name).add(relative(file));
+    }
+  }
+}
+
+const runtimeReferences = new Map();
+for (const name of migrationObjects.keys()) {
+  // Extracted identifiers are restricted to SQL identifier characters, so they
+  // can be inserted directly into these case-insensitive lexical patterns.
+  const sqlAccess = new RegExp("\\b(?:FROM|JOIN|INTO|UPDATE|DELETE\\s+FROM)\\s+[\"\']?" + name + "\\b", "i");
+  const entityMapping = new RegExp("@Table\\s*\\([^)]*\\bname\\s*=\\s*[\"\']" + name + "[\"\']", "i");
+  const refs = runtimeSources.filter(file => {
+    const source = read(file);
+    return sqlAccess.test(source) || entityMapping.test(source);
+  }).map(relative);
+  runtimeReferences.set(name, refs);
+}
+
+const versionOf = file => {
+  const match = path.basename(file).match(/^V(\d+(?:_\d+)?)[_]/i);
+  return match ? Number(match[1].replace('_', '.')) : null;
+};
+const versions = migrations.map(versionOf).filter(value => value !== null).sort((a, b) => a - b);
+const requiredObjects = ['ORDERS', 'DELIVERY_ROUTES', 'DELIVERY_ROUTE_ORDERS', 'DELIVERY_ROUTE_STOPS'];
+const missingObjects = requiredObjects.filter(name => !migrationObjects.has(name));
+const deliveryService = 'backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/DeliveryService.java';
+const missingDeliveryReferences = requiredObjects.slice(1).filter(name =>
+  !(runtimeReferences.get(name) || []).includes(deliveryService)
+);
+const orderEntity = 'backend-java-spring/src/main/java/com/kuraliupdates/bazaar/entity/OrderEntity.java';
+const orderEntityMapped = (runtimeReferences.get('ORDERS') || []).includes(orderEntity);
+
+const report = {
+  migrationFileCount: migrations.length,
+  migrationVersionRange: versions.length ? [versions[0], versions[versions.length - 1]] : [],
+  migrationVersions: versions,
+  discoveredObjectCount: migrationObjects.size,
+  objects: [...migrationObjects.keys()].sort().map(name => ({
+    name,
+    migrationFiles: [...migrationObjects.get(name)].sort(),
+    runtimeReferences: runtimeReferences.get(name) || [],
+  })),
+  checks: {
+    requiredObjectsPresent: missingObjects.length === 0,
+    missingObjects,
+    deliveryRouteTablesReferencedByDeliveryService: missingDeliveryReferences.length === 0,
+    missingDeliveryServiceReferences: missingDeliveryReferences,
+    ordersMappedByOrderEntity: orderEntityMapped,
+  },
+  limitations: [
+    'Lexical source scan only; comments and string literals can create false-positive references.',
+    'Dynamically assembled SQL, stored procedures, triggers, external writers and runtime-generated identifiers are not resolved.',
+    'Migration source presence does not prove a migration has been applied in an environment.',
+    'This report is not a substitute for full DDL/JPA/JDBC column, index and constraint reconciliation.',
+  ],
+};
+
+if (process.argv.includes('--check')) {
+  const hasVersion = version => versions.includes(version);
+  const failures = [];
+  if (migrations.length < 59) failures.push('Expected at least 59 tracked migration source files.');
+  if (!hasVersion(14) || !hasVersion(22.1) || !hasVersion(71)) failures.push('Expected migration coverage for V14, V22.1 and V71.');
+  if (!report.checks.requiredObjectsPresent) failures.push('Required order/route objects are missing from migration source.');
+  if (!report.checks.deliveryRouteTablesReferencedByDeliveryService) failures.push('DeliveryService route-table SQL references are incomplete.');
+  if (!report.checks.ordersMappedByOrderEntity) failures.push('OrderEntity @Table mapping for ORDERS was not found.');
+  if (failures.length) {
+    console.error(failures.join('\n'));
+    process.exitCode = 1;
+  } else {
+    console.log('Schema ownership source audit passed: ' + migrations.length + ' migrations, ' + migrationObjects.size + ' discovered object names, V' + versions[0] + '–V' + versions[versions.length - 1] + '.');
+    console.log('Required order/route migration objects and DeliveryService/OrderEntity source references are present.');
+    console.log('This is a lexical inventory only; inspect the emitted report without --check for the full mapping.');
+  }
+} else {
+  console.log(JSON.stringify(report, null, 2));
+}
