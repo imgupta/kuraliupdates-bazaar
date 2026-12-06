@@ -205,9 +205,15 @@ public class SellerBillingInvoiceService {
             WHERE D.SELLER_ID=? AND D.ENTRY_TYPE='REVERSAL' AND D.CREATED_AT>=? AND D.CREATED_AT<?
               AND NOT EXISTS (SELECT 1 FROM SELLER_BILLING_INVOICE_LINES X
                               WHERE X.SOURCE_TYPE='DELIVERY_REVERSAL' AND X.SOURCE_ID=D.LEDGER_ID)
+            UNION ALL
+            SELECT 'RIDER_PAYOUT_ONLY',D.LEDGER_ID,D.ORDER_ID,D.DESCRIPTION,D.AMOUNT,NULL,D.AMOUNT,D.CREATED_AT
+            FROM SELLER_DELIVERY_CHARGE_LEDGER D
+            WHERE D.SELLER_ID=? AND D.ENTRY_TYPE='RIDER_PAYOUT_ONLY' AND D.CREATED_AT>=? AND D.CREATED_AT<?
+              AND NOT EXISTS (SELECT 1 FROM SELLER_BILLING_INVOICE_LINES X
+                              WHERE X.SOURCE_TYPE='RIDER_PAYOUT_ONLY' AND X.SOURCE_ID=D.LEDGER_ID)
             ORDER BY CREATED_AT
             """, sellerId, from, until, sellerId, from, until, sellerId, from, until,
-                 sellerId, from, until, sellerId, from, until);
+                 sellerId, from, until, sellerId, from, until, sellerId, from, until);
     }
 
     private void validateClosedPeriod(LocalDate periodStart) {
