@@ -100,7 +100,7 @@ public class AdminFinancialConfigurationService {
                 "UPDATE DELIVERY_CONFIGURATION SET KU_DELIVERY_COMMISSION_RATE=? WHERE CONFIG_ID=1", rate);
         if (updated != 1) throw new ApiException(HttpStatus.CONFLICT, "Delivery configuration row is unavailable");
         audit("DELIVERY_COMMISSION", "DELIVERY_CONFIGURATION", "RATE_CONFIGURED", actor,
-                reason, evidenceReference, "{\\"rate\\":\\"" + rate.toPlainString() + "\\",\\"active\\":true}");
+                reason, evidenceReference, "{\"rate\":\"" + rate.toPlainString() + "\",\"active\":true}");
         return Map.of("status", "CONFIGURED", "rate", rate, "active", true,
                 "notice", "The rate applies to orders placed after this configuration; existing order snapshots remain unchanged.");
     }
