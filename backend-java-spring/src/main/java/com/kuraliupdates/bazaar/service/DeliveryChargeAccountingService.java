@@ -43,9 +43,42 @@ public class DeliveryChargeAccountingService {
      * charge and KU commission are not accrued for that cancelled order.
      */
     @Transactional
-    public void accrueSellerRiderPayoutLiabilityAfterSellerFault(OrderEntity order, LocalDateTime occurredAt) {
+    public void accrueSellerRiderPayoutLiabilityAfterSellerFault(OrderEntity order,
+            List<OrderEntity> checkoutOrders, LocalDateTime occurredAt) {
         if (order == null || order.getSeller() == null) return;
         BigDecimal payout = order.getRiderPayoutAmountSnapshot();
+        if (payout == null || payout.signum() <= 0) {
+            // Legacy combined-checkout snapshots store the single group payout on
+            // the first child. Allocate that payout against the immutable per-seller
+            // delivery-charge snapshots so the seller at fault bears only its share.
+            List<OrderEntity> siblings = checkoutOrders == null || checkoutOrders.isEmpty()
+                    ? List.of(order) : checkoutOrders.stream()
+                        .sorted(java.util.Comparator.comparing(OrderEntity::getOrderId))
+                        .toList();
+            BigDecimal groupPayout = siblings.stream().map(OrderEntity::getRiderPayoutSnapshot)
+                    .filter(java.util.Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal totalSellerCharge = siblings.stream().map(OrderEntity::getSellerDeliveryChargeSnapshot)
+                    .filter(java.util.Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (groupPayout.signum() > 0 && totalSellerCharge.signum() > 0) {
+                BigDecimal allocated = BigDecimal.ZERO;
+                for (int i = 0; i < siblings.size(); i++) {
+                    OrderEntity sibling = siblings.get(i);
+                    BigDecimal charge = sibling.getSellerDeliveryChargeSnapshot() == null
+                            ? BigDecimal.ZERO : sibling.getSellerDeliveryChargeSnapshot();
+                    BigDecimal share = i == siblings.size() - 1
+                            ? groupPayout.subtract(allocated)
+                            : groupPayout.multiply(charge).divide(totalSellerCharge, 2,
+                                    java.math.RoundingMode.HALF_UP);
+                    allocated = allocated.add(share);
+                    if (order.getOrderId().equals(sibling.getOrderId())) {
+                        payout = share;
+                        break;
+                    }
+                }
+            }
+        }
         if (payout == null) payout = order.getRiderPayoutSnapshot();
         if (payout == null || payout.signum() <= 0) return;
         jdbc.update("""
