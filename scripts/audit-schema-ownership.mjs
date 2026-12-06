@@ -153,8 +153,7 @@ if (process.argv.includes('--check')) {
   if (flywayDisabledOverride) failures.push('A profile-specific application config disables Flyway.');
   if (hibernateDdlGenerationEnabled) failures.push('A profile-specific application config enables Hibernate schema creation/update.');
   if (failures.length) {
-    console.error(failures.join('
-'));
+    console.error(failures.join('\n'));
     process.exitCode = 1;
   } else {
     console.log('Schema ownership source audit passed: ' + migrations.length + ' migrations, ' + migrationObjects.size + ' discovered object names, V' + versions[0] + '–V' + versions[versions.length - 1] + '.');
