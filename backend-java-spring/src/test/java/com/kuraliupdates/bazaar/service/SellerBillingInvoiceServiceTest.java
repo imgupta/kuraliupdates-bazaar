@@ -57,7 +57,7 @@ class SellerBillingInvoiceServiceTest {
             String sql = invocation.getArgument(0);
             if (sql.contains("SELLER_DELIVERY_CHARGE_LEDGER")) {
                 return List.of(Map.of(
-                    "SOURCE_TYPE", "SELLER_DELIVERY_CHARGE", "SOURCE_ID", "SDL-1", "ORDER_ID", "O-DELIVERY-1",
+                    "SOURCE_TYPE", "DELIVERY_CHARGE", "SOURCE_ID", "SDL-1", "ORDER_ID", "O-DELIVERY-1",
                     "DESCRIPTION", "Seller delivery liability", "BASIS_AMOUNT", new BigDecimal("35.00"),
                     "RATE", BigDecimal.ZERO, "LINE_AMOUNT", new BigDecimal("35.00"),
                     "CREATED_AT", "2026-10-10T10:00:00"));
@@ -72,7 +72,7 @@ class SellerBillingInvoiceServiceTest {
         assertEquals(1, result.get("lineCount"));
         @SuppressWarnings("unchecked")
         List<Map<String,Object>> lines = (List<Map<String,Object>>) result.get("lines");
-        assertEquals("SELLER_DELIVERY_CHARGE", lines.get(0).get("SOURCE_TYPE"));
+        assertEquals("DELIVERY_CHARGE", lines.get(0).get("SOURCE_TYPE"));
         assertEquals("SDL-1", lines.get(0).get("SOURCE_ID"));
         verify(jdbc, never()).update(anyString(), any(Object[].class));
     }
