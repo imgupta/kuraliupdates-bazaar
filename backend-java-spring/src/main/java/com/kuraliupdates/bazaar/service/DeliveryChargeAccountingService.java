@@ -11,23 +11,15 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
-/** Appends seller delivery liabilities and configured rider payouts at OTP-verified delivery. */
+/** Appends seller delivery liabilities at delivery and one rider payout at persisted-route completion. */
 @Service
 @RequiredArgsConstructor
 public class DeliveryChargeAccountingService {
     private final JdbcTemplate jdbc;
 
     @Transactional
-    public BigDecimal accrueAtDelivery(List<OrderEntity> orders, String agentId, LocalDateTime occurredAt) {
-        if (orders == null || orders.isEmpty()) return null;
-        boolean allConfigured = orders.stream().allMatch(order ->
-                ("CONFIGURED".equals(order.getDeliveryEconomicsStatus())
-                    || ("NOT_APPLICABLE".equals(order.getDeliveryEconomicsStatus())
-                        && order.getSellerDeliveryChargeSnapshot() != null
-                        && order.getSellerDeliveryChargeSnapshot().signum() == 0))
-                && order.getSellerDeliveryChargeSnapshot() != null
-                && order.getKuDeliveryCommissionSnapshot() != null
-                && order.getRiderPayoutAmountSnapshot() != null);
+    public void accrueSellerLiabilitiesAtDelivery(List<OrderEntity> orders, LocalDateTime occurredAt) {
+        if (orders == null || orders.isEmpty()) return;
         for (OrderEntity order : orders) {
             BigDecimal charge = order.getSellerDeliveryChargeSnapshot();
             if (charge == null || charge.signum() <= 0 || order.getSeller() == null) continue;
@@ -43,26 +35,55 @@ public class DeliveryChargeAccountingService {
                     order.getCheckoutGroupId() == null ? order.getOrderId() : order.getCheckoutGroupId(),
                     occurredAt, order.getOrderId());
         }
+    }
+
+    /**
+     * Returns null when the route uses legacy/unconfigured economics, zero while any
+     * route order remains undelivered, or the single route payout once every order
+     * on the persisted route is delivered. The route unique key protects retries.
+     */
+    @Transactional
+    public BigDecimal accrueRoutePayoutAtCompletion(List<OrderEntity> routeOrders, String agentId,
+            String routeId, LocalDateTime occurredAt) {
+        if (routeOrders == null || routeOrders.isEmpty() || routeId == null || routeId.isBlank()) return null;
+        boolean allDelivered = routeOrders.stream().allMatch(order ->
+                "DELIVERED".equalsIgnoreCase(order.getStatus()));
+        if (!allDelivered) return BigDecimal.ZERO.setScale(2);
+
+        boolean allConfigured = routeOrders.stream().allMatch(order ->
+                ("CONFIGURED".equals(order.getDeliveryEconomicsStatus())
+                    || ("NOT_APPLICABLE".equals(order.getDeliveryEconomicsStatus())
+                        && order.getSellerDeliveryChargeSnapshot() != null
+                        && order.getSellerDeliveryChargeSnapshot().signum() == 0))
+                && order.getSellerDeliveryChargeSnapshot() != null
+                && order.getKuDeliveryCommissionSnapshot() != null
+                && order.getRiderPayoutAmountSnapshot() != null);
         if (!allConfigured) return null;
-        for (OrderEntity order : orders) {
-            BigDecimal payout = order.getRiderPayoutAmountSnapshot();
-            if (payout == null || payout.signum() <= 0) continue;
-            jdbc.update("""
-                INSERT INTO DELIVERY_PAYOUT_LEDGER
-                    (LEDGER_ID,AGENT_ID,ORDER_ID,ENTRY_TYPE,AMOUNT,REFERENCE_ID,DESCRIPTION,CREATED_AT)
-                SELECT ?,?,?, 'PAYOUT',?,?,?,?
-                FROM DUAL
-                WHERE NOT EXISTS (SELECT 1 FROM DELIVERY_PAYOUT_LEDGER
-                                  WHERE ORDER_ID=? AND ENTRY_TYPE='PAYOUT')
-                """, "dpl-" + UUID.randomUUID(), agentId, order.getOrderId(), payout,
-                    order.getCheckoutGroupId() == null ? order.getOrderId() : order.getCheckoutGroupId(),
-                    "Rider payout for OTP-verified delivery " + order.getOrderId(),
-                    occurredAt, order.getOrderId());
+
+        BigDecimal payout = routeOrders.stream()
+                .map(OrderEntity::getRiderPayoutAmountSnapshot)
+                .filter(java.util.Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, java.math.RoundingMode.HALF_UP);
+        if (payout.signum() <= 0) {
+            throw new IllegalStateException("A configured completed delivery route must have a positive rider payout");
         }
-        String[] orderIds = orders.stream().map(OrderEntity::getOrderId).toArray(String[]::new);
-        String placeholders = String.join(",", java.util.Collections.nCopies(orderIds.length, "?"));
-        return jdbc.queryForObject("SELECT NVL(SUM(AMOUNT),0) FROM DELIVERY_PAYOUT_LEDGER "
-                + "WHERE ENTRY_TYPE='PAYOUT' AND ORDER_ID IN (" + placeholders + ")",
-                BigDecimal.class, (Object[]) orderIds);
+        String anchorOrderId = routeOrders.stream().map(OrderEntity::getOrderId)
+                .filter(java.util.Objects::nonNull).sorted().findFirst()
+                .orElseThrow(() -> new IllegalStateException("Persisted route has no order to anchor its payout"));
+        jdbc.update("""
+            INSERT INTO DELIVERY_PAYOUT_LEDGER
+                (LEDGER_ID,AGENT_ID,ORDER_ID,ROUTE_ID,ENTRY_TYPE,AMOUNT,REFERENCE_ID,DESCRIPTION,CREATED_AT)
+            SELECT ?,?,?,?, 'PAYOUT',?,?,?,?
+            FROM DUAL
+            WHERE NOT EXISTS (SELECT 1 FROM DELIVERY_PAYOUT_LEDGER
+                              WHERE ROUTE_ID=? AND ENTRY_TYPE='PAYOUT')
+            """, "dpl-" + UUID.randomUUID(), agentId, anchorOrderId, routeId, payout,
+                routeId, "Rider payout for completed persisted route " + routeId,
+                occurredAt, routeId);
+        return jdbc.queryForObject("""
+            SELECT NVL(SUM(AMOUNT),0) FROM DELIVERY_PAYOUT_LEDGER
+             WHERE ROUTE_ID=? AND ENTRY_TYPE='PAYOUT'
+            """, BigDecimal.class, routeId);
     }
 }
