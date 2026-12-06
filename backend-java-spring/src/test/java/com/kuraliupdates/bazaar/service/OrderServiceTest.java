@@ -52,6 +52,8 @@ class OrderServiceTest {
         lenient().when(deliveryConfigurationService.nearbyRadiusKm()).thenReturn(BigDecimal.valueOf(5));
         lenient().when(deliveryConfigurationService.maxRouteKm()).thenReturn(BigDecimal.valueOf(8));
         lenient().when(deliveryConfigurationService.estimatedDeliveryMins()).thenReturn(0);
+        lenient().when(deliveryConfigurationService.customerBaseFee()).thenReturn(BigDecimal.valueOf(35));
+        lenient().when(deliveryConfigurationService.customerPerKmFee()).thenReturn(BigDecimal.ZERO);
     }
 
     @Test
