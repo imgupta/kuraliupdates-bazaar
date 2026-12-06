@@ -50,6 +50,34 @@ class SellerBillingInvoiceServiceTest {
     }
 
     @Test
+    void previewIncludesUnbilledSellerDeliveryChargeLedgerEntries() {
+        when(jdbc.queryForMap(anyString(), any(Object[].class))).thenReturn(Map.of(
+            "SELLER_ID", "S-1", "STORE_NAME", "Kurali Store", "EMAIL", "seller@example.test", "GST_NUMBER", ""));
+        when(jdbc.queryForList(anyString(), any(Object[].class))).thenAnswer(invocation -> {
+            String sql = invocation.getArgument(0);
+            if (sql.contains("SELLER_DELIVERY_CHARGE_LEDGER")) {
+                return List.of(Map.of(
+                    "SOURCE_TYPE", "SELLER_DELIVERY_CHARGE", "SOURCE_ID", "SDL-1", "ORDER_ID", "O-DELIVERY-1",
+                    "DESCRIPTION", "Seller delivery liability", "BASIS_AMOUNT", new BigDecimal("35.00"),
+                    "RATE", BigDecimal.ZERO, "LINE_AMOUNT", new BigDecimal("35.00"),
+                    "CREATED_AT", "2026-10-10T10:00:00"));
+            }
+            return List.of();
+        });
+
+        Map<String,Object> result = new SellerBillingInvoiceService(jdbc)
+            .previewSellerMonthly("S-1", LocalDate.of(2026, 10, 1));
+
+        assertEquals(new BigDecimal("35.00"), result.get("totalAmount"));
+        assertEquals(1, result.get("lineCount"));
+        @SuppressWarnings("unchecked")
+        List<Map<String,Object>> lines = (List<Map<String,Object>>) result.get("lines");
+        assertEquals("SELLER_DELIVERY_CHARGE", lines.get(0).get("SOURCE_TYPE"));
+        assertEquals("SDL-1", lines.get(0).get("SOURCE_ID"));
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+    @Test
     void repeatedSellerPeriodIssuanceReturnsExistingInvoiceWithoutCreatingAnother() {
         when(jdbc.queryForObject(anyString(), eq(String.class), eq("S-1"))).thenReturn("S-1");
         when(jdbc.queryForList(anyString(), any(Object[].class))).thenReturn(List.of(Map.of(
