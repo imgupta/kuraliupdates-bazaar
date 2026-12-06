@@ -133,3 +133,29 @@ Remaining / not verified:
 - CI on the current branch head is being rerun after regression-test fixes; do not claim it passed until exact-head results are complete.
 
 No database was connected or changed, no data reset was run, and no deployment was performed.
+
+
+## 7. Implementation reconciliation against main (6 December 2026)
+
+The original inventory above is a historical baseline, not a statement that every listed gap remains open. Reconcile it against the following merged/current implementation before proposing another change.
+
+| Original finding | Current source disposition | Remaining action |
+|---|---|---|
+| Rider claim operations did not serialize on the agent | Addressed by merged PR #490: rider-row lock is acquired before candidate order locks for claim, seller pickup and delivery completion | Preserve this lock order in every new rider mutation; PR #498 adds the same guard before delivery OTP resend |
+| Independent buyer orders could not share one route | Addressed by merged PR #490: persisted route headers/order links/stops, capacity, road-route, detour and ETA-gap checks support independent checkout additions | Complete route lifecycle/partial-completion tests; do not merge separate customer orders or their OTP/payment/payout state |
+| Available-job reads repeated checkout-group queries | Being addressed in PR #498 by a repository-backed dispatchable-ready projection | H2 repository execution and exact-head CI must pass; preserve all-children-ready semantics |
+| Delivery API used weak generic order mapping and swallowed some failures | Partially addressed by merged PR #491 typed route contract; `deliveryApi.ts` still maps available/assigned job DTOs through `mapBackendOrder` and returns boolean claim results | Trace every DeliveryPortal and backend-sync consumer before replacing the mapper; preserve actionable HTTP errors and auth expiry |
+| Rider completion used browser-estimated payout | Being corrected in PR #498: completion now returns the server verification result without locally estimating payout or mutating rider earnings | Verify the portal refreshes backend order, rider and route state after success |
+| Return pickup was not integrated with forward routes | Return pickup is already implemented as a distinct `SellerReturnService` lifecycle: available, claim, assigned, pickup and seller handover | Keep it separate from forward delivery batches; strengthen its own agent lock, ownership and replay tests if needed |
+| Cancellation/reassignment route cleanup | Buyer/Admin cancellation intentionally rejects assigned orders; no forward-order reassignment writer was found in the inspected Java source | Do not add reassignment without explicit authorization, state transition, audit, payout and route-membership rules |
+| Legacy delivery identity fallback | Still exists for profiles with null/blank `USER_ID`; conflicting links are rejected by PR #497 | Keep fallback until approved read-only linkage counts and account-linking workflow prove safe removal |
+| Legacy checkout route-distance fallback | Still exists when an older checkout has no positive persisted route snapshot | Keep for compatibility until all checkout creation paths and legacy order population are proven to persist verified route snapshots |
+| Payout fallback for historical orders | Still exists for claimed orders without immutable payout snapshots | Do not remove until legacy-order population is proven absent; never recalculate already-snapshotted payouts |
+
+### Current source boundaries
+
+- `DELIVERY_ROUTES`, `DELIVERY_ROUTE_ORDERS` and `DELIVERY_ROUTE_STOPS` are dispatch projections; `ORDERS` remains authoritative for each buyer/seller commercial order and its state.
+- A checkout with multiple seller suborders remains one buyer delivery unit for route capacity, with separate seller pickup stops and the existing checkout-level handover OTP contract.
+- Independent checkout orders on one rider route keep separate OTPs and complete independently.
+- Return cases use `SELLER_RETURN_CASES` and `SELLER_RETURN_EVENTS`; they do not enter forward-delivery route capacity.
+- The schema ownership CI script is lexical only. It does not prove live Oracle dictionary state, dynamically assembled SQL, external writers or provider-side data.
