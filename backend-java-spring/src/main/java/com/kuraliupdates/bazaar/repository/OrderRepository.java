@@ -18,15 +18,15 @@ public interface OrderRepository extends JpaRepository<OrderEntity, String> {
     List<OrderEntity> findByStatus(String status);
 
     @Query("""
-            select order from OrderEntity order
-             where order.status = 'READY_FOR_PICKUP'
-               and upper(order.fulfilmentMode) <> 'STORE_PICKUP'
-               and order.deliveryAgent is null
+            select o from OrderEntity o
+             where o.status = 'READY_FOR_PICKUP'
+               and upper(o.fulfilmentMode) <> 'STORE_PICKUP'
+               and o.deliveryAgent is null
                and (
-                    order.checkoutGroupId is null
+                    o.checkoutGroupId is null
                     or not exists (
                         select sibling.orderId from OrderEntity sibling
-                         where sibling.checkoutGroupId = order.checkoutGroupId
+                         where sibling.checkoutGroupId = o.checkoutGroupId
                            and (
                                 coalesce(sibling.status, '') <> 'READY_FOR_PICKUP'
                                 or sibling.deliveryAgent is not null
