@@ -10,6 +10,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import java.math.BigDecimal;
 
 /** Thin admin boundary; financial configuration writes and audit transactions live in the service. */
 @RestController
@@ -22,6 +23,22 @@ public class AdminFinancialConfigurationController {
     public Map<String,Object> list(Authentication actor) {
         requireAdmin(actor);
         return configuration.list();
+    }
+
+    @PostMapping("/delivery-commission")
+    public Map<String,Object> configureDeliveryCommission(@RequestBody Map<String,Object> request,
+            Authentication actor) {
+        requireAdmin(actor);
+        BigDecimal rate;
+        try {
+            rate = new BigDecimal(String.valueOf(request.get("rate")));
+        } catch (RuntimeException invalid) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "A numeric delivery commission rate is required");
+        }
+        return configuration.configureDeliveryCommission(rate,
+                request.get("changeReason") == null ? null : String.valueOf(request.get("changeReason")),
+                request.get("evidenceReference") == null ? null : String.valueOf(request.get("evidenceReference")),
+                actor);
     }
 
     @PostMapping("/seller-tax-profiles")
