@@ -61,11 +61,11 @@ test('delivery and Daily Help registration honor admin-configured email and mobi
   const legacy = auth.slice(legacyStart, legacyEnd);
 
   assert.match(legacy, /registrationRole === 'delivery' \|\| registrationRole === 'professional'/);
-  assert.match(legacy, /bazaarApi\.getRegistrationOtpSettings\(\)/);
+  assert.match(legacy, /authApi\.getRegistrationOtpSettings\(\)/);
   assert.match(legacy, /if \(settings\.emailOtpRequired\)/);
-  assert.match(legacy, /bazaarApi\.sendOtp\(email, 'EMAIL', 'REGISTER'\)/);
+  assert.match(legacy, /authApi\.sendOtp\(email, 'EMAIL', 'REGISTER'\)/);
   assert.match(legacy, /if \(settings\.mobileOtpRequired\)/);
-  assert.match(legacy, /bazaarApi\.sendOtp\(phone, 'PHONE', 'REGISTER'\)/);
+  assert.match(legacy, /authApi\.sendOtp\(phone, 'PHONE', 'REGISTER'\)/);
   assert.match(legacy, /Email verification code/);
   assert.match(legacy, /Mobile verification code/);
   assert.match(legacy, /emailOtp: emailOtpRequired \? emailCode : ''/);
