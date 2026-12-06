@@ -17,6 +17,26 @@ public interface OrderRepository extends JpaRepository<OrderEntity, String> {
 
     List<OrderEntity> findByStatus(String status);
 
+    @Query("""
+            select o from OrderEntity o
+             where o.status = 'READY_FOR_PICKUP'
+               and upper(o.fulfilmentMode) <> 'STORE_PICKUP'
+               and o.deliveryAgent is null
+               and (
+                    o.checkoutGroupId is null
+                    or not exists (
+                        select sibling.orderId from OrderEntity sibling
+                         where sibling.checkoutGroupId = o.checkoutGroupId
+                           and (
+                                coalesce(sibling.status, 'UNKNOWN') <> 'READY_FOR_PICKUP'
+                                or sibling.deliveryAgent is not null
+                                or upper(coalesce(sibling.fulfilmentMode, 'UNKNOWN')) = 'STORE_PICKUP'
+                           )
+                    )
+               )
+            """)
+    List<OrderEntity> findDispatchableReadyJobs();
+
     List<OrderEntity> findByCheckoutGroupIdOrderByPlacedAtAsc(String checkoutGroupId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

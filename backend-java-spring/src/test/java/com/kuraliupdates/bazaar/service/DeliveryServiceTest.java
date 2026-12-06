@@ -122,13 +122,13 @@ class DeliveryServiceTest {
         OrderEntity order = OrderEntity.builder().orderId("SINGLE-READY-1")
                 .status("READY_FOR_PICKUP").fulfilmentMode("DELIVERY").build();
         when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
-        when(orderRepository.findByStatus("READY_FOR_PICKUP")).thenReturn(java.util.List.of(order));
+        when(orderRepository.findDispatchableReadyJobs()).thenReturn(java.util.List.of(order));
 
         var jobs = deliveryService.availableJobs(user());
 
         assertEquals(1, jobs.size());
         assertEquals("SINGLE-READY-1", jobs.get(0).getOrderId());
-        verify(orderRepository).findByStatus("READY_FOR_PICKUP");
+        verify(orderRepository).findDispatchableReadyJobs();
     }
 
     @Test
@@ -354,10 +354,8 @@ class DeliveryServiceTest {
         DeliveryAgentEntity agent = agent("ACTIVE");
         OrderEntity delivery = OrderEntity.builder().orderId("DELIVERY-1").status("READY_FOR_PICKUP")
                 .fulfilmentMode("DELIVERY").build();
-        OrderEntity pickup = OrderEntity.builder().orderId("PICKUP-1").status("READY_FOR_PICKUP")
-                .fulfilmentMode("STORE_PICKUP").build();
         when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
-        when(orderRepository.findByStatus("READY_FOR_PICKUP")).thenReturn(java.util.List.of(delivery, pickup));
+        when(orderRepository.findDispatchableReadyJobs()).thenReturn(java.util.List.of(delivery));
 
         var jobs = deliveryService.availableJobs(user());
 
@@ -804,29 +802,23 @@ class DeliveryServiceTest {
                 .checkoutGroupId("CHK-SINGLE").status("READY_FOR_PICKUP")
                 .fulfilmentMode("DELIVERY").build();
         when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
-        when(orderRepository.findByStatus("READY_FOR_PICKUP")).thenReturn(java.util.List.of(order));
-        when(orderRepository.findByCheckoutGroupIdOrderByPlacedAtAsc("CHK-SINGLE"))
-                .thenReturn(java.util.List.of(order));
+        when(orderRepository.findDispatchableReadyJobs()).thenReturn(java.util.List.of(order));
 
         var jobs = deliveryService.availableJobs(user());
 
         assertEquals(1, jobs.size());
         assertEquals("SINGLE-CHECKOUT-READY", jobs.get(0).getOrderId());
+        verify(orderRepository, never()).findByCheckoutGroupIdOrderByPlacedAtAsc(anyString());
     }
 
     @Test
     void combinedCheckoutIsNotDispatchableUntilEverySellerIsReady() {
         DeliveryAgentEntity agent = agent("ACTIVE");
-        OrderEntity ready = OrderEntity.builder().orderId("READY-1").checkoutGroupId("CHK-READY")
-                .status("READY_FOR_PICKUP").fulfilmentMode("DELIVERY").build();
-        OrderEntity notReady = OrderEntity.builder().orderId("WAITING-2").checkoutGroupId("CHK-READY")
-                .status("ACCEPTED_BY_SELLER").fulfilmentMode("DELIVERY").build();
         when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
-        when(orderRepository.findByStatus("READY_FOR_PICKUP")).thenReturn(java.util.List.of(ready));
-        when(orderRepository.findByCheckoutGroupIdOrderByPlacedAtAsc("CHK-READY"))
-                .thenReturn(java.util.List.of(ready, notReady));
+        when(orderRepository.findDispatchableReadyJobs()).thenReturn(java.util.List.of());
 
         assertTrue(deliveryService.availableJobs(user()).isEmpty());
+        verify(orderRepository, never()).findByCheckoutGroupIdOrderByPlacedAtAsc(anyString());
     }
 
     @Test
@@ -949,6 +941,25 @@ class DeliveryServiceTest {
         assertEquals("ASSIGNED_TO_DELIVERY", order.getStatus());
         assertNull(order.getFulfilmentStatus());
         verify(orderRepository, never()).save(any());
+    }
+
+    @Test
+    void resendDeliveryOtpLocksAgentBeforeOrderUsingTheRouteMutationLockOrder() {
+        DeliveryAgentEntity agent = agent("ACTIVE");
+        OrderEntity order = OrderEntity.builder().orderId("RESEND-LOCK-1")
+                .status("ASSIGNED_TO_DELIVERY").deliveryAgent(agent).deliveryOtp("1234").build();
+        when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
+        when(orderRepository.findLockedByOrderId("RESEND-LOCK-1")).thenReturn(Optional.of(order));
+
+        deliveryService.resendDeliveryOtp("RESEND-LOCK-1", user());
+
+        var sequence = inOrder(jdbc, orderRepository);
+        sequence.verify(jdbc).query(
+                org.mockito.ArgumentMatchers.contains("FOR UPDATE"),
+                any(org.springframework.jdbc.core.ResultSetExtractor.class),
+                eq("AGENT-1"));
+        sequence.verify(orderRepository).findLockedByOrderId("RESEND-LOCK-1");
+        verify(orderRepository).save(order);
     }
 
     private UserEntity user() {

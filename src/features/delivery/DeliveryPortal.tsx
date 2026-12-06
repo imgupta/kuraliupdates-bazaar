@@ -256,17 +256,15 @@ export const DeliveryDashboard: React.FC = () => {
     try {
       const childOrderIds = job.checkoutGroupOrderIds || [job.id];
       const isMultiSellerCheckout = Boolean(job.checkoutGroupId && childOrderIds.length > 1);
-      const claimed = isMultiSellerCheckout
-        ? await deliveryApi.claimDeliveryCheckoutGroup(job.checkoutGroupId!, agent.id)
-        : await claimDeliveryJob(childOrderIds[0] || job.id, agent.id);
-      if (claimed) {
-        const childIds = new Set(job.checkoutGroupOrderIds || [job.id]);
-        setLiveAvailableOrders(prev => prev.filter(order => !childIds.has(order.id)));
-        await syncWithBackend();
-        setCurrentRoute(await deliveryApi.getCurrentRoute());
+      if (isMultiSellerCheckout) {
+        await deliveryApi.claimDeliveryCheckoutGroup(job.checkoutGroupId!, agent.id);
       } else {
-        showToast('Unable to claim this delivery job. Refresh the pickup list and try again.', 'error');
+        await claimDeliveryJob(childOrderIds[0] || job.id, agent.id);
       }
+      const childIds = new Set(job.checkoutGroupOrderIds || [job.id]);
+      setLiveAvailableOrders(prev => prev.filter(order => !childIds.has(order.id)));
+      await syncWithBackend();
+      setCurrentRoute(await deliveryApi.getCurrentRoute());
     } catch (error: any) {
       showToast(error?.message || 'Unable to accept this delivery job.', 'error');
     } finally {
