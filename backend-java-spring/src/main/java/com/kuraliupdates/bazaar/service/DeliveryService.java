@@ -404,8 +404,9 @@ public class DeliveryService {
                 deliveryOrders.get(0).setRiderPayoutSnapshot(payout);
             }
         }
-        // A configured route accrues only when every linked order is delivered.
-        // Zero means this checkout was delivered but the route is still in progress.
+        // A configured route accrues only when every linked order is delivered or
+        // system-classified as seller-caused cancellation after confirmed pickup.
+        // Zero means this checkout completed but the persisted route is still in progress.
         if (!routeAccounting || payout.signum() > 0) {
             agent.setTotalTrips(agent.getTotalTrips() + 1);
             agent.setTodayEarnings(agent.getTodayEarnings().add(payout));
