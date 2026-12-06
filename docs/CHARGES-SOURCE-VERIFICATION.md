@@ -85,7 +85,7 @@ No append-only rider payout ledger was found. Current rider compensation is repr
 6. Product commission is admin-configurable per seller. Explicit 0% is valid; absent configuration is `UNCONFIGURED`, not 0%.
 7. Monthly subscription is a separate admin-configurable seller charge.
 8. COD remains available. The COD cash-custody condition is WARN-only; do not disable COD or invent a custody/remittance flow.
-9. For seller-caused delivery failure after rider pickup, the seller owes the rider payout and must refund the customer.
+9. For seller-caused cancellation after confirmed rider pickup, the buyer receives a full refund of the seller-direct amount paid. The seller is charged only the rider payout; seller delivery charge and KU delivery commission are cancelled. The rider payout is never reversed.
 10. Preserve buyer-to-seller product payment semantics, auth/OTP rules and immutable historical snapshots.
 11. Statements remain commercial statements with tax `NOT_ASSESSED`. Do not implement GST/statutory tax invoices/TCS/TDS or activate tax rules.
 12. Flyway changes are additive. Do not reset shared staging or rewrite applied migrations.
@@ -124,7 +124,10 @@ The following implementation has been added on `charges/pr-a-policy-accrual`; it
 
 ### PR A limitations still requiring resolution/review
 
-- Seller-caused delivery failure after rider pickup still needs an explicit failure-case lifecycle and authorized seller/admin action to record the cause and actual customer refund reference. No such failed-delivery state or endpoint currently exists in the inspected delivery/order workflow, so this change does not invent one or automatically mark a customer refund as completed. The owner policy remains: seller bears the rider payout and must refund the customer.
+- A seller cancellation submitted after the order is in PICKED_UP is now system-classified as SELLER_FAULT_CANCELLED_AFTER_PICKUP. The order is cancelled without restoring already-picked-up inventory. For confirmed seller-direct UPI, the system opens a full refund request for the complete expected payment amount; the seller must execute the external transfer through the existing refund workflow and provide its actual reference. The system never marks the refund completed automatically. COD orders have no collected payment to refund.
+- Seller delivery-charge liability and KU delivery commission are not accrued for this seller-fault cancellation. Instead, an append-only RIDER_PAYOUT_ONLY seller ledger entry records the affected order's snapshotted rider payout. That entry is included in seller billing statements. The rider payout is retained and never reversed.
+- Route payout eligibility now treats DELIVERED and SELLER_FAULT_CANCELLED_AFTER_PICKUP as payout-eligible terminal order states. A configured route payout is recorded once when every route order is in one of those terminal states; the seller-fault path credits rider earnings if it closes the route. Legacy payout snapshots remain supported.
+- This automatic classification covers the deterministic seller cancellation event after rider pickup. Other subjective failure causes (for example damaged/wrong goods reported by a buyer) are not automatically inferred without a corresponding verified issue/evidence event and remain outside this lifecycle change.
 - Buyer-caused failure treatment remains unresolved by owner policy; no reversal is invented.
 - Route-level payout and seller billing integration have been implemented on this branch but still require the repository's full CU checks and review. Historical per-order payout rows remain untouched.
 - Product commission retains the existing delivered-and-paid trigger and payment-confirmation retry path. No tax behavior, tax invoice, TCS or TDS behavior is activated.
