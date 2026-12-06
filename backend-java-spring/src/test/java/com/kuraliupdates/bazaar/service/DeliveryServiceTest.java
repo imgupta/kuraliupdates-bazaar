@@ -138,6 +138,7 @@ class DeliveryServiceTest {
         OrderEntity order = OrderEntity.builder().orderId("ORD-1").status("READY_FOR_PICKUP").build();
         when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
         when(orderRepository.findLockedByOrderId("ORD-1")).thenReturn(Optional.of(order));
+        when(orderRepository.save(any(OrderEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         OrderEntity claimed = deliveryService.claim("ORD-1", "AGENT-1", user());
 
@@ -368,7 +369,6 @@ class DeliveryServiceTest {
         when(orderRepository.findLockedByCheckoutGroupId("CHK-SELLER-FAULT"))
                 .thenReturn(java.util.List.of(sellerFault, active));
         when(orderRepository.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        when(orderRepository.save(any(OrderEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(agentRepository.save(any(DeliveryAgentEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         var response = deliveryService.verifyDeliveryOtp("BATCH-ACTIVE", "0042", user());
