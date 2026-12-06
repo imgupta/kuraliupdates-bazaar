@@ -1,6 +1,6 @@
 import { useEffect, type Dispatch, type SetStateAction } from 'react';
 import type { UserRole } from '../types';
-import { bazaarApi } from '../services/api';
+import { authApi } from '../services/domains/authApi';
 import { toSavedAddress, type SavedAddress } from '../entities/address';
 import { mapServerUser, type UserProfile } from '../entities/userProfile';
 import {
@@ -59,7 +59,7 @@ export const useAuthBootstrap = ({
         }
         setAuthInitializing(false);
       } else {
-        bazaarApi.getMe(savedToken).then(res => {
+        authApi.getMe(savedToken).then(res => {
           if (!res.authenticated || !res.user) {
             throw new Error('Stored authentication token is no longer valid');
           }
@@ -128,7 +128,7 @@ export const useAuthBootstrap = ({
     window.history.replaceState({}, '', `${url.pathname}${url.search}`);
 
     let cancelled = false;
-    bazaarApi.redeemPortalHandoff(code).then(result => {
+    authApi.redeemPortalHandoff(code).then(result => {
       if (cancelled) return;
       if (!result?.success || !result.user || !result.role) {
         clearStoredAuthState();
@@ -203,7 +203,7 @@ export const useAuthBootstrap = ({
       setRegisteredRoles(['buyer']);
       return;
     }
-    bazaarApi.getRegisteredRoles(token).then(roles => {
+    authApi.getRegisteredRoles(token).then(roles => {
       const normalized = roles
         .map(r => r.toLowerCase() as UserRole)
         .filter(r => ['buyer', 'seller', 'delivery', 'professional', 'admin'].includes(r));
