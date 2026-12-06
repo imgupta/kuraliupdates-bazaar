@@ -316,6 +316,7 @@ test('authentication, bootstrap and backend-sync consumers use their owning doma
 
 
 test('no source, test or E2E module imports the retired shared API facade', () => {
+  assert.equal(existsSync(new URL('../src/services/api.ts', import.meta.url)), false);
   const repositoryRoot = fileURLToPath(new URL('../', import.meta.url));
   const sourceExtensions = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']);
   const walk = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
