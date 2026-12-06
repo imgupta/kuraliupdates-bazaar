@@ -196,49 +196,18 @@ export const useOrderDeliveryOperations = ({
   };
 
   const completeDelivery = async (orderId: string, otp: string): Promise<{ success: boolean; message: string }> => {
-    const order = orders.find(o => o.id === orderId);
-
-    // Oracle is authoritative: local cached OTP values can be stale or differ from
-    // the current OTP after a resend. Never reject a code using browser state.
+    // Oracle owns the delivery transition, COD payment finality and rider payout.
+    // Do not estimate or optimistically mutate those values in browser state.
     const verification = await deliveryApi.verifyDeliveryOtp(orderId, otp.trim());
     if (!verification.success) {
       return { success: false, message: verification.message || 'Unable to verify delivery OTP.' };
     }
 
-    const deliveryFeePayout = Math.max(45, Math.round((order?.distanceKm || 1.4) * 22) + 20);
-    setOrders(prev =>
-      prev.map(ord => ord.id !== orderId ? ord : {
-        ...ord,
-        status: 'delivered',
-        paymentStatus: 'paid',
-        statusUpdates: [
-          ...ord.statusUpdates,
-          {
-            status: 'delivered',
-            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            note: `Delivered safely to ${ord.deliveryAddress}. OTP verified by server.`,
-          },
-        ],
-      })
-    );
-
-    if (order?.deliveryAgentId) {
-      setDeliveryAgents(prev =>
-        prev.map(ag => ag.id !== order.deliveryAgentId ? ag : {
-          ...ag,
-          totalTrips: ag.totalTrips + 1,
-          todayEarnings: ag.todayEarnings + deliveryFeePayout,
-          totalEarnings: ag.totalEarnings + deliveryFeePayout,
-        })
-      );
-    }
-
     return {
       success: true,
-      message: verification.message || `Order successfully delivered! Payout of ₹${deliveryFeePayout} credited to delivery wallet.`,
+      message: verification.message || 'Delivery completed successfully.',
     };
   };
-
 
 
   return { createOrder, updateOrderStatus, claimDeliveryJob, completeDelivery };
