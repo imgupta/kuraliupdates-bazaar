@@ -330,18 +330,26 @@ public class DeliveryService {
         List<OrderEntity> checkoutOrders = order.getCheckoutGroupId() == null
                 ? List.of(order)
                 : orderRepository.findLockedByCheckoutGroupId(order.getCheckoutGroupId());
-        boolean combinedClaim = checkoutOrders.size() > 1 && checkoutOrders.stream().allMatch(deliveryOrder ->
-                order.getCheckoutGroupId().equals(deliveryOrder.getCombinedDeliveryBatchId())
-                && deliveryOrder.getDeliveryAgent() != null
-                && deliveryOrder.getDeliveryAgent().getAgentId().equals(authenticatedAgent.getAgentId())
-                && enteredOtp.equals(deliveryOrder.getDeliveryOtp())
-                && "PICKED_UP".equals(deliveryOrder.getStatus()));
+        // A seller-fault cancellation after pickup must not strand the other
+        // seller orders in the shared checkout. Exclude cancelled children from
+        // the shared-OTP completion set while retaining them in persisted route
+        // accounting so the rider payout can still settle once the route closes.
+        List<OrderEntity> activeCheckoutOrders = checkoutOrders.stream()
+                .filter(deliveryOrder -> !"CANCELLED".equalsIgnoreCase(deliveryOrder.getStatus()))
+                .toList();
+        boolean combinedClaim = checkoutOrders.size() > 1 && !activeCheckoutOrders.isEmpty()
+                && activeCheckoutOrders.stream().allMatch(deliveryOrder ->
+                    order.getCheckoutGroupId().equals(deliveryOrder.getCombinedDeliveryBatchId())
+                    && deliveryOrder.getDeliveryAgent() != null
+                    && deliveryOrder.getDeliveryAgent().getAgentId().equals(authenticatedAgent.getAgentId())
+                    && enteredOtp.equals(deliveryOrder.getDeliveryOtp())
+                    && "PICKED_UP".equals(deliveryOrder.getStatus()));
         if (order.getCombinedDeliveryBatchId() != null && !combinedClaim) {
             throw new ApiException(HttpStatus.CONFLICT,
-                    "Collect every seller order in this combined route before completing the customer delivery");
+                    "Collect every active seller order in this combined route before completing the customer delivery");
         }
         // Separate-job fallback remains valid: only complete the individually assigned order.
-        List<OrderEntity> deliveryOrders = combinedClaim ? checkoutOrders : List.of(order);
+        List<OrderEntity> deliveryOrders = combinedClaim ? activeCheckoutOrders : List.of(order);
         LocalDateTime deliveredAt = LocalDateTime.now();
         for (OrderEntity deliveryOrder : deliveryOrders) {
             deliveryOrder.setStatus("DELIVERED");
