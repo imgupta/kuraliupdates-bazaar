@@ -51,8 +51,8 @@ const runtimeReferences = new Map();
 for (const name of migrationObjects.keys()) {
   // Extracted identifiers are restricted to SQL identifier characters, so they
   // can be inserted directly into these case-insensitive lexical patterns.
-  const sqlAccess = new RegExp('\\b(?:FROM|JOIN|INTO|UPDATE|DELETE\\s+FROM)\\s+["\\']?' + name + '\\b', 'i');
-  const entityMapping = new RegExp('@Table\\s*\\([^)]*\\bname\\s*=\\s*["\\']' + name + '["\\']', 'i');
+  const sqlAccess = new RegExp("\\b(?:FROM|JOIN|INTO|UPDATE|DELETE\\s+FROM)\\s+[\"\']?" + name + "\\b", "i");
+  const entityMapping = new RegExp("@Table\\s*\\([^)]*\\bname\\s*=\\s*[\"\']" + name + "[\"\']", "i");
   const refs = runtimeSources.filter(file => {
     const source = read(file);
     return sqlAccess.test(source) || entityMapping.test(source);
