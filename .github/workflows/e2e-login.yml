@@ -114,6 +114,8 @@ jobs:
         run: node --import tsx --test tests/portalEntryPoints.test.ts
       - name: Portal build contract regression tests
         run: node --test tests/portalBuildContract.test.mjs
+      - name: Typed delivery API view-model regression tests
+        run: node --import tsx --test tests/deliveryApi.test.ts
       - name: Delivery route and seller-return lifecycle regression guards
         run: node --test tests/deliveryRouteLifecycleInvariants.test.mjs tests/sellerReturnLifecycleIsolation.test.mjs
       - name: Delivery OTP input validator regression
