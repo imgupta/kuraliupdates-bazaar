@@ -90,11 +90,13 @@ No append-only rider payout ledger was found. Current rider compensation is repr
 11. Statements remain commercial statements with tax `NOT_ASSESSED`. Do not implement GST/statutory tax invoices/TCS/TDS or activate tax rules.
 12. Flyway changes are additive. Do not reset shared staging or rewrite applied migrations.
 
-## 10. Items intentionally not assumed
+## **Rider payout decision (owner-confirmed 6 December 2026):** No separate minimum payout floor. Rider payout is always expected to be positive because the configured base delivery charge is materially higher than KU's delivery commission. Implement the formula as `rider payout = seller delivery-charge liability − KU delivery commission`; validate the configured commission so the result cannot be zero or negative. Do not add a rider top-up or independent minimum payout.
+
+10. Items intentionally not assumed
 
 - Delivery commission has no default rate. It must remain `UNCONFIGURED` until explicitly configured; the admin simulator must show sample delivery charge, KU commission and rider share.
 - Product commission accrual remains on the existing delivered-and-paid trigger until an explicit change is approved.
-- Minimum rider payout floor has not been approved; do not silently impose one.
+- No minimum rider payout floor is used; the positive payout invariant comes from the delivery-charge/commission configuration and must be validated.
 - Buyer-caused failed-delivery liability/reversal treatment remains unresolved; do not invent it.
 - Billing grace policy belongs to PR B and remains subject to owner confirmation.
 - COD WARN is distinct from billing WARN-ONLY.
