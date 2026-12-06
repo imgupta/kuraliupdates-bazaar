@@ -159,3 +159,32 @@ The original inventory above is a historical baseline, not a statement that ever
 - Independent checkout orders on one rider route keep separate OTPs and complete independently.
 - Return cases use `SELLER_RETURN_CASES` and `SELLER_RETURN_EVENTS`; they do not enter forward-delivery route capacity.
 - The schema ownership CI script is lexical only. It does not prove live Oracle dictionary state, dynamically assembled SQL, external writers or provider-side data.
+
+
+## 8. PR #498 completion-branch reconciliation (6 December 2026)
+
+The following source changes are now present on the PR #498 feature branch. They are not yet merged to `main`; this inventory records branch-level evidence only.
+
+| Area | PR #498 source change | Verification boundary |
+|---|---|---|
+| Delivery OTP resend concurrency | Locks the authenticated rider row before the order row, preserving the rider-first lock order used by forward-delivery mutations | Mockito regression test verifies rider-row lock precedes order-row lock |
+| Available-job dispatch | Replaces repeated checkout-group reads with one JPQL repository projection; multi-seller checkout children are withheld unless every child is ready, unassigned and delivery-mode | H2 test currently proves the JPQL executes against the JPA model; it does not yet fixture-test every group permutation |
+| Browser completion authority | Removes client-estimated payout and optimistic order/rider financial mutations after OTP verification | Static regression guard checks backend verification and portal refresh path |
+| Independent delivery completion | Keeps independent buyer orders separate while preserving atomic completion for a true combined seller checkout | Existing service tests cover separate seller jobs and combined checkout; new source guard records the route-stop key and completion semantics |
+| Route closure and stop identity | Route completion is performed only when no active forward-delivery orders remain; stop updates are keyed by route, stop type and order identity | New static regression guard; not a database-backed lifecycle integration test |
+| Seller returns | Claim, pickup and seller handover now lock the rider row before the return-case row | New static regression guard verifies lock order and that return service does not join forward route tables |
+
+### Delivery API compatibility remains deliberately deferred
+
+`src/services/domains/deliveryApi.ts` still adapts available/assigned job responses through `mapBackendOrder`. Its consumers include the delivery portal and shared app-context operations. The generic mapper and boolean claim contract are not removed in this pass because the complete caller/type migration has not yet been proven. HTTP failures from the primary job/route reads continue to throw actionable errors; current-agent lookup still treats a non-success response as no current profile.
+
+### Evidence still required before clean-start/schema work can be called complete
+
+- The schema scanner reports migration objects and lexical runtime references; it does not yet reconcile every column, nullability rule, foreign key, index expression, sequence, trigger, view, stored procedure or seed against all JPA/JDBC/native SQL consumers.
+- The migration source inventory does not prove which versions have been applied to any Oracle environment.
+- Identity/profile fallback cannot be removed until read-only linkage counts and the supported account-linking workflow are reviewed.
+- Catalogue/product/order compatibility adapters cannot be deleted based on name-level searches alone; every caller and response contract must be traced.
+- No isolated Oracle schema bootstrap/rehearsal has been run. Any future rehearsal must use a separately provisioned disposable schema/database, with an explicit allowlist and no shared staging credentials.
+- Seller commercial billing and historical financial snapshot behavior remain read-only review items; no financial behavior is changed by these PRs.
+
+No Oracle connection, dictionary query, migration, reset, live-data write or deployment was performed as part of this reconciliation.
