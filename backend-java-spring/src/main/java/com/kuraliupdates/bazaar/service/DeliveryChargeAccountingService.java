@@ -65,9 +65,7 @@ public class DeliveryChargeAccountingService {
                 .filter(java.util.Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add)
                 .setScale(2, java.math.RoundingMode.HALF_UP);
-        if (payout.signum() <= 0) {
-            throw new IllegalStateException("A configured completed delivery route must have a positive rider payout");
-        }
+        if (payout.signum() <= 0) return BigDecimal.ZERO.setScale(2);
         String anchorOrderId = routeOrders.stream().map(OrderEntity::getOrderId)
                 .filter(java.util.Objects::nonNull).sorted().findFirst()
                 .orElseThrow(() -> new IllegalStateException("Persisted route has no order to anchor its payout"));
