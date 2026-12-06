@@ -28,9 +28,9 @@ public interface OrderRepository extends JpaRepository<OrderEntity, String> {
                         select sibling.orderId from OrderEntity sibling
                          where sibling.checkoutGroupId = o.checkoutGroupId
                            and (
-                                coalesce(sibling.status, '') <> 'READY_FOR_PICKUP'
+                                coalesce(sibling.status, 'UNKNOWN') <> 'READY_FOR_PICKUP'
                                 or sibling.deliveryAgent is not null
-                                or upper(coalesce(sibling.fulfilmentMode, '')) = 'STORE_PICKUP'
+                                or upper(coalesce(sibling.fulfilmentMode, 'UNKNOWN')) = 'STORE_PICKUP'
                            )
                     )
                )
