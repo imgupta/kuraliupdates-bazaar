@@ -94,9 +94,9 @@ public class DeliveryChargeAccountingService {
     }
 
     /**
-     * Completes a route whose final terminal event is a seller-caused cancellation.
-     * Rider earnings are credited only when this call creates the unique route payout.
-     * Legacy snapshots are used only when the configured economics path is unavailable.
+     * Settles any persisted route after all its orders reach payout-eligible terminal
+     * states. Rider earnings are credited only when this call creates the unique
+     * route payout. Legacy snapshots remain supported when configured economics are absent.
      */
     @Transactional
     public BigDecimal accrueRoutePayoutAndCreditAgent(List<OrderEntity> routeOrders, String agentId,
@@ -130,7 +130,7 @@ public class DeliveryChargeAccountingService {
                     WHERE NOT EXISTS (SELECT 1 FROM DELIVERY_PAYOUT_LEDGER
                                       WHERE ROUTE_ID=? AND ENTRY_TYPE='PAYOUT')
                     """, "dpl-" + UUID.randomUUID(), agentId, anchorOrderId, routeId, payout,
-                        routeId, "Legacy rider payout for seller-fault completed route " + routeId,
+                        routeId, "Legacy rider payout for completed persisted route " + routeId,
                         occurredAt, routeId);
             }
             payout = jdbc.queryForObject("""
