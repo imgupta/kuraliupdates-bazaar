@@ -354,8 +354,6 @@ class DeliveryServiceTest {
         DeliveryAgentEntity agent = agent("ACTIVE");
         OrderEntity delivery = OrderEntity.builder().orderId("DELIVERY-1").status("READY_FOR_PICKUP")
                 .fulfilmentMode("DELIVERY").build();
-        OrderEntity pickup = OrderEntity.builder().orderId("PICKUP-1").status("READY_FOR_PICKUP")
-                .fulfilmentMode("STORE_PICKUP").build();
         when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
         when(orderRepository.findDispatchableReadyJobs()).thenReturn(java.util.List.of(delivery));
 
@@ -816,10 +814,6 @@ class DeliveryServiceTest {
     @Test
     void combinedCheckoutIsNotDispatchableUntilEverySellerIsReady() {
         DeliveryAgentEntity agent = agent("ACTIVE");
-        OrderEntity ready = OrderEntity.builder().orderId("READY-1").checkoutGroupId("CHK-READY")
-                .status("READY_FOR_PICKUP").fulfilmentMode("DELIVERY").build();
-        OrderEntity notReady = OrderEntity.builder().orderId("WAITING-2").checkoutGroupId("CHK-READY")
-                .status("ACCEPTED_BY_SELLER").fulfilmentMode("DELIVERY").build();
         when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
         when(orderRepository.findDispatchableReadyJobs()).thenReturn(java.util.List.of());
 
