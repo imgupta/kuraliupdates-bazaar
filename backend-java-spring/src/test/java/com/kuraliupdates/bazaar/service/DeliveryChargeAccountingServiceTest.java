@@ -89,7 +89,7 @@ class DeliveryChargeAccountingServiceTest {
                 .riderPayoutAmountSnapshot(new BigDecimal("40.00"))
                 .sellerDeliveryChargeSnapshot(new BigDecimal("70.00")).build();
 
-        service.accrueSellerRiderPayoutLiabilityAfterSellerFault(order, LocalDateTime.now());
+        service.accrueSellerRiderPayoutLiabilityAfterSellerFault(order, List.of(order), LocalDateTime.now());
 
         verify(jdbc).update(contains("'RIDER_PAYOUT_ONLY'"), any(Object[].class));
         verify(jdbc, never()).update(contains("'DELIVERY_CHARGE'"), any(Object[].class));
