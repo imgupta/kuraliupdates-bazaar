@@ -77,9 +77,32 @@ public class AdminFinancialConfigurationService {
                    EVIDENCE_REFERENCE,DBMS_LOB.SUBSTR(SAFE_STATE_JSON,4000,1) SAFE_STATE_JSON,CREATED_AT
             FROM FINANCIAL_CONFIGURATION_AUDIT ORDER BY CREATED_AT DESC FETCH FIRST 100 ROWS ONLY
             """));
+        result.put("deliveryCommissionRate", jdbc.queryForObject(
+                "SELECT KU_DELIVERY_COMMISSION_RATE FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1", BigDecimal.class));
+        result.put("deliveryCommissionStatus", result.get("deliveryCommissionRate") == null ? "UNCONFIGURED" : "CONFIGURED");
         result.put("activationEnabled", false);
         result.put("notice", "Approval records professional review only. Rules remain inactive; no checkout or invoice tax behavior is enabled.");
         return result;
+    }
+
+    /** Explicit admin configuration; null is never interpreted as a zero commission. */
+    @Transactional
+    public Map<String,Object> configureDeliveryCommission(BigDecimal rate, String reason,
+            String evidenceReference, Authentication actor) {
+        if (rate == null || rate.signum() < 0 || rate.compareTo(new BigDecimal("100")) >= 0
+                || rate.stripTrailingZeros().scale() > 4) {
+            throw bad("KU delivery commission must be between 0 and below 100 percent, with at most four decimal places");
+        }
+        if (reason == null || reason.isBlank() || evidenceReference == null || evidenceReference.isBlank()) {
+            throw bad("Change reason and evidence reference are required");
+        }
+        int updated = jdbc.update(
+                "UPDATE DELIVERY_CONFIGURATION SET KU_DELIVERY_COMMISSION_RATE=? WHERE CONFIG_ID=1", rate);
+        if (updated != 1) throw new ApiException(HttpStatus.CONFLICT, "Delivery configuration row is unavailable");
+        audit("DELIVERY_COMMISSION", "DELIVERY_CONFIGURATION", "RATE_CONFIGURED", actor,
+                reason, evidenceReference, "{\\"rate\\":\\"" + rate.toPlainString() + "\\",\\"active\\":true}");
+        return Map.of("status", "CONFIGURED", "rate", rate, "active", true,
+                "notice", "The rate applies to orders placed after this configuration; existing order snapshots remain unchanged.");
     }
 
     @Transactional
