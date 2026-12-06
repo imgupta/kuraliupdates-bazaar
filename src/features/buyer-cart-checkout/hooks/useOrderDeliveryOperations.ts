@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { CartItem, DeliveryAgent, Order, OrderStatus } from '../../../types';
 import type { UserProfile } from '../../../entities/userProfile';
-import { bazaarApi } from '../../../services/api';
+import { buyerOrdersApi } from '../../../services/domains/buyerOrdersApi';
 import { deliveryApi } from '../../../services/domains/deliveryApi';
 import { groupCheckoutOrders } from '../../../entities/orderGrouping';
 import { buildCheckoutOrderDraft, type CheckoutOrderData } from '../../../entities/checkoutOrderDraft';
@@ -45,7 +45,7 @@ export const useOrderDeliveryOperations = ({
 
     let response: any;
     try {
-      response = await bazaarApi.placeOrder(newOrder);
+      response = await buyerOrdersApi.placeOrder(newOrder);
     } catch (error) {
       const checkoutError = error as Error & { correlationId?: string; status?: number | null };
       const reference = checkoutError.correlationId && checkoutError.correlationId !== 'network'
