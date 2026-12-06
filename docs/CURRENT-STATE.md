@@ -1,72 +1,97 @@
-# Current product and system state
+# Current product and engineering state
 
-## Product
+**Source baseline:** `main` at `54f1759003ffefe81627e7da8193e73dbf3d4d7c` (6 December 2026).  
+**Evidence rule:** This page summarizes source and merged implementation. It does not certify live provider configuration, Oracle schema state, deployment health, legal compliance or production readiness.
 
-KuraliUpdates currently provides Online Shop and Daily Help customer journeys through Buyer, Seller, Delivery, Daily Help Professional and Admin web portals.
+## Product and portals
 
-## Architecture
+KuraliUpdates provides two customer journeys:
 
-- React 19 / TypeScript / Vite web application served by Vercel.
-- Vercel rewrites same-origin `/api/v1/*` requests to the Render-hosted Spring Boot REST service.
-- Spring Boot is a modular monolith running in Docker on Render.
-- Oracle Autonomous Database is the system of record; Flyway owns schema evolution.
-- Owner-designated hosted environment is shared staging; a separate production environment is not established by repository documentation.
+- **Online Shop:** local product discovery, seller comparison, bargaining where enabled, seller-grouped checkout, seller-direct payment recording, order tracking, issues and returns.
+- **Daily Help:** service discovery, professional availability, booking and start/completion lifecycle.
 
-## Current integrations
+The web application provides Buyer, Seller, Delivery, Daily Help Professional and Admin role experiences. These are role portals within a shared React application/runtime, not five independently deployed backend services.
 
-- Email OTP and delivery handover email: Resend.
-- SMS OTP: MSG91.
-- Seller purchase invoice OCR: optional Google Cloud Vision; local PDF text extraction is used first where available.
-- Seller document and invoice malware scanning: ClamAV; scanner failure is fail-closed.
-- Maps: OpenStreetMap fallback; Google Routes-dependent road routing requires configuration.
+## Runtime architecture
 
-## Functional capabilities
+- Frontend: React 19, TypeScript, Vite and Tailwind.
+- Web hosting: Vercel static web builds, including role-specific portal builds.
+- API: one Dockerized Java/Spring Boot modular monolith on Render.
+- Persistence: Oracle Autonomous Database.
+- Schema evolution: Flyway SQL and Java migrations; Hibernate DDL generation remains disabled.
+- Browser request path: Vercel same-origin `/api/v1` rewrite to the Render API unless an explicitly configured API base URL is used.
+- The owner-designated hosted environment is shared staging. Do not infer a separate production environment from a custom domain or provider label.
 
-Buyer discovery/checkout/tracking/support/returns; seller onboarding/CRM/catalogue/orders/payments/complaints/returns/invoice OCR/financial statements; delivery assignment and OTP handover; Daily Help booking/availability/start/completion; admin operations and financial reconciliation/reporting are described in [All flows](ALL-FLOWS-END-TO-END.md).
+## Current functional areas
 
-## Seller financial admin (PR #478 merged and deployed)
+### Buyer
+Product discovery and search, seller comparison, negotiation, cart and multi-seller checkout, order history/tracking, payment status/reference, issue reporting, returns and Daily Help booking. Buyer grouped-order presentation preserves seller suborders and keeps Store Pickup orders independent.
 
-PR #478 adds all-period seller reconciliation summaries, read-only reconciliation issue detection, cross-page CSV export, audited draft/approval screens for seller tax-profile versions, tax rules, buyer and seller platform fee configuration, invoice tax metadata and linked commercial debit notes. Approval does not activate new financial rules. Existing V64 seller platform-fee rules preserve their active/inactive state and are labelled LEGACY_ACTIVE/LEGACY_INACTIVE. Seller invoices remain commercial statements with tax status NOT_ASSESSED; statutory GST invoicing is not enabled. Billing email remains NOT_ENABLED because hosted billing sender/provider configuration and a dedicated worker have not been verified.
+### Seller
+Registration and onboarding, admin-reviewed applications/documents, store/catalogue/inventory, purchase-invoice OCR with seller confirmation, orders and fulfilment, buyer issues/complaints, returns, seller payment/refund evidence, commercial terms, billing and statements.
 
-**Observed hosted state on 1 December 2026:** Render backend deployment `dep-dc79acpsrm7s73cmi4u0` is live on merge SHA `e2a51b8087a340dedf33cfcd7114b68ecd8d7d0c`. Render reports the backend region as Singapore. Startup logs show Oracle Autonomous Database in `ap-mumbai-1`; Flyway validated 70 migrations and successfully applied V69, bringing schema `ADMIN` to version 69. The V69 migration ran automatically during backend startup after the PR merge; it was not manually invoked. No later migration or manual database write is authorized by this status update. The isolated Oracle expiry-cleanup race and multi-seller rollback workflow passed (GitHub Actions run `46618238352`). These checks do not prove a full production backup/restore, complete endpoint/role IDOR coverage, provider delivery, or legal approval.
+### Delivery
+Agent profile/availability, available jobs, claim, seller pickup confirmation, buyer handover OTP, location/tracking and eligible return pickup. Delivery supports persisted rider routes with compatible independent buyer orders and seller pickup stops. Rider-level locking serializes claim/pickup/completion/OTP resend operations. Returns remain a separate workflow and are not forward-delivery route stops.
 
-## Important boundaries
+### Daily Help
+Professional registration/profile, verification, availability/slots, job/booking status, start and completion OTP, authorized override and earnings/dashboard.
 
-- Grocery payment is buyer-to-seller direct; KU does not collect or settle product funds.
-- Seller-executed refunds are recorded by KU but external settlement is not independently verified.
-- OCR suggestions require seller confirmation.
-- Seller PDF statements are commercial statements, not GST invoices.
-- Outbox PENDING is not proof of email delivery.
-- Draft tax/fee configuration is not approval or activation.
-- Source code does not prove hosted provider configuration, Oracle migration state, deployment health, data residency or legal compliance.
+### Admin
+Seller CRM/onboarding and document review, seller/delivery/professional operations, order and return administration, complaints/policies, financial reconciliation/reporting, commercial/tax configuration review, privacy/compliance and security diagnostics.
 
-## Daily Help buyer experience
+See [Portal-wise functional reference](PORTAL-FUNCTIONAL-REFERENCE.md) and [All flows end-to-end](ALL-FLOWS-END-TO-END.md) for detailed role journeys.
 
-See [Daily Help buyer experience](DAILY-HELP-BUYER-EXPERIENCE.md) for the current buyer booking journey, availability semantics, OTP visibility and UX constraints.
+## Integrations and configuration dependencies
 
-## Buyer launch readiness
+- Resend: email OTP and delivery handover email.
+- MSG91: SMS OTP when configured.
+- Google Cloud Vision: optional seller invoice OCR; manual review remains available.
+- ClamAV: seller document/invoice malware scanning; scanner failure is fail-closed.
+- Maps: OpenStreetMap fallback; Google Routes road-routing features require valid configuration.
 
-See [Buyer launch readiness audit](BUYER-LAUNCH-READINESS-AUDIT.md) for the current source/evidence separation and the explicit public-launch blockers. Source documentation and passing code checks alone do not approve public launch.
+Source presence does not prove provider credentials, network access, sender verification or successful delivery.
 
-## Current UI foundation and multi-order audit
+## Financial and payment boundaries
 
-See [PR1 shared UI foundation and multi-order audit](PR1-FOUNDATION-AND-MULTI-ORDER-AUDIT.md) for the source-backed frontend boundary inventory, design-token foundation and multi-seller checkout audit.
+- Grocery product payments are buyer-to-seller direct; KU does not collect, escrow or settle product funds.
+- Seller commission, platform charges, buyer fees, delivery classification and applicable tax components are represented separately in financial configuration/snapshots and seller billing records.
+- Financial rules are draft/review/approval controlled; approval alone does not activate a rule.
+- Historical order financial snapshots are immutable; corrections use linked adjustment/reversal/credit records.
+- Seller billing documents are commercial statements where tax is NOT_ASSESSED; do not describe them as statutory GST invoices.
+- Seller-recorded refund evidence does not independently prove external settlement.
+- Outbox PENDING does not prove email delivery.
 
-## Maintained references
+See [Financial and order commerce](FINANCIAL-AND-ORDER-COMMERCE.md).
 
-[Architecture](../ARCHITECTURE.md) · [Deployment](../DEPLOYMENT.md) · [All flows](ALL-FLOWS-END-TO-END.md) · [API](API.md) · [Database](DATABASE.md) · [Buyer and Daily Help](BUYER-AND-DAILY-HELP.md) · [Seller operations](SELLER-OPERATIONS.md) · [Financial and order commerce](FINANCIAL-AND-ORDER-COMMERCE.md) · [Security](SECURITY-AND-COMPLIANCE.md) · [Testing and release](TESTING-AND-RELEASE.md)
+## Engineering and schema cleanup status
 
+The recent clean-start work has delivered the following source changes:
 
-## Buyer UI consolidation (plan PR3 + PR4)
+- PRs #490 and #491: configurable delivery route foundation, persisted route/order/stop projection, route compatibility checks and typed delivery route contract.
+- PR #498: rider-row locking for OTP resend, repository-backed available-job projection, typed delivery order mapping and explicit delivery API errors; return pickup remains separate.
+- PR #497: stable authenticated user ID is required for role-profile resolution; contact fallback is limited to unlinked legacy profiles.
+- PRs #494–#496: frontend runtime consumers migrated to domain APIs, legacy API facade retired, and order DTO compatibility guarded.
+- PR #499: schema-ownership audit guard checks migration/versioning and profile-specific Flyway/Hibernate settings; seller commercial terms and billing source-of-truth documentation reconciled.
 
-The Buyer experience now exposes Shop, Daily Help, Orders, Account and Help through a mobile-first navigation surface. Catalogue, cart/checkout, order and account modules have public bounded-context entry points. Buyer order history uses a shared grouped-order view model that preserves seller-specific status and payment state within a multi-seller checkout. The implementation is presentation-only: no payment/refund, auth/session/OTP, fee/tax, seller billing or backend API semantics are changed. See [UI refactor parity matrix](UI-REFACTOR-PARITY-MATRIX.md).
+These changes do not complete the full clean-start project. Remaining work includes migration-to-JPA/JDBC/native SQL reconciliation, Oracle object parity, role-profile linkage evidence, remaining catalogue/order compatibility consumers, and an isolated disposable-Oracle clean-schema rehearsal.
 
+**Flyway remains the schema migration authority.** Do not remove Flyway, enable Hibernate create/update, reset shared staging, or delete compatibility/data paths without the documented evidence and separately approved isolated rehearsal. No live Oracle dictionary/data query or schema reset is evidenced by the current source baseline.
 
-## Clean-start simplification
+The cross-domain audit and its evidence limits are in [Workstream 0 audit](CLEAN-START-WORKSTREAM-0-AUDIT.md), [backend lifecycle/schema audit](CLEAN-START-BACKEND-LIFECYCLE-AND-SCHEMA-AUDIT.md), [frontend API dependency/DTO matrix](CLEAN-START-FRONTEND-DEPENDENCY-MATRIX.md), and [clean-start plan](CLEAN-START-SIMPLIFICATION-PLAN.md).
 
-The implementation plan is maintained in [Clean-start simplification plan](CLEAN-START-SIMPLIFICATION-PLAN.md). Delivery uses one persisted route per rider with multiple compatible buyer orders, not a one-order-per-agent limit. PR1 implements configurable route capacity, agent-level claim/pickup/completion serialization, persisted route headers/order links/ordered stops, ETA-gap gating and the rider route UI. V70/V71 are forward-only source migrations and have not been applied to Oracle. No database reset, live data change or deployment has been performed. The complete identity/catalogue/order compatibility deletion audit and isolated Oracle rehearsal remain outstanding.
+## Buyer/Seller UI implementation status
 
+The six planned UI workstreams are merged: shared UI foundation (#476), multi-order correctness/OTP boundary (#477), Buyer discovery/checkout and account/order presentation (#480), and Seller workspace extraction/lazy loading/recovery (#485). Automated CI evidence is recorded in the relevant merged PRs. Manual authenticated role walkthroughs, responsive visual review and assistive-technology review remain release sign-off tasks; do not infer their completion from CI.
 
-## Clean-start implementation inventory (PR1 in progress)
+## Canonical references
 
-The initial source-verified delivery and compatibility inventory is maintained in [Clean-start source inventory](CLEAN-START-SOURCE-INVENTORY.md). It records current delivery claim/OTP/payout behavior, concurrency and query gaps, candidate deletions with proof still required, and unresolved owner decisions. This is an initial delivery-focused Workstream 0 inventory, not a complete codebase-wide deletion manifest. PR1 now includes source changes for agent-level claim serialization, configurable route capacity and road-route/detour checks for independent checkout additions. V70 is forward-only and has not been applied to Oracle; persisted route headers, route-order links, ordered stop projection, Admin ETA-gap control and route-stop UI are implemented on PR1. V71 remains unapplied; route sequence is deterministic rather than navigation-optimized, and no customer SLA deadline is modeled.
+- [Architecture](../ARCHITECTURE.md) · [Deployment](../DEPLOYMENT.md)
+- [Portal-wise functional reference](PORTAL-FUNCTIONAL-REFERENCE.md) · [All flows](ALL-FLOWS-END-TO-END.md)
+- [Buyer and Daily Help](BUYER-AND-DAILY-HELP.md) · [Seller operations](SELLER-OPERATIONS.md)
+- [Financial and order commerce](FINANCIAL-AND-ORDER-COMMERCE.md) · [API](API.md) · [Database](DATABASE.md)
+- [Security and compliance](SECURITY-AND-COMPLIANCE.md) · [Testing and release](TESTING-AND-RELEASE.md)
+- [Workstream 0 audit](CLEAN-START-WORKSTREAM-0-AUDIT.md) · [Frontend API dependency matrix](CLEAN-START-FRONTEND-DEPENDENCY-MATRIX.md)
+
+## Evidence limitations
+
+This repository snapshot cannot establish the currently applied Oracle migration version, live database object parity, actual provider delivery, deployed runtime health, production data residency, complete dynamic/external SQL writers, or legal/tax approval. Record those only with current environment-specific evidence.
