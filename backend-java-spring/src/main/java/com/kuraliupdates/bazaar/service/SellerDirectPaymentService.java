@@ -293,6 +293,11 @@ public class SellerDirectPaymentService {
             if (existingRefundAmount != null && existingRefundAmount.compareTo(expectedAmount) > 0) {
                 throw new ApiException(HttpStatus.CONFLICT, "Existing refund amount exceeds the confirmed payment amount");
             }
+            if ("INITIATED_BY_SELLER".equals(current)
+                    && (existingRefundAmount == null || existingRefundAmount.compareTo(expectedAmount) != 0)) {
+                throw new ApiException(HttpStatus.CONFLICT,
+                        "A partial refund transfer is already in progress; reconcile it before seller-fault cancellation");
+            }
             jdbc.update("""
                     UPDATE ORDER_SELLER_PAYMENTS
                        SET REFUND_REASON=?,REFUND_AMOUNT=EXPECTED_AMOUNT,
