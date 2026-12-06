@@ -803,12 +803,12 @@ class DeliveryServiceTest {
                 .fulfilmentMode("DELIVERY").build();
         when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
         when(orderRepository.findDispatchableReadyJobs()).thenReturn(java.util.List.of(order));
-        verify(orderRepository, never()).findByCheckoutGroupIdOrderByPlacedAtAsc(anyString());
 
         var jobs = deliveryService.availableJobs(user());
 
         assertEquals(1, jobs.size());
         assertEquals("SINGLE-CHECKOUT-READY", jobs.get(0).getOrderId());
+        verify(orderRepository, never()).findByCheckoutGroupIdOrderByPlacedAtAsc(anyString());
     }
 
     @Test
