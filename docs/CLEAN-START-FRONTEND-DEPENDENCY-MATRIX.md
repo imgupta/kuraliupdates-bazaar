@@ -23,14 +23,14 @@ A source import or symbol match proves a static dependency at this baseline. It 
 | `src/components/Auth/BuyerRegistrationPage.tsx` | Registration/identity verification calls | `authApi` | Preserve validation order and OTP policy. |
 | `src/components/Auth/SellerRegistrationWizard.tsx` | `verifyOtp`; also imports `API_BASE_URL` | `authApi` plus `http/apiConfig` | Move the type/value import independently; do not change registration payload. |
 | `src/components/Header.tsx` | `createPortalHandoff` and role/session operations | `authApi` | Preserve portal handoff behavior and role casing. |
-| `src/features/buyer-cart-checkout/ui/CheckoutModal.tsx` | `getBuyerDeliveryEstimate` | Buyer delivery-estimate API owner (verify exact module) | The current facade spread includes only auth/catalogue/buyer-order modules; resolve this method's actual owner before migration. |
+| `src/features/buyer-cart-checkout/ui/CheckoutModal.tsx` | `getBuyerDeliveryEstimate` | `buyerOrdersApi` | Confirmed: `buyerOrdersApi` implements the method and `src/services/api.ts` spreads `buyerOrdersApi` into `bazaarApi`; the existing call is valid. |
 | `src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts` | `placeOrder` | `buyerOrdersApi` | Delivery actions already use `deliveryApi`; keep commercial order placement separate. |
 
 Additional test dependencies:
 - `tests/portalEntryPoints.test.ts` asserts registration OTP settings and send-OTP calls through `bazaarApi`.
 - `tests/moduleBoundaries.test.ts` asserts domain ownership boundaries and compatibility module exports.
 
-**Important discrepancy to resolve:** `CheckoutModal.tsx` uses `bazaarApi.getBuyerDeliveryEstimate()`, while the current `bazaarApi` object is composed from only `authApi`, `catalogApi`, and `buyerOrdersApi`. Do not silently assume this call is satisfied by the facade; inspect the current build/type-check and exact exported method before changing it.
+**Discrepancy audit result — resolved:** `CheckoutModal.tsx` calls `bazaarApi.getBuyerDeliveryEstimate()`. The method is implemented by `src/services/domains/buyerOrdersApi.ts`, and `src/services/api.ts` includes `...buyerOrdersApi` in the `bazaarApi` object. The facade therefore exposes this method as expected. No runtime fix is required; retain the existing call until the consumer is deliberately migrated to a direct `buyerOrdersApi` import.
 
 ## 3. Domain ownership already established
 
@@ -87,7 +87,7 @@ Observed compatibility behavior in the mapper:
 
 ## 6. Safe next implementation sequence
 
-1. Resolve the `getBuyerDeliveryEstimate` facade/export discrepancy with a clean type-check and source trace.
+1. The `getBuyerDeliveryEstimate` source trace is complete: `buyerOrdersApi` owns the method and the compatibility facade exports it through object spread.
 2. Build a method-by-method facade consumer matrix, including exact imports and exported method owners.
 3. Add tests that assert domain API parity for each migrated consumer.
 4. Migrate one consumer group at a time to direct domain imports without changing request payloads, timeout behavior, paging, fallback behavior, or side effects.
