@@ -1,6 +1,6 @@
 # Clean-start simplification and loophole-removal plan
 
-**Status (6 December 2026):** Delivery route foundation PRs #490 and #491, delivery lifecycle/concurrency PR #498, and schema ownership/compatibility PR #499 are merged. V70/V71 and the route lifecycle are present in current source. No Oracle clean-schema rehearsal, live migration-history inspection or database reset has been performed. Remaining clean-start evidence gates are listed in the current-state section below. No database reset or deployment is authorized by this plan.ndation PRs #490 and #491 are merged. Completion hardening is tracked in PR #498. V70/V71 are present in source but no Oracle rehearsal or application has been performed. The full clean-start/schema-proof work is being consolidated into the second completion PR. No database reset or deployment is authorized by this plan.
+**Status (6 December 2026):** Delivery route foundation PRs #490 and #491, delivery lifecycle/concurrency PR #498, and schema ownership/compatibility PR #499 are merged. V70/V71 and the route lifecycle are present in current source. No Oracle clean-schema rehearsal, live migration-history inspection or database reset has been performed. Remaining clean-start evidence gates are listed in the current-state section below. No database reset or deployment is authorized by this plan.
 **Planning assumption:** Owner intends to clean the target database and recreate users, sellers, products and operational data from scratch. This is not authorization to delete or reset any database.
 
 ## 1. Objective
