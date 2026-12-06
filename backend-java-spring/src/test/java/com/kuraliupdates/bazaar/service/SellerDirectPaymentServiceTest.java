@@ -104,6 +104,40 @@ class SellerDirectPaymentServiceTest {
 
 
     @Test
+    void sellerFaultAfterPickupAutomaticallyRequestsTheFullConfirmedPaymentAmount() {
+        when(jdbc.queryForList(contains("FROM ORDER_SELLER_PAYMENTS WHERE ORDER_ID=? FOR UPDATE"), any(Object[].class)))
+                .thenReturn(java.util.List.of(Map.of(
+                        "PAYMENT_ID", "PAY-SELLER-FAULT",
+                        "SELLER_ID", "SELLER-1",
+                        "PAYMENT_STATUS", "PAYMENT_CONFIRMED",
+                        "REFUND_STATUS", "NOT_REQUESTED",
+                        "EXPECTED_AMOUNT", new BigDecimal("560.00"))));
+
+        service.requestFullRefundForSellerFault("ORDER-SELLER-FAULT", "seller-user-1");
+
+        verify(jdbc).update(contains("REFUND_STATUS='REQUESTED'"), any(Object[].class));
+        verify(jdbc).update(contains("INSERT INTO SELLER_PAYMENT_AUDIT"), any(Object[].class));
+    }
+
+    @Test
+    void sellerCannotRejectMandatoryFullRefundForPostPickupSellerFault() {
+        when(jdbc.queryForMap(contains("WHERE PAYMENT_ID=? AND SELLER_ID=? FOR UPDATE"), any(Object[].class)))
+                .thenReturn(Map.of(
+                        "PAYMENT_ID", "PAY-SELLER-FAULT",
+                        "ORDER_ID", "ORDER-SELLER-FAULT",
+                        "SELLER_ID", "SELLER-1",
+                        "REFUND_STATUS", "REQUESTED",
+                        "REFUND_REASON", "Automatic full refund: seller-caused cancellation after rider pickup"));
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> service.sellerRefund("SELLER-1", "PAY-SELLER-FAULT", "REJECT",
+                        null, "seller rejects", "seller-user-1"));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatus());
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+    @Test
     void sellerCannotReadOrMutateAnotherStoresPayment() {
         when(jdbc.queryForMap(contains("WHERE PAYMENT_ID=? AND SELLER_ID=? FOR UPDATE"), any(Object[].class)))
                 .thenThrow(new EmptyResultDataAccessException(1));
