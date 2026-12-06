@@ -17,7 +17,7 @@ import { useApp } from '../context/AppContext';
 import { isRootAdminEmail } from '../data/initialData';
 import { UserRole } from '../types';
 import { pathForRole } from '../app/routing/routeConfig';
-import { bazaarApi } from '../services/api';
+import { authApi } from '../services/domains/authApi';
 
 interface HeaderProps {
   searchQuery: string;
@@ -89,7 +89,7 @@ export const Header: React.FC<HeaderProps> = ({ searchQuery, setSearchQuery, sel
           showToast('Your session has expired. Please sign in again.', 'error');
           return;
         }
-        const handoff = await bazaarApi.createPortalHandoff(token, targetRole);
+        const handoff = await authApi.createPortalHandoff(token, targetRole);
         if (!handoff) {
           showToast('Could not securely open that profile. Please try again.', 'error');
           return;
