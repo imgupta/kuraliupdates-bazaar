@@ -95,6 +95,30 @@ class DeliveryChargeAccountingServiceTest {
         verify(jdbc, never()).update(contains("'DELIVERY_CHARGE'"), any(Object[].class));
     }
 
+    @Test
+    void legacyCombinedPayoutIsAllocatedToTheSellerAtFaultByChargeShare() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        DeliveryChargeAccountingService service = new DeliveryChargeAccountingService(jdbc);
+        com.kuraliupdates.bazaar.entity.SellerEntity firstSeller =
+                com.kuraliupdates.bazaar.entity.SellerEntity.builder().sellerId("SELLER-A").build();
+        com.kuraliupdates.bazaar.entity.SellerEntity secondSeller =
+                com.kuraliupdates.bazaar.entity.SellerEntity.builder().sellerId("SELLER-B").build();
+        OrderEntity first = OrderEntity.builder().orderId("ORDER-A").seller(firstSeller)
+                .sellerDeliveryChargeSnapshot(new BigDecimal("60.00"))
+                .riderPayoutSnapshot(new BigDecimal("80.00")).build();
+        OrderEntity failed = OrderEntity.builder().orderId("ORDER-B").seller(secondSeller)
+                .sellerDeliveryChargeSnapshot(new BigDecimal("40.00"))
+                .riderPayoutSnapshot(BigDecimal.ZERO)
+                .riderPayoutAmountSnapshot(BigDecimal.ZERO).build();
+
+        service.accrueSellerRiderPayoutLiabilityAfterSellerFault(
+                failed, List.of(first, failed), LocalDateTime.now());
+
+        org.mockito.ArgumentCaptor<Object[]> values = org.mockito.ArgumentCaptor.forClass(Object[].class);
+        verify(jdbc).update(contains("'RIDER_PAYOUT_ONLY'"), values.capture());
+        assertEquals(new BigDecimal("32.00"), values.getValue()[3]);
+    }
+
     private OrderEntity configuredDeliveredOrder(String id, String payout) {
         return OrderEntity.builder()
                 .orderId(id)
