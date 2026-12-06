@@ -75,8 +75,8 @@ const pom = read(path.join(repositoryRoot, 'backend-java-spring/pom.xml'));
 const applicationConfig = read(path.join(repositoryRoot, 'backend-java-spring/src/main/resources/application.yml'));
 const flywayAuthoritative = pom.includes('spring-boot-starter-flyway')
   && pom.includes('flyway-database-oracle')
-  && /flyway:\\s*\\n\\s*enabled:\\s*true/m.test(applicationConfig);
-const hibernateDdlDisabled = /ddl-auto:\\s*(?:none|validate)\\b/.test(applicationConfig);
+  && /flyway:\s*\n\s*enabled:\s*true/m.test(applicationConfig);
+const hibernateDdlDisabled = /ddl-auto:\s*(?:none|validate)\b/.test(applicationConfig);
 const destructiveResetUtilityPresent = fs.existsSync(
   path.join(repositoryRoot, 'backend-java-spring/scripts/OracleStagingReset.java')
 );
