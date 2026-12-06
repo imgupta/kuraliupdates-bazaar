@@ -122,7 +122,7 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 | POST | `/sellers/me/order-adjustments/{batchId}/refund/start` | Start seller refund workflow |
 | POST | `/sellers/me/order-adjustments/{batchId}/refund/complete` | Complete seller refund workflow |
 | POST | `/sellers/me/order-adjustments/{batchId}/refund/failed` | Record refund failure |
-| POST | `/sellers/me/orders/{orderId}/status` | Update seller order status |
+| POST | `/sellers/me/orders/{orderId}/status` | Update seller order status; cancellation after PICKED_UP is automatically classified as seller-caused and opens a full seller-direct refund request |
 | GET | `/sellers/me/discounts` | List discounts |
 | POST | `/sellers/me/discounts` | Create discount |
 | DELETE | `/sellers/me/discounts/{ruleId}` | Delete discount |
