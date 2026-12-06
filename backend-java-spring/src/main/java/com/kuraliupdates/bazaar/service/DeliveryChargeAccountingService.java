@@ -66,6 +66,30 @@ public class DeliveryChargeAccountingService {
      * order is delivered or system-classified as seller-caused cancellation after pickup.
      * The route unique key protects retries.
      */
+    /**
+     * Completes a route whose final terminal event is a seller-caused cancellation.
+     * Rider earnings are credited only when this call creates the unique route payout.
+     */
+    @Transactional
+    public BigDecimal accrueRoutePayoutAtSellerFault(List<OrderEntity> routeOrders, String agentId,
+            String routeId, LocalDateTime occurredAt) {
+        if (routeId == null || routeId.isBlank()) return null;
+        Integer existing = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM DELIVERY_PAYOUT_LEDGER WHERE ROUTE_ID=? AND ENTRY_TYPE='PAYOUT'",
+                Integer.class, routeId);
+        BigDecimal payout = accrueRoutePayoutAtCompletion(routeOrders, agentId, routeId, occurredAt);
+        if (payout != null && payout.signum() > 0 && (existing == null || existing == 0)) {
+            jdbc.update("""
+                UPDATE DELIVERY_AGENTS
+                   SET TOTAL_TRIPS=NVL(TOTAL_TRIPS,0)+1,
+                       TODAY_EARNINGS=NVL(TODAY_EARNINGS,0)+?,
+                       TOTAL_EARNINGS=NVL(TOTAL_EARNINGS,0)+?
+                 WHERE AGENT_ID=?
+                """, payout, payout, agentId);
+        }
+        return payout;
+    }
+
     @Transactional
     public BigDecimal accrueRoutePayoutAtCompletion(List<OrderEntity> routeOrders, String agentId,
             String routeId, LocalDateTime occurredAt) {
