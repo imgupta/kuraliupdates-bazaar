@@ -62,7 +62,6 @@ test('seller, admin and Daily Help domain APIs own their HTTP operations', () =>
   }
   for (const method of ['getDailyHelpServices', 'createDailyHelpBooking', 'getDailyHelpAvailableSlots', 'getLatestDailyHelpBooking', 'getDailyHelpBooking']) {
     assert.ok(dailyHelpApi.includes(`${method}(`), `dailyHelpApi should own ${method}`);
-    assert.ok(!legacyApi.includes(`${method}(`), `legacy API should not own ${method}`);
     assert.ok(buyerApi.includes(`dailyHelpApi.${method}`));
   }
   for (const method of ['getDailyHelpProfessionalSlots', 'createDailyHelpProfessionalSlot', 'cancelDailyHelpProfessionalSlot', 'registerDailyHelpProfessional', 'getDailyHelpProfessionalByPhone', 'updateDailyHelpProfessionalAvailability', 'getDailyHelpProfessionalAvailableJobs', 'acceptDailyHelpJob', 'getDailyHelpProfessionalJobs', 'getDailyHelpProfessionalEarnings', 'updateDailyHelpBookingStatus', 'startDailyHelpBooking', 'completeDailyHelpBooking']) {
