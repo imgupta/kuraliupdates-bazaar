@@ -254,7 +254,11 @@ public class SellerService {
         if (sellerFaultAfterPickup) {
             LocalDateTime occurredAt = LocalDateTime.now();
             sellerDirectPaymentService.requestFullRefundForSellerFault(order.getOrderId(), seller.getUserId());
-            deliveryChargeAccountingService.accrueSellerRiderPayoutLiabilityAfterSellerFault(order, occurredAt);
+            List<OrderEntity> sellerCheckoutOrders = order.getCheckoutGroupId() == null
+                    ? List.of(order)
+                    : orderRepository.findByCheckoutGroupIdOrderByPlacedAtAsc(order.getCheckoutGroupId());
+            deliveryChargeAccountingService.accrueSellerRiderPayoutLiabilityAfterSellerFault(
+                    order, sellerCheckoutOrders, occurredAt);
 
             String routeId = null;
             try {
