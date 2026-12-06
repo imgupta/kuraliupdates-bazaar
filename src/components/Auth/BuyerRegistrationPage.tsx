@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, Mail, MapPin, Phone, ShieldCheck, ShoppingBag, Sparkles, User } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { bazaarApi } from '../../services/api';
+import { authApi } from '../../services/domains/authApi';
 import { DeliveryLocation, LocationPicker } from './LocationPicker';
 
 export const BuyerRegistrationPage: React.FC = () => {
@@ -55,22 +55,22 @@ export const BuyerRegistrationPage: React.FC = () => {
 
     setLoading(true);
     try {
-      const identityCheck = await bazaarApi.checkRegistration(normalizedEmail, normalizedPhone, 'BUYER');
+      const identityCheck = await authApi.checkRegistration(normalizedEmail, normalizedPhone, 'BUYER');
       if (!identityCheck.success) {
         setError(identityCheck.message);
         return;
       }
-      const settings = await bazaarApi.getRegistrationOtpSettings();
+      const settings = await authApi.getRegistrationOtpSettings();
       if (!settings.success) {
         setError(settings.message || 'Unable to load registration verification settings.');
         return;
       }
       if (settings.emailOtpRequired) {
-        const emailResponse = await bazaarApi.sendOtp(normalizedEmail, 'EMAIL', 'REGISTER');
+        const emailResponse = await authApi.sendOtp(normalizedEmail, 'EMAIL', 'REGISTER');
         if (!emailResponse.success) { setError(emailResponse.message); return; }
       }
       if (settings.mobileOtpRequired) {
-        const mobileResponse = await bazaarApi.sendOtp(normalizedPhone, 'PHONE', 'REGISTER');
+        const mobileResponse = await authApi.sendOtp(normalizedPhone, 'PHONE', 'REGISTER');
         if (!mobileResponse.success) { setError(mobileResponse.message); return; }
       }
       setEmailOtpRequired(settings.emailOtpRequired);
@@ -108,7 +108,7 @@ export const BuyerRegistrationPage: React.FC = () => {
       ? [normalizedAddressLine, `Ward ${normalizedWard}`, normalizedLocality, `Kurali, Punjab - ${normalizedPinCode}`, normalizedLandmark, location?.formattedAddress].filter(Boolean).join(', ')
       : '';
     setLoading(true);
-    const response = await bazaarApi.verifyOtp({
+    const response = await authApi.verifyOtp({
       mode: 'REGISTER',
       role: 'BUYER',
       name: normalizedName,
