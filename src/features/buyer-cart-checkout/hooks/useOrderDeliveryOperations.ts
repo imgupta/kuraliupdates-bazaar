@@ -159,16 +159,11 @@ export const useOrderDeliveryOperations = ({
   };
 
   // Delivery Actions
-  const claimDeliveryJob = async (orderId: string, agentId: string): Promise<boolean> => {
+  const claimDeliveryJob = async (orderId: string, agentId: string): Promise<void> => {
     const agent = deliveryAgents.find(a => a.id === agentId);
-    // The server owns assignment and lifecycle state. Do not optimistically claim
-    // locally: a conflict/auth failure must not make an order appear assigned.
-    const claimed = await deliveryApi.claimDeliveryJob(orderId, agentId);
-    if (!claimed) {
-      showToast('Unable to claim this order. Refresh the pickup list and try again.', 'error');
-      await syncWithBackend();
-      return false;
-    }
+    // The server owns assignment and lifecycle state. Update the local projection
+    // only after the claim endpoint confirms success; HTTP conflicts throw.
+    await deliveryApi.claimDeliveryJob(orderId, agentId);
 
     setOrders(prev =>
       prev.map(ord => {
@@ -192,7 +187,6 @@ export const useOrderDeliveryOperations = ({
     );
     showToast('Delivery order claimed successfully.', 'success');
     await syncWithBackend();
-    return true;
   };
 
   const completeDelivery = async (orderId: string, otp: string): Promise<{ success: boolean; message: string }> => {

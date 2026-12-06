@@ -139,7 +139,7 @@ interface AppContextType {
   refreshBuyerOrders: () => Promise<void>;
 
   // Delivery
-  claimDeliveryJob: (orderId: string, agentId: string) => Promise<boolean>;
+  claimDeliveryJob: (orderId: string, agentId: string) => Promise<void>;
   completeDelivery: (orderId: string, otp: string) => Promise<{ success: boolean; message: string }>;
   deliveryAgents: DeliveryAgent[];
   currentAgent: DeliveryAgent | undefined;

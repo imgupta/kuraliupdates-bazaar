@@ -125,7 +125,7 @@ export const deliveryApi = {
     return jobs.map(toDeliveryOrderViewModel);
   },
 
-  async claimDeliveryJob(orderId: string, agentId: string): Promise<boolean> {
+  async claimDeliveryJob(orderId: string, agentId: string): Promise<void> {
     const token = localStorage.getItem('kurali_auth_token');
     if (!token) throw new Error('Your delivery session has expired. Please sign in again.');
     const res = await fetch(
@@ -134,10 +134,9 @@ export const deliveryApi = {
     );
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || data?.error || `Unable to accept this delivery (HTTP ${res.status})`);
-    return true;
   },
 
-  async claimDeliveryCheckoutGroup(checkoutGroupId: string, agentId: string): Promise<boolean> {
+  async claimDeliveryCheckoutGroup(checkoutGroupId: string, agentId: string): Promise<void> {
     const token = localStorage.getItem('kurali_auth_token');
     if (!token) throw new Error('Your delivery session has expired. Please sign in again.');
     const res = await fetch(
@@ -146,7 +145,6 @@ export const deliveryApi = {
     );
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || data?.error || `Unable to accept this combined delivery (HTTP ${res.status})`);
-    return true;
   },
 
   async confirmSellerPickup(orderId: string): Promise<DeliveryJobResponse> {
