@@ -1,6 +1,6 @@
 # Multi-seller combined delivery (staging rollout notes)
 
-> **Historical staging rollout notes — not the current delivery contract.** This file records an earlier implementation/rollout snapshot. Current forward-delivery, persisted-route, concurrency, independent-order completion and return-pickup behavior is documented in [All Flows](../../docs/ALL-FLOWS-END-TO-END.md), with exact routes in [API](../../docs/API.md) and current state in [Current State](../../docs/CURRENT-STATE.md). Revalidate this note against current `main` before operational use.
+> **Historical staging rollout notes — not the current delivery contract.** This file records an earlier implementation/rollout snapshot. Current forward-delivery, persisted-route, concurrency, independent-order completion and return-pickup behavior is documented in [All Flows](../docs/ALL-FLOWS-END-TO-END.md), with exact routes in [API](../docs/API.md) and current state in [Current State](../docs/CURRENT-STATE.md). Revalidate this note against current `main` before operational use.
 
 ## Checkout
 Authenticated buyers call `POST /buyers/orders/checkout` with delivery address/locality, COD payment method, buyer destination coordinates/place ID, and product IDs with quantities. Seller ownership, product prices, accepted bargaining offers, stock and seller limits are resolved by the backend. The API creates seller-owned suborders under one checkout group in one transaction.
