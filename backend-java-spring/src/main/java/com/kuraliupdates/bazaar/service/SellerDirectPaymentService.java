@@ -266,6 +266,40 @@ public class SellerDirectPaymentService {
         return buyerPayment(orderId, buyerUserId);
     }
 
+    /**
+     * Automatically opens a full seller-funded refund when the system records a
+     * seller-caused cancellation after rider pickup. The seller still executes the
+     * external transfer through the existing refund workflow; this method never
+     * marks money as refunded or invents a transaction reference.
+     */
+    @Transactional
+    public void requestFullRefundForSellerFault(String orderId, String actor) {
+        List<Map<String,Object>> rows = jdbc.queryForList(
+                "SELECT PAYMENT_ID,SELLER_ID,PAYMENT_STATUS,REFUND_STATUS,EXPECTED_AMOUNT FROM ORDER_SELLER_PAYMENTS WHERE ORDER_ID=? FOR UPDATE",
+                orderId);
+        if (rows.isEmpty()) return; // COD or a checkout that has no seller-direct UPI payment record.
+        Map<String,Object> payment = rows.get(0);
+        if (!"PAYMENT_CONFIRMED".equalsIgnoreCase(String.valueOf(payment.get("PAYMENT_STATUS")))) return;
+        String current = String.valueOf(payment.get("REFUND_STATUS"));
+        if ("REQUESTED".equals(current) || "INITIATED_BY_SELLER".equals(current)
+                || "COMPLETED_BY_SELLER".equals(current)) return;
+        if (!"NOT_REQUESTED".equals(current) && !"REJECTED_BY_SELLER".equals(current)) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "An existing refund state prevents automatic full-refund creation; reconcile the existing refund first");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        String reason = "Automatic full refund: seller-caused cancellation after rider pickup";
+        jdbc.update("""
+                UPDATE ORDER_SELLER_PAYMENTS
+                   SET REFUND_STATUS='REQUESTED',REFUND_REASON=?,REFUND_AMOUNT=EXPECTED_AMOUNT,
+                       REFUND_UPDATED_BY=?,REFUND_UPDATED_AT=?,UPDATED_AT=?
+                 WHERE PAYMENT_ID=?
+                """, reason, actor == null ? "SYSTEM" : actor, now, now, payment.get("PAYMENT_ID"));
+        audit(String.valueOf(payment.get("PAYMENT_ID")), String.valueOf(payment.get("SELLER_ID")),
+                null, actor == null ? "SYSTEM" : actor, "SYSTEM",
+                "SELLER_FAULT_FULL_REFUND_REQUESTED", current, "REQUESTED", reason);
+    }
+
     @Transactional
     public Map<String,Object> sellerRefund(String sellerId, String paymentId, String action, String reference, String reason, String actor) {
         Map<String,Object> p;
