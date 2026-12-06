@@ -88,6 +88,8 @@ jobs:
         run: node --test tests/sellerAudibleAlerts.test.mjs
       - name: Buyer checkout grouping and cancellation regression tests
         run: node --import tsx --test tests/orderGrouping.test.ts
+      - name: Buyer order DTO compatibility regression tests
+        run: node --import tsx --test tests/orderMapping.test.ts
       - name: Buyer revenue UX presentation regression tests
         run: node --import tsx --test tests/buyerRevenueUx.test.ts
       - name: Buyer seller-payment panel action regression tests
