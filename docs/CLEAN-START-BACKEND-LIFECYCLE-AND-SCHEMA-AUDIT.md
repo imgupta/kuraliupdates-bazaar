@@ -1,6 +1,6 @@
 # Backend lifecycle and schema ownership audit
 
-**Baseline:** `main` after PR #495 merge, commit `57316cc1a4765c88f3432d01cf531675d90aa354`.  
+**Baseline:** `main` after PR #496 squash merge, commit `a5b5d12e840d642f1c6bfbea8ce43548e749ea45`; backend lifecycle source inspected at this baseline is unchanged by PR #496.  
 **Scope:** Authenticated role-profile resolution, forward-delivery assignment and route lifecycle, order cancellation writers, and Flyway/JPA/JDBC ownership.  
 **Evidence type:** Static source review plus existing/new unit-test coverage. No live Oracle schema or data was queried.
 
