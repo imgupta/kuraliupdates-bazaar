@@ -8,6 +8,13 @@
 - Admin endpoints require admin role and, for sensitive actions, applicable permission/step-up/MFA checks.
 - OTPs are six-digit, short-lived, hashed at rest, single-use, attempt-limited and rate/cooldown protected. Never log or expose OTPs, session tokens or CSRF secrets.
 
+## Input validation and trust boundaries
+
+- Frontend validation is for user experience only; all identity, role, ownership, state, price, stock, route, time-window, upload and financial rules must be rechecked by the backend.
+- Typed DTO constraints apply only where controller methods invoke Bean Validation (for example with `@Valid`). Dynamic-map payloads require explicit controller/service validation and must not be assumed to have equivalent schema guarantees.
+- Upload controls enforce file type, size, signature and malware scanning on the server; HTML `accept` values are not security checks.
+- Detailed field-level UI/backend validation and observed mismatches are maintained in [Validation Reference](VALIDATION-REFERENCE.md).
+
 ## Private document handling
 
 Seller compliance documents and purchase invoices are private seller-owned records. Upload processing validates allowlisted type, content signature and size. ClamAV scanning is required; missing scanner configuration, timeout or indeterminate result fails closed. Only authorized seller/admin endpoints can list, review or download documents. OCR output is untrusted and requires seller review before inventory changes.

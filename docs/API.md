@@ -27,6 +27,10 @@
 | CSRF/CORS | Browser-cookie contract uses explicit `X-KU-CSRF`; CORS allows the first-party portal origins and local development origins enumerated in `SecurityConfig`. |
 | Sensitive responses | Avoid exposing OTPs, session tokens, private document bytes, wallet material, credentials or raw exception/SQL details. |
 
+## Validation reference
+
+The field-level browser/backend rules, request DTO constraints, service-level business checks, upload limits, OTP controls and known UI/backend mismatches are documented in [Validation Reference](VALIDATION-REFERENCE.md). Use it alongside each route's controller and DTO; a route's presence does not imply a universal validation policy.
+
 ## Portal route map (web)
 
 The route resolver in `src/app/routing/routeConfig.ts` defines:

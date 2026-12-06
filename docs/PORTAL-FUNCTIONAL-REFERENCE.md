@@ -130,3 +130,8 @@ Admin APIs are feature-specific; exact routes and permission boundaries are in [
 - Admin draft financial configuration, approval and activation are separate states.
 
 See [API](API.md) for the source route inventory and [All flows end-to-end](ALL-FLOWS-END-TO-END.md) for request-to-persistence sequences.
+
+
+## Validation ownership
+
+UI input constraints and custom form validators are documented separately from backend authority. Buyer/seller registration, checkout, seller catalogue, Daily Help, delivery, returns, uploads and admin finance all have backend checks beyond the visible controls. See [Validation Reference](VALIDATION-REFERENCE.md) for the field rules, DTO annotations, service checks, test references and UI/backend mismatches.

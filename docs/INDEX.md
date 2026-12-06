@@ -14,6 +14,7 @@ This is the canonical map of maintained documentation. Markdown in this reposito
 | [Seller operations](SELLER-OPERATIONS.md) | Seller onboarding, CRM, catalogue, orders, complaints, returns and billing workflows |
 | [Financial and order commerce](FINANCIAL-AND-ORDER-COMMERCE.md) | Seller-direct payment, immutable snapshots, fees, commission, refunds, billing and tax boundaries |
 | [API](API.md) | Backend routes, DTOs, authentication and request/response contracts |
+| [Validation reference](VALIDATION-REFERENCE.md) | UI input rules, backend DTO/service validation, validation parity and known gaps |
 | [Database](DATABASE.md) | Oracle entities, Flyway migration inventory and schema safety |
 | [Security and compliance](SECURITY-AND-COMPLIANCE.md) | Security controls, privacy boundaries and compliance dependencies |
 | [Testing and release](TESTING-AND-RELEASE.md) | Test strategy, staging safety and deployment verification |

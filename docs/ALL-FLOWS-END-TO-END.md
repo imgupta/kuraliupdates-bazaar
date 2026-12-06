@@ -396,3 +396,12 @@ For a code-level change, trace and update all applicable layers, not just the UI
 10. Operational evidence required to claim the behavior is live.
 
 Unknown branches, legacy fallback, unsupported provider behavior and runtime-only evidence must be explicitly marked. Do not claim a flow is fully end-to-end merely because each layer has a similarly named class.
+
+
+---
+
+## 17. Validation and UI/backend parity
+
+All form validation is documented in the dedicated [Validation Reference](VALIDATION-REFERENCE.md). The backend remains authoritative: browser `required`/numeric/file-picker constraints and frontend domain validators are usability controls only. Key server rechecks include registration identity/OTP and role rules, seller service-area/compliance checks, product price/discount/stock checks, server-priced checkout with inventory/offer/radius/route checks, Daily Help slot/time/conflict checks, delivery ownership/state/OTP checks, document MIME/signature/size/malware checks, return eligibility/proof constraints, financial effective-date/rate checks and privacy request allowlists.
+
+Known mismatches are intentionally called out rather than hidden: 60-second UI OTP countdown vs configurable server cooldown; saved-address coordinate persistence vs UI/checkout coordinate validation; product numeric/text validation coverage; delivery return proof format and return reason length; purchase-invoice file-size/review checks; and the absence of a complete matching financial-config UI validator inventory. See the validation reference before changing any form or API contract.
