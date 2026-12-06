@@ -188,3 +188,28 @@ The following source changes are now present on the PR #498 feature branch. They
 - Seller commercial billing and historical financial snapshot behavior remain read-only review items; no financial behavior is changed by these PRs.
 
 No Oracle connection, dictionary query, migration, reset, live-data write or deployment was performed as part of this reconciliation.
+
+
+## 9. Seller commercial billing and financial snapshot source-of-truth (source audit)
+
+The source call graph confirms separate but connected billing layers. These are not interchangeable and must remain distinct during clean-start work.
+
+| Concern | Source of truth | Writer/consumer behavior | Compatibility boundary |
+|---|---|---|---|
+| Seller plan terms | `SELLER_COMMERCIAL_TERMS`, effective-dated by seller and effective date; V56 assigns stable `TERM_ID` | Admin `PUT /admin/sellers/{sellerId}/commercial-terms` upserts the effective term; approved plans are COMMISSION, SUBSCRIPTION or HYBRID | Preserve term history and term IDs; do not collapse to one mutable seller-level plan field |
+| Order-time commission terms | `ORDER_FINANCIAL_SNAPSHOTS` | `OrderFinancialSnapshotService` reads the effective seller term at order creation and snapshots pricing model, rate, term ID and commission basis | `SellerCommercialLedgerService` uses the immutable order snapshot first; effective-dated terms are fallback only for legacy orders without a snapshot |
+| Seller platform fee | `SELLER_PLATFORM_FEE_RULES` at order creation, copied into `ORDER_FINANCIAL_SNAPSHOTS`; accrued charge in `SELLER_ORDER_CHARGES` | Snapshot includes fee model/value/active flag/rule ID/basis. Ledger accrual uses snapshot first and V64 rule lookup only for pre-snapshot legacy orders | Do not recalculate historical charges from current fee configuration |
+| Monthly subscription invoice | `SELLER_SUBSCRIPTION_INVOICES` plus `SELLER_COMMISSION_LEDGER` | `SellerSubscriptionBillingService` selects each approved seller's latest effective SUBSCRIPTION/HYBRID term with positive monthly fee, issues one invoice per seller/period, and records a SUBSCRIPTION ledger entry. External payment is recorded separately | This is a platform subscription invoice, not a customer order charge or a consolidated seller statement |
+| Consolidated seller billing statement | `SELLER_BILLING_INVOICES`, `SELLER_BILLING_INVOICE_LINES`, `SELLER_BILLING_ALLOCATIONS` | `SellerBillingInvoiceService` builds lines from unbilled commission, commission reversal and seller platform-fee charge sources; unique source identity prevents rebilling. Prepaid credits allocate to oldest due invoices | V69 marks the document as COMMERCIAL_STATEMENT with tax NOT_ASSESSED; source explicitly says it is not a statutory tax invoice. Notice outbox remains pending because no delivery worker/provider is configured |
+
+### Verified financial invariants
+
+- A financial snapshot is created from effective-dated terms/rules and records its snapshot hash/version; later configuration changes must not rewrite historical order terms.
+- Commission accrual is gated on a paid order and uses the snapshot's pricing model, rate and commission basis when available. Legacy effective-term lookup is retained only when the order predates snapshots.
+- Seller platform fee accrual uses the snapshot active flag/model/value/basis when present; legacy V64 rule lookup remains for orders without snapshots.
+- Commission reversal is a separate negative ledger entry after confirmed refund; it does not mutate the original commission row.
+- Consolidated seller billing statements draw from immutable ledger/charge source rows and exclude source IDs already invoiced.
+- The invoice preview is read-only. Issuance is idempotent per seller/period, and prepaid allocations are serialized by seller row lock and applied oldest-due-first.
+- Billing tax is explicitly NOT_ASSESSED in the current commercial statement flow. This source audit does not activate GST invoicing or email delivery.
+
+The source review is complete for the plan-to-snapshot-to-ledger-to-invoice relationship. It does not prove deployed Oracle data, applied migration state, actual seller terms, historical snapshot coverage counts or production billing correctness; those remain read-only environment verification gates and no database was queried.
