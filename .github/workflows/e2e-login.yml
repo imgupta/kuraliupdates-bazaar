@@ -137,6 +137,8 @@ jobs:
           distribution: temurin
           java-version: "25"
           cache: maven
+      - name: Audit Flyway and runtime schema ownership references
+        run: node scripts/audit-schema-ownership.mjs --check
       - name: Run focused regressions
         working-directory: backend-java-spring
         run: mvn --batch-mode --no-transfer-progress -Dtest=DeliveryServiceTest,DeliveryTrackingServiceTest,SellerInvoiceOcrServiceTest,SellerInvoiceLineParserTest,SellerSubscriptionBillingServiceTest,SellerCommercialLedgerServiceTest,HealthControllerTest,BuyerAddressServiceTest,DailyHelpServiceTest,DailyHelpSchedulingServiceTest,NegotiationChatServiceTest,AuthRegistrationCheckTest,AuthProfileResolverTest,E2eRunCleanupServiceTest,E2eRunTaggingTest,E2eFixtureServiceTest,ApiRateLimitServiceTest,SearchAnalyticsControllerTest,SellerOnboardingLeadControllerTest,SellerOnboardingLeadServiceTest test
