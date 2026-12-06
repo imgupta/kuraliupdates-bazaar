@@ -1,5 +1,7 @@
 # Multi-seller combined delivery (staging rollout notes)
 
+> **Historical staging rollout notes — not the current delivery contract.** This file records an earlier implementation/rollout snapshot. Current forward-delivery, persisted-route, concurrency, independent-order completion and return-pickup behavior is documented in [All Flows](../../docs/ALL-FLOWS-END-TO-END.md), with exact routes in [API](../../docs/API.md) and current state in [Current State](../../docs/CURRENT-STATE.md). Revalidate this note against current `main` before operational use.
+
 ## Checkout
 Authenticated buyers call `POST /buyers/orders/checkout` with delivery address/locality, COD payment method, buyer destination coordinates/place ID, and product IDs with quantities. Seller ownership, product prices, accepted bargaining offers, stock and seller limits are resolved by the backend. The API creates seller-owned suborders under one checkout group in one transaction.
 
@@ -29,3 +31,8 @@ For a combined claim, verifying the shared OTP on any order completes the entire
 - Run backend tests and the guarded synthetic multi-seller lifecycle after fixture preflight is clean.
 - Store-pickup checkout mode and immutable per-order rider-payout snapshots are not part of this patch yet.
 - No staging database mutation or deployment is performed by this change.
+
+
+## Current source pointer (6 December 2026)
+
+PRs #490, #491, #498 and #499 are merged into the current source baseline. Persisted route headers, route-order links and ordered stops are implemented in V71; route capacity configuration is in V70. The rider-first lock order, route/job readiness projection, independent-order completion and separate seller-return pickup behavior are described in the canonical current references linked above. The older rollout statements and checklist in this file must not be interpreted as current implementation gaps or as a live deployment checklist.
