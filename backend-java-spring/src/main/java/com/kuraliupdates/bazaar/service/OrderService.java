@@ -134,6 +134,7 @@ public class OrderService {
                 saved.setDistanceKm(BigDecimal.ZERO);
                 saved.setRiderPayoutSnapshot(BigDecimal.ZERO);
                 saved.setRiderPayoutSnapshottedAt(LocalDateTime.now());
+                snapshotDeliveryEconomics(saved, BigDecimal.ZERO, null);
             } else {
                 saved.setRiderPayoutSnapshot(null);
                 saved.setRiderPayoutSnapshottedAt(null);
@@ -174,6 +175,7 @@ public class OrderService {
             BigDecimal totalSellerSubtotal = savedOrders.stream()
                     .map(o -> o.getSubtotal() == null ? BigDecimal.ZERO : o.getSubtotal())
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal commissionRate = deliveryConfigurationService.deliveryCommissionRate();
             BigDecimal allocatedSoFar = BigDecimal.ZERO;
             for (int i = 0; i < savedOrders.size(); i++) {
                 OrderEntity saved = savedOrders.get(i);
@@ -187,6 +189,7 @@ public class OrderService {
                     allocatedFee = BigDecimal.ZERO;
                 }
                 allocatedSoFar = allocatedSoFar.add(allocatedFee);
+                snapshotDeliveryEconomics(saved, allocatedFee, commissionRate);
                 saved.setDeliveryFee(allocatedFee);
                 saved.setIsFreeDelivery(allocatedFee.signum() == 0 ? 1 : 0);
                 BigDecimal discounts = (saved.getBillDiscountAmount() == null ? BigDecimal.ZERO : saved.getBillDiscountAmount())
@@ -209,6 +212,16 @@ public class OrderService {
         }
         storeCheckoutRequest(idempotencyKey, buyer.getUserId(), requestHash, null, checkoutGroupId);
         return new com.kuraliupdates.bazaar.dto.order.MultiSellerOrderPlacementResponse(checkoutGroupId, List.copyOf(placed));
+    }
+
+    private void snapshotDeliveryEconomics(OrderEntity order, BigDecimal sellerCharge, BigDecimal commissionRate) {
+        DeliveryEconomicsCalculator.Snapshot snapshot =
+                DeliveryEconomicsCalculator.snapshot(sellerCharge, commissionRate);
+        order.setSellerDeliveryChargeSnapshot(snapshot.sellerCharge());
+        order.setKuDeliveryCommissionRateSnapshot(snapshot.commissionRate());
+        order.setKuDeliveryCommissionSnapshot(snapshot.kuCommission());
+        order.setRiderPayoutAmountSnapshot(snapshot.riderPayout());
+        order.setDeliveryEconomicsStatus(snapshot.status());
     }
 
     static void applySharedDeliveryOtp(List<OrderEntity> orders, String otp) {
@@ -400,8 +413,28 @@ public class OrderService {
         }
         orderItems.forEach(item -> item.setOrder(order));
         OrderEntity saved = orderRepository.saveAndFlush(order);
-        // Multi-seller checkout defers snapshotting until the combined delivery fee is allocated.
-        if (enforceDeliveryRadius) orderFinancialSnapshotService.capture(saved);
+        // Standalone checkout uses the same server-side route tariff as multi-seller checkout.
+        // The seller-funded liability is independent of the buyer's free-delivery threshold.
+        if (enforceDeliveryRadius) {
+            BigDecimal roadKm = googleRoutesService.calculateCombinedRouteKm(List.of(saved));
+            if (roadKm == null) roadKm = approximateCombinedRouteKm(List.of(saved));
+            if (roadKm != null) saved.setDistanceKm(roadKm);
+            BigDecimal routeCharge = deliveryConfigurationService.customerBaseFee();
+            if (roadKm != null) routeCharge = routeCharge.add(
+                    roadKm.multiply(deliveryConfigurationService.customerPerKmFee()));
+            routeCharge = routeCharge.setScale(2, RoundingMode.HALF_UP);
+            BigDecimal buyerDeliveryFee = itemSubtotal.compareTo(freeDeliveryThreshold) >= 0
+                    ? BigDecimal.ZERO.setScale(2) : routeCharge;
+            saved.setDeliveryFee(buyerDeliveryFee);
+            saved.setIsFreeDelivery(buyerDeliveryFee.signum() == 0 ? 1 : 0);
+            BigDecimal discounts = (saved.getBillDiscountAmount() == null ? BigDecimal.ZERO : saved.getBillDiscountAmount())
+                    .add(saved.getCouponDiscountAmount() == null ? BigDecimal.ZERO : saved.getCouponDiscountAmount());
+            saved.setTotalAmount(saved.getSubtotal().subtract(discounts).add(buyerDeliveryFee)
+                    .setScale(2, RoundingMode.HALF_UP));
+            snapshotDeliveryEconomics(saved, routeCharge, deliveryConfigurationService.deliveryCommissionRate());
+            saved = orderRepository.saveAndFlush(saved);
+            orderFinancialSnapshotService.capture(saved);
+        }
         storeCheckoutRequest(idempotencyKey, buyer.getUserId(), requestHash(request), saved.getOrderId(), null);
         // UPI instructions are snapshotted only from an admin-verified active seller destination.
         // The payment record is seller-specific; no funds pass through KuraliUpdates.
