@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toDeliveryOrderViewModel } from '../src/services/domains/deliveryApi';
+import { deliveryApi, toDeliveryOrderViewModel } from '../src/services/domains/deliveryApi';
 
 test('available delivery job maps only dispatch fields without the generic order mapper', () => {
   const order = toDeliveryOrderViewModel({
@@ -58,4 +58,33 @@ test('assigned delivery job preserves buyer, seller, address and item identity f
   assert.equal(order.deliveryLongitude, 76.57);
   assert.equal(order.items[0].productId, 'P-1');
   assert.equal(order.items[0].quantity, 2);
+});
+
+test('delivery claim success resolves void and HTTP conflict rejects with server reason', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalStorage = globalThis.localStorage;
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: { getItem: () => 'test-session-token' },
+  });
+  try {
+    globalThis.fetch = async () => new Response('{}', { status: 200 });
+    const success = await deliveryApi.claimDeliveryJob('ORD-1', 'AGENT-1');
+    assert.equal(success, undefined);
+
+    globalThis.fetch = async () => new Response(
+      JSON.stringify({ message: 'This job has already been claimed.' }),
+      { status: 409, headers: { 'Content-Type': 'application/json' } },
+    );
+    await assert.rejects(
+      deliveryApi.claimDeliveryCheckoutGroup('CHECKOUT-1', 'AGENT-1'),
+      /already been claimed/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: originalStorage,
+    });
+  }
 });
