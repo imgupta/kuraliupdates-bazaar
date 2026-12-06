@@ -130,10 +130,15 @@ The tracked migration source inventory contains 59 files: SQL and Java migration
 - Flyway source presence does not prove a migration was applied in a given environment.
 - A schema-object catalogue is not complete until every migration DDL/DML change is reconciled with JPA mappings, JDBC SQL call sites, indexes, constraints, triggers and operational writers.
 
-## 7. Verification gates and explicit limitations
+## 7. Reproducible source inventory
+
+`scripts/audit-schema-ownership.mjs` enumerates tracked SQL/Java migration files, extracts literal table references from DDL/DML patterns, and reports matching JPA `@Table` mappings and runtime JDBC SQL references. The CI `--check` mode guards the migration version span, key order/route objects, and route-table references in `DeliveryService`. Run without `--check` to print the full lexical inventory. It reports false-positive and dynamic-SQL limitations rather than treating name matches as a full semantic schema proof.
+
+## 8. Verification gates and explicit limitations
 
 - [x] Enumerate the 59 migration source paths and principal V14–V71 object families.
 - [x] Map the Java order-agent assignment writers and the relevant pessimistic-lock repository methods.
+- [x] Add a reproducible lexical migration/runtime ownership inventory and CI guard for key order/route objects.
 - [x] Distinguish buyer/admin cancellation from forward delivery and return pickup.
 - [x] Harden seller and Daily Help contact fallback against cross-account profile resolution; add focused tests.
 - [x] Preserve delivery-agent legacy fallback only for unlinked profiles.
