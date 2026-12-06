@@ -3,7 +3,7 @@ import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Mail, MapPin, Phone, 
 import { useApp } from '../../context/AppContext';
 import { KURALI_LOCALITIES } from '../../data/initialData';
 import { UserRole } from '../../types';
-import { bazaarApi } from '../../services/api';
+import { authApi } from '../../services/domains/authApi';
 import { SellerRegistrationWizard } from './SellerRegistrationWizard';
 
 type AuthMode = 'signin' | 'register';
@@ -114,22 +114,22 @@ const AuthPageV2Legacy: React.FC<AuthPageV2Props> = ({ registrationRole = 'buyer
           if (!(licenseNumberRef.current?.value || '').trim()) throw new Error('Please enter your driving licence number');
         }
 
-        const identityCheck = await bazaarApi.checkRegistration(email, phone, registrationRole.toUpperCase());
+        const identityCheck = await authApi.checkRegistration(email, phone, registrationRole.toUpperCase());
         if (!identityCheck.success) {
           throw new Error(identityCheck.message);
         }
 
-        const settings = await bazaarApi.getRegistrationOtpSettings();
+        const settings = await authApi.getRegistrationOtpSettings();
         if (!settings.success) throw new Error(settings.message || 'Unable to load registration verification settings');
         if (!settings.emailOtpRequired && !settings.mobileOtpRequired) throw new Error('Registration is temporarily unavailable because contact verification is disabled. Please contact support.');
         const cooldowns: number[] = [];
         if (settings.emailOtpRequired) {
-          const sent = await bazaarApi.sendOtp(email, 'EMAIL', 'REGISTER');
+          const sent = await authApi.sendOtp(email, 'EMAIL', 'REGISTER');
           if (!sent.success) throw new Error(`Email OTP: ${sent.message}`);
           cooldowns.push(Number(sent.resendAfterSeconds) || 20);
         }
         if (settings.mobileOtpRequired) {
-          const sent = await bazaarApi.sendOtp(phone, 'PHONE', 'REGISTER');
+          const sent = await authApi.sendOtp(phone, 'PHONE', 'REGISTER');
           if (!sent.success) throw new Error(`Mobile OTP: ${sent.message}`);
           cooldowns.push(Number(sent.resendAfterSeconds) || 20);
         }
@@ -168,7 +168,7 @@ const AuthPageV2Legacy: React.FC<AuthPageV2Props> = ({ registrationRole = 'buyer
         throw new Error('Please enter your 10-digit mobile number');
       }
 
-      const response = await bazaarApi.sendOtp(identifier, contactMethod === 'email' ? 'EMAIL' : 'PHONE', 'LOGIN');
+      const response = await authApi.sendOtp(identifier, contactMethod === 'email' ? 'EMAIL' : 'PHONE', 'LOGIN');
       if (!response.success) throw new Error(response.message);
 
       resendAfterSeconds = Number(response.resendAfterSeconds) || 20;
@@ -205,7 +205,7 @@ const AuthPageV2Legacy: React.FC<AuthPageV2Props> = ({ registrationRole = 'buyer
         if (!registration) throw new Error('Registration details are missing. Please start registration again.');
         const { name, email, phone, locality, address, wardNumber, vehicleType, vehicleNumber, licenseNumber } = registration;
 
-        const response = await bazaarApi.verifyOtp({
+        const response = await authApi.verifyOtp({
           mode: 'REGISTER',
           name,
           role: registrationRole,
@@ -254,7 +254,7 @@ const AuthPageV2Legacy: React.FC<AuthPageV2Props> = ({ registrationRole = 'buyer
       const identifier = pendingIdentifier;
       if (!identifier) throw new Error('Your verification session is missing. Please request a new OTP.');
 
-      const response = await bazaarApi.verifyOtp({
+      const response = await authApi.verifyOtp({
         mode: 'LOGIN',
         identifier,
         otp: code,
@@ -276,7 +276,7 @@ const AuthPageV2Legacy: React.FC<AuthPageV2Props> = ({ registrationRole = 'buyer
           ? 'PROFESSIONAL'
           : undefined;
       if (requestedProfileRole) {
-        const approval = await bazaarApi.getOnboardingStatus(sessionToken, requestedProfileRole);
+        const approval = await authApi.getOnboardingStatus(sessionToken, requestedProfileRole);
         if (approval.success && approval.status !== 'APPROVED') {
           setOnboardingStatus(approval.status || 'PENDING');
           setPendingToken(sessionToken);
@@ -332,7 +332,7 @@ const AuthPageV2Legacy: React.FC<AuthPageV2Props> = ({ registrationRole = 'buyer
           </div>
           <p className="mt-6 text-xs text-slate-500">You do not need to register again. Keep your email and mobile number available for future updates.</p>
           {pendingToken && onboardingStatus === 'PENDING' && (
-            <button type="button" onClick={async () => { const requestedProfileRole = registrationRole === 'delivery' ? 'DELIVERY' : registrationRole === 'professional' ? 'PROFESSIONAL' : undefined; const approval = await bazaarApi.getOnboardingStatus(pendingToken, requestedProfileRole); if (approval.status === 'APPROVED') { setOnboardingStatus('APPROVED'); setApplicationSubmitted(false); window.location.href = '/'; } else if (approval.status === 'REJECTED') { setOnboardingStatus('REJECTED'); } else { showToast('Your application is still under review.', 'info'); } }} className="mt-5 inline-flex items-center justify-center rounded-xl border border-amber-200 bg-amber-50 px-5 py-2.5 text-xs font-black text-amber-800">Check approval status</button>
+            <button type="button" onClick={async () => { const requestedProfileRole = registrationRole === 'delivery' ? 'DELIVERY' : registrationRole === 'professional' ? 'PROFESSIONAL' : undefined; const approval = await authApi.getOnboardingStatus(pendingToken, requestedProfileRole); if (approval.status === 'APPROVED') { setOnboardingStatus('APPROVED'); setApplicationSubmitted(false); window.location.href = '/'; } else if (approval.status === 'REJECTED') { setOnboardingStatus('REJECTED'); } else { showToast('Your application is still under review.', 'info'); } }} className="mt-5 inline-flex items-center justify-center rounded-xl border border-amber-200 bg-amber-50 px-5 py-2.5 text-xs font-black text-amber-800">Check approval status</button>
           )}
           <a href="/" className="mt-7 inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-6 py-3 text-xs font-black text-white hover:bg-black"><ArrowLeft className="h-4 w-4" /> Return to Bazaar</a>
         </div>
