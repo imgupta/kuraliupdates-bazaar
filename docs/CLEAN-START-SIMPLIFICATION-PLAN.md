@@ -1,6 +1,6 @@
 # Clean-start simplification and loophole-removal plan
 
-**Status (6 December 2026):** Delivery route foundation PRs #490 and #491 are merged. Completion hardening is tracked in PR #498. V70/V71 are present in source but no Oracle rehearsal or application has been performed. The full clean-start/schema-proof work is being consolidated into the second completion PR. No database reset or deployment is authorized by this plan.
+**Status (6 December 2026):** Delivery route foundation PRs #490 and #491, delivery lifecycle/concurrency PR #498, and schema ownership/compatibility PR #499 are merged. V70/V71 and the route lifecycle are present in current source. No Oracle clean-schema rehearsal, live migration-history inspection or database reset has been performed. Remaining clean-start evidence gates are listed in the current-state section below. No database reset or deployment is authorized by this plan.ndation PRs #490 and #491 are merged. Completion hardening is tracked in PR #498. V70/V71 are present in source but no Oracle rehearsal or application has been performed. The full clean-start/schema-proof work is being consolidated into the second completion PR. No database reset or deployment is authorized by this plan.
 **Planning assumption:** Owner intends to clean the target database and recreate users, sellers, products and operational data from scratch. This is not authorization to delete or reset any database.
 
 ## 1. Objective
@@ -301,3 +301,12 @@ Known boundaries carried forward:
 1. PR #498 closes confirmed forward-delivery correctness and API/portal gaps with focused regression coverage.
 2. The second PR completes the cross-domain source inventory, removes only compatibility paths proven to have no required consumers, strengthens migration/schema ownership checks and provides a clean-schema rehearsal package while retaining Flyway.
 3. All tests pass on exact PR heads. No schema reset, live data mutation, migration application or deployment occurs without separate explicit approval.
+
+
+## 10. Current implementation reconciliation (6 December 2026)
+
+- PR #498 merged as `6e3cd2dc5fcfb155dd5717a06f72e35322554a4f`; current main includes rider-first lock ordering for delivery mutations, persisted route lifecycle, dispatchable-ready projections, independent-order completion and separate return pickup handling.
+- PR #499 merged as `54f1759003ffefe81627e7da8193e73dbf3d4d7c`; Flyway remains authoritative, Hibernate schema generation remains disabled/validate-only in checked-in config, and migration version uniqueness/versioned-file/schema ownership guardrails are present.
+- V70 configurable route capacity and V71 persisted delivery routes are present in source. Their presence does not prove application in any Oracle environment.
+- Remaining proof work is operational: approved read-only target identity and `flyway_schema_history`, complete Oracle object/constraint parity, legacy identity/snapshot coverage counts, disposable-schema migration rehearsal, backup/restore evidence and hosted provider/runtime checks.
+- Do not run destructive reset utilities or remove compatibility fallbacks until explicit approval, consumer/data proof and safe rollback conditions exist.

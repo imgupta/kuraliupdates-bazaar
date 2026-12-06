@@ -43,7 +43,7 @@ The repository also contains financial, billing, refund, privacy, audit and onbo
 
 ## Migration inventory and chronology
 
-The current PR1 branch contains 59 migration source files: 47 SQL resource migrations and 12 Java migrations. The exact paths are in the recursive Git tree under backend-java-spring/src/main/resources/db/migration and backend-java-spring/src/main/java/db/migration.
+The current `main` source baseline (6 December 2026) contains 59 migration source files: 47 SQL resource migrations and 12 Java migrations, through V71. The exact paths are listed in the source refresh section below. This is a repository inventory, not proof of which versions have been applied in Oracle.
 `backend-java-spring/src/main/resources/db/migration/`.
 
 Important source milestones in the files actually present in the current tree (Java migration versions are summarized in the Java migration catalogue below):

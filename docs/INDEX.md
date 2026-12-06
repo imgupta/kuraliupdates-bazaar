@@ -42,3 +42,8 @@ This is the canonical map of maintained documentation. Markdown in this reposito
 ## Source traceability rule
 
 For each material feature, keep the end-to-end sequence in [All flows end-to-end](ALL-FLOWS-END-TO-END.md), exact controller paths in [API](API.md), persistence/migration details in [Database](DATABASE.md), role/component ownership in [Portal functional reference](PORTAL-FUNCTIONAL-REFERENCE.md), and money movement/snapshot rules in [Financial and order commerce](FINANCIAL-AND-ORDER-COMMERCE.md). Update these canonical references in the same PR as code. Do not create a second feature document when one of these already owns the subject.
+
+
+## Historical audit interpretation
+
+Documents with an explicit historical snapshot banner preserve evidence and unresolved proof requirements from their stated source baseline. They are not authoritative descriptions of current behavior. Current implementation references are `CURRENT-STATE.md`, `ALL-FLOWS-END-TO-END.md`, `API.md`, `DATABASE.md`, `PORTAL-FUNCTIONAL-REFERENCE.md` and the applicable buyer/seller/finance/security domain references.
