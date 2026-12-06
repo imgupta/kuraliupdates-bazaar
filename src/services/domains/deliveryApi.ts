@@ -4,7 +4,7 @@
  * exposes delivery lifecycle operations. Keep server lifecycle state authoritative.
  */
 import { API_BASE_URL } from '../http/apiConfig';
-import { mapBackendOrder, type BackendOrder } from '../../entities/orderMapping';
+import type { Order } from '../../types';
 import type {
   AvailableDeliveryJobResponse,
   DeliveryAgentProfile,
@@ -15,37 +15,52 @@ import { trackingApi } from './trackingApi';
 
 const authHeaders = (token: string) => ({ Accept: 'application/json', Authorization: `Bearer ${token}` });
 
-const toOrderMapperInput = (job: DeliveryJobResponse | AvailableDeliveryJobResponse): BackendOrder => {
+export const toDeliveryOrderViewModel = (
+  job: DeliveryJobResponse | AvailableDeliveryJobResponse,
+): Order => {
   const assigned = 'buyerName' in job;
-  const items = assigned ? job.items.map(item => ({
-    productId: item.productId || '',
-    title: item.title || '',
-    quantity: Number(item.quantity || 0),
-    unitPrice: 0,
-    totalPrice: 0,
-  })) : [];
+  const items = assigned
+    ? job.items.map(item => ({
+        productId: item.productId || '',
+        title: item.title || '',
+        quantity: Number(item.quantity || 0),
+        unitPrice: 0,
+        totalPrice: 0,
+      })) as unknown as Order['items']
+    : [];
+
   return {
-    orderId: job.orderId,
-    buyerEmail: '',
+    id: job.orderId,
     buyerName: assigned ? job.buyerName || '' : '',
     buyerPhone: assigned ? job.buyerPhone || '' : '',
+    buyerEmail: '',
     deliveryAddress: assigned ? job.deliveryAddress || '' : '',
-    deliveryLocality: job.deliveryLocality || '',
-    totalAmount: 0,
-    deliveryFee: 0,
-    paymentMethod: 'COD',
-    status: job.status,
-    deliveryAgentId: assigned ? job.deliveryAgentId || undefined : undefined,
+    deliveryLocality: job.deliveryLocality || 'Kurali',
+    deliveryLatitude: assigned && job.deliveryLatitude != null ? Number(job.deliveryLatitude) : undefined,
+    deliveryLongitude: assigned && job.deliveryLongitude != null ? Number(job.deliveryLongitude) : undefined,
+    items,
+    sellerId: '',
     sellerName: job.sellerName || '',
     sellerAddress: job.sellerAddress || '',
-    sellerLocality: job.sellerLocality || '',
-    checkoutGroupId: job.checkoutGroupId || undefined,
-    fulfilmentStatus: job.fulfilmentStatus || undefined,
-    fulfilmentMode: job.fulfilmentMode || 'DELIVERY',
+    sellerLocality: job.sellerLocality || job.deliveryLocality || 'Kurali',
+    subtotal: 0,
+    billDiscountAmount: 0,
+    couponDiscountAmount: 0,
+    deliveryFee: 0,
+    isFreeDelivery: true,
+    totalAmount: 0,
+    paymentMethod: 'COD',
+    paymentStatus: 'pending',
+    status: String(job.status || 'READY_FOR_PICKUP').toLowerCase() as Order['status'],
     placedAt: job.placedAt || '',
+    deliveryAgentId: assigned ? job.deliveryAgentId || undefined : undefined,
+    deliveryOtp: '',
+    fulfilmentMode: job.fulfilmentMode || 'DELIVERY',
+    checkoutGroupId: job.checkoutGroupId || undefined,
     distanceKm: Number(job.distanceKm || 0),
-    items,
-  } as BackendOrder;
+    estimatedDeliveryMins: job.estimatedDeliveryMins == null ? undefined : Number(job.estimatedDeliveryMins),
+    statusUpdates: [],
+  };
 };
 
 export const deliveryApi = {
@@ -75,7 +90,7 @@ export const deliveryApi = {
     return data as DeliveryAgentProfile;
   },
 
-  async getDeliveryAvailableJobs(): Promise<ReturnType<typeof mapBackendOrder>[]> {
+  async getDeliveryAvailableJobs(): Promise<Order[]> {
     const token = localStorage.getItem('kurali_auth_token');
     if (!token) throw new Error('Your delivery session has expired. Please sign in again.');
     const res = await fetch(`${API_BASE_URL}/delivery/jobs/available`, {
@@ -84,7 +99,7 @@ export const deliveryApi = {
     const data: unknown = await res.json().catch(() => null);
     if (!res.ok) throw new Error((data as any)?.message || (data as any)?.error || `Unable to load available delivery jobs (HTTP ${res.status})`);
     const jobs = Array.isArray(data) ? data as AvailableDeliveryJobResponse[] : [];
-    return jobs.map(job => mapBackendOrder(toOrderMapperInput(job)));
+    return jobs.map(toDeliveryOrderViewModel);
   },
 
   async getCurrentRoute(): Promise<DeliveryRouteResponse> {
@@ -98,7 +113,7 @@ export const deliveryApi = {
     return (data || { active: false, stops: [], orders: [] }) as DeliveryRouteResponse;
   },
 
-  async getMyAssignedJobs(): Promise<ReturnType<typeof mapBackendOrder>[]> {
+  async getMyAssignedJobs(): Promise<Order[]> {
     const token = localStorage.getItem('kurali_auth_token');
     if (!token) return [];
     const res = await fetch(`${API_BASE_URL}/delivery/jobs/mine`, {
@@ -107,7 +122,7 @@ export const deliveryApi = {
     const data: unknown = await res.json().catch(() => []);
     if (!res.ok) throw new Error((data as any)?.message || (data as any)?.error || `Unable to load assigned deliveries (HTTP ${res.status})`);
     const jobs = Array.isArray(data) ? data as DeliveryJobResponse[] : [];
-    return jobs.map(job => mapBackendOrder(toOrderMapperInput(job)));
+    return jobs.map(toDeliveryOrderViewModel);
   },
 
   async claimDeliveryJob(orderId: string, agentId: string): Promise<boolean> {
