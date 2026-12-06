@@ -271,7 +271,7 @@ public class SellerService {
             if (routeId != null) {
                 jdbcTemplate.update("""
                     UPDATE DELIVERY_ROUTE_STOPS
-                       SET STATUS='CANCELLED',COMPLETED_AT=CURRENT_TIMESTAMP
+                       SET STATUS='SKIPPED',COMPLETED_AT=CURRENT_TIMESTAMP
                      WHERE ROUTE_ID=? AND ORDER_ID=? AND STOP_TYPE='BUYER_DROPOFF'
                     """, routeId, order.getOrderId());
             }
