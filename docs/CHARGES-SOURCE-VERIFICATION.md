@@ -1,0 +1,105 @@
+# Unified seller charges — source verification
+
+**Status:** Source verification for PR A; implementation not yet applied.  
+**Verified branch:** `main`  
+**Verified source SHA:** `e7dbc534a305af323de5459f984eb7cffde3e24f`  
+**Verification date:** 6 December 2026
+
+This document records the existing implementation before the unified charges work. It does not certify shared-staging Oracle migration state, provider configuration, settlement or legal/tax treatment.
+
+## 1. Existing delivery fee calculation
+
+### Single-seller checkout
+
+`backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/OrderService.java` calculates a seller-specific free-delivery threshold (fallback ₹499) and a seller base fee (fallback ₹35) at lines 358–360. This path does not apply the admin-configured per-kilometre fee. It uses `SellerEntity.minOrderForFreeDelivery` and `SellerEntity.baseDeliveryFee`.
+
+### Multi-seller checkout
+
+The same service calculates a combined route charge at lines 150–195 using `DeliveryConfigurationService.customerBaseFee()`, `customerPerKmFee()`, and the route distance from `GoogleRoutesService`. It allocates the total to seller orders proportionally by subtotal, assigning the final remainder to the last seller order so allocations reconcile to the checkout charge.
+
+**Finding:** Single- and multi-seller checkout currently use different delivery-fee paths. Seller free-delivery thresholds are applied in the single-seller path; the multi-seller path applies a combined route calculation instead.
+
+## 2. Buyer direct-payment amount
+
+`backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerDirectPaymentService.java` snapshots `order.getTotalAmount()` into `ORDER_SELLER_PAYMENTS.EXPECTED_AMOUNT` when creating UPI instructions and updates that amount when checkout totals change (lines 135–140 and 154–157).
+
+**Finding:** The order delivery fee is included in the buyer's seller-direct UPI expected amount. The funds remain buyer-to-seller; KU does not collect product funds.
+
+## 3. Existing rider payout snapshots and persisted routes
+
+`DeliveryService.java` currently:
+- For an individually claimed order, snapshots configured `RIDER_BASE_PAYOUT` (fallback ₹45) plus distance multiplied by `RIDER_PER_KM_PAYOUT` (fallback ₹22), lines 85–105.
+- For a combined seller checkout, calculates one group payout from the configured base and route distance, stores it on the first child order and stores zero on the other children, lines 130–178.
+- At delivery completion, totals the order payout snapshots and records completion; the source also supports a legacy fallback where a snapshot is absent (around lines 320–375).
+
+V70 adds route-capacity settings. V71 creates `DELIVERY_ROUTES`, `DELIVERY_ROUTE_ORDERS` and `DELIVERY_ROUTE_STOPS` to persist operational route membership and ordered stops.
+
+**Finding:** Persisted route projections are operational routing records. They do not constitute a rider payout ledger. A route can contain independently completed buyer orders; the existing checkout-group payout snapshot is not proof that all orders on a persisted route share one financial payout.
+
+## 4. Existing product commission accrual
+
+`SellerCommercialLedgerService.accrueCommission` returns unless the order is `PAID`. It reads the immutable order snapshot's effective commission terms when available, otherwise uses the legacy effective-date lookup. It accrues only for commission/hybrid pricing models, computes INR amounts using `BigDecimal`, and inserts a unique commission row only once (source file lines 20–95).
+
+Delivery completion invokes this accrual after marking COD paid; UPI must be seller-confirmed paid. `SellerDirectPaymentService` also retries accrual when a seller confirms payment after an order has already reached a completed/delivered state (around lines 225–245).
+
+**Finding:** Commission accrual is currently payment-dependent and has a later-payment retry path. PR A must not change this trigger without explicit approval.
+
+## 5. Existing seller billing, subscription and allocation
+
+- V63–V66 and related billing migrations establish seller prepaid balances/ledger, top-ups, invoices, invoice lines, allocations, adjustments and proofs.
+- `SellerBillingInvoiceService` bills commission, commission reversals and seller platform-fee rows as separate unbilled line types (around lines 177–197).
+- Prepaid allocation locks the seller row and allocates to issued invoices in due-date order (around lines 208–250).
+- `SellerSubscriptionBillingService` creates monthly subscription invoices for effective seller commercial terms with subscription/hybrid pricing and a positive monthly fee; duplicate invoice creation is ignored idempotently.
+
+**Finding:** Existing subscription invoicing and prepaid allocation exist. These should be reused rather than duplicated.
+
+## 6. Existing billing enforcement
+
+The current seller order transition path validates seller ownership, legal status transitions and UPI payment confirmation before readiness. No PREPAID/POSTPAID billing-mode, minimum-balance or credit-exposure gate was found in the inspected order-acceptance path.
+
+**Finding:** Existing prepaid balance and invoice allocation are not order-acceptance enforcement.
+
+## 7. Existing platform-fee configuration
+
+- V64 creates legacy seller-side platform-fee rules and `SELLER_ORDER_CHARGES`, constrained to `PLATFORM_FEE`.
+- V67 creates `BUYER_PLATFORM_FEE_RULES` and immutable buyer financial snapshot columns/components.
+- V69 adds review/audit fields. New buyer-fee drafts are inactive and unapproved by default.
+- `OrderFinancialSnapshotService` and `OrderFinancialSnapshotCalculator` capture buyer financial snapshots. The current snapshot calculator returns buyer platform fee as zero in the inspected path.
+- The current commercial ledger still contains a seller-side platform-fee accrual path for legacy rules/snapshots.
+
+**Owner decision for this work:** Platform fee is exclusively buyer-facing, collected directly by the seller and payable by the seller to KU. Seller charges are product commission (admin-configurable; an explicitly configured 0% is valid) and monthly subscription. New seller platform-fee charging must not be created. Historical seller platform-fee records remain immutable and must not be rewritten.
+
+## 8. Seller delivery-charge component and rider payout ledger
+
+No dedicated seller delivery-charge receivable component was found in the inspected schema. V64's `SELLER_ORDER_CHARGES` only permits `PLATFORM_FEE`. V67's delivery classification is a review/classification record, not a seller delivery-charge ledger.
+
+No append-only rider payout ledger was found. Current rider compensation is represented by `ORDERS.RIDER_PAYOUT_SNAPSHOT`, its timestamp and delivery-agent cumulative earnings fields.
+
+## 9. Confirmed owner policy for PR A
+
+1. Admin configures delivery base charge and per-kilometre charge.
+2. Use one unified distance/route-based calculation for single- and multi-seller checkout.
+3. Seller configures the free-delivery threshold. A buyer-visible free-delivery benefit does not erase the seller's delivery-charge liability.
+4. The buyer-visible delivery fee is paid directly to the seller. The seller owes the full calculated delivery charge to KU.
+5. KU delivery commission is deducted from the delivery charge; the remainder is the rider payout. Do not add a second payout on top.
+6. Product commission is admin-configurable per seller. Explicit 0% is valid; absent configuration is `UNCONFIGURED`, not 0%.
+7. Monthly subscription is a separate admin-configurable seller charge.
+8. COD remains available. The COD cash-custody condition is WARN-only; do not disable COD or invent a custody/remittance flow.
+9. For seller-caused delivery failure after rider pickup, the seller owes the rider payout and must refund the customer.
+10. Preserve buyer-to-seller product payment semantics, auth/OTP rules and immutable historical snapshots.
+11. Statements remain commercial statements with tax `NOT_ASSESSED`. Do not implement GST/statutory tax invoices/TCS/TDS or activate tax rules.
+12. Flyway changes are additive. Do not reset shared staging or rewrite applied migrations.
+
+## 10. Items intentionally not assumed
+
+- Delivery commission has no default rate. It must remain `UNCONFIGURED` until explicitly configured; the admin simulator must show sample delivery charge, KU commission and rider share.
+- Product commission accrual remains on the existing delivered-and-paid trigger until an explicit change is approved.
+- Minimum rider payout floor has not been approved; do not silently impose one.
+- Buyer-caused failed-delivery liability/reversal treatment remains unresolved; do not invent it.
+- Billing grace policy belongs to PR B and remains subject to owner confirmation.
+- COD WARN is distinct from billing WARN-ONLY.
+- No email provider is to be wired for billing notices without approval.
+
+## 11. Staging evidence boundary
+
+Source migrations observed through V71. Source inspection does not prove whether V70/V71 or future migrations are applied to shared staging. No shared-staging migration, reset or deployment was performed as part of this verification.
