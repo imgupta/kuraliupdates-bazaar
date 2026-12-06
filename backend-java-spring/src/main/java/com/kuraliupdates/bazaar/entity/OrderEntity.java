@@ -34,7 +34,9 @@ public class OrderEntity {
     @Column(name = "KU_DELIVERY_COMMISSION_RATE_SNAPSHOT", precision = 7, scale = 4) private BigDecimal kuDeliveryCommissionRateSnapshot;
     @Column(name = "KU_DELIVERY_COMMISSION_SNAPSHOT", precision = 12, scale = 2) private BigDecimal kuDeliveryCommissionSnapshot;
     @Column(name = "RIDER_PAYOUT_AMOUNT_SNAPSHOT", precision = 12, scale = 2) private BigDecimal riderPayoutAmountSnapshot;
-    @Column(name = "DELIVERY_ECONOMICS_STATUS", nullable = false, length = 20) private String deliveryEconomicsStatus;
+    @Builder.Default
+    @Column(name = "DELIVERY_ECONOMICS_STATUS", nullable = false, length = 20)
+    private String deliveryEconomicsStatus = "UNCONFIGURED";
     @Column(name = "COMBINED_DELIVERY_BATCH_ID", length = 64) private String combinedDeliveryBatchId;
     @Column(name = "SUBTOTAL", nullable = false, precision = 10, scale = 2) private BigDecimal subtotal;
     @Column(name = "BILL_DISCOUNT_AMOUNT", precision = 10, scale = 2) private BigDecimal billDiscountAmount;
