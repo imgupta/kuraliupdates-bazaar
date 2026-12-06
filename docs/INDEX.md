@@ -37,3 +37,8 @@ This is the canonical map of maintained documentation. Markdown in this reposito
 - Do not preserve stale PR status, old branch baselines or historical test results in current functional references.
 - Do not delete migrations, security boundaries, compatibility paths, or financial/audit records merely because they appear old. Require consumer/data proof.
 - Distinguish source implementation, automated test evidence, hosted runtime evidence and legal/provider approval.
+
+
+## Source traceability rule
+
+For each material feature, keep the end-to-end sequence in [All flows end-to-end](ALL-FLOWS-END-TO-END.md), exact controller paths in [API](API.md), persistence/migration details in [Database](DATABASE.md), role/component ownership in [Portal functional reference](PORTAL-FUNCTIONAL-REFERENCE.md), and money movement/snapshot rules in [Financial and order commerce](FINANCIAL-AND-ORDER-COMMERCE.md). Update these canonical references in the same PR as code. Do not create a second feature document when one of these already owns the subject.

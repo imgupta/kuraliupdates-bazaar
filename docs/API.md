@@ -1,6 +1,6 @@
 # Backend API reference
 
-**Source baseline:** `main` at `d6b65c10dff1f91e79b96e69812b1a2229a490e4` (1 December 2026).  
+**Source baseline:** `main` at `54f1759003ffefe81627e7da8193e73dbf3d4d7c` (6 December 2026).  
 **Backend:** Spring Boot application in `backend-java-spring`.  
 **API base:** `/api/v1` is the configured frontend base prefix; Spring controller mappings below are application-relative paths (the deployment/proxy supplies the prefix where configured).  
 **Authority:** controller annotations and method bodies, request/response DTOs, services, security filters and tests. This document is a source index and contract guide; it does not claim a complete OpenAPI export or runtime verification.
@@ -532,3 +532,161 @@ These operations can provision or delete synthetic data. Never call them against
 - AdminDeliveryAgentResponse: agentId, userId, fullName, phone, email, avatarUrl, vehicleType, vehicleNumber, licenseNumber, status, availableForJobs, rating, totalTrips, todayEarnings, totalEarnings, currentLocality, wardNumber, currentLatitude, currentLongitude, locationUpdatedAt, registeredAt.
 - AdminSearchTrendResponse: query, searchCount.
 - AdminSellerResponse: sellerId, userId, storeName, ownerName, email, phone, avatarUrl, category, address, locality, distanceKm, latitude, longitude, locationVerified, rating, reviewCount, status, storeOpen, gstNumber, fssaiNumber, minOrderForFreeDelivery, baseDeliveryFee, description, registeredAt, approvedAt, businessType, registeredBusinessName, shopNumber, wardNumber, streetLocality, pinCode, landmark, gstVerificationStatus, fssaiVerificationStatus, fssaiLicenseType, fssaiExpiryDate, openingTime, closingTime, weeklyClosedDay, preparationMinutes, agreementVersion, agreementAcceptedAt. Proxy IP and E2E run metadata are intentionally excluded by DTO comment.
+
+
+---
+
+## Source refresh and endpoint coverage (6 December 2026)
+
+**Verified source baseline:** `main` `54f1759003ffefe81627e7da8193e73dbf3d4d7c`. The existing route inventory above is retained; this refresh records the additional/current domain endpoints and implementation boundaries found in the controller tree. Paths below are application-relative; prepend `/api/v1` where the runtime context path is enabled. Exact DTO fields, security matcher, validation and response shape must be read from the linked controller/service/DTO; this index intentionally does not invent JSON schemas.
+
+### Buyer commerce, payments, tracking and returns
+
+| Verb | Path | Controller / purpose |
+|---|---|---|
+| GET | `/buyers/delivery-estimate` | BuyerController: configured delivery estimate |
+| GET | `/buyers/products/search` | BuyerController: product search |
+| POST | `/buyers/orders` | BuyerController: single-seller order |
+| POST | `/buyers/orders/checkout` | BuyerController: multi-seller checkout |
+| POST | `/buyers/orders/{orderId}/cancel` | BuyerController: buyer cancellation |
+| POST | `/buyers/orders/{orderId}/confirm-pickup` | BuyerController: buyer pickup confirmation |
+| GET | `/buyers/me/orders` | BuyerController: buyer-owned order history |
+| GET | `/buyers/orders/{orderId}/item-adjustments` | BuyerController: item adjustment batches |
+| POST | `/buyers/order-adjustments/{batchId}/refund-destination` | BuyerController: refund destination capture |
+| GET | `/buyers/orders/{orderId}/track` | BuyerController: order tracking |
+| GET | `/buyers/orders/sellers/{sellerId}/payment-options` | BuyerPaymentController |
+| GET | `/buyers/orders/checkout-groups/{checkoutGroupId}/payments` | BuyerPaymentController |
+| GET | `/buyers/orders/{orderId}/payment` | BuyerPaymentController |
+| POST | `/buyers/orders/{orderId}/payment/utr` | BuyerPaymentController: payment reference |
+| POST | `/buyers/orders/{orderId}/payment/refund` | BuyerPaymentController: buyer refund request |
+| GET | `/buyers/orders/issues` | BuyerPaymentController: issue list |
+| POST | `/buyers/orders/{orderId}/issues` | BuyerPaymentController: report issue |
+| GET | `/buyers/orders/{orderId}/return-eligibility` | SellerReturnController |
+| POST | `/buyers/orders/{orderId}/returns` | SellerReturnController |
+| GET | `/buyers/me/returns` | SellerReturnController |
+| GET | `/tracking/orders/{orderId}` | DeliveryTrackingController |
+| POST | `/tracking/delivery/{agentId}/location` | DeliveryTrackingController |
+
+### Delivery and Daily Help
+
+| Verb | Path | Controller / purpose |
+|---|---|---|
+| GET | `/delivery/me` | DeliveryController: current agent |
+| PUT | `/delivery/me/availability` | DeliveryController |
+| GET | `/delivery/jobs/available` | DeliveryController |
+| GET | `/delivery/route` | DeliveryController: persisted active route |
+| GET | `/delivery/jobs/mine` | DeliveryController |
+| POST | `/delivery/jobs/{orderId}/claim` | DeliveryController |
+| POST | `/delivery/jobs/checkout/{checkoutGroupId}/claim` | DeliveryController |
+| POST | `/delivery/jobs/{orderId}/confirm-pickup` | DeliveryController |
+| POST | `/delivery/jobs/{orderId}/resend-otp` | DeliveryController |
+| POST | `/delivery/jobs/{orderId}/verify-otp` | DeliveryController |
+| GET | `/daily-help/services` | DailyHelpController |
+| GET | `/daily-help/availability` | DailyHelpController |
+| POST | `/daily-help/bookings` | DailyHelpController |
+| GET | `/daily-help/bookings` | DailyHelpController |
+| GET | `/daily-help/bookings/latest` | DailyHelpController |
+| GET | `/daily-help/bookings/{bookingId}` | DailyHelpController |
+| POST | `/daily-help/bookings/{bookingId}/cancel` | DailyHelpController |
+| POST | `/daily-help/bookings/{bookingId}/status` | DailyHelpController |
+| POST | `/daily-help/bookings/{bookingId}/start` | DailyHelpController |
+| POST | `/daily-help/bookings/{bookingId}/complete` | DailyHelpController |
+| POST | `/daily-help/professionals/register` | DailyHelpController |
+| GET | `/daily-help/professionals/by-phone/{phone}` | DailyHelpController |
+| POST | `/daily-help/professionals/{professionalId}/availability` | DailyHelpController |
+| GET/POST/DELETE | `/daily-help/professionals/{professionalId}/slots[/{slotId}]` | DailyHelpController |
+| GET | `/daily-help/professionals/{professionalId}/jobs/available` | DailyHelpController |
+| POST | `/daily-help/professionals/{professionalId}/jobs/{bookingId}/accept` | DailyHelpController |
+| GET | `/daily-help/professionals/{professionalId}/jobs` | DailyHelpController |
+| GET | `/daily-help/professionals/{professionalId}/earnings` | DailyHelpController |
+| GET/POST | `/delivery/returns/available`, `/delivery/returns/mine` | SellerReturnController |
+| POST | `/delivery/returns/{returnId}/claim`, `/pickup`, `/handover` | SellerReturnController |
+
+### Seller, onboarding, documents, purchase invoices and commercial records
+
+| Verb | Path | Controller / purpose |
+|---|---|---|
+| POST | `/sellers/register` | SellerController: legacy/direct registration entry |
+| GET | `/sellers/me` | SellerController |
+| PUT | `/sellers/me/address`, `/availability` | SellerController |
+| GET/POST | `/sellers/me/products` | SellerController |
+| PUT/DELETE | `/sellers/me/products/{productId}` | SellerController |
+| GET | `/sellers/me/orders`, `/order-adjustments` | SellerController |
+| POST | `/sellers/me/orders/{orderId}/unavailable-items` | SellerController |
+| POST | `/sellers/me/order-adjustments/{batchId}/refund/destination`, `/refund/start`, `/refund/complete`, `/refund/failed` | SellerController |
+| POST | `/sellers/me/orders/{orderId}/status` | SellerController |
+| GET/POST | `/sellers/me/discounts` | SellerController |
+| DELETE | `/sellers/me/discounts/{ruleId}` | SellerController |
+| GET/PUT/DELETE | `/sellers/me/draft` | SellerRegistrationDraftController |
+| POST | `/seller-registration/leads` | SellerOnboardingLeadController |
+| POST | `/seller-registration/leads/{leadId}/send-contact-otps`, `/verify-contact`, `/callback` | SellerOnboardingLeadController |
+| POST | `/seller-applications/self` | SellerApplicationController |
+| GET/PUT | `/seller-applications/{id}` | SellerApplicationController |
+| POST | `/seller-applications/{id}/documents`, `/submit` | SellerApplicationController |
+| GET | `/seller-applications/{id}/documents` | SellerApplicationController |
+| GET/POST/PUT | `/admin/seller-applications[/{id}]` | SellerApplicationController |
+| POST | `/admin/seller-applications/{id}/documents`, `/submit` | SellerApplicationController |
+| PATCH | `/admin/seller-applications/{id}/status` | SellerApplicationController |
+| GET | `/admin/seller-applications/{id}/audit` | SellerApplicationReviewController |
+| PATCH | `/admin/seller-applications/{id}/assignment`, `/documents/{documentId}/review` | SellerApplicationReviewController |
+| GET | `/admin/seller-applications/{id}/documents/{documentId}/download` | SellerApplicationReviewController |
+| POST/GET | `/sellers/me/documents` | SellerDocumentController |
+| GET | `/admin/sellers/{sellerId}/documents`, `/{documentId}` | SellerDocumentController |
+| POST | `/admin/sellers/{sellerId}/documents/{documentId}/scan`, `/verification` | SellerDocumentController |
+| POST | `/sellers/me/purchase-invoices` | SellerBusinessController: invoice upload |
+| GET | `/sellers/me/purchase-invoices`, `/{invoiceId}` | SellerBusinessController |
+| POST | `/sellers/me/purchase-invoices/{invoiceId}/retry-ocr`, `/items`, `/items/{itemId}/skip`, `/post-to-inventory`, `/complete-review` | SellerBusinessController |
+| PUT | `/sellers/me/purchase-invoices/{invoiceId}/items/{itemId}` | SellerBusinessController |
+| GET | `/sellers/me/commercial-terms`, `/subscription-invoices`, `/commission-ledger` | SellerBusinessController |
+| GET/PUT | `/sellers/me/payment-destination` | SellerPaymentController |
+| GET | `/sellers/me/complaints`, `/complaints/summary`, `/payments` | SellerPaymentController |
+| POST | `/sellers/me/complaints/{issueId}/response`, `/payments/{paymentId}/decision`, `/payments/{paymentId}/refund` | SellerPaymentController |
+| GET | `/sellers/me/billing`, `/billing/invoices`, `/billing/invoices/{invoiceId}`, `/billing/invoices/{invoiceId}/pdf` | SellerBillingController |
+| POST | `/sellers/me/prepaid-topups` | SellerBillingController |
+| POST | `/sellers/me/returns/{returnId}/decision`, `/receipt`, `/refund` | SellerReturnController |
+
+### Admin, finance, privacy, diagnostics and test-only endpoints
+
+| Verb | Path | Controller / purpose |
+|---|---|---|
+| GET | `/admin/buyers`, `/admin/sellers`, `/admin/delivery`, `/admin/sellers/pending`, `/admin/delivery/pending`, `/admin/daily-help/helpers` | AdminController |
+| PATCH | `/admin/sellers/{sellerId}`, `/admin/buyers/{userId}` | AdminController |
+| POST | `/admin/sellers/{sellerId}/approve`, `/reject`; `/admin/delivery/{agentId}/approve`, `/reject` | AdminController |
+| POST | `/admin/daily-help/helpers/{professionalId}/verification`, `/availability` | AdminController |
+| GET/PUT | `/admin/daily-help/configuration`, `/admin/delivery/configuration` | AdminController |
+| GET/POST/PUT | `/admin/daily-help/services[/{serviceId}]` | AdminController |
+| GET | `/admin/accounts`, `/admin/accounts/{userId}/audit` | AdminController |
+| POST | `/admin/accounts/{userId}/status`, `/revoke-sessions` | AdminController |
+| GET/PATCH/POST/PUT | `/admin/orders[/{orderId}]`, `/admin/orders/{orderId}/cancel`, `/items`, `/history`, `/notes`, `/refunds`, `/refunds/{refundId}/processed` | AdminOrderController |
+| GET | `/admin/diagnostics` | AdminDiagnosticsController |
+| GET/POST/PUT | `/admin/financial-configuration`, `/seller-tax-profiles`, `/tax-rules`, `/buyer-platform-fee-rules`, `/ku-tax-profiles`, `/delivery-classifications` | AdminFinancialConfigurationController |
+| POST | `/admin/financial-configuration/{configurationType}/{configurationId}/decision` | AdminFinancialConfigurationController |
+| PUT | `/admin/sellers/{sellerId}/commercial-terms` | AdminSellerCommercialController |
+| POST | `/admin/sellers/subscription-invoices/generate`, `/admin/sellers/{sellerId}/subscription-invoices/{invoiceId}/record-payment` | AdminSellerCommercialController |
+| GET | `/admin/sellers/subscription-invoices` | AdminSellerCommercialController |
+| GET | `/admin/seller-financial-reconciliation/sellers`, `/sellers/{sellerId}/orders`, `/summary`, `/issues`, `/orders/{orderId}` | AdminSellerFinancialReconciliationController |
+| GET/POST | `/admin/seller-billing/sellers/{sellerId}/invoices/preview`, `/invoices` | AdminSellerFinancialReconciliationController |
+| GET | `/admin/seller-financial-reports/summary` | AdminSellerFinancialReportsController |
+| POST | `/admin/seller-billing/invoices/{invoiceId}/debit-notes` | AdminSellerBillingDebitNoteController |
+| GET | `/admin/seller-billing/topups`, `/admin/seller-billing/topups/{topupId}/proofs[/{proofId}]` | Billing/top-up proof controllers |
+| GET/POST | `/admin/payment-destinations`, `/admin/payment-destinations/order-issues` | AdminSellerPaymentController |
+| PATCH/PUT/POST | `/admin/payment-destinations/order-issues/{issueId}`, `/complaint-suspension-policy`, `/{sellerId}/cod`, `/{sellerId}/activation`, `/{sellerId}/review` | AdminSellerPaymentController |
+| GET/PUT | `/seller-service-area` | SellerServiceAreaController |
+| GET/PUT | `/admin/seller-registration/otp-settings` | SellerRegistrationOtpConfigController |
+| GET | `/admin/seller-registration/otp-settings/history` | SellerRegistrationOtpConfigController |
+| GET | `/admin/mfa/status` | AdminMfaController |
+| POST | `/admin/mfa/enroll`, `/confirm`, `/verify` | AdminMfaController |
+| GET/POST/PUT | `/privacy/notice-metadata`, `/me/privacy/notice-acknowledgement`, `/me/privacy/requests` | PrivacyComplianceController |
+| GET/PUT | `/admin/privacy/requests`, `/admin/compliance/requirements` | PrivacyComplianceController |
+| GET/POST | `/negotiations`, `/negotiations/notifications`, `/negotiations/{chatId}/messages`, `/negotiations/{chatId}/offers/{offerId}/respond` | NegotiationChatController |
+| GET/POST | `/buyers/orders/{orderId}/financial-summary`, `/sellers/me/orders/{orderId}/financial-summary` | OrderFinancialReadController (read-only financial views) |
+| POST | `/analytics/search` | SearchAnalyticsController |
+| GET | `/health/live`, `/health`, `/health/ready` | HealthController |
+| POST | `/e2e/auth/token`, `/e2e/fixtures/prepare/{runId}`, `/e2e/fixtures/portal-handoff-expiry-cleanup/{runId}`, `/e2e/fixtures/rate-limit-probe/{runId}`, `/e2e/cleanup/{runId}` | E2E-only; run-scoped guard |
+| GET | `/e2e/otp/ready`, `/e2e/otp/latest` | E2E-only; shared-run guard |
+
+**Known contract nuance:** some paths above share a controller class but have distinct authorization/ownership logic. `GET /auth/csrf` is not a bearer-token substitute; cookie-authenticated browser mutations use the configured CSRF contract. Admin endpoints require the admin security chain and may have additional permission, audit or MFA checks. E2E paths are never product APIs. The two financial-summary routes are GET operations; no mutation route is implied.
+
+### Frontend API ownership
+
+The current web client is split into domain modules under `src/services/domains/`: `authApi`, `adminApi`, `buyerApi`, `buyerOrdersApi`, `buyerPaymentsApi`, `buyerReturnsApi`, `catalogApi`, `dailyHelpApi`, `dailyHelpProviderApi`, `deliveryApi`, `deliveryReturnsApi`, `negotiationChatApi`, `sellerApi`, `sellerOnboardingApi`, `sellerPaymentsApi`, `sellerPurchaseInvoiceApi`, `sellerReturnsApi` and `trackingApi`. Shared transport/configuration is in `src/services/http/apiConfig.ts` and `secureApiFetch.ts`; wire DTO aliases live in `src/services/apiTypes.ts`. The API client may retain compatibility mappers for legacy response shapes; do not remove them without tracing every portal/component consumer and the backend wire contract.

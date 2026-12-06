@@ -1,6 +1,6 @@
 # Database and schema reference
 
-**Source baseline:** `main` at `d6b65c10dff1f91e79b96e69812b1a2229a490e4` (1 December 2026).  
+**Source baseline:** `main` at `54f1759003ffefe81627e7da8193e73dbf3d4d7c` (6 December 2026).  
 **Database engine:** Oracle. **Migration authority:** Flyway SQL/Java migrations under `backend-java-spring/src/main/resources/db/migration`.  
 **Important:** this document describes source-controlled schema intent. It is not a live Oracle catalogue and does not prove which migrations are applied to any shared environment.
 
@@ -293,3 +293,104 @@ The JPA field map now covers all 22 entity classes. It does not imply every enti
 ## Proposed clean-start schema strategy
 
 See [Clean-start simplification plan](CLEAN-START-SIMPLIFICATION-PLAN.md) for the proposed fresh-schema baseline, legacy table/column removal inventory and reset rehearsal. This section does not authorize a reset. Existing Flyway migrations must not be rewritten for an environment where they have already been applied; a clean baseline is only for a verified new empty schema, with a separate forward-migration path where history must be retained. The target Oracle database/schema must be explicitly identified and backed up before any destructive operation.
+
+
+---
+
+## Source refresh: complete migration and persistence inventory (6 December 2026)
+
+**Verified source baseline:** `main` `54f1759003ffefe81627e7da8193e73dbf3d4d7c`. The recursive repository tree contains 59 Flyway migration source files through V71: 47 SQL resource migrations and 12 Java migrations. This is a source-file count only, not a statement that all versions have run in Oracle.
+
+### Complete migration filename inventory
+
+```text
+V14__NegotiationChatSchema.java
+V15__E2eRunScopedCleanup.java
+V16__Link_role_profiles_to_users.java
+V17__Admin_account_permissions_control.java
+V18__Seller_and_rider_availability.java
+V19__Multi_seller_delivery_foundation.java
+V20__Pickup_fulfilment_and_rider_payout_snapshots.java
+V21__Configurable_otp_resend_timeout.java
+V22__BargainLifecycleAndNotifications.java
+V22_1__seller_compliance_and_documents.sql
+V23__seller_service_area_config.sql
+V24__seller_service_area_audit_history.sql
+V25__seller_registration_drafts.sql
+V26__seller_document_malware_scan_quarantine.sql
+V27__seller_onboarding_leads.sql
+V28__seller_registration_otp_admin_config.sql
+V29__registration_otp_config_audit.sql
+V30__allow_seller_registration_otp_types.sql
+V31__persist_portal_handoffs.sql
+V32__tag_synthetic_e2e_fixtures.sql
+V33__api_rate_limit_buckets.sql
+V34__enforce_one_default_address_per_user.sql
+V35__bind_active_role_to_user_sessions.sql
+V36__serialize_e2e_cleanup_transactions.sql
+V37__shared_seller_applications.sql
+V38__link_seller_users_to_shared_applications.sql
+V39__admin_order_operations.sql
+V40__privacy_and_compliance_controls.sql
+V41__Partner_ward_numbers.java
+V42__daily_help_turnaround_configuration.sql
+V43__hash_session_tokens_at_rest.sql
+V44__admin_security_audit_events.sql
+V45__admin_totp_mfa.sql
+V46__session_idle_timeout_and_rotation.sql
+V47__DailyHelpCompletionOtpAndOverride.java
+V48__Configurable_buyer_delivery_eta.java
+V49__seller_direct_payment_lifecycle.sql
+V50__extend_order_payment_status_for_seller_upi.sql
+V51__seller_item_returns_and_agent_pickup.sql
+V52__configurable_item_return_policies.sql
+V53__non_returnable_default_and_product_overrides.sql
+V54__seller_invoice_inventory_and_commercial_plans.sql
+V55__seller_subscription_billing_and_ledger_reversals.sql
+V56__effective_dated_seller_commercial_terms.sql
+V57__configurable_seller_document_malware_scanning.sql
+V58__production_order_complaint_workflow.sql
+V59__complaint_seller_suspension.sql
+V60__complaint_sla_reminder_idempotency.sql
+V61__seller_order_item_unavailability_and_refunds.sql
+V62__configurable_seller_complaint_suspension_threshold.sql
+V63__seller_prepaid_wallet.sql
+V64__seller_platform_fee_rules_and_order_snapshots.sql
+V65__seller_billing_invoices_and_allocations.sql
+V66__seller_billing_completion.sql
+V67__order_financial_snapshot_foundation.sql
+V68__admin_order_refund_commission_basis.sql
+V69__financial_configuration_audit_and_invoice_tax_components.sql
+V70__configurable_delivery_route_capacity.sql
+V71__persisted_delivery_routes.sql
+```
+
+### Current persistence domains and source ownership
+
+| Domain | Primary source records / tables | Authority and notes |
+|---|---|---|
+| Identity/session | `USERS`, `USER_SESSIONS`, `AUTH_OTPS`, `USER_ADDRESSES`, role-profile tables | Session/user/role binding and saved-address ownership are backend-enforced; session tokens are hashed at rest; OTPs are hashed and short-lived. |
+| Seller onboarding | `SELLER_REGISTRATION_DRAFTS`, seller application/lead tables, `SELLER_DOCUMENTS` | Draft, lead, application, document and active seller profile are separate states/records. |
+| Catalogue/commerce | `SELLERS`, `PRODUCTS`, `BILL_DISCOUNTS`, `ORDERS`, `ORDER_ITEMS` | Seller/product/order entities coexist with JDBC-managed domain tables; order state is not replaced by route projection. |
+| Forward delivery | `DELIVERY_AGENTS`, `DELIVERY_ROUTES`, `DELIVERY_ROUTE_ORDERS`, `DELIVERY_ROUTE_STOPS` | Rider profile and route/stop dispatch projections; `ORDERS` remains commercial/state authority. |
+| Daily Help | `DAILY_HELP_SERVICES`, `DAILY_HELP_PROFESSIONALS`, `DAILY_HELP_PROFESSIONAL_SLOTS`, `DAILY_HELP_BOOKINGS` | Catalogue, provider, slot and booking records have separate lifecycle responsibilities. |
+| Returns/adjustments | `SELLER_RETURN_CASES`, `SELLER_RETURN_EVENTS`, order adjustment/refund records | Return pickup is distinct from forward delivery. Adjustment/refund records append evidence and preserve original order facts. |
+| Seller finance | `ORDER_FINANCIAL_SNAPSHOTS`, `SELLER_COMMERCIAL_TERMS`, `SELLER_PLATFORM_FEE_RULES`, `SELLER_ORDER_CHARGES`, `SELLER_COMMISSION_LEDGER`, subscription/billing invoice and allocation tables, prepaid wallet records | Snapshot-first historical terms and append-only ledger/adjustment model. Commercial statements are not statutory tax invoices. |
+| Platform controls | rate-limit buckets, portal handoffs, MFA factors/recovery codes, privacy/compliance records, admin audit, E2E run fixtures | Sensitive operations have dedicated audit/guard records; E2E cleanup is run-scoped. |
+
+### ORM, JDBC and schema ownership
+
+- The repository has 22 JPA entity source files and 51 DTO source files in the current backend tree. This count excludes records/maps created dynamically and does not mean every persisted table has an entity.
+- A material portion of finance, billing, routes, returns, privacy and audit persistence is accessed through JDBC/native SQL. Entity annotations alone are not a full schema catalogue.
+- Flyway remains the schema authority. Hibernate DDL generation is disabled/validate-only in checked-in application configuration. The schema ownership audit is lexical and cannot detect environment-variable overrides, dynamically assembled SQL, stored procedures, triggers or external writers.
+- V71 introduces persisted route records; V70 introduces configurable route capacity. Route membership/stop tables are dispatch projections and must not be treated as the commercial order source of truth.
+- Migration presence, source tests and migration ordering do not prove the migration history or current data state of the shared Oracle database.
+
+### Required live-schema verification before declaring database parity
+
+1. Confirm target account, service, schema owner and environment identity using approved read-only evidence.
+2. Read `flyway_schema_history` and compare checksums/versions with the repository.
+3. Inspect table/column types, nullability, defaults, PK/FK, unique constraints, indexes, sequences, triggers and views against migrations and all SQL call sites.
+4. Run read-only null/duplicate/linkage and financial snapshot coverage queries approved for the environment.
+5. Rehearse the full migration chain against a disposable Oracle schema/database, never shared staging or a presumed production target.
+6. Record backup/restore rehearsal evidence separately. No such live inspection or rehearsal is claimed by this source audit.

@@ -106,3 +106,27 @@ Admin APIs are feature-specific; exact routes and permission boundaries are in [
 - Backend session identity, role, ownership and state transitions are authoritative.
 - Source implementation does not prove that provider credentials are configured or that a hosted journey has passed.
 - Test evidence and hosted runtime evidence belong in release verification, not in this functional map.
+
+
+## Current implementation traceability refresh (6 December 2026)
+
+| Portal | Main route/entry | Frontend feature/API ownership | Backend source domains |
+|---|---|---|---|
+| Buyer | `/buyer`, `/register/buyer` | `features/buyer`, `buyer-catalogue`, `buyer-cart-checkout`, `buyer-orders`, buyer account; `buyerApi`, `catalogApi`, `buyerOrdersApi`, `buyerPaymentsApi`, `buyerReturnsApi`, `trackingApi`, `negotiationChatApi` | Auth, BuyerController, BuyerPaymentController, SellerReturnController, DeliveryTrackingController, NegotiationChatController, OrderFinancialReadController |
+| Seller | `/seller`, `/register/seller` | `features/seller`, seller workspaces; `sellerApi`, `sellerOnboardingApi`, `sellerPaymentsApi`, `sellerPurchaseInvoiceApi`, `sellerReturnsApi` | SellerController, SellerRegistrationDraftController, SellerOnboardingLeadController, SellerApplicationController, SellerDocumentController, SellerBusinessController, SellerPaymentController, SellerBillingController, SellerReturnController |
+| Delivery | `/delivery`, `/register/delivery` | `features/delivery`; `deliveryApi`, `deliveryReturnsApi`, `trackingApi` | DeliveryController, SellerReturnController, DeliveryTrackingController |
+| Daily Help professional | `/daily-help`, `/register/daily-help` | `features/daily-help`; `dailyHelpProviderApi` | DailyHelpController and admin configuration/verification operations |
+| Admin | `/admin` | `features/admin` tabs/workspaces; `adminApi` | AdminController and dedicated order, onboarding, document, payment, finance, billing, privacy, MFA and diagnostics controllers |
+
+### Important state and ownership rules
+
+- The same authenticated account may have multiple roles. Role selection/active-role state is distinct from the underlying role-profile linkage.
+- Buyer multi-seller checkout groups seller suborders for buyer display and delivery dispatch; seller order/payment/financial state remains independently owned.
+- Delivery route membership and ordered stops are persisted projections. Each commercial order retains its own state and identity.
+- Return cases use a separate return lifecycle and do not join forward delivery route capacity.
+- Daily Help slot availability is not a reservation hold; booking creation revalidates conflicts on the server.
+- Seller document and invoice uploads are private and scoped. OCR candidates are untrusted until seller review.
+- Seller payment references, refund references and top-up proof records are evidence; they are not proof of external settlement.
+- Admin draft financial configuration, approval and activation are separate states.
+
+See [API](API.md) for the source route inventory and [All flows end-to-end](ALL-FLOWS-END-TO-END.md) for request-to-persistence sequences.

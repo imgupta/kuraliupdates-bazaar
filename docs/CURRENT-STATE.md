@@ -95,3 +95,28 @@ The six planned UI workstreams are merged: shared UI foundation (#476), multi-or
 ## Evidence limitations
 
 This repository snapshot cannot establish the currently applied Oracle migration version, live database object parity, actual provider delivery, deployed runtime health, production data residency, complete dynamic/external SQL writers, or legal/tax approval. Record those only with current environment-specific evidence.
+
+
+## Documentation/source reconciliation status — 6 December 2026
+
+The canonical technical references are being reconciled against source baseline `54f1759003ffefe81627e7da8193e73dbf3d4d7c`. The repository tree at that baseline contains 40 production controller classes, 51 DTO source files, 22 JPA entity source files, 59 Flyway migration source files and 18 domain API client modules (plus shared transport/configuration). These counts are file inventories, not proof of runtime behavior or schema application.
+
+### Implemented source areas
+
+- Identity/session: OTP login/registration, role discovery, profile/address management, session refresh/logout, portal handoff, rate limiting and admin MFA.
+- Buyer commerce: product search, seller comparison, negotiation, single-seller order and multi-seller checkout, order history/cancellation, seller-direct payment references, buyer issues, item adjustments and return requests.
+- Seller operations: registration lead/draft/application, document upload/scan/review, catalogue/inventory/discounts, purchase-invoice OCR/manual review, order fulfilment, unavailable-item adjustment/refund evidence, complaints, payment destination, returns, commercial terms and billing.
+- Delivery: agent profile/availability, available and assigned jobs, single-order and checkout-group claim, persisted route header/order/stop records, pickup, handover OTP and tracking. Return pickup is a separate flow.
+- Daily Help: service catalogue, availability/slots, booking, professional acceptance, start OTP, completion OTP/authorized override and earnings projection.
+- Admin: account and seller operations, application CRM, document review, orders/refunds/notes, COD/payment review, complaint policy, financial configuration/reconciliation/reports, billing, privacy/compliance, MFA and diagnostics.
+- E2E infrastructure: run-scoped auth, fixtures, OTP capture/readiness and cleanup endpoints. These are not product endpoints.
+
+### Known limitations and explicit non-claims
+
+- This is a source audit. No live Oracle dictionary, `flyway_schema_history`, production data, backup/restore or clean-schema Oracle rehearsal was queried or changed.
+- No statement here proves that a third-party provider delivered an email/SMS, that ClamAV was reachable, OCR was accurate, a refund settled externally or an outbox notice was delivered.
+- Current seller billing PDF is a commercial statement with tax NOT_ASSESSED, not a statutory GST tax invoice. Draft/approved financial configuration is not automatically active or CA/legal-approved.
+- Grocery buyer product funds are seller-direct; KU is not represented as product-fund custodian or escrow.
+- Shared staging is the owner-designated hosted environment. A separate production environment, India residency, production backup policy and live deployment SHA require provider/account evidence.
+- Frontend route guards and UI visibility are not authorization. Controller, service and data ownership checks remain the security boundary.
+- Compatibility mappers and legacy financial/identity fallbacks remain until all consumers and legacy records are proven safe to remove.
