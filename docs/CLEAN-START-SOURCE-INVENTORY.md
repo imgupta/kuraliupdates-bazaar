@@ -174,9 +174,9 @@ The following source changes are now present on the PR #498 feature branch. They
 | Route closure and stop identity | Route completion is performed only when no active forward-delivery orders remain; stop updates are keyed by route, stop type and order identity | H2 fixture tests plus static regression guards; not a database-backed route lifecycle integration test |
 | Seller returns | Claim, pickup and seller handover now lock the rider row before the return-case row | New static regression guard verifies lock order and that return service does not join forward route tables |
 
-### Delivery API compatibility remains deliberately deferred
+### ### Delivery API compatibility: current branch state
 
-`src/services/domains/deliveryApi.ts` still adapts available/assigned job responses through `mapBackendOrder`. Its consumers include the delivery portal and shared app-context operations. The generic mapper and boolean claim contract are not removed in this pass because the complete caller/type migration has not yet been proven. HTTP failures from the primary job/route reads continue to throw actionable errors; current-agent lookup still treats a non-success response as no current profile.
+`src/services/domains/deliveryApi.ts` now maps typed `AvailableDeliveryJobResponse` and `DeliveryJobResponse` payloads through a delivery-owned `toDeliveryOrderViewModel`; it no longer imports or calls `mapBackendOrder`. Claim endpoints now return `Promise<void>` and throw on HTTP conflict/error instead of returning a boolean. The portal still projects these values into the shared `Order` UI type, so a full route/task view-model migration across child components remains future compatibility work. Primary job/route reads throw actionable errors; current-agent lookup still treats a non-success response as no current profile.
 
 ### Evidence still required before clean-start/schema work can be called complete
 
