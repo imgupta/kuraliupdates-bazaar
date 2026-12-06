@@ -1,5 +1,7 @@
 # Backend lifecycle and schema ownership audit
 
+> **Historical evidence snapshot — not the current implementation reference.** This document records findings, test/deployment observations or component status at the baseline/date stated below. For current source behavior, use [Current State](CURRENT-STATE.md), [All Flows](ALL-FLOWS-END-TO-END.md), [API](API.md), [Database](DATABASE.md) and [Portal Functional Reference](PORTAL-FUNCTIONAL-REFERENCE.md). Revalidate any finding against current `main` before using it to change code. Historical CI/runtime results remain tied to their original commit and date.
+
 **Baseline:** `main` after PR #496 squash merge, commit `a5b5d12e840d642f1c6bfbea8ce43548e749ea45`; backend lifecycle source inspected at this baseline is unchanged by PR #496.  
 **Scope:** Authenticated role-profile resolution, forward-delivery assignment and route lifecycle, order cancellation writers, and Flyway/JPA/JDBC ownership.  
 **Evidence type:** Static source review plus existing/new unit-test coverage. No live Oracle schema or data was queried.

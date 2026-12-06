@@ -1,5 +1,7 @@
 # Frontend API dependency and DTO compatibility matrix
 
+> **Historical evidence snapshot — not the current implementation reference.** This document records findings, test/deployment observations or component status at the baseline/date stated below. For current source behavior, use [Current State](CURRENT-STATE.md), [All Flows](ALL-FLOWS-END-TO-END.md), [API](API.md), [Database](DATABASE.md) and [Portal Functional Reference](PORTAL-FUNCTIONAL-REFERENCE.md). Revalidate any finding against current `main` before using it to change code. Historical CI/runtime results remain tied to their original commit and date.
+
 **Baseline:** `main` after PR #495 squash merge (`57316cc1a4765c88f3432d01cf531675d90aa354`).  
 **Status:** Runtime facade migration complete; legacy facade retirement proposed and guarded by repository-wide import regression test.  
 **Scope:** Domain API ownership, order DTO compatibility, and safe retirement of the shared facade.
