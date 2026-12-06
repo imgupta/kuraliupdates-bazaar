@@ -280,7 +280,7 @@ public class SellerService {
                         "SELECT ORDER_ID FROM DELIVERY_ROUTE_ORDERS WHERE ROUTE_ID=? ORDER BY ADDED_AT,ORDER_ID",
                         String.class, routeId);
                 List<OrderEntity> routeOrders = orderRepository.findAllById(routeOrderIds);
-                deliveryChargeAccountingService.accrueRoutePayoutAtSellerFault(
+                deliveryChargeAccountingService.accrueRoutePayoutAndCreditAgent(
                         routeOrders, order.getDeliveryAgent().getAgentId(), routeId, occurredAt);
                 jdbcTemplate.update("""
                     UPDATE DELIVERY_ROUTES SET STATUS='COMPLETED',COMPLETED_AT=CURRENT_TIMESTAMP,
