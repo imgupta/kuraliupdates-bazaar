@@ -325,7 +325,7 @@ test('no source, test or E2E module imports the retired shared API facade', () =
   });
   const roots = ['src', 'tests', 'e2e', 'scripts'].map(path => join(repositoryRoot, path)).filter(existsSync);
   const files = roots.flatMap(walk);
-  const legacyImport = /(?:from\\s*|import\\s*\\()\\s*['"][^'"]*\\/services\\/api(?:\\.ts)?['"]|^\\s*import\\s*['"][^'"]*\\/services\\/api(?:\\.ts)?['"]/m;
+  const legacyImport = /(?:from\s*|import\s*\()\s*['"][^'"]*\/services\/api(?:\.ts)?['"]|^\s*import\s*['"][^'"]*\/services\/api(?:\.ts)?['"]/m;
   const offenders = files.filter(path => legacyImport.test(readFileSync(path, 'utf8')));
   assert.deepEqual(offenders, [], 'all callers must import their owning domain API or apiConfig directly');
 });
