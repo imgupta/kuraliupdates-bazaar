@@ -264,6 +264,13 @@ public class SellerService {
             } catch (org.springframework.dao.EmptyResultDataAccessException ignored) {
                 // Historical/legacy deliveries may not have a persisted route projection.
             }
+            if (routeId != null) {
+                jdbcTemplate.update("""
+                    UPDATE DELIVERY_ROUTE_STOPS
+                       SET STATUS='CANCELLED',COMPLETED_AT=CURRENT_TIMESTAMP
+                     WHERE ROUTE_ID=? AND ORDER_ID=? AND STOP_TYPE='BUYER_DROPOFF'
+                    """, routeId, order.getOrderId());
+            }
             if (routeId != null && order.getDeliveryAgent() != null) {
                 List<String> routeOrderIds = jdbcTemplate.queryForList(
                         "SELECT ORDER_ID FROM DELIVERY_ROUTE_ORDERS WHERE ROUTE_ID=? ORDER BY ADDED_AT,ORDER_ID",
