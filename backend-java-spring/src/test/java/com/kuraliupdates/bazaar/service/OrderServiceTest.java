@@ -299,7 +299,7 @@ class OrderServiceTest {
         assertEquals(1, result.order().items().size());
         assertEquals(2, result.order().items().get(0).quantity());
         assertEquals(new BigDecimal("40.00"), result.order().subtotal());
-        verify(orderRepository).saveAndFlush(any(OrderEntity.class));
+        verify(orderRepository, times(2)).saveAndFlush(any(OrderEntity.class));
         verify(orderFinancialSnapshotService).capture(any(OrderEntity.class));
     }
 
