@@ -99,7 +99,7 @@ This repository snapshot cannot establish the currently applied Oracle migration
 
 ## Documentation/source reconciliation status — 6 December 2026
 
-The canonical technical references are being reconciled against source baseline `54f1759003ffefe81627e7da8193e73dbf3d4d7c`. The repository tree at that baseline contains 40 production controller classes, 51 DTO source files, 22 JPA entity source files, 59 Flyway migration source files and 18 domain API client modules (plus shared transport/configuration). These counts are file inventories, not proof of runtime behavior or schema application.
+The canonical technical references are being reconciled against source baseline `54f1759003ffefe81627e7da8193e73dbf3d4d7c`. The repository tree at that baseline contains 40 production controller classes, 49 production DTO source files plus 2 DTO test files, 22 JPA entity source files, 59 Flyway migration source files and 18 domain API client modules (plus shared transport/configuration). These counts are file inventories, not proof of runtime behavior or schema application.
 
 ### Implemented source areas
 

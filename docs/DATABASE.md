@@ -380,7 +380,7 @@ V71__persisted_delivery_routes.sql
 
 ### ORM, JDBC and schema ownership
 
-- The repository has 22 JPA entity source files and 51 DTO source files in the current backend tree. This count excludes records/maps created dynamically and does not mean every persisted table has an entity.
+- The repository has 22 JPA entity source files and 49 production DTO source files plus 2 DTO test files in the current backend tree. This count excludes records/maps created dynamically and does not mean every persisted table has an entity.
 - A material portion of finance, billing, routes, returns, privacy and audit persistence is accessed through JDBC/native SQL. Entity annotations alone are not a full schema catalogue.
 - Flyway remains the schema authority. Hibernate DDL generation is disabled/validate-only in checked-in application configuration. The schema ownership audit is lexical and cannot detect environment-variable overrides, dynamically assembled SQL, stored procedures, triggers or external writers.
 - V71 introduces persisted route records; V70 introduces configurable route capacity. Route membership/stop tables are dispatch projections and must not be treated as the commercial order source of truth.

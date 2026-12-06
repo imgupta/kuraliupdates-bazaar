@@ -659,7 +659,7 @@ These operations can provision or delete synthetic data. Never call them against
 | POST | `/admin/accounts/{userId}/status`, `/revoke-sessions` | AdminController |
 | GET/PATCH/POST/PUT | `/admin/orders[/{orderId}]`, `/admin/orders/{orderId}/cancel`, `/items`, `/history`, `/notes`, `/refunds`, `/refunds/{refundId}/processed` | AdminOrderController |
 | GET | `/admin/diagnostics` | AdminDiagnosticsController |
-| GET/POST/PUT | `/admin/financial-configuration`, `/seller-tax-profiles`, `/tax-rules`, `/buyer-platform-fee-rules`, `/ku-tax-profiles`, `/delivery-classifications` | AdminFinancialConfigurationController |
+| GET | `/admin/financial-configuration` | AdminFinancialConfigurationController |
 | POST | `/admin/financial-configuration/{configurationType}/{configurationId}/decision` | AdminFinancialConfigurationController |
 | PUT | `/admin/sellers/{sellerId}/commercial-terms` | AdminSellerCommercialController |
 | POST | `/admin/sellers/subscription-invoices/generate`, `/admin/sellers/{sellerId}/subscription-invoices/{invoiceId}/record-payment` | AdminSellerCommercialController |
@@ -670,7 +670,10 @@ These operations can provision or delete synthetic data. Never call them against
 | POST | `/admin/seller-billing/invoices/{invoiceId}/debit-notes` | AdminSellerBillingDebitNoteController |
 | GET | `/admin/seller-billing/topups`, `/admin/seller-billing/topups/{topupId}/proofs[/{proofId}]` | Billing/top-up proof controllers |
 | GET | `/admin/payment-destinations` | AdminSellerPaymentController |
-| PATCH/PUT/POST | `/admin/payment-destinations/order-issues/{issueId}`, `/complaint-suspension-policy`, `/{sellerId}/cod`, `/{sellerId}/activation`, `/{sellerId}/review` | AdminSellerPaymentController |
+| GET | `/admin/payment-destinations/order-issues`, `/complaint-suspension-policy`, `/complaint-suspension-policy/history`, `/cod-settings` | AdminSellerPaymentController |
+| PATCH | `/admin/payment-destinations/order-issues/{issueId}` | AdminSellerPaymentController |
+| PUT | `/admin/payment-destinations/complaint-suspension-policy`, `/{sellerId}/cod`, `/{sellerId}/activation` | AdminSellerPaymentController |
+| POST | `/admin/payment-destinations/{sellerId}/review` | AdminSellerPaymentController |
 | GET/PUT | `/seller-service-area` | SellerServiceAreaController |
 | GET/PUT | `/admin/seller-registration/otp-settings` | SellerRegistrationOtpConfigController |
 | GET | `/admin/seller-registration/otp-settings/history` | SellerRegistrationOtpConfigController |
@@ -678,7 +681,9 @@ These operations can provision or delete synthetic data. Never call them against
 | POST | `/admin/mfa/enroll`, `/confirm`, `/verify` | AdminMfaController |
 | GET/POST/PUT | `/privacy/notice-metadata`, `/me/privacy/notice-acknowledgement`, `/me/privacy/requests` | PrivacyComplianceController |
 | GET/PUT | `/admin/privacy/requests`, `/admin/compliance/requirements` | PrivacyComplianceController |
-| GET/POST | `/negotiations`, `/negotiations/notifications`, `/negotiations/{chatId}/messages`, `/negotiations/{chatId}/offers/{offerId}/respond` | NegotiationChatController |
+| GET/POST | `/negotiations` | NegotiationChatController |
+| GET | `/negotiations/notifications` | NegotiationChatController |
+| POST | `/negotiations/notifications/{notificationId}/read`, `/negotiations/{chatId}/messages`, `/negotiations/{chatId}/offers/{offerId}/respond` | NegotiationChatController |
 | GET | `/buyers/orders/{orderId}/financial-summary`, `/sellers/me/orders/{orderId}/financial-summary` | OrderFinancialReadController (read-only financial views) |
 | POST | `/analytics/search` | SearchAnalyticsController |
 | GET | `/health/live`, `/health`, `/health/ready` | HealthController |
@@ -701,7 +706,7 @@ These operations can provision or delete synthetic data. Never call them against
 | GET | `/sellers/me/returns` | Seller return queue |
 | POST | `/sellers/me/returns/{returnId}/decision`, `/receipt`, `/refund` | Seller return decision/receipt/refund |
 
-The Admin financial-configuration controller exposes GET `/admin/financial-configuration`, POST `/admin/financial-configuration/seller-tax-profiles`, `/tax-rules`, `/buyer-platform-fee-rules`, `/ku-tax-profiles`, `/delivery-classifications`, and POST `/{configurationType}/{configurationId}/decision`. The payment-destination controller exposes GET `/admin/payment-destinations`, GET/PATCH complaint issue operations, GET/PUT complaint suspension policy and its history, COD settings and seller activation/review operations. The Delivery return queue paths are GET only; the mutations are POST claim/pickup/handover.
+The Admin financial-configuration controller exposes GET `/admin/financial-configuration`, POST `/admin/financial-configuration/seller-tax-profiles`, `/tax-rules`, `/buyer-platform-fee-rules`, `/ku-tax-profiles`, `/delivery-classifications`, and POST `/{configurationType}/{configurationId}/decision`. The payment-destination controller exposes GET `/admin/payment-destinations`, GET/PATCH complaint issue operations, GET/PUT complaint suspension policy, GET policy history/COD settings, PUT seller COD/activation, and POST seller review. The Delivery return queue paths are GET only; the mutations are POST claim/pickup/handover.
 
 **Known contract nuance:** some paths above share a controller class but have distinct authorization/ownership logic. `GET /auth/csrf` is not a bearer-token substitute; cookie-authenticated browser mutations use the configured CSRF contract. Admin endpoints require the admin security chain and may have additional permission, audit or MFA checks. E2E paths are never product APIs. The two financial-summary routes are GET operations; no mutation route is implied.
 
