@@ -122,13 +122,13 @@ class DeliveryServiceTest {
         OrderEntity order = OrderEntity.builder().orderId("SINGLE-READY-1")
                 .status("READY_FOR_PICKUP").fulfilmentMode("DELIVERY").build();
         when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
-        when(orderRepository.findByStatus("READY_FOR_PICKUP")).thenReturn(java.util.List.of(order));
+        when(orderRepository.findDispatchableReadyJobs()).thenReturn(java.util.List.of(order));
 
         var jobs = deliveryService.availableJobs(user());
 
         assertEquals(1, jobs.size());
         assertEquals("SINGLE-READY-1", jobs.get(0).getOrderId());
-        verify(orderRepository).findByStatus("READY_FOR_PICKUP");
+        verify(orderRepository).findDispatchableReadyJobs();
     }
 
     @Test
@@ -357,7 +357,7 @@ class DeliveryServiceTest {
         OrderEntity pickup = OrderEntity.builder().orderId("PICKUP-1").status("READY_FOR_PICKUP")
                 .fulfilmentMode("STORE_PICKUP").build();
         when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
-        when(orderRepository.findByStatus("READY_FOR_PICKUP")).thenReturn(java.util.List.of(delivery, pickup));
+        when(orderRepository.findDispatchableReadyJobs()).thenReturn(java.util.List.of(delivery, pickup));
 
         var jobs = deliveryService.availableJobs(user());
 
@@ -804,9 +804,8 @@ class DeliveryServiceTest {
                 .checkoutGroupId("CHK-SINGLE").status("READY_FOR_PICKUP")
                 .fulfilmentMode("DELIVERY").build();
         when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
-        when(orderRepository.findByStatus("READY_FOR_PICKUP")).thenReturn(java.util.List.of(order));
-        when(orderRepository.findByCheckoutGroupIdOrderByPlacedAtAsc("CHK-SINGLE"))
-                .thenReturn(java.util.List.of(order));
+        when(orderRepository.findDispatchableReadyJobs()).thenReturn(java.util.List.of(order));
+        verify(orderRepository, never()).findByCheckoutGroupIdOrderByPlacedAtAsc(anyString());
 
         var jobs = deliveryService.availableJobs(user());
 
@@ -822,7 +821,7 @@ class DeliveryServiceTest {
         OrderEntity notReady = OrderEntity.builder().orderId("WAITING-2").checkoutGroupId("CHK-READY")
                 .status("ACCEPTED_BY_SELLER").fulfilmentMode("DELIVERY").build();
         when(agentRepository.findByUserId("rider-user")).thenReturn(Optional.of(agent));
-        when(orderRepository.findByStatus("READY_FOR_PICKUP")).thenReturn(java.util.List.of(ready));
+        when(orderRepository.findDispatchableReadyJobs()).thenReturn(java.util.List.of(ready));
         when(orderRepository.findByCheckoutGroupIdOrderByPlacedAtAsc("CHK-READY"))
                 .thenReturn(java.util.List.of(ready, notReady));
 

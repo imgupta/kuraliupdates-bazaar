@@ -54,28 +54,12 @@ public class DeliveryService {
         DeliveryAgentEntity agent = findAgentForUser(user);
         requireActive(agent);
         if (Boolean.FALSE.equals(agent.getAvailableForJobs())) return List.of();
-        List<OrderEntity> readyOrders = orderRepository.findByStatus("READY_FOR_PICKUP").stream()
-                .filter(order -> !"STORE_PICKUP".equalsIgnoreCase(order.getFulfilmentMode()))
-                .filter(order -> order.getDeliveryAgent() == null)
-                .toList();
-        Set<String> checkoutGroups = readyOrders.stream()
-                .map(OrderEntity::getCheckoutGroupId).filter(java.util.Objects::nonNull)
-                .collect(java.util.stream.Collectors.toSet());
-        Set<String> completeGroupIds = checkoutGroups.stream().filter(groupId -> {
-            List<OrderEntity> group = orderRepository.findByCheckoutGroupIdOrderByPlacedAtAsc(groupId);
-            return group.size() >= 2 && group.stream().allMatch(order ->
-                    "READY_FOR_PICKUP".equals(order.getStatus())
-                    && order.getDeliveryAgent() == null
-                    && !"STORE_PICKUP".equalsIgnoreCase(order.getFulfilmentMode()));
-        }).collect(java.util.stream.Collectors.toSet());
-        // A checkoutGroupId is also assigned to single-seller checkouts. Those
-        // must remain claimable as ordinary single-order jobs; only true
-        // multi-seller groups wait until every seller order is ready.
-        return readyOrders.stream().filter(order -> {
-            if (order.getCheckoutGroupId() == null) return true;
-            List<OrderEntity> group = orderRepository.findByCheckoutGroupIdOrderByPlacedAtAsc(order.getCheckoutGroupId());
-            return group.size() == 1 || completeGroupIds.contains(order.getCheckoutGroupId());
-        }).toList();
+        // Keep checkout readiness in one repository query. The previous
+        // per-order group lookup caused repeated reads for large ready queues.
+        // The query preserves standalone/single-seller jobs and withholds every
+        // child of a multi-seller checkout until all children are ready,
+        // unassigned and delivery-mode.
+        return orderRepository.findDispatchableReadyJobs();
     }
 
     @Transactional(readOnly = true)
