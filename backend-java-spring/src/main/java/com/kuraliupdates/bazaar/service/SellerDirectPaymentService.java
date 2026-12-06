@@ -280,6 +280,7 @@ public class SellerDirectPaymentService {
         if (rows.isEmpty()) return; // COD or a checkout that has no seller-direct UPI payment record.
         Map<String,Object> payment = rows.get(0);
         if (!"PAYMENT_CONFIRMED".equalsIgnoreCase(String.valueOf(payment.get("PAYMENT_STATUS")))) return;
+        requireNoItemAdjustmentRefund(orderId);
         String current = String.valueOf(payment.get("REFUND_STATUS"));
         BigDecimal expectedAmount = (BigDecimal) payment.get("EXPECTED_AMOUNT");
         BigDecimal existingRefundAmount = (BigDecimal) payment.get("REFUND_AMOUNT");
