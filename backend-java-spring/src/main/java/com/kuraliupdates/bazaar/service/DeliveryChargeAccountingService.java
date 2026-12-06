@@ -21,7 +21,10 @@ public class DeliveryChargeAccountingService {
     public BigDecimal accrueAtDelivery(List<OrderEntity> orders, String agentId, LocalDateTime occurredAt) {
         if (orders == null || orders.isEmpty()) return null;
         boolean allConfigured = orders.stream().allMatch(order ->
-                "CONFIGURED".equals(order.getDeliveryEconomicsStatus())
+                ("CONFIGURED".equals(order.getDeliveryEconomicsStatus())
+                    || ("NOT_APPLICABLE".equals(order.getDeliveryEconomicsStatus())
+                        && order.getSellerDeliveryChargeSnapshot() != null
+                        && order.getSellerDeliveryChargeSnapshot().signum() == 0))
                 && order.getSellerDeliveryChargeSnapshot() != null
                 && order.getKuDeliveryCommissionSnapshot() != null
                 && order.getRiderPayoutAmountSnapshot() != null);
