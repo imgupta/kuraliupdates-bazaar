@@ -101,12 +101,12 @@ Observed compatibility behavior in the mapper:
 
 | Runtime consumer | Exact facade methods observed | Domain owner | Additional dependency / migration guard |
 |---|---|---|---|
-| src/context/useBackendSync.ts | checkHealth, getMyOrders, searchProducts | catalogApi: checkHealth, searchProducts; buyerOrdersApi: getMyOrders | Preserve backend-health fallback, buyer-order sync ordering, catalogue paging/filtering and search analytics side effect. |
-| src/context/useAuthBootstrap.ts | getMe, redeemPortalHandoff, getRegisteredRoles | authApi | Preserve saved-token bootstrap, handoff redemption, role fallback and session sequencing. |
-| src/context/useAuthOperations.ts | logout | authApi | Preserve best-effort remote logout and local cleanup behavior. |
+| src/context/useBackendSync.ts | checkHealth, getMyOrders, searchProducts | catalogApi, buyerOrdersApi | Migrated to direct imports; preserve backend-health fallback, buyer-order sync ordering, catalogue paging/filtering and search analytics side effect. |
+| src/context/useAuthBootstrap.ts | getMe, redeemPortalHandoff, getRegisteredRoles | authApi | Migrated to direct imports; preserve saved-token bootstrap, handoff redemption, role fallback and session sequencing. |
+| src/context/useAuthOperations.ts | logout | authApi | Migrated to direct import; preserve best-effort remote logout and local cleanup behavior. |
 | src/components/Auth/AuthPageV2.tsx | checkRegistration, getRegistrationOtpSettings, sendOtp, verifyOtp, getOnboardingStatus | authApi | Preserve email/mobile OTP settings, LOGIN vs REGISTER modes, timeout messages, verification payloads and onboarding status checks. |
 | src/components/Auth/BuyerRegistrationPage.tsx | checkRegistration, getRegistrationOtpSettings, sendOtp, verifyOtp | authApi | Preserve BUYER role, normalized contact values, conditional email/mobile OTP and registration payload. |
-| src/components/Auth/SellerRegistrationWizard.tsx | verifyOtp, sendOtp, getOnboardingStatus, checkRegistration | authApi | Also imports API_BASE_URL through the facade; move the value import separately to http/apiConfig without changing seller-service-area fetch behavior or registration payloads. |
+| src/components/Auth/SellerRegistrationWizard.tsx | verifyOtp, sendOtp, getOnboardingStatus, checkRegistration | authApi | Migrated to direct authApi and http/apiConfig imports without changing seller-service-area fetch behavior or registration payloads. |
 | src/components/Header.tsx | createPortalHandoff | authApi | Preserve target-role normalization, handoff failure behavior and redirect flow. |
 | src/features/buyer-cart-checkout/ui/CheckoutModal.tsx | getBuyerDeliveryEstimate | buyerOrdersApi | Migrated in this PR to a direct buyerOrdersApi import; preserve null/no-token behavior and fail/ETA display handling. |
 | src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts | placeOrder | buyerOrdersApi | Migrated in this PR to a direct buyerOrdersApi import; preserve single-seller vs multi-seller endpoint/payload selection, idempotency key/fingerprint and order placement error handling. |
@@ -125,7 +125,7 @@ The facade separately re-exports API_BASE_URL and the BackendHealthResponse / Ba
 
 ### Test and boundary dependencies
 
-- tests/portalEntryPoints.test.ts contains source assertions for legacy bazaarApi.getRegistrationOtpSettings() and bazaarApi.sendOtp(...) usage. Update those assertions alongside the relevant consumer migration; do not simply delete the coverage.
+- tests/portalEntryPoints.test.ts contains source assertions for direct authApi.getRegistrationOtpSettings() and authApi.sendOtp(...) usage; the registration OTP coverage is retained.
 - tests/moduleBoundaries.test.ts protects the rule that seller/admin/provider domain APIs do not depend on the legacy facade and checks the API config export. Preserve or strengthen these boundary assertions.
 - The existing test references do not prove runtime behavior for every facade method. Add focused parity/consumer tests before migrating the authentication and checkout groups.
 
@@ -136,7 +136,7 @@ The facade separately re-exports API_BASE_URL and the BackendHealthResponse / Ba
 - [x] Existing source-level test dependencies identified.
 - [x] Add source-level facade-composition, domain-method-owner and consumer-import regression assertions; buyer checkout direct imports are explicitly guarded (these assertions do not replace behavior-level E2E coverage).
 - [x] Migrate the buyer checkout consumer group (delivery estimate and order placement) to direct buyerOrdersApi imports without changing request payloads or method behavior.
-- [ ] Migrate remaining authentication/bootstrap and backend-sync consumers in separate domain-coherent changes, preserving fallback semantics, side effects and timeout behavior.
+- [x] Migrate authentication/bootstrap and backend-sync consumers to direct domain imports, preserving fallback semantics, side effects and timeout behavior.
 - [ ] Re-run full frontend type-check, unit/module-boundary tests, builds and browser E2E before considering facade retirement.
 
 ## 7. Explicit non-goals
