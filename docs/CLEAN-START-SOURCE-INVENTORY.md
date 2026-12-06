@@ -133,3 +133,83 @@ Remaining / not verified:
 - CI on the current branch head is being rerun after regression-test fixes; do not claim it passed until exact-head results are complete.
 
 No database was connected or changed, no data reset was run, and no deployment was performed.
+
+
+## 7. Implementation reconciliation against main (6 December 2026)
+
+The original inventory above is a historical baseline, not a statement that every listed gap remains open. Reconcile it against the following merged/current implementation before proposing another change.
+
+| Original finding | Current source disposition | Remaining action |
+|---|---|---|
+| Rider claim operations did not serialize on the agent | Addressed by merged PR #490: rider-row lock is acquired before candidate order locks for claim, seller pickup and delivery completion | Preserve this lock order in every new rider mutation; PR #498 adds the same guard before delivery OTP resend |
+| Independent buyer orders could not share one route | Addressed by merged PR #490: persisted route headers/order links/stops, capacity, road-route, detour and ETA-gap checks support independent checkout additions | Complete route lifecycle/partial-completion tests; do not merge separate customer orders or their OTP/payment/payout state |
+| Available-job reads repeated checkout-group queries | Being addressed in PR #498 by a repository-backed dispatchable-ready projection | H2 repository execution and exact-head CI must pass; preserve all-children-ready semantics |
+| Delivery API used weak generic order mapping and swallowed some failures | Partially addressed by merged PR #491 typed route contract; `deliveryApi.ts` still maps available/assigned job DTOs through `mapBackendOrder` and returns boolean claim results | Trace every DeliveryPortal and backend-sync consumer before replacing the mapper; preserve actionable HTTP errors and auth expiry |
+| Rider completion used browser-estimated payout | Being corrected in PR #498: completion now returns the server verification result without locally estimating payout or mutating rider earnings | Verify the portal refreshes backend order, rider and route state after success |
+| Return pickup was not integrated with forward routes | Return pickup is already implemented as a distinct `SellerReturnService` lifecycle: available, claim, assigned, pickup and seller handover | Keep it separate from forward delivery batches; strengthen its own agent lock, ownership and replay tests if needed |
+| Cancellation/reassignment route cleanup | Buyer/Admin cancellation intentionally rejects assigned orders; no forward-order reassignment writer was found in the inspected Java source | Do not add reassignment without explicit authorization, state transition, audit, payout and route-membership rules |
+| Legacy delivery identity fallback | Still exists for profiles with null/blank `USER_ID`; conflicting links are rejected by PR #497 | Keep fallback until approved read-only linkage counts and account-linking workflow prove safe removal |
+| Legacy checkout route-distance fallback | Still exists when an older checkout has no positive persisted route snapshot | Keep for compatibility until all checkout creation paths and legacy order population are proven to persist verified route snapshots |
+| Payout fallback for historical orders | Still exists for claimed orders without immutable payout snapshots | Do not remove until legacy-order population is proven absent; never recalculate already-snapshotted payouts |
+
+### Current source boundaries
+
+- `DELIVERY_ROUTES`, `DELIVERY_ROUTE_ORDERS` and `DELIVERY_ROUTE_STOPS` are dispatch projections; `ORDERS` remains authoritative for each buyer/seller commercial order and its state.
+- A checkout with multiple seller suborders remains one buyer delivery unit for route capacity, with separate seller pickup stops and the existing checkout-level handover OTP contract.
+- Independent checkout orders on one rider route keep separate OTPs and complete independently.
+- Return cases use `SELLER_RETURN_CASES` and `SELLER_RETURN_EVENTS`; they do not enter forward-delivery route capacity.
+- The schema ownership CI script is lexical only. It scans checked-in application profile configuration for Flyway-disable and Hibernate-create/update overrides, but does not prove live Oracle dictionary state, dynamically assembled SQL, external writers, environment-variable overrides or provider-side data.
+
+
+## 8. PR #498 completion-branch reconciliation (6 December 2026)
+
+The following source changes are now present on the PR #498 feature branch. They are not yet merged to `main`; this inventory records branch-level evidence only.
+
+| Area | PR #498 source change | Verification boundary |
+|---|---|---|
+| Delivery OTP resend concurrency | Locks the authenticated rider row before the order row, preserving the rider-first lock order used by forward-delivery mutations | Mockito regression test verifies rider-row lock precedes order-row lock |
+| Available-job dispatch | Replaces repeated checkout-group reads with one JPQL repository projection; multi-seller checkout children are withheld unless every child is ready, unassigned and delivery-mode | H2 fixtures cover standalone and one-child jobs, partial/full multi-seller readiness, assigned siblings, store pickup and non-ready orders |
+| Browser completion authority | Removes client-estimated payout and optimistic order/rider financial mutations after OTP verification | Static regression guard checks backend verification and portal refresh path |
+| Independent delivery completion | Keeps independent buyer orders separate while preserving atomic completion for a true combined seller checkout | Existing service tests cover separate seller jobs and combined checkout; new source guard records the route-stop key and completion semantics |
+| Route closure and stop identity | Route completion is performed only when no active forward-delivery orders remain; stop updates are keyed by route, stop type and order identity | H2 fixture tests plus static regression guards; not a database-backed route lifecycle integration test |
+| Seller returns | Claim, pickup and seller handover now lock the rider row before the return-case row | New static regression guard verifies lock order and that return service does not join forward route tables |
+
+### ### Delivery API compatibility: current branch state
+
+`src/services/domains/deliveryApi.ts` now maps typed `AvailableDeliveryJobResponse` and `DeliveryJobResponse` payloads through a delivery-owned `toDeliveryOrderViewModel`; it no longer imports or calls `mapBackendOrder`. Claim endpoints now return `Promise<void>` and throw on HTTP conflict/error instead of returning a boolean. The portal still projects these values into the shared `Order` UI type, so a full route/task view-model migration across child components remains future compatibility work. Primary job/route reads throw actionable errors; current-agent lookup still treats a non-success response as no current profile.
+
+### Evidence still required before clean-start/schema work can be called complete
+
+- The schema scanner reports migration objects and lexical runtime references; it does not yet reconcile every column, nullability rule, foreign key, index expression, sequence, trigger, view, stored procedure or seed against all JPA/JDBC/native SQL consumers.
+- The migration source inventory does not prove which versions have been applied to any Oracle environment.
+- Identity/profile fallback cannot be removed until read-only linkage counts and the supported account-linking workflow are reviewed.
+- Catalogue/product/order compatibility adapters cannot be deleted based on name-level searches alone; every caller and response contract must be traced.
+- No isolated Oracle schema bootstrap/rehearsal has been run. Any future rehearsal must use a separately provisioned disposable schema/database, with an explicit allowlist and no shared staging credentials.
+- Seller commercial billing and historical financial snapshot behavior remain read-only review items; no financial behavior is changed by these PRs.
+
+No Oracle connection, dictionary query, migration, reset, live-data write or deployment was performed as part of this reconciliation.
+
+
+## 9. Seller commercial billing and financial snapshot source-of-truth (source audit)
+
+The source call graph confirms separate but connected billing layers. These are not interchangeable and must remain distinct during clean-start work.
+
+| Concern | Source of truth | Writer/consumer behavior | Compatibility boundary |
+|---|---|---|---|
+| Seller plan terms | `SELLER_COMMERCIAL_TERMS`, effective-dated by seller and effective date; V56 assigns stable `TERM_ID` | Admin `PUT /admin/sellers/{sellerId}/commercial-terms` upserts the effective term; approved plans are COMMISSION, SUBSCRIPTION or HYBRID | Preserve term history and term IDs; do not collapse to one mutable seller-level plan field |
+| Order-time commission terms | `ORDER_FINANCIAL_SNAPSHOTS` | `OrderFinancialSnapshotService` reads the effective seller term at order creation and snapshots pricing model, rate, term ID and commission basis | `SellerCommercialLedgerService` uses the immutable order snapshot first; effective-dated terms are fallback only for legacy orders without a snapshot |
+| Seller platform fee | `SELLER_PLATFORM_FEE_RULES` at order creation, copied into `ORDER_FINANCIAL_SNAPSHOTS`; accrued charge in `SELLER_ORDER_CHARGES` | Snapshot includes fee model/value/active flag/rule ID/basis. Ledger accrual uses snapshot first and V64 rule lookup only for pre-snapshot legacy orders | Do not recalculate historical charges from current fee configuration |
+| Monthly subscription invoice | `SELLER_SUBSCRIPTION_INVOICES` plus `SELLER_COMMISSION_LEDGER` | `SellerSubscriptionBillingService` selects each approved seller's latest effective SUBSCRIPTION/HYBRID term with positive monthly fee, issues one invoice per seller/period, and records a SUBSCRIPTION ledger entry. External payment is recorded separately | This is a platform subscription invoice, not a customer order charge or a consolidated seller statement |
+| Consolidated seller billing statement | `SELLER_BILLING_INVOICES`, `SELLER_BILLING_INVOICE_LINES`, `SELLER_BILLING_ALLOCATIONS` | `SellerBillingInvoiceService` builds lines from unbilled commission, commission reversal and seller platform-fee charge sources; unique source identity prevents rebilling. Prepaid credits allocate to oldest due invoices | V69 marks the document as COMMERCIAL_STATEMENT with tax NOT_ASSESSED; source explicitly says it is not a statutory tax invoice. Notice outbox remains pending because no delivery worker/provider is configured |
+
+### Verified financial invariants
+
+- A financial snapshot is created from effective-dated terms/rules and records its snapshot hash/version; later configuration changes must not rewrite historical order terms.
+- Commission accrual is gated on a paid order and uses the snapshot's pricing model, rate and commission basis when available. Legacy effective-term lookup is retained only when the order predates snapshots.
+- Seller platform fee accrual uses the snapshot active flag/model/value/basis when present; legacy V64 rule lookup remains for orders without snapshots.
+- Commission reversal is a separate negative ledger entry after confirmed refund; it does not mutate the original commission row.
+- Consolidated seller billing statements draw from immutable ledger/charge source rows and exclude source IDs already invoiced.
+- The invoice preview is read-only. Issuance is idempotent per seller/period, and prepaid allocations are serialized by seller row lock and applied oldest-due-first.
+- Billing tax is explicitly NOT_ASSESSED in the current commercial statement flow. This source audit does not activate GST invoicing or email delivery.
+
+The source review is complete for the plan-to-snapshot-to-ledger-to-invoice relationship. It does not prove deployed Oracle data, applied migration state, actual seller terms, historical snapshot coverage counts or production billing correctness; those remain read-only environment verification gates and no database was queried.

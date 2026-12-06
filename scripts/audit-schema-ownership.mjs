@@ -65,6 +65,33 @@ const versionOf = file => {
   return match ? Number(match[1].replace('_', '.')) : null;
 };
 const versions = migrations.map(versionOf).filter(value => value !== null).sort((a, b) => a - b);
+const versionCounts = new Map();
+for (const version of versions) versionCounts.set(version, (versionCounts.get(version) || 0) + 1);
+const duplicateMigrationVersions = [...versionCounts.entries()]
+  .filter(([, count]) => count > 1)
+  .map(([version]) => version);
+const unversionedMigrations = migrations.filter(file => versionOf(file) === null).map(relative);
+const pom = read(path.join(repositoryRoot, 'backend-java-spring/pom.xml'));
+const resourceRoot = path.join(repositoryRoot, 'backend-java-spring/src/main/resources');
+const applicationConfigs = walk(resourceRoot)
+  .filter(file => /^application(?:-[^.]+)?\.(?:yml|yaml|properties)$/i.test(path.basename(file)))
+  .map(file => ({ path: relative(file), source: read(file) }));
+const applicationConfig = applicationConfigs.find(file => file.path.endsWith('/application.yml'))?.source || '';
+const flywayDisabledOverride = applicationConfigs.some(({ source }) =>
+  /flyway:\s*\n\s*enabled:\s*false/m.test(source)
+  || /spring\.flyway\.enabled\s*=\s*false/i.test(source));
+const hibernateDdlGenerationEnabled = applicationConfigs.some(({ source }) =>
+  /ddl-auto:\s*(?:create|create-drop|update)\b/i.test(source)
+  || /spring\.jpa\.hibernate\.ddl-auto\s*=\s*(?:create|create-drop|update)\b/i.test(source));
+const flywayAuthoritative = pom.includes('spring-boot-starter-flyway')
+  && pom.includes('flyway-database-oracle')
+  && /flyway:\s*\n\s*enabled:\s*true/m.test(applicationConfig)
+  && !flywayDisabledOverride;
+const hibernateDdlDisabled = /ddl-auto:\s*(?:none|validate)\b/i.test(applicationConfig)
+  && !hibernateDdlGenerationEnabled;
+const destructiveResetUtilityPresent = fs.existsSync(
+  path.join(repositoryRoot, 'backend-java-spring/scripts/OracleStagingReset.java')
+);
 const requiredObjects = ['ORDERS', 'DELIVERY_ROUTES', 'DELIVERY_ROUTE_ORDERS', 'DELIVERY_ROUTE_STOPS'];
 const missingObjects = requiredObjects.filter(name => !migrationObjects.has(name));
 const deliveryService = 'backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/DeliveryService.java';
@@ -90,11 +117,22 @@ const report = {
     deliveryRouteTablesReferencedByDeliveryService: missingDeliveryReferences.length === 0,
     missingDeliveryServiceReferences: missingDeliveryReferences,
     ordersMappedByOrderEntity: orderEntityMapped,
+    migrationVersionsUnique: duplicateMigrationVersions.length === 0,
+    duplicateMigrationVersions,
+    allMigrationsVersioned: unversionedMigrations.length === 0,
+    unversionedMigrations,
+    flywayRemainsAuthoritative: flywayAuthoritative,
+    hibernateSchemaGenerationDisabled: hibernateDdlDisabled,
+    destructiveResetUtilityAbsent: !destructiveResetUtilityPresent,
+    applicationConfigFilesScanned: applicationConfigs.map(file => file.path),
+    flywayDisabledProfileOverrideAbsent: !flywayDisabledOverride,
+    hibernateSchemaCreationOverrideAbsent: !hibernateDdlGenerationEnabled,
   },
   limitations: [
     'Lexical source scan only; comments and string literals can create false-positive references.',
     'Dynamically assembled SQL, stored procedures, triggers, external writers and runtime-generated identifiers are not resolved.',
     'Migration source presence does not prove a migration has been applied in an environment.',
+    'Only checked-in application*.yml/yaml/properties files are scanned; environment variables and external deployment overrides are not visible to this source audit.',
     'This report is not a substitute for full DDL/JPA/JDBC column, index and constraint reconciliation.',
   ],
 };
@@ -107,6 +145,13 @@ if (process.argv.includes('--check')) {
   if (!report.checks.requiredObjectsPresent) failures.push('Required order/route objects are missing from migration source.');
   if (!report.checks.deliveryRouteTablesReferencedByDeliveryService) failures.push('DeliveryService route-table SQL references are incomplete.');
   if (!report.checks.ordersMappedByOrderEntity) failures.push('OrderEntity @Table mapping for ORDERS was not found.');
+  if (!report.checks.migrationVersionsUnique) failures.push('Duplicate Flyway migration versions were found: ' + duplicateMigrationVersions.join(', '));
+  if (!report.checks.allMigrationsVersioned) failures.push('Unversioned migration files were found: ' + unversionedMigrations.join(', '));
+  if (!report.checks.flywayRemainsAuthoritative) failures.push('Flyway SQL/Java migration authority must remain enabled for Oracle.');
+  if (!report.checks.hibernateSchemaGenerationDisabled) failures.push('Hibernate schema generation must remain disabled (ddl-auto none/validate).');
+  if (!report.checks.destructiveResetUtilityAbsent) failures.push('A destructive Oracle reset utility must not be merged into the application repository.');
+  if (flywayDisabledOverride) failures.push('A profile-specific application config disables Flyway.');
+  if (hibernateDdlGenerationEnabled) failures.push('A profile-specific application config enables Hibernate schema creation/update.');
   if (failures.length) {
     console.error(failures.join('\n'));
     process.exitCode = 1;

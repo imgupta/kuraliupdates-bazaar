@@ -1,6 +1,6 @@
 # Clean-start simplification and loophole-removal plan
 
-**Status:** Implementation plan with PR1 source changes in progress. PR1 is draft and not merged; V70/V71 are not applied to Oracle. No live data reset or deployment has been performed.
+**Status (6 December 2026):** Delivery route foundation PRs #490 and #491 are merged. Completion hardening is tracked in PR #498. V70/V71 are present in source but no Oracle rehearsal or application has been performed. The full clean-start/schema-proof work is being consolidated into the second completion PR. No database reset or deployment is authorized by this plan.
 **Planning assumption:** Owner intends to clean the target database and recreate users, sellers, products and operational data from scratch. This is not authorization to delete or reset any database.
 
 ## 1. Objective
@@ -271,23 +271,33 @@ Prefer one PR per independently testable workstream, but combine tightly coupled
 - Actual database reset is performed only after target identity, backup and explicit approval are confirmed.
 
 
-## 9. PR1 implementation status (4 December 2026)
+## 9. Delivery route foundation status (6 December 2026)
 
-PR1 draft: https://github.com/imgupta/kuraliupdates-bazaar/pull/490
+The delivery route foundation is merged:
 
-Implemented on the PR1 branch:
-- Rider claims, seller pickup confirmations and buyer delivery completion serialize on the delivery-agent row before order locks.
-- Admin-configurable route capacity and switches: 3 active buyer orders, 4 seller pickup stops, existing 8 km route cap, 2 km additional detour; multi-order batching, independent checkout combination and additions after route start are enabled by editable switches.
-- V70 adds route capacity settings. V71 adds DELIVERY_ROUTES, DELIVERY_ROUTE_ORDERS and DELIVERY_ROUTE_STOPS with one active route per rider, stable stop identity, route revision and route lifecycle.
-- GET /delivery/route exposes persisted ordered stops; the rider portal displays them.
-- Independent checkout additions require verified road-route data, capacity, detour and ETA compatibility. After route start, route calculation starts from the rider's latest GPS coordinates and excludes already-collected seller pickups. Missing GPS/route data fails closed.
-- Maximum buyer ETA gap is intentionally nullable. Admin must explicitly set 1–240 minutes before independent checkout batching is allowed; no arbitrary time-window default is assumed.
-- Checkout seller sub-orders remain separate commercial orders and seller pickup stops; each buyer checkout keeps its existing shared OTP. Independent buyer orders retain separate OTPs and completion.
+- PR #490 merged as commit `130dda02b5173d9e25042f8a3dff8101580556d5`.
+- PR #491 merged as commit `d6256f0c537d1adedd6ad115aced468498eea9e6`.
+- PR #490 provides agent-row locking, route capacity configuration, persisted route headers/order links/stops, route revision and road-route/detour/ETA compatibility checks.
+- PR #491 aligns the typed delivery route contract, API URL and rider portal route projection.
+- PR #498 is the current completion-hardening PR. It adds rider-row locking before delivery OTP resend and a lock-order regression test.
 
-Boundaries:
-- Stop order is deterministic (remaining seller pickups followed by distinct buyer drop-offs), not a continuously optimized navigation itinerary.
-- ETA comparison uses placed time plus estimated delivery minutes; it is not an SLA or promised-delivery guarantee.
-- Return pickup route capacity, cancellation/reassignment route lifecycle, and full Workstream 0 identity/catalogue/order/dead-code deletion proof remain outstanding.
-- No Oracle migration rehearsal, live staging route test, migration application, database reset or deployment has been performed.
-- PR1 remains draft until exact-head CI passes and V70/V71 receive an isolated Oracle rehearsal/review.
+Known boundaries carried forward:
+- Return pickup remains a separate `SellerReturnService` lifecycle and is not part of forward-delivery route batching.
+- Buyer/Admin cancellation continues to reject orders already assigned to a rider; no reassignment workflow is inferred or introduced.
+- Route stop ordering remains deterministic, not continuously navigation-optimized.
+- ETA compatibility is an estimate check, not a promised SLA.
+- V70/V71 are not proven applied to Oracle. No Oracle rehearsal, migration execution, reset or deployment has been performed.
 
+## 10. Clean-start/schema proof decision
+
+- Keep Flyway as the sole schema migration authority for the current application. The application currently has `spring.jpa.hibernate.ddl-auto=none`, Flyway SQL/Java migrations, Oracle-specific DDL and direct JDBC consumers.
+- Do not remove Flyway or switch to a JPA-only schema rebuild until every migration, JPA mapping, JDBC/native SQL call site, trigger, sequence, function-based index, view and required seed has been reconciled and an isolated Oracle clean-schema rehearsal has passed.
+- PR #483 is an unfinished proposal based on an earlier main revision. Its proposed destructive reset utility and JPA-only/Flyway-removal direction are not approved for merge as-is. Reuse only individually reviewed, read-only inventory material where appropriate.
+- The current schema ownership CI script is a lexical inventory, not proof of live Oracle state. It is being strengthened to guard unique/versioned migrations, Flyway enablement, disabled Hibernate DDL generation and absence of a destructive reset utility.
+- Read-only live Oracle dictionary inspection, null/duplicate profile linkage counts, backup/restore rehearsal and actual migration application remain separate operational gates. No live database access or mutation is part of these PRs.
+
+## 11. Definition of done for the two completion PRs
+
+1. PR #498 closes confirmed forward-delivery correctness and API/portal gaps with focused regression coverage.
+2. The second PR completes the cross-domain source inventory, removes only compatibility paths proven to have no required consumers, strengthens migration/schema ownership checks and provides a clean-schema rehearsal package while retaining Flyway.
+3. All tests pass on exact PR heads. No schema reset, live data mutation, migration application or deployment occurs without separate explicit approval.
