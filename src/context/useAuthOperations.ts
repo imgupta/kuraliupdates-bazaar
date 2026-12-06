@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { UserRole, Seller, DeliveryAgent } from '../types';
 import type { UserProfile } from '../entities/userProfile';
-import { bazaarApi } from '../services/api';
+import { authApi } from '../services/domains/authApi';
 import { toSavedAddress, type SavedAddress } from '../entities/address';
 import {
   clearStoredAuthState,
@@ -195,7 +195,7 @@ export const useAuthOperations = ({
   const logout = () => {
     const token = readAuthToken();
     if (token) {
-      bazaarApi.logout(token);
+      authApi.logout(token);
     }
     clearStoredAuthState();
     setUser({
