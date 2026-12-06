@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import type { Seller, Product, DeliveryAgent, Order } from '../types';
-import { bazaarApi } from '../services/api';
+import { catalogApi } from '../services/domains/catalogApi';
 import { adminApi } from '../services/domains/adminApi';
 import { deliveryApi } from '../services/domains/deliveryApi';
 import { buyerOrdersApi } from '../services/domains/buyerOrdersApi';
@@ -56,7 +56,7 @@ export const useBackendSync = ({
   const syncWithBackend = useCallback(async () => {
     setBackendStatus(prev => ({ ...prev, isLoading: true, error: undefined }));
     try {
-      const health = await bazaarApi.checkHealth();
+      const health = await catalogApi.checkHealth();
       const isOnline = health.status === 'UP';
       setBackendStatus({
         isOnline,
@@ -69,7 +69,7 @@ export const useBackendSync = ({
       if (user.isSignedIn && user.role === 'delivery') await syncDeliveryJobs();
 
       if (user.isSignedIn && user.role === 'buyer') {
-        const remoteBuyerOrders = await bazaarApi.getMyOrders();
+        const remoteBuyerOrders = await buyerOrdersApi.getMyOrders();
         // The authenticated buyer endpoint is authoritative, including an empty result.
         // Do not merge locally cached orders from another session into this buyer's list.
         if (remoteBuyerOrders !== null) {
@@ -77,7 +77,7 @@ export const useBackendSync = ({
         }
       }
 
-      const remoteProducts = await bazaarApi.searchProducts();
+      const remoteProducts = await catalogApi.searchProducts();
       // Replace cached catalogue only after a successful response; preserve cache on API failure.
       if (remoteProducts !== null) {
         setProducts(remoteProducts);
