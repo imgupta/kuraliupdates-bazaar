@@ -60,6 +60,41 @@ class DeliveryChargeAccountingServiceTest {
         verifyNoInteractions(jdbc);
     }
 
+    @Test
+    void sellerFaultAfterPickupIsPayoutEligibleAndDoesNotAccrueDeliveryCharge() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        when(jdbc.queryForObject(contains("WHERE ROUTE_ID=?"), eq(BigDecimal.class), eq("ROUTE-1")))
+                .thenReturn(new BigDecimal("50.00"));
+        DeliveryChargeAccountingService service = new DeliveryChargeAccountingService(jdbc);
+        OrderEntity delivered = configuredDeliveredOrder("ORDER-1", "20.00");
+        OrderEntity sellerFault = configuredDeliveredOrder("ORDER-2", "30.00");
+        sellerFault.setStatus("CANCELLED");
+        sellerFault.setFulfilmentStatus("SELLER_FAULT_CANCELLED_AFTER_PICKUP");
+
+        BigDecimal payout = service.accrueRoutePayoutAtCompletion(
+                List.of(delivered, sellerFault), "AGENT-1", "ROUTE-1", LocalDateTime.now());
+
+        assertEquals(new BigDecimal("50.00"), payout);
+        verify(jdbc).update(contains("INSERT INTO DELIVERY_PAYOUT_LEDGER"), any(Object[].class));
+        verify(jdbc, never()).update(contains("INSERT INTO SELLER_DELIVERY_CHARGE_LEDGER"), any(Object[].class));
+    }
+
+    @Test
+    void sellerFaultCreatesOnlyTheSellerRiderPayoutLiability() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        DeliveryChargeAccountingService service = new DeliveryChargeAccountingService(jdbc);
+        com.kuraliupdates.bazaar.entity.SellerEntity seller =
+                com.kuraliupdates.bazaar.entity.SellerEntity.builder().sellerId("SELLER-1").build();
+        OrderEntity order = OrderEntity.builder().orderId("ORDER-1").seller(seller)
+                .riderPayoutAmountSnapshot(new BigDecimal("40.00"))
+                .sellerDeliveryChargeSnapshot(new BigDecimal("70.00")).build();
+
+        service.accrueSellerRiderPayoutLiabilityAfterSellerFault(order, LocalDateTime.now());
+
+        verify(jdbc).update(contains("'RIDER_PAYOUT_ONLY'"), any(Object[].class));
+        verify(jdbc, never()).update(contains("'DELIVERY_CHARGE'"), any(Object[].class));
+    }
+
     private OrderEntity configuredDeliveredOrder(String id, String payout) {
         return OrderEntity.builder()
                 .orderId(id)
