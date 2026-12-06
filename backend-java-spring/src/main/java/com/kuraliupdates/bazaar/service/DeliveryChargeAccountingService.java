@@ -78,6 +78,38 @@ public class DeliveryChargeAccountingService {
                 "SELECT COUNT(*) FROM DELIVERY_PAYOUT_LEDGER WHERE ROUTE_ID=? AND ENTRY_TYPE='PAYOUT'",
                 Integer.class, routeId);
         BigDecimal payout = accrueRoutePayoutAtCompletion(routeOrders, agentId, routeId, occurredAt);
+        if (payout == null) {
+            // Preserve the established legacy rider payout snapshots for routes
+            // placed before delivery commission configuration was introduced.
+            boolean allPayoutEligible = routeOrders != null && !routeOrders.isEmpty()
+                    && routeOrders.stream().allMatch(order ->
+                        "DELIVERED".equalsIgnoreCase(order.getStatus())
+                        || ("CANCELLED".equalsIgnoreCase(order.getStatus())
+                            && "SELLER_FAULT_CANCELLED_AFTER_PICKUP".equalsIgnoreCase(order.getFulfilmentStatus())));
+            if (!allPayoutEligible) return null;
+            payout = routeOrders.stream().map(OrderEntity::getRiderPayoutSnapshot)
+                    .filter(java.util.Objects::nonNull)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)
+                    .setScale(2, java.math.RoundingMode.HALF_UP);
+            if (payout.signum() > 0) {
+                String anchorOrderId = routeOrders.stream().map(OrderEntity::getOrderId)
+                        .filter(java.util.Objects::nonNull).sorted().findFirst().orElseThrow();
+                jdbc.update("""
+                    INSERT INTO DELIVERY_PAYOUT_LEDGER
+                        (LEDGER_ID,AGENT_ID,ORDER_ID,ROUTE_ID,ENTRY_TYPE,AMOUNT,REFERENCE_ID,DESCRIPTION,CREATED_AT)
+                    SELECT ?,?,?,?, 'PAYOUT',?,?,?,?
+                    FROM DUAL
+                    WHERE NOT EXISTS (SELECT 1 FROM DELIVERY_PAYOUT_LEDGER
+                                      WHERE ROUTE_ID=? AND ENTRY_TYPE='PAYOUT')
+                    """, "dpl-" + UUID.randomUUID(), agentId, anchorOrderId, routeId, payout,
+                        routeId, "Legacy rider payout for seller-fault completed route " + routeId,
+                        occurredAt, routeId);
+            }
+            payout = jdbc.queryForObject("""
+                SELECT NVL(SUM(AMOUNT),0) FROM DELIVERY_PAYOUT_LEDGER
+                 WHERE ROUTE_ID=? AND ENTRY_TYPE='PAYOUT'
+                """, BigDecimal.class, routeId);
+        }
         if (payout != null && payout.signum() > 0 && (existing == null || existing == 0)) {
             jdbc.update("""
                 UPDATE DELIVERY_AGENTS
