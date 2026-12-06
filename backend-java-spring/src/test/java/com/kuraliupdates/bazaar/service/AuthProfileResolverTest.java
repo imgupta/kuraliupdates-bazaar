@@ -128,4 +128,27 @@ class AuthProfileResolverTest {
         assertTrue(AuthProfileResolver.findProfessionalProfile(user, dailyHelpProfessionalRepository).isEmpty());
         verifyNoInteractions(dailyHelpProfessionalRepository);
     }
+
+    @Test
+    void sellerPhoneFallbackStillResolvesAnUnlinkedLegacyProfile() {
+        UserEntity user = UserEntity.builder().userId("user-1").phone("9876543210").build();
+        SellerEntity legacy = SellerEntity.builder().sellerId("seller-phone-legacy")
+                .userId(null).phone("9876543210").build();
+        when(sellerRepository.findByUserId("user-1")).thenReturn(Optional.empty());
+        when(sellerRepository.findByPhone("9876543210")).thenReturn(Optional.of(legacy));
+
+        assertSame(legacy, AuthProfileResolver.findSellerProfile(user, sellerRepository).orElseThrow());
+    }
+
+    @Test
+    void linkedDailyHelpProfileTakesPrecedenceOverPhoneFallback() {
+        UserEntity user = UserEntity.builder().userId("user-1").phone("9876543210").build();
+        DailyHelpProfessionalEntity linked = DailyHelpProfessionalEntity.builder()
+                .professionalId("professional-linked").userId("user-1").phone("old-phone").build();
+        when(dailyHelpProfessionalRepository.findByUserId("user-1")).thenReturn(Optional.of(linked));
+
+        assertSame(linked, AuthProfileResolver.findProfessionalProfile(user, dailyHelpProfessionalRepository).orElseThrow());
+        verify(dailyHelpProfessionalRepository, never()).findByPhone(anyString());
+    }
+
 }
