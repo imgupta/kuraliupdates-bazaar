@@ -144,7 +144,9 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
           </div>
         ) : active.map(order => {
           const status = String(order.status || '').toUpperCase();
-          const next = status === 'PLACED' ? 'Accept Order' : status === 'ACCEPTED_BY_SELLER' ? 'Mark Ready for Pickup' : null;
+          const next = status === 'PLACED' ? 'Accept Order'
+            : status === 'ACCEPTED_BY_SELLER' ? 'Mark Ready for Pickup'
+            : status === 'PICKED_UP' ? 'Cancel after rider pickup' : null;
           const payment = sellerPayments.find(item => String(item.orderId) === String(order.orderId));
           const orderView = toSellerOrderViewModel({
             id: order.orderId,
