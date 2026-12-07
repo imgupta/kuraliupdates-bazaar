@@ -46,6 +46,8 @@ jobs:
         run: bun install
       - name: Clean-start controller inventory drift guard
         run: bun run quality:cleanup
+      - name: Clean-start route manifest regression tests
+        run: node --test tests/cleanupInventoryAudit.test.mjs
       - name: Maintainability source inventory
         run: bun run quality:audit
       - name: TypeScript complexity inventory
