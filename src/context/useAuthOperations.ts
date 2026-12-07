@@ -213,10 +213,5 @@ export const useAuthOperations = ({
     showToast('Signed out. Please sign in or register to continue.', 'info');
   };
 
-  const registerBuyer = (_data: { name: string; email: string; phone: string; locality: string; address: string }) => {
-    // Legacy local-only registration is intentionally non-authenticating.
-    // A buyer account becomes active only after the backend verifies an OTP.
-    showToast('Please complete buyer registration with Email or Mobile OTP before accessing your account.', 'info');
-  };
-  return { loginWithGoogle, loginWithOtp, registerUserWithOtp, logout, registerBuyer };
+  return { loginWithGoogle, loginWithOtp, registerUserWithOtp, logout };
 };
