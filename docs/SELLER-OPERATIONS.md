@@ -91,5 +91,7 @@ Seller identity is resolved from the authenticated session. Never accept a selle
 - Accepted orders are not interrupted by a later credit-policy change. No automatic seller suspension or automatic cancellation is performed.
 - An administrator may manually pause new order acceptance. Pause/unpause and policy changes require a reason/evidence reference and are audited.
 - Seller notices are available only through the authenticated seller's own credit-notice API. Sellers cannot request another seller's notices or policy.
+- The Seller Billing & prepaid workspace displays persisted credit/top-up notices and allows the authenticated seller to mark an individual notice as read. It continues to show the existing billing ledger, top-up workflow and commercial statements.
+- Admin Seller Billing exposes seller credit assessment and policy controls for PREPAID/POSTPAID, minimum balance, credit limit, due/grace days and manual pause. The global OFF/WARN_ONLY/ENFORCE gate is changed only after loading a seller assessment so the current gate value is visible. Every policy/gate mutation requires reason and evidence.
 - Configured due days apply to newly issued commercial statements. Grace days are used to evaluate overdue postpaid invoices. Existing invoices are not rewritten.
 - Buyer payments remain seller-direct. PREPAID credit is seller money separately transferred and verified for payment to KuraliUpdates; it is not buyer money, escrow or an automatic bank debit.
