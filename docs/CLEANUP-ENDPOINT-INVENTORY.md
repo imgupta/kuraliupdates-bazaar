@@ -499,6 +499,14 @@ C1 must generate one row per expanded HTTP method + full path, including class-l
 - Keep seller credit gates OFF / WARN_ONLY / ENFORCE and their audit requirements.
 - Preserve separate Daily Help, delivery return pickup and forward-delivery lifecycles.
 
+
+## 8. C1 manifest synchronization change
+
+- The 290 source operations were persisted in section 2B from the CI-generated route summary at source SHA `a077f30bb8d799a60910919097eab6753bcb9de5`.
+- `scripts/cleanup-inventory-audit.mjs` now compares each persisted method/path/handler row with the current parsed source order and fails on missing, extra, reordered or changed rows.
+- `tests/cleanupInventoryAudit.test.mjs` asserts 290 unique method/path rows.
+- The source-level parser passed on `a077f30bb8d799a60910919097eab6753bcb9de5`; the additional persisted-manifest assertion and final documentation commits are newer and do not yet have exact-head CI evidence.
+
 ## 7. C1 completion work still open
 
 1. Enumerate every source controller and parse every route annotation with its class prefix.
