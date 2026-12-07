@@ -271,6 +271,32 @@ for (let index = 0; index < routeOperations.length; index += 1) {
     break;
   }
 }
+
+const documentedRouteCrosswalk = [...routeManifestSection.matchAll(
+  /^\| (GET|POST|PUT|PATCH|DELETE) \| `([^`]+)` \| `([^`]+)` \| See `([A-Za-z0-9]+Controller)` crosswalk; KEEP — no route removal proposed \|$/gm,
+)].map(match => ({
+  method: match[1],
+  path: match[2],
+  handler: match[3],
+  controller: match[4],
+}));
+if (documentedRouteCrosswalk.length !== routeOperations.length) {
+  fail('Route-to-controller crosswalk has ' + documentedRouteCrosswalk.length +
+    ' rows but source expands to ' + routeOperations.length + ' operations.');
+}
+for (let index = 0; index < routeOperations.length; index += 1) {
+  const actual = routeOperations[index];
+  const documented = documentedRouteCrosswalk[index];
+  if (
+    documented?.method !== actual.method ||
+    documented?.path !== actual.path ||
+    documented?.handler !== actual.controller + '.' + actual.methodName ||
+    documented?.controller !== actual.controller
+  ) {
+    fail('Route-to-controller crosswalk drift at row ' + (index + 1) + '.');
+    break;
+  }
+}
 const routeSummary = [
   '### Expanded controller route operations',
   '',
@@ -291,6 +317,7 @@ const crosswalkSummary = [
   '### C1 controller consumer/security/test crosswalk',
   '',
   '- Controllers reconciled: **' + crosswalkRows.length + '/' + controllers.size + '**',
+  '- Route rows linked to controller crosswalk: **' + documentedRouteCrosswalk.length + '/' + routeOperations.length + '**',
   '- Expanded operations covered by controller-level crosswalk rows: **' +
     crosswalkRows.reduce((sum, row) => sum + row.operations, 0) + '/' + routeOperations.length + '**',
   '- Frontend domain API modules inventoried: **' + listedApiModules.length + '/' + actualApiModules.length + '**',
