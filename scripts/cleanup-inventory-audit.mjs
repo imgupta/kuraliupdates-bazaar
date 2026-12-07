@@ -73,15 +73,15 @@ function pathsFromArgs(args) {
 }
 
 function joinPath(prefix, route) {
-  const left = prefix.replace(/\\/+$/, '');
-  const right = route.replace(/^\\/+/, '');
+  const left = prefix.replace(/\/+$/, '');
+  const right = route.replace(/^\/+/, '');
   const joined = [left, right].filter(Boolean).join('/');
-  return '/' + joined.replace(/^\\/+/, '');
+  return '/' + joined.replace(/^\/+/, '');
 }
 
 function methodNameAfter(source, annotation) {
   const after = source.slice(annotation.index + annotation[0].length);
-  const signature = after.match(/\\b(?:public|protected|private)\\s+(?:(?:static|final|synchronized)\\s+)*[\\w$.<>?,\\[\\] ]+\\s+(\\w+)\\s*\\(/);
+  const signature = after.match(/\b(?:public|protected|private)\s+(?:(?:static|final|synchronized)\s+)*[\w$.<>?,\[\] ]+\s+(\w+)\s*\(/);
   return signature?.[1] || '(method name unresolved)';
 }
 
