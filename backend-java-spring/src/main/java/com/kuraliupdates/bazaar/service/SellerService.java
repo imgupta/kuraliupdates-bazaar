@@ -41,6 +41,7 @@ public class SellerService {
     private final BillDiscountRepository billDiscountRepository;
     private final JdbcTemplate jdbcTemplate;
     private final DeliveryChargeAccountingService deliveryChargeAccountingService;
+    private final SellerCreditPolicyService sellerCreditPolicyService;
 
     @Transactional(readOnly = true)
     public SellerEntity getCurrentSeller(String token) {
@@ -166,7 +167,7 @@ public class SellerService {
                 .toList();
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = SellerCreditEnforcementException.class)
     public OrderResponse updateOrderStatus(String token, String orderId, String requestedStatus) {
         SellerEntity seller = requireApprovedSeller(token);
         OrderEntity order = orderRepository.findLockedByOrderId(orderId)
@@ -195,6 +196,11 @@ public class SellerService {
         if (!allowed) {
             throw new ApiException(HttpStatus.CONFLICT,
                     "Order cannot transition from " + current + " to " + next);
+        }
+        // Credit policy is evaluated only before a new seller acceptance. Existing
+        // accepted work and later fulfilment transitions are never interrupted.
+        if ("PLACED".equals(current) && "ACCEPTED_BY_SELLER".equals(next)) {
+            sellerCreditPolicyService.checkOrderAcceptance(seller.getSellerId(), order.getOrderId());
         }
         // Seller-direct UPI is not considered paid until the seller explicitly confirms
         // the buyer-submitted reference. An unpaid suborder cannot enter dispatch/pickup.
