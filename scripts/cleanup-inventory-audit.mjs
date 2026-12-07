@@ -17,6 +17,19 @@ const inventoryPath = path.join(root, 'docs/CLEANUP-ENDPOINT-INVENTORY.md');
 const registerPath = path.join(root, 'docs/CLEANUP-DELETION-REGISTER.md');
 const EXPECTED_BASELINE_CONTROLLER_COUNT = 41;
 const EXPECTED_BASELINE_MAPPING_DECLARATIONS = 288;
+const EXPECTED_BASELINE_PATH_OPERATIONS = 290;
+
+function extractPaths(args) {
+  const trimmed = args.trim();
+  if (!trimmed) return [''];
+  const namedPath = trimmed.match(/(?:^|,)\\s*(?:value|path)\\s*=\\s*(\\{[^}]*\\}|"[^"]*")/s);
+  let expression = namedPath?.[1];
+  if (!expression && (trimmed.startsWith('"') || trimmed.startsWith('{'))) {
+    expression = trimmed.startsWith('{') ? trimmed.slice(0, trimmed.indexOf('}') + 1) : trimmed.match(/^"[^"]*"/)?.[0];
+  }
+  const paths = expression ? [...expression.matchAll(/"([^"]*)"/g)].map(match => match[1]) : [];
+  return paths.length ? paths : [''];
+}
 
 function fail(message) {
   console.error('[cleanup-inventory] ' + message);
@@ -60,8 +73,11 @@ for (const name of controllerRows) {
 }
 for (const [name, actual] of controllers) {
   const expected = expectedCounts.get(name);
-  if (expected !== actual) {
-    fail(name + ' mapping count is ' + actual + ' in source but ' + expected + ' in inventory.');
+  if (expected?.mappings !== actual.mappings) {
+    fail(name + ' mapping count is ' + actual.mappings + ' in source but ' + expected?.mappings + ' in inventory.');
+  }
+  if (expected?.pathOperations !== actual.pathOperations) {
+    fail(name + ' expanded path count is ' + actual.pathOperations + ' in source but ' + expected?.pathOperations + ' in inventory.');
   }
 }
 for (const name of expectedCounts.keys()) {
@@ -79,8 +95,10 @@ for (const classification of ['Remove now', 'Remove with baseline (C3)', 'Keep (
   if (!register.includes(classification)) fail('Deletion register is missing classification: ' + classification);
 }
 
-const totalMappings = [...controllers.values()].reduce((sum, count) => sum + count, 0);
-const expectedTotalMappings = [...expectedCounts.values()].reduce((sum, count) => sum + count, 0);
+const totalMappings = [...controllers.values()].reduce((sum, counts) => sum + counts.mappings, 0);
+const totalPathOperations = [...controllers.values()].reduce((sum, counts) => sum + counts.pathOperations, 0);
+const expectedTotalMappings = [...expectedCounts.values()].reduce((sum, counts) => sum + counts.mappings, 0);
+const expectedTotalPathOperations = [...expectedCounts.values()].reduce((sum, counts) => sum + counts.pathOperations, 0);
 if (controllers.size !== EXPECTED_BASELINE_CONTROLLER_COUNT) {
   fail('Controller baseline changed: expected ' + EXPECTED_BASELINE_CONTROLLER_COUNT + ', found ' + controllers.size + '. Update only with reviewed deletion proof.');
 }
@@ -93,13 +111,19 @@ if (controllers.size !== controllerRows.length || controllers.size !== expectedC
 if (totalMappings !== expectedTotalMappings) {
   fail('Source mapping total ' + totalMappings + ' does not match documented total ' + expectedTotalMappings + '.');
 }
+if (totalPathOperations !== EXPECTED_BASELINE_PATH_OPERATIONS) {
+  fail('Expanded path-operation baseline changed: expected ' + EXPECTED_BASELINE_PATH_OPERATIONS + ', found ' + totalPathOperations + '. Update only with reviewed route inventory.');
+}
+if (totalPathOperations !== expectedTotalPathOperations) {
+  fail('Source expanded path total ' + totalPathOperations + ' does not match documented total ' + expectedTotalPathOperations + '.');
+}
 if (process.exitCode) {
   console.error('[cleanup-inventory] FAILED');
   process.exit(process.exitCode);
 }
 console.log(
   '[cleanup-inventory] PASS — ' + controllers.size + ' controllers, ' +
-  totalMappings + ' mapping declarations, ' + registerIds.length +
+  totalMappings + ' mapping declarations, ' + totalPathOperations + ' expanded method/path operations, ' + registerIds.length +
   ' unique deletion-register entries.',
 );
 console.log('[cleanup-inventory] This check verifies inventory freshness only; route ownership, permissions and deletion proof require review.');
