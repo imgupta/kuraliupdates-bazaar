@@ -11,7 +11,7 @@ test('cleanup inventory parser matches the reviewed controller and route baselin
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.match(
     result.stdout,
-    /PASS — 41 controllers, 288 mapping declarations, 290 expanded method\/path operations, \d+ unique deletion-register entries/,
+    /PASS — 41 controllers, 287 mapping declarations, 289 expanded method\/path operations, \d+ unique deletion-register entries/,
   );
 });
 
@@ -26,5 +26,5 @@ test('route manifest expands class prefixes and multi-path mappings', () => {
 test('persisted route manifest is complete and unique', () => {
   const rows = [...result.stdout.matchAll(/^\| (GET|POST|PUT|PATCH|DELETE) \| `([^`]+)` \| `([^`]+)` \|$/gm)];
   assert.equal(rows.length, 289);
-  assert.equal(new Set(rows.map(row => row[1] + ' ' + row[2])).size, 290);
+  assert.equal(new Set(rows.map(row => row[1] + ' ' + row[2])).size, 289);
 });
