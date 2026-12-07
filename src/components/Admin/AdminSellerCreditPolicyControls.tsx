@@ -116,9 +116,9 @@ export const AdminSellerCreditPolicyControls: React.FC = () => {
     </form></>}
     <form onSubmit={saveGate} className="grid min-w-0 grid-cols-1 gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 sm:grid-cols-2">
       <div className="sm:col-span-2"><h4 className="text-xs font-extrabold">Global enforcement gate</h4><p className="mt-1 text-[11px] text-slate-600">OFF · WARN_ONLY · ENFORCE. ENFORCE blocks only new seller acceptance when policy is breached.</p></div>
-      <label className="text-xs font-semibold">Gate mode<select className={input} value={gate} onChange={e => setGate(e.target.value)}><option value="OFF">OFF</option><option value="WARN_ONLY">WARN_ONLY</option><option value="ENFORCE">ENFORCE</option></select></label>
-      <label className="text-xs font-semibold">Change reason<input className={input} required value={gateReason} onChange={e => setGateReason(e.target.value)} maxLength={500} /></label>
-      <label className="text-xs font-semibold sm:col-span-2">Evidence reference<input className={input} required value={gateEvidence} onChange={e => setGateEvidence(e.target.value)} maxLength={500} /></label>
+      <label className="text-xs font-semibold">Gate mode<select className={input} disabled={!assessment} value={gate} onChange={e => setGate(e.target.value)}><option value="OFF">OFF</option><option value="WARN_ONLY">WARN_ONLY</option><option value="ENFORCE">ENFORCE</option></select></label>
+      <label className="text-xs font-semibold">Change reason<input className={input} required disabled={!assessment} value={gateReason} onChange={e => setGateReason(e.target.value)} maxLength={500} /></label>
+      <label className="text-xs font-semibold sm:col-span-2">Evidence reference<input className={input} required disabled={!assessment} value={gateEvidence} onChange={e => setGateEvidence(e.target.value)} maxLength={500} /></label>
       <button disabled={busy !== ''} className="min-h-11 rounded-lg border border-amber-300 bg-white px-4 text-xs font-bold disabled:opacity-50 sm:col-span-2">{busy === 'gate' ? 'Updating…' : 'Update global gate'}</button>
     </form>
   </section>;
