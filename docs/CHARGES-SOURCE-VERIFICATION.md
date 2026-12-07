@@ -1,9 +1,9 @@
-# Unified seller charges — source verification
+# Unified seller charges — source verification and PR A/B status
 
-**Status:** PR A implementation branch; changes are unmerged and awaiting CU checks/review.  
-**Implementation branch:** `charges/pr-a-policy-accrual`  
-**Baseline main SHA:** `e7dbc534a305af323de5459f984eb7cffde3e24f`  
-**Verification date:** 6 December 2026
+**PR A:** #501 merged to main as `e2cd350487a9aa334eab64d50fc8b6e77b6eb7be`; Render deployment was confirmed live and Flyway reported schema version 75.  
+**PR B:** seller credit collection/enforcement implementation is in progress on `billing/pr-b-seller-credit-enforcement`.  
+**PR B baseline:** `e2cd350487a9aa334eab64d50fc8b6e77b6eb7be` (7 December 2026).  
+**Verification boundary:** PR B source changes are not yet CI-verified or deployed. No staging/production migration has been executed.
 
 This document records the existing implementation before the unified charges work. It does not certify shared-staging Oracle migration state, provider configuration, settlement or legal/tax treatment.
 
@@ -134,3 +134,20 @@ The following implementation has been added on `charges/pr-a-policy-accrual`; it
 - The legacy rider payout remains the operational fallback for orders whose commission rate was not configured when placed. The new ledger is not backfilled for historical orders.
 - CU checks, migration execution, staging state and deployment have not been claimed or performed. The repository's pull-request workflow is the validation gate.
 
+
+
+## PR B — seller credit collection and acceptance enforcement
+
+V76 introduces:
+- PREPAID-by-default seller policies; POSTPAID requires explicit administrator approval.
+- Configurable minimum prepaid balance, postpaid credit limit, invoice due days and grace days.
+- Global OFF/WARN_ONLY/ENFORCE gate seeded WARN_ONLY.
+- Persisted, seller-scoped credit notices and append-only policy/enforcement audit.
+- Manual administrator pause/unpause with mandatory reason/evidence; no automatic seller suspension.
+- Seller-row locking for new acceptance checks, top-up verification/allocation and invoice allocation.
+
+Exposure is computed from the existing commission/reversal, seller platform-fee, seller delivery-liability, prepaid and invoice sources. PREPAID exposure is unbilled charges less verified prepaid balance. POSTPAID exposure adds unpaid invoices before subtracting verified prepaid balance. Both are floored at zero.
+
+The gate runs only for PLACED → ACCEPTED_BY_SELLER. WARN_ONLY records notices without blocking. ENFORCE rejects a new acceptance when the seller's configured policy is breached. Already accepted orders continue through fulfilment. Seller-direct buyer payments are unchanged.
+
+The policy and notice APIs are documented in `docs/API.md`; schema intent and the isolated-Oracle rehearsal requirement are in `docs/DATABASE.md`. PR B remains unverified until the full CI suite passes on its exact head SHA. No shared staging migration, reset or manual Render deployment is part of this work.
