@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { API_BASE_URL } from '../../services/http/apiConfig';
 import { SellerBillingCompletionPanel } from './SellerBillingCompletionPanel';
+import { SellerCreditNoticesPanel } from './SellerCreditNoticesPanel';
 import {
   createSellerBillingActions,
   formatSellerBillingMoney,
@@ -135,6 +136,8 @@ export const SellerBillingWorkspace: React.FC = () => {
         </div>
       )}
       {success && <p role="status" aria-live="polite" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{success}</p>}
+
+      <SellerCreditNoticesPanel />
 
       {data && (
         <>
