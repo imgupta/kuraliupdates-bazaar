@@ -3,7 +3,7 @@
 **Workstream:** Initial-codebase cleanup C1–C4  
 **C1 branch:** `cleanup/c1-inventory-and-safe-removals`  
 **Base SHA:** `b4f67e0f42dfd4aee6f85b08581a8c0acf0e7edc` (main, 7 December 2026)  
-**Status:** C1 deletion register reconciled through PR #505; C3-only compatibility removals remain explicitly blocked until the approved fresh-schema baseline.  
+**Status:** C1 deletion register, source inventory, controller crosswalk and static audit guards are implemented in PR #505. Exact-head CI is required before merge; C3-only compatibility removals remain blocked until the approved fresh-schema baseline.  
 **Rule:** A search hit is a lead, not proof. Update each row with the exact PR and commit that removes it. Do not remove C3-only compatibility behavior before the fresh-schema baseline lands.
 
 ## Classification
@@ -80,20 +80,30 @@ Do not remove, bypass or weaken:
 - Daily Help booking/provider lifecycle and per-customer OTP isolation.
 - All capabilities in the current UI parity matrix.
 
-## C1 evidence gates
+## C1 closeout status
 
-Before C1 can be marked complete:
+- [x] Enumerate all 41 production controllers, 287 mapping declarations and 289 expanded method/path operations.
+- [x] Persist and guard the 289-row route manifest against controller source drift.
+- [x] Add the 41-controller consumer/security/test crosswalk and verify its operation counts against source.
+- [x] Inventory all 18 frontend domain API modules; record controller-level frontend or operational ownership.
+- [x] Record backend test and browser/E2E/workflow evidence, including explicit controller-test gaps.
+- [x] Add static CI inventory for TypeScript AST `any`, exported declarations, source-comment markers, direct dependencies, environment/config keys and feature-flag candidates.
+- [x] Remove proven unused local seller/buyer registration placeholders, misleading live auth component naming, PR-history-only comments and the disabled direct seller-registration route/public matcher/test/docs.
+- [x] Preserve active seller onboarding, auth/session controls, admin/MFA, E2E token guards, privacy endpoints, health/readiness probes, Flyway, identity fallbacks, financial snapshots, ledgers, delivery route/payout and all C3-only compatibility paths.
+- [ ] Execute all updated frontend/backend/security/E2E gates on the exact final PR head before merge.
 
-1. Generate the full controller mapping inventory from current source (including class-level paths and composed mappings), then reconcile every route to caller, test, docs/OpenAPI and role/permission.
-2. Inventory all frontend imports/exports and dependencies, and prove unused items with repository-wide references and build/test coverage.
-3. Inventory source comments/config keys/feature flags; distinguish explanatory behavior from historical markers.
-4. Recount current controller, endpoint, DTO, migration, table, file, LOC, `any`, marker, complexity and portal bundle metrics.
-5. Add CI checks only after their detection logic has been tested against current source and known exceptions.
-6. Record each actual deletion with checked locations, replacement, risk, PR number and exact commit SHA.
-7. Report all unknowns and never treat the source inventory as proof of deployed runtime or live Oracle state.
+### Metrics and evidence limitations
+
+- Source-tree counts are 41 controllers, 49 DTO files, 22 JPA entity files, 18 frontend domain API modules, 217 backend production Java files, 209 frontend TypeScript/JavaScript files and 64 Flyway migration source files (12 Java + 52 SQL).
+- The existing maintainability and complexity CI reports provide source-file/LOC, duplicate-block, large-file and TypeScript complexity measures; the five portal builds provide bundle sizes.
+- The new static inventory emits exact TypeScript AST `any`, comment marker, direct-dependency import, export-declaration and configuration-key counts on each CI run. These counts must be copied from the exact-head run, not inferred from a prior SHA.
+- A zero static import count is only a dependency review lead. The export counter is an inventory, not proof of unused exports. No package/export is automatically removed.
+- The Git tree cannot establish the live Oracle table count, deployed Spring route registration, runtime/provider configuration, external consumers, production data quality, backup/restore status or actual hosting regions. No live Oracle query, reset, migration or deployment was performed by C1.
+- Controller-level route crosswalks summarize module/security/test evidence. Method-specific DTO fields, permissions, ownership, transaction/idempotency behavior and assertion-level test coverage remain in their source/test files; missing direct controller tests are called out and are not treated as evidence of inactivity.
+- All remaining 289 routes are retained. No further route is classified as unused without method-level negative evidence.
 
 ## Change log
 
 | Date | PR | Commit | Change |
 |---|---|---|---|
-| 8 December 2026 | #505 (draft) | C1 branch | Removed the unused seller/buyer registration placeholders, renamed the live auth component, removed PR-history-only comments, retired the disabled direct seller-registration endpoint and public matcher, and added the 41-controller / 287-mapping / 289-operation CI inventory guard. No database or financial behavior changed. |
+| 8 December 2026 | #505 (draft) | C1 branch | Removed the unused seller/buyer registration placeholders, renamed the live auth component, removed PR-history-only comments, retired the disabled direct seller-registration endpoint and public matcher, and added 41-controller / 287-mapping / 289-operation route-manifest and consumer-crosswalk guards plus static dependency/config/comment metrics. No database or financial behavior changed. |
