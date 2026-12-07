@@ -74,7 +74,6 @@ interface AppContextType {
   // Sellers
   sellers: Seller[];
   currentSeller: Seller | undefined;
-  registerSeller: (sellerData: Omit<Seller, 'id' | 'status' | 'rating' | 'reviewCount' | 'registeredAt'>) => void;
   approveSeller: (sellerId: string) => void;
   rejectSeller: (sellerId: string) => void;
   approveDeliveryAgent: (agentId: string) => void;
