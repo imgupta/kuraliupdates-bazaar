@@ -15,8 +15,11 @@
 | PATCH route-table rows | 5 | Documentation rows |
 | DELETE route-table rows | 3 | Documentation rows |
 | Production `@RestController` classes | 41 | Repository code search returned 43 matches: 41 production controller files, plus GlobalExceptionHandler and a SecurityConfig test |
-| Java DTO files | 48 | Current API.md source-refresh note; must be independently recounted from tree |
-| Domain frontend API modules | 18 | API.md lists the current domain modules |
+| Java DTO files | 49 | Recounted from the current `main` / C1 Git tree under `backend-java-spring/src/main/java/com/kuraliupdates/bazaar/dto` |
+| JPA entity source files | 22 | Recounted from the current Git tree under the backend entity package |
+| Domain frontend API modules | 18 | Recounted from `src/services/domains` |
+| Frontend TypeScript/JavaScript source files | 209 | Recounted from `src` (`.ts`, `.tsx`, `.js`, `.jsx`) |
+| Backend production Java source files | 217 | Recounted from `backend-java-spring/src/main/java` |
 | Flyway migrations | 64 | Current target: 12 Java + 52 SQL, through V76; independently recount filenames before C3 |
 | Controller mapping annotation declarations | 288 | Counted from all 41 production controller source files; one declaration may expose multiple paths |
 | Expanded method/path operations | 290 | Includes class-level prefixes and array-valued paths; HealthController and SellerRegistrationOtpConfigController each contribute one additional path |
