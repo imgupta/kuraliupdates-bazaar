@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { test } from 'node:test';
+
+const result = spawnSync(process.execPath, ['scripts/cleanup-inventory-audit.mjs'], {
+  cwd: process.cwd(),
+  encoding: 'utf8',
+});
+
+test('cleanup inventory parser matches the reviewed controller and route baseline', () => {
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.match(
+    result.stdout,
+    /PASS — 41 controllers, 288 mapping declarations, 290 expanded method\/path operations, 20 unique deletion-register entries/,
+  );
+});
+
+test('route manifest expands class prefixes and multi-path mappings', () => {
+  assert.ok(result.stdout.includes('| POST | `/auth/send-otp` | `AuthController.'));
+  assert.ok(result.stdout.includes('| GET | `/health/ready` | `HealthController.'));
+  assert.ok(result.stdout.includes('| GET | `/registration/otp-settings` | `SellerRegistrationOtpConfigController.'));
+  assert.doesNotMatch(result.stdout, /method name unresolved/);
+});
