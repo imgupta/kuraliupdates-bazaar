@@ -1,6 +1,6 @@
 # Database and schema reference
 
-**Source baseline:** `main` at `54f1759003ffefe81627e7da8193e73dbf3d4d7c` (6 December 2026).  
+**Source baseline:** `main` at `e2cd350487a9aa334eab64d50fc8b6e77b6eb7be` (7 December 2026).  
 **Database engine:** Oracle. **Migration authority:** Flyway SQL/Java migrations under `backend-java-spring/src/main/resources/db/migration`.  
 **Important:** this document describes source-controlled schema intent. It is not a live Oracle catalogue and does not prove which migrations are applied to any shared environment.
 
@@ -43,7 +43,7 @@ The repository also contains financial, billing, refund, privacy, audit and onbo
 
 ## Migration inventory and chronology
 
-The current `main` source baseline (6 December 2026) contains 59 migration source files: 47 SQL resource migrations and 12 Java migrations, through V71. The exact paths are listed in the source refresh section below. This is a repository inventory, not proof of which versions have been applied in Oracle.
+The current `main` source baseline (6 December 2026) contains 64 migration source files: 52 SQL resource migrations and 12 Java migrations, through V76. The exact paths are listed in the source refresh section below. This is a repository inventory, not proof of which versions have been applied in Oracle.
 `backend-java-spring/src/main/resources/db/migration/`.
 
 Important source milestones in the files actually present in the current tree (Java migration versions are summarized in the Java migration catalogue below):
@@ -413,3 +413,25 @@ V75__seller_fault_cancellation_rider_only_liability.sql
 4. Run read-only null/duplicate/linkage and financial snapshot coverage queries approved for the environment.
 5. Rehearse the full migration chain against a disposable Oracle schema/database, never shared staging or a presumed production target.
 6. Record backup/restore rehearsal evidence separately. No such live inspection or rehearsal is claimed by this source audit.
+
+
+## V76 — seller credit policy and enforcement
+
+V76 adds the seller credit collection/enforcement foundation:
+
+- `SELLER_CREDIT_ENFORCEMENT_CONFIG`: one global OFF/WARN_ONLY/ENFORCE gate, seeded to WARN_ONLY.
+- `SELLER_CREDIT_POLICIES`: per-seller PREPAID/POSTPAID mode, minimum prepaid balance, credit limit, due days, grace days, explicit POSTPAID approval metadata and an administrator-controlled manual acceptance pause.
+- `SELLER_CREDIT_NOTICES`: idempotent persisted notices for prepaid exposure, minimum balance, postpaid credit-limit/overdue warnings, verified top-ups and manual pauses.
+- `SELLER_CREDIT_AUDIT`: append-only audit trail for policy, POSTPAID approval, manual pause/unpause and global gate changes.
+
+A missing seller policy row resolves to PREPAID, minimum prepaid balance ₹0, credit limit ₹0, due days 7, grace days 3 and not paused. No existing seller is automatically paused. POSTPAID cannot be selected without an explicit admin approval and a reason/evidence reference.
+
+Exposure calculation uses existing append-only billing sources:
+- PREPAID exposure = unbilled commission/reversal, seller platform fee and seller delivery liabilities less verified prepaid balance, floored at zero.
+- POSTPAID exposure = the same unbilled charges plus unpaid commercial/subscription invoices less verified prepaid balance, floored at zero.
+
+The acceptance gate is evaluated only for PLACED → ACCEPTED_BY_SELLER. WARN_ONLY records notices without blocking. ENFORCE blocks only a new acceptance when the configured prepaid/credit/overdue rule is breached. Already accepted orders continue through fulfilment; automatic seller suspension is not implemented. Manual administrator pause is separately audited and applies only to new acceptances.
+
+Seller row locking serializes acceptance checks with verified top-up allocation and invoice allocation. Top-up credits remain unavailable until admin verification. New commercial statements use the seller's configured due-days value; existing issued invoice due dates and financial rows are not rewritten.
+
+**Migration safety:** V76 is additive. It does not reset Oracle, rewrite historical orders, activate tax/fee rules, change seller-direct buyer payment, or execute a migration in staging/production. File presence is not proof of application; rehearse the complete migration chain in an isolated Oracle schema before requesting staging approval.
