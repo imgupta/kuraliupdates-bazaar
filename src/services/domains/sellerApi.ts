@@ -1,40 +1,8 @@
-import type { Product, Seller } from '../../types';
+import type { Product } from '../../types';
 import { API_BASE_URL } from '../http/apiConfig';
 
 /** Domain-owned API operations; endpoint and fallback behavior retained from the legacy client. */
 export const sellerApi = {
-  async registerSeller(seller: Partial<Seller>): Promise<any> {
-      try {
-        const res = await fetch(`${API_BASE_URL}/sellers/register`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            storeName: seller.name,
-            ownerName: seller.ownerName,
-            email: seller.email,
-            phone: seller.phone,
-            category: seller.category,
-            address: seller.address,
-            locality: seller.locality,
-            distanceKm: seller.distanceKm || 1.0,
-            rating: seller.rating || 5.0,
-            reviewCount: seller.reviewCount || 0,
-            avatarUrl: seller.avatarUrl,
-            description: seller.description,
-            gstNumber: seller.gstNumber,
-            fssaiNumber: seller.fssaiNumber,
-            minOrderForFreeDelivery: seller.minOrderForFreeDelivery || 499,
-            baseDeliveryFee: seller.baseDeliveryFee || 35,
-          }),
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return await res.json();
-      } catch (err) {
-        console.warn('Backend registerSeller failed:', err);
-        return null;
-      }
-    },
-
   async addProduct(sellerId: string, product: Partial<Product>): Promise<any> {
       try {
         const res = await fetch(`${API_BASE_URL}/sellers/${encodeURIComponent(sellerId)}/products`, {
