@@ -37,6 +37,17 @@ test('delivery API owns delivery lifecycle HTTP operations outside the legacy AP
   assert.ok(header.includes("href=\"/register/delivery\""), 'delivery application entry must use the verified OTP registration route');
 });
 
+test('seller onboarding uses the OTP-verified application flow, not local-only registration', () => {
+  const wizard = read('../src/components/Auth/SellerRegistrationWizard.tsx');
+  const onboardingApi = read('../src/services/domains/sellerOnboardingApi.ts');
+  const sellerApi = read('../src/services/domains/sellerApi.ts');
+  assert.match(wizard, /sellerOnboardingApi\.start/);
+  assert.match(wizard, /createOrResumeSharedApplication/);
+  assert.match(wizard, /submitSharedApplication/);
+  assert.match(onboardingApi, /\/seller-applications\/self/);
+  assert.doesNotMatch(sellerApi, /registerSeller|\/sellers\/register/);
+});
+
 test('API configuration and backend order mapping are shared modules', () => {
   const apiConfig = read('../src/services/http/apiConfig.ts');
   const orderMapping = read('../src/entities/orderMapping.ts');
@@ -54,9 +65,10 @@ test('seller, admin and Daily Help domain APIs own their HTTP operations', () =>
   const providerApi = read('../src/services/domains/dailyHelpProviderApi.ts');
   const buyerApi = read('../src/services/domains/buyerApi.ts');
 
-  for (const method of ['getCurrentSeller', 'getSellerProducts', 'createSellerProduct', 'updateSellerProduct', 'deleteSellerProduct', 'getSellerOrders', 'updateSellerOrderStatus', 'getSellerDiscounts', 'createSellerDiscount', 'deleteSellerDiscount', 'registerSeller', 'addProduct']) {
+  for (const method of ['getCurrentSeller', 'getSellerProducts', 'createSellerProduct', 'updateSellerProduct', 'deleteSellerProduct', 'getSellerOrders', 'updateSellerOrderStatus', 'getSellerDiscounts', 'createSellerDiscount', 'deleteSellerDiscount', 'addProduct']) {
     assert.ok(sellerApi.includes(`${method}(`), `sellerApi should own ${method}`);
   }
+  assert.doesNotMatch(sellerApi, /registerSeller|\\/sellers\\/register/);
   for (const method of ['getAdminDiagnostics', 'getDemandAnalytics', 'getAdminSellers', 'getAdminDeliveryAgents', 'getAdminSearchTrends', 'getAdminAnalytics', 'getPendingSellers', 'getAdminBuyers', 'getPendingDeliveryAgents', 'approveDeliveryAgent', 'rejectDeliveryAgent', 'approveSeller', 'rejectSeller']) {
     assert.ok(adminApi.includes(`${method}(`), `adminApi should own ${method}`);
   }
@@ -179,13 +191,15 @@ test('seller/admin and order/delivery operations are split into focused domain h
   const orderDelivery = read('../src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts');
   const appContext = read('../src/context/AppContext.tsx');
 
-  for (const operation of ['registerSeller', 'approveSeller', 'rejectSeller', 'addProduct', 'updateProduct', 'deleteProduct', 'approveDeliveryAgent']) {
+  for (const operation of ['approveSeller', 'rejectSeller', 'addProduct', 'updateProduct', 'deleteProduct', 'approveDeliveryAgent']) {
     assert.ok(sellerAdmin.includes(`const ${operation}`), `seller/admin operations should own ${operation}`);
   }
   for (const operation of ['createOrder', 'updateOrderStatus', 'claimDeliveryJob', 'completeDelivery']) {
     assert.ok(orderDelivery.includes(`const ${operation}`), `order/delivery operations should own ${operation}`);
   }
   assert.ok(!orderDelivery.includes('registerDeliveryAgent'), 'local-only delivery registration must remain removed');
+  assert.doesNotMatch(sellerAdmin, /const registerSeller/);
+  assert.doesNotMatch(appContext, /registerSeller/);
   assert.ok(operations.includes('useSellerAdminOperations'));
   assert.ok(operations.includes('useOrderDeliveryOperations'));
   assert.ok(operations.includes('return { ...sellerAdmin, ...orderDelivery }'));
