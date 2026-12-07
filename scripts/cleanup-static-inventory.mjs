@@ -55,7 +55,7 @@ function scanNonTsComments(file, source) {
   while (i < source.length) {
     const ch = source[i];
     if (ch === '\n') { line += 1; i += 1; continue; }
-    if (ch === '"' || ch === "'") {
+    if (ch === '"' || ch === "'" || ch === String.fromCharCode(96)) {
       const quote = ch; i += 1;
       while (i < source.length) {
         if (source[i] === '\\') { if (source[i + 1] === '\n') line += 1; i += 2; }
