@@ -1,0 +1,94 @@
+# Cleanup deletion register
+
+**Workstream:** Initial-codebase cleanup C1–C4  
+**C1 branch:** `cleanup/c1-inventory-and-safe-removals`  
+**Base SHA:** `b4f67e0f42dfd4aee6f85b08581a8c0acf0e7edc` (main, 7 December 2026)  
+**Status:** Initial source-backed register; not a completed deletion sign-off.  
+**Rule:** A search hit is a lead, not proof. Update each row with the exact PR and commit that removes it. Do not remove C3-only compatibility behavior before the fresh-schema baseline lands.
+
+## Classification
+
+- **Remove now** — no live product, security, operational or test consumer remains; evidence is complete.
+- **Remove with baseline (C3)** — behavior exists only to support historical records or data states and must be removed atomically with the new schema baseline.
+- **Keep (reason)** — required current capability, security control, financial invariant or operational boundary.
+- **Needs my decision** — evidence or a business/legal/operational decision is required before removal or behavior change.
+
+## Register
+
+| ID | Item | Classification | Evidence and references checked | Replacement / reason none is needed | Risk | PR / commit |
+|---|---|---|---|---|---|---|
+| C1-001 | Disabled `POST /sellers/register` legacy seller registration endpoint (returns HTTP 410) | Remove now (execute in C2 API contract change) | `SellerController.registerSeller` mapping and method inspected; API.md documents the route; `SellerControllerAuthorizationTest` inspected; full frontend/script/OpenAPI/scheduled-job/E2E consumer sweep still required. No live onboarding behavior is implemented by this handler. | Canonical OTP-verified seller onboarding and seller-application flows remain. Remove the dead 410 route and its documentation only after the full route consumer matrix is complete. | Low product risk; route removal must be synchronized with API documentation and security tests. | Pending |
+| C1-002 | Browser profile/session cache and placeholder token storage in `src/auth/authSessionStorage.ts` | Remove with baseline (C3) / partial keep pending design | File and live consumers in `AuthSessionContext`, `useAuthBootstrap`, `useAuthOperations`, `useBuyerProfileOperations`, and module-boundary tests identified. Current bootstrap still reads the placeholder token and validates through `authApi.getMe`; cached profile is not an authorization source. | Replace with a minimal non-authoritative UI cache only if needed; server HttpOnly cookie remains authoritative. Remove old keys only with a coordinated bootstrap and onboarding change. | High: careless deletion can break login restoration, portal handoff, role selection or account isolation. | Pending |
+| C1-003 | `secureApiFetch` transport | Keep (reason) | Installed by both `src/main.tsx` and `src/app/mountPortal.tsx`; implements HttpOnly-cookie session transport, CSRF bootstrap/header, device abuse-control identifier and coordinated refresh. | No replacement; this is active security transport, not dead compatibility code. | Critical if removed or weakened. | N/A |
+| C1-004 | Email/phone profile resolution for unlinked legacy role profiles | Remove with baseline (C3) | `AuthProfileResolver`, `AuthService`, role resolver tests, E2E login workflow and historical lifecycle audits reference the behavior. Current implementation still permits fallback for null/blank USER_ID profiles. | Mandatory immutable USER_ID relationships plus baseline NOT NULL/FK/uniqueness constraints; convert fallback-acceptance tests to rejection tests. | Critical identity/account-crossing risk. Never remove before baseline and complete role creation/linking proof. | Pending |
+| C1-005 | Delivery email fallback and pre-route/per-checkout payout compatibility | Remove with baseline (C3) | `DeliveryService`, `DeliveryTrackingService`, `DeliveryChargeAccountingService`, `SellerService` and focused tests have live references. Current route/charge logic must be traced to every writer and persisted snapshot. | Fresh baseline makes required user links, route snapshots and payout ledgers mandatory. Preserve rider-row locking and immutable payout facts. | Critical money, ownership and dispatch risk. | Pending |
+| C1-006 | Legacy buyer address normalization and local-only address synchronization | Remove with baseline (C3), subject to current-flow proof | `BuyerAddressService`, `AuthController`, `AuthService`, `useBuyerProfileOperations`, address entities and address tests have live references. The frontend currently retains old local addresses when server collection is empty. | Server-owned canonical address records and fresh onboarding; no local fallback unless a current offline product requirement is approved. | High: saved-address loss, wrong delivery destination and privacy risk. | Pending |
+| C1-007 | Legacy Daily Help slot and historical record compatibility | Remove with baseline (C3) | `DailyHelpSchedulingService`, `DailyHelpService`, Daily Help scheduling/service tests and E2E workflow references found. Full method-level dependency and schema mapping remains to be completed. | Fresh Daily Help record model and mandatory user linkage; preserve current booking, provider availability, OTP and service lifecycle. | High: booking lifecycle and provider/customer ownership. | Pending |
+| C1-008 | Pre-snapshot orders, pre-route delivery rows and historical financial fallbacks | Remove with baseline (C3) | References identified in `DeliveryService`, `SellerFinancialReportService`, `SellerCommercialLedgerService`, `AdminSellerFinancialReconciliationController` and finance tests/docs. Current docs confirm missing snapshots are diagnostic and not reconstructed. | Baseline requires immutable order-time financial snapshots, route and payout snapshots; reports become snapshot-only. | Critical financial correctness and audit risk. | Pending |
+| C1-009 | Refund fallback reads from `ORDER_SELLER_PAYMENTS` | Remove with baseline (C3), after canonical refund-source proof | `AdminOrderController`, `SellerOrderAdjustmentService`, `SellerReturnService`, `SellerDirectPaymentService`, V49 and focused tests reference the table/workflow. The table still has current source consumers; not proven legacy-only. | Use only the approved canonical refund/payment lifecycle if all current workflows and idempotency/audit semantics are preserved. | Critical buyer refund and financial ledger risk. | Pending |
+| C1-010 | Historical order/DTO aliases (`orderId` / `id`, product/address aliases) and `any` mappers | Needs my decision for any wire-contract change; candidate for C2/C3 after proof | `src/entities/orderMapping.ts`, `src/services/apiTypes.ts`, product/address mappers and tests are live consumers. Previous dependency matrix explicitly says these aliases remain until backend serializers and all consumers are compared. | Canonical typed DTOs only after backend serializer, all portal callers, test fixtures and API contract are reconciled. | High: buyer, seller and delivery display/order state regression. | Pending |
+| C1-011 | Admin diagnostics, Flyway history and health endpoints | Needs my decision | `AdminDiagnosticsController`, `HealthController`, API docs, health probes, deployment guidance and operations scripts are known references. Exact route-by-route operational consumer matrix remains open. | Keep unless owner approves removal after CI/deploy/monitoring dependencies are proved absent. | High operational observability/readiness risk. | Pending |
+| C1-012 | Flyway and migration history | Keep (reason) | `AGENTS.md`, Current State, Database reference, clean-start plan and schema ownership audit all identify Flyway as the schema authority. PR #483 proposed JPA-only creation and Flyway removal; it was closed as superseded on 8 December 2026. | Flyway remains authoritative. C3 adds a separate baseline location that existing Flyway environments do not discover. | Critical schema integrity and shared-environment risk. | N/A |
+| C1-013 | Order financial snapshots, append-only adjustments, idempotency, locks and audit | Keep (reason) | Financial/order commerce, database, security docs and source services/tests identify these as current invariants. | No replacement; preserve exactly. | Critical financial integrity and concurrency risk. | N/A |
+| C1-014 | Seller charge model and billing gates OFF / WARN_ONLY / ENFORCE | Keep (reason) | V76, seller credit policy controllers/services/tests, charge verification and PR #502/#504 implementation. | No replacement. Do not alter buyer-to-seller payment, tax treatment or fee rules. | Critical money/legal risk. | N/A |
+| C1-015 | Delivery route and payout ledgers; separate return-pickup lifecycle | Keep (reason) | Route lifecycle audit, Delivery services/controllers, route migrations V70–V75 and concurrency tests. | No replacement. Operational route grouping must not merge commercial orders or financial ledgers. | Critical payout, dispatch and customer-isolation risk. | N/A |
+
+## Source inventory checkpoint
+
+### Endpoint inventory
+
+- `docs/API.md` contains 210 route-table rows across its complete current content.
+- Those rows break down by HTTP verb as GET 91, POST 94, PUT 17, PATCH 5 and DELETE 3.
+- A row can document multiple paths, so 210 is a **documentation row count**, not an exact unique method/path count.
+- The first controller route inventory section contains 82 rows; later source-refresh sections add routes, including seller billing, returns, privacy, admin diagnostics and V76 seller-credit routes.
+- `docs/API.md` explicitly says it is not a complete OpenAPI export or runtime verification.
+- Complete route-to-controller, frontend caller, role/permission, tests, scripts, OpenAPI, E2E, scheduled-job and deployment mapping remains an open C1 gate.
+
+### Backend and schema inventory
+
+- The previous source inventory recorded 40 production controller classes, 49 DTO source files, 22 JPA entity files, 12 Java migrations and 47 SQL migrations at V71. These are historical counts, not current-main counts.
+- Current main is at V76. The current source audit must recount controllers, DTOs, entities and all migrations directly before reporting a final baseline.
+- The current Database reference describes Oracle + JPA + direct JDBC, with Flyway as migration authority. JPA-only table inference is insufficient.
+- No live Oracle dictionary, Flyway history, null/duplicate identity count, backup/restore rehearsal or isolated-schema migration rehearsal has been performed by this C1 inventory.
+
+### Frontend and dependency inventory
+
+- The frontend currently has 18 named domain API modules, shared HTTP transport/configuration and shared wire DTOs, as recorded by API.md.
+- `secureApiFetch` is actively installed by both main app entry points and is a security control.
+- `authSessionStorage` is actively imported by authentication/profile operations and cannot be deleted as a file based on a search count.
+- `useAuthBootstrap` remains a live hook and still validates the stored marker through the backend; its bearer/session transition requires coordinated auth design, not blind deletion.
+- The old Buyer component re-export and shared DTO aliases require consumer-by-consumer proof before removal.
+
+## Protected invariants
+
+Do not remove, bypass or weaken:
+
+- HttpOnly session cookies, CSRF protections, OTP expiry/hash/single-use/attempt limits, MFA/step-up checks, rate limits and role isolation.
+- Immutable `USERS.USER_ID` precedence: a mutable email/phone match must never override a conflicting user ID.
+- Immutable order-time financial snapshots and seller commercial terms.
+- Append-only adjustments, reversals, credit notes and ledgers.
+- Idempotency keys, transactional boundaries, row locking and concurrency protections.
+- Audit trails and reason/evidence requirements.
+- Seller charge components, seller credit policies and OFF / WARN_ONLY / ENFORCE billing gate modes.
+- Delivery route, seller liability and rider payout ledgers.
+- Buyer seller-direct payment semantics, refund workflow, and statements with tax `NOT_ASSESSED`.
+- Daily Help booking/provider lifecycle and per-customer OTP isolation.
+- All capabilities in the current UI parity matrix.
+
+## C1 evidence gates
+
+Before C1 can be marked complete:
+
+1. Generate the full controller mapping inventory from current source (including class-level paths and composed mappings), then reconcile every route to caller, test, docs/OpenAPI and role/permission.
+2. Inventory all frontend imports/exports and dependencies, and prove unused items with repository-wide references and build/test coverage.
+3. Inventory source comments/config keys/feature flags; distinguish explanatory behavior from historical markers.
+4. Recount current controller, endpoint, DTO, migration, table, file, LOC, `any`, marker, complexity and portal bundle metrics.
+5. Add CI checks only after their detection logic has been tested against current source and known exceptions.
+6. Record each actual deletion with checked locations, replacement, risk, PR number and exact commit SHA.
+7. Report all unknowns and never treat the source inventory as proof of deployed runtime or live Oracle state.
+
+## Change log
+
+| Date | PR | Commit | Change |
+|---|---|---|---|
+| 8 December 2026 | C1 branch created | Base `b4f67e0f42dfd4aee6f85b08581a8c0acf0e7edc` | Initial source-backed register created; no product code or database changed. |
