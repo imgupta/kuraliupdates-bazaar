@@ -99,7 +99,7 @@ const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ children })
     refreshBuyerAddresses,
     showToast,
   });
-  const { loginWithGoogle, loginWithOtp, registerUserWithOtp, logout, registerBuyer } = authOperations;
+  const { loginWithGoogle, loginWithOtp, registerUserWithOtp, logout } = authOperations;
 
   // Current Seller
   const currentSeller = sellers.find(
@@ -147,7 +147,6 @@ const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ children })
         updateBuyerAddress,
         setDefaultBuyerAddress,
         refreshBuyerAddresses: () => refreshBuyerAddresses(),
-        registerBuyer,
         sellers,
         currentSeller,
         approveSeller,
