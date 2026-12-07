@@ -505,9 +505,9 @@ C1 must generate one row per expanded HTTP method + full path, including class-l
 - The 290 source operations were persisted in section 2B from the CI-generated route summary at source SHA `a077f30bb8d799a60910919097eab6753bcb9de5`.
 - `scripts/cleanup-inventory-audit.mjs` now compares each persisted method/path/handler row with the current parsed source order and fails on missing, extra, reordered or changed rows.
 - `tests/cleanupInventoryAudit.test.mjs` asserts 290 unique method/path rows.
-- The source-level parser passed on `a077f30bb8d799a60910919097eab6753bcb9de5`; the additional persisted-manifest assertion and final documentation commits are newer and do not yet have exact-head CI evidence.
+- Independent source inspection parsed all 41 controller files and confirmed 288 mapping declarations, 290 expanded operations, zero unresolved handler names and no method-level `@RequestMapping`. The persisted-manifest comparison and regression test are newer changes and still require exact-head CI evidence.
 
-## 7. C1 completion work still open
+## 8. C1 completion work still open
 
 1. Enumerate every source controller and parse every route annotation with its class prefix.
 2. Reconcile each expanded route against all frontend clients, backend tests, E2E, scripts, OpenAPI and scheduled jobs.
