@@ -14,7 +14,7 @@ interface AuthPageV2Props {
   loginRole?: string;
 }
 
-const AuthPageV2Legacy: React.FC<AuthPageV2Props> = ({ registrationRole = 'buyer', loginRole }) => {
+const AuthPageV2Content: React.FC<AuthPageV2Props> = ({ registrationRole = 'buyer', loginRole }) => {
   const { loginWithOtp, registerUserWithOtp, showToast } = useApp();
   const roleRegistration = registrationRole === 'delivery' || registrationRole === 'professional';
 
@@ -555,5 +555,5 @@ const RoleRegistrationCard: React.FC<{
 
 export const AuthPageV2: React.FC<AuthPageV2Props> = (props) => {
   if (props.registrationRole === 'seller') return <SellerRegistrationWizard />;
-  return <AuthPageV2Legacy {...props} />;
+  return <AuthPageV2Content {...props} />;
 };
