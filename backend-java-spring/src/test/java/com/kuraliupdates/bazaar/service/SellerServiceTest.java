@@ -43,6 +43,7 @@ class SellerServiceTest {
     @Mock private BillDiscountRepository billDiscountRepository;
     @Mock private JdbcTemplate jdbcTemplate;
     @Mock private DeliveryChargeAccountingService deliveryChargeAccountingService;
+    @Mock private SellerCreditPolicyService sellerCreditPolicyService;
     @InjectMocks private SellerService sellerService;
 
     @Test
@@ -68,6 +69,7 @@ class SellerServiceTest {
         assertEquals("ACCEPTED_BY_SELLER", updated.status());
         assertNotNull(updated.updatedAt());
         verify(orderRepository).save(order);
+        verify(sellerCreditPolicyService).checkOrderAcceptance("SELLER-1", "ORD-1");
     }
 
     @Test
@@ -82,6 +84,7 @@ class SellerServiceTest {
 
         assertEquals("READY_FOR_PICKUP", updated.status());
         verify(orderRepository).save(order);
+        verifyNoInteractions(sellerCreditPolicyService);
     }
 
     @Test

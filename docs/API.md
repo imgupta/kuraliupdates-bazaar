@@ -1,6 +1,6 @@
 # Backend API reference
 
-**Source baseline:** `main` at `54f1759003ffefe81627e7da8193e73dbf3d4d7c` (6 December 2026).  
+**Source baseline:** `main` at `e2cd350487a9aa334eab64d50fc8b6e77b6eb7be` (7 December 2026).  
 **Backend:** Spring Boot application in `backend-java-spring`.  
 **API base:** `/api/v1` is the configured frontend base prefix; Spring controller mappings below are application-relative paths (the deployment/proxy supplies the prefix where configured).  
 **Authority:** controller annotations and method bodies, request/response DTOs, services, security filters and tests. This document is a source index and contract guide; it does not claim a complete OpenAPI export or runtime verification.
@@ -717,3 +717,27 @@ The Admin financial-configuration controller exposes GET `/admin/financial-confi
 ### Frontend API ownership
 
 The current web client is split into domain modules under `src/services/domains/`: `authApi`, `adminApi`, `buyerApi`, `buyerOrdersApi`, `buyerPaymentsApi`, `buyerReturnsApi`, `catalogApi`, `dailyHelpApi`, `dailyHelpProviderApi`, `deliveryApi`, `deliveryReturnsApi`, `negotiationChatApi`, `sellerApi`, `sellerOnboardingApi`, `sellerPaymentsApi`, `sellerPurchaseInvoiceApi`, `sellerReturnsApi` and `trackingApi`. Shared transport/configuration is in `src/services/http/apiConfig.ts` and `secureApiFetch.ts`; wire DTO aliases live in `src/services/apiTypes.ts`. The API client may retain compatibility mappers for legacy response shapes; do not remove them without tracing every portal/component consumer and the backend wire contract.
+
+
+## Seller credit policy and acceptance enforcement (PR B)
+
+All seller credit routes are under the configured `/api/v1` prefix.
+
+| Method | Route | Authorization | Purpose |
+|---|---|---|---|
+| GET | `/admin/seller-credit/sellers/{sellerId}` | ADMIN | Read seller billing mode, prepaid balance, unbilled charges, unpaid invoices, exposure, overdue count and policy thresholds |
+| PUT | `/admin/seller-credit/sellers/{sellerId}` | ADMIN | Configure PREPAID/POSTPAID, minimum prepaid balance, credit limit, due/grace days and an explicit manual acceptance pause |
+| PUT | `/admin/seller-credit/enforcement` | ADMIN | Set global gate to OFF, WARN_ONLY or ENFORCE with mandatory reason/evidence |
+| GET | `/sellers/me/credit-notices` | SELLER | Read persisted seller credit and top-up notices |
+| POST | `/sellers/me/credit-notices/{noticeId}/read` | SELLER | Mark only the authenticated seller's notice as read |
+
+The seller policy update body contains `billingMode`, `minimumPrepaidBalance`, `creditLimit`, `dueDays`, `graceDays`, `approvePostpaid`, `adminPaused`, `pauseReason`, `changeReason` and `evidenceReference`. POSTPAID is rejected unless the administrator explicitly sets `approvePostpaid=true`. All policy and global gate changes are appended to `SELLER_CREDIT_AUDIT`.
+
+New sellers and sellers without a policy row resolve to PREPAID, ₹0 minimum balance, ₹0 credit limit, 7 due days, 3 grace days and not manually paused. The global gate is seeded WARN_ONLY. WARN_ONLY records notices but does not block. ENFORCE can block only the PLACED → ACCEPTED_BY_SELLER transition; it does not interrupt accepted orders or automatically pause a seller. A manual administrator pause is separately audited and blocks only new acceptances.
+
+Exposure:
+- PREPAID: `max(0, unbilled seller charges - verified prepaid balance)`.
+- POSTPAID: `max(0, unbilled seller charges + unpaid invoices - verified prepaid balance)`.
+- POSTPAID acceptance is blocked when exposure exceeds the approved credit limit or an invoice remains unpaid beyond the configured grace period.
+
+Invoice due dates use the seller's configured due-days value for newly issued commercial statements. Existing issued invoices are not rewritten. Seller-direct buyer payments remain unchanged.

@@ -79,3 +79,17 @@ Seller identity is resolved from the authenticated session. Never accept a selle
 ## Related references
 
 [End-to-end flows](ALL-FLOWS-END-TO-END.md) · [API](API.md) · [Database](DATABASE.md) · [Financial and order commerce](FINANCIAL-AND-ORDER-COMMERCE.md) · [Security](SECURITY-AND-COMPLIANCE.md)
+
+
+## Seller billing credit policy (PR B)
+
+- New sellers and sellers without an explicit credit-policy row use PREPAID by default. The default minimum prepaid balance is ₹0; no seller is automatically paused.
+- POSTPAID is unavailable unless an administrator explicitly approves it with a recorded reason and evidence reference. The administrator configures its credit limit and due/grace days.
+- PREPAID exposure is unbilled seller charges less verified prepaid balance, floored at zero. POSTPAID exposure adds unpaid invoices before subtracting verified prepaid balance.
+- Only admin-verified top-ups become prepaid credit. Pending submissions do not reduce exposure. Verification and order acceptance serialize on the seller record so concurrent activity cannot spend or assess the same balance independently.
+- The global gate starts in WARN_ONLY. OFF disables automatic warnings/enforcement; WARN_ONLY persists notices and allows acceptance; ENFORCE can reject only a new PLACED → ACCEPTED_BY_SELLER transition when the seller breaches their configured policy.
+- Accepted orders are not interrupted by a later credit-policy change. No automatic seller suspension or automatic cancellation is performed.
+- An administrator may manually pause new order acceptance. Pause/unpause and policy changes require a reason/evidence reference and are audited.
+- Seller notices are available only through the authenticated seller's own credit-notice API. Sellers cannot request another seller's notices or policy.
+- Configured due days apply to newly issued commercial statements. Grace days are used to evaluate overdue postpaid invoices. Existing invoices are not rewritten.
+- Buyer payments remain seller-direct. PREPAID credit is seller money separately transferred and verified for payment to KuraliUpdates; it is not buyer money, escrow or an automatic bank debit.
