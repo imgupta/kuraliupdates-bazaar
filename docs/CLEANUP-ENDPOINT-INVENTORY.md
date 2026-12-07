@@ -18,7 +18,8 @@
 | Java DTO files | 48 | Current API.md source-refresh note; must be independently recounted from tree |
 | Domain frontend API modules | 18 | API.md lists the current domain modules |
 | Flyway migrations | 64 | Current target: 12 Java + 52 SQL, through V76; independently recount filenames before C3 |
-| Controller mapping annotation declarations | 288 | Counted from all 41 production controller source files; this is annotation declarations, not expanded unique method/path operations |
+| Controller mapping annotation declarations | 288 | Counted from all 41 production controller source files; one declaration may expose multiple paths |
+| Expanded method/path operations | 290 | Includes class-level prefixes and array-valued paths; HealthController and SellerRegistrationOtpConfigController each contribute one additional path |
 
 The API reference itself states that it is a source index, not a complete OpenAPI export or runtime verification. Therefore the 210 documentation rows are a coverage baseline only.
 
@@ -75,52 +76,52 @@ The following 41 production files were returned by the repository search for `@R
 
 ## 2A. Mapping annotation count by controller
 
-Counts are method-level `@GetMapping`, `@PostMapping`, `@PutMapping`, `@PatchMapping` and `@DeleteMapping` declarations observed in source. A declaration can contain multiple paths or other mapping attributes; this count is not a unique route-operation count.
+Mapping declarations count method-level `@GetMapping`, `@PostMapping`, `@PutMapping`, `@PatchMapping` and `@DeleteMapping` annotations. Expanded operations multiply each method's declared paths by its class-level `@RequestMapping` prefixes. The 290 count is the source-level method/path inventory, not proof of runtime registration or authorization.
 
-| Controller | Mapping declarations |
+| Controller | Mapping declarations | Expanded method/path operations |
 |---|---:|
-| AuthController | 16 |
-| BuyerController | 10 |
-| BuyerPaymentController | 7 |
-| DailyHelpController | 20 |
-| DeliveryController | 10 |
-| DeliveryTrackingController | 2 |
-| HealthController | 2 |
-| E2eAuthController | 1 |
-| E2eFixtureController | 3 |
-| E2eOtpController | 2 |
-| E2eRunCleanupController | 1 |
-| AdminController | 30 |
-| AdminDiagnosticsController | 1 |
-| AdminFinancialConfigurationController | 8 |
-| AdminMfaController | 4 |
-| AdminOrderController | 10 |
-| AdminSellerBillingDebitNoteController | 1 |
-| AdminSellerBillingProofController | 2 |
-| AdminSellerCommercialController | 4 |
-| AdminSellerFinancialReconciliationController | 9 |
-| AdminSellerFinancialReportsController | 1 |
-| AdminSellerOnboardingController | 8 |
-| AdminSellerPaymentController | 10 |
-| NegotiationChatController | 6 |
-| OrderFinancialReadController | 2 |
-| PrivacyComplianceController | 8 |
-| SearchAnalyticsController | 1 |
-| SellerApplicationController | 14 |
-| SellerApplicationReviewController | 4 |
-| SellerBillingCompletionController | 7 |
-| SellerBillingController | 9 |
-| SellerBusinessController | 12 |
-| SellerController | 19 |
-| SellerCreditPolicyController | 5 |
-| SellerDocumentController | 6 |
-| SellerOnboardingLeadController | 4 |
-| SellerPaymentController | 8 |
-| SellerRegistrationDraftController | 3 |
-| SellerRegistrationOtpConfigController | 4 |
-| SellerReturnController | 12 |
-| SellerServiceAreaController | 2 |
-| **Total** | **288** |
+| AuthController | 16 | 16 |
+| BuyerController | 10 | 10 |
+| BuyerPaymentController | 7 | 7 |
+| DailyHelpController | 20 | 20 |
+| DeliveryController | 10 | 10 |
+| DeliveryTrackingController | 2 | 2 |
+| HealthController | 2 | 3 |
+| E2eAuthController | 1 | 1 |
+| E2eFixtureController | 3 | 3 |
+| E2eOtpController | 2 | 2 |
+| E2eRunCleanupController | 1 | 1 |
+| AdminController | 30 | 30 |
+| AdminDiagnosticsController | 1 | 1 |
+| AdminFinancialConfigurationController | 8 | 8 |
+| AdminMfaController | 4 | 4 |
+| AdminOrderController | 10 | 10 |
+| AdminSellerBillingDebitNoteController | 1 | 1 |
+| AdminSellerBillingProofController | 2 | 2 |
+| AdminSellerCommercialController | 4 | 4 |
+| AdminSellerFinancialReconciliationController | 9 | 9 |
+| AdminSellerFinancialReportsController | 1 | 1 |
+| AdminSellerOnboardingController | 8 | 8 |
+| AdminSellerPaymentController | 10 | 10 |
+| NegotiationChatController | 6 | 6 |
+| OrderFinancialReadController | 2 | 2 |
+| PrivacyComplianceController | 8 | 8 |
+| SearchAnalyticsController | 1 | 1 |
+| SellerApplicationController | 14 | 14 |
+| SellerApplicationReviewController | 4 | 4 |
+| SellerBillingCompletionController | 7 | 7 |
+| SellerBillingController | 9 | 9 |
+| SellerBusinessController | 12 | 12 |
+| SellerController | 19 | 19 |
+| SellerCreditPolicyController | 5 | 5 |
+| SellerDocumentController | 6 | 6 |
+| SellerOnboardingLeadController | 4 | 4 |
+| SellerPaymentController | 8 | 8 |
+| SellerRegistrationDraftController | 3 | 3 |
+| SellerRegistrationOtpConfigController | 4 | 5 |
+| SellerReturnController | 12 | 12 |
+| SellerServiceAreaController | 2 | 2 |
+| **Total** | **288** | **290** |
 
 The route annotations were read from current-main source. The full route matrix still needs the final annotation/path expansion and consumer, role, test, OpenAPI, script and scheduled-job joins before any route is classified as unused.
 
