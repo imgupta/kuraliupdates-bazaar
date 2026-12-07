@@ -45,10 +45,9 @@ const inventorySection = inventory.split('## 3. API client modules')[0];
 const controllerRows = [...inventorySection.matchAll(/^\| `([A-Za-z0-9]+Controller)` \|/gm)]
   .map(match => match[1]);
 const countSection = inventory.split('## 2A. Mapping annotation count by controller')[1]?.split('## 3. API client modules')[0] || '';
-const expectedCounts = new Map(
-  [...countSection.matchAll(/^\| ([A-Za-z0-9]+Controller) \| (\d+) \|/gm)]
-    .map(match => [match[1], Number(match[2])]),
-);
+const countRows = [...countSection.matchAll(/^\| ([A-Za-z0-9]+Controller) \| (\d+) \|/gm)];
+const expectedCounts = new Map(countRows.map(match => [match[1], Number(match[2])]));
+if (expectedCounts.size !== countRows.length) fail('Mapping-count table contains duplicate controller rows.');
 
 for (const name of controllers.keys()) {
   if (!controllerRows.includes(name)) fail('Controller missing from inventory: ' + name);
