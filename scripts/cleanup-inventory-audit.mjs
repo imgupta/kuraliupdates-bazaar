@@ -153,8 +153,20 @@ const registerIds = [...register.matchAll(/^\| (C1-\d{3}) \|/gm)].map(match => m
 if (registerIds.length === 0 || new Set(registerIds).size !== registerIds.length) {
   fail('Deletion register must contain unique C1-### IDs.');
 }
-for (const classification of ['Remove now', 'Remove with baseline (C3)', 'Keep (reason)', 'Needs my decision']) {
-  if (!register.includes(classification)) fail('Deletion register is missing classification: ' + classification);
+const allowedClassifications = new Set([
+  'Remove now',
+  'Remove with baseline (C3)',
+  'Keep (reason)',
+  'Needs my decision',
+]);
+const registerRows = register.split('\\n').filter(line => /^\\| C1-\\d{3} \\|/.test(line));
+if (registerRows.length === 0) fail('Deletion register has no C1-### entries.');
+for (const row of registerRows) {
+  const cells = row.split('|').map(cell => cell.trim());
+  const classification = cells[3];
+  if (!allowedClassifications.has(classification)) {
+    fail('Deletion register row has a non-canonical classification: ' + cells[1] + ' => ' + classification);
+  }
 }
 
 const totalMappings = [...controllers.values()].reduce((sum, counts) => sum + counts.mappings, 0);
