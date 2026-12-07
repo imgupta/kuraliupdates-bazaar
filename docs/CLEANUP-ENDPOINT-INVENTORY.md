@@ -500,7 +500,7 @@ C1 must generate one row per expanded HTTP method + full path, including class-l
 - Preserve separate Daily Help, delivery return pickup and forward-delivery lifecycles.
 
 
-## 8. C1 manifest synchronization change
+## Manifest synchronization change
 
 - The 290 source operations were persisted in section 2B from the CI-generated route summary at source SHA `a077f30bb8d799a60910919097eab6753bcb9de5`.
 - `scripts/cleanup-inventory-audit.mjs` now compares each persisted method/path/handler row with the current parsed source order and fails on missing, extra, reordered or changed rows.
