@@ -91,4 +91,4 @@ Before C1 can be marked complete:
 
 | Date | PR | Commit | Change |
 |---|---|---|---|
-| 8 December 2026 | C1 branch created | Base `b4f67e0f42dfd4aee6f85b08581a8c0acf0e7edc` | Initial source-backed register created; no product code or database changed. |
+| 8 December 2026 | #505 (draft) | C1 branch, current head pending | Added the deletion-proof register, 41-controller / 287-mapping-declaration inventory, and a CI inventory-drift guard. No product behavior or database changed. |
