@@ -372,7 +372,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
             </aside>
           )}
 
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <section className="min-w-0 w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-4">
             <button type="button" onClick={() => setDetailsOpen(open => !open)} aria-expanded={detailsOpen}
               className="flex w-full items-center justify-between gap-3 p-4 text-left">
               <span><span className="block text-xs font-black text-slate-900">Order details</span><span className="mt-0.5 block text-[11px] text-slate-500">{orderItems.length} checkout items · {hasCancelledSellerOrders ? 'Revised payable' : 'Payable total'} ₹{(orderGroup?.revisedPayableTotal ?? order.totalAmount).toFixed(2)}</span></span>
