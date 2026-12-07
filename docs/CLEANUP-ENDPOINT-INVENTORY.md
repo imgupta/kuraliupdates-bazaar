@@ -18,7 +18,7 @@
 | Java DTO files | 48 | Current API.md source-refresh note; must be independently recounted from tree |
 | Domain frontend API modules | 18 | API.md lists the current domain modules |
 | Flyway migrations | 64 | Current target: 12 Java + 52 SQL, through V76; independently recount filenames before C3 |
-| Controller mapping annotation declarations | 287 | Counted from all 41 production controller source files; this is annotation declarations, not expanded unique method/path operations |
+| Controller mapping annotation declarations | 288 | Counted from all 41 production controller source files; this is annotation declarations, not expanded unique method/path operations |
 
 The API reference itself states that it is a source index, not a complete OpenAPI export or runtime verification. Therefore the 210 documentation rows are a coverage baseline only.
 
@@ -118,9 +118,9 @@ Counts are method-level `@GetMapping`, `@PostMapping`, `@PutMapping`, `@PatchMap
 | SellerPaymentController | 8 |
 | SellerRegistrationDraftController | 3 |
 | SellerRegistrationOtpConfigController | 4 |
-| SellerReturnController | 11 |
+| SellerReturnController | 12 |
 | SellerServiceAreaController | 2 |
-| **Total** | **287** |
+| **Total** | **288** |
 
 The route annotations were read from current-main source. The full route matrix still needs the final annotation/path expansion and consumer, role, test, OpenAPI, script and scheduled-job joins before any route is classified as unused.
 
