@@ -72,6 +72,19 @@ function pathsFromArgs(args) {
   return paths.length ? paths : [''];
 }
 
+function joinPath(prefix, route) {
+  const left = prefix.replace(/\\/+$/, '');
+  const right = route.replace(/^\\/+/, '');
+  const joined = [left, right].filter(Boolean).join('/');
+  return '/' + joined.replace(/^\\/+/, '');
+}
+
+function methodNameAfter(source, annotation) {
+  const after = source.slice(annotation.index + annotation[0].length);
+  const signature = after.match(/\\b(?:public|protected|private)\\s+(?:(?:static|final|synchronized)\\s+)*[\\w$.<>?,\\[\\] ]+\\s+(\\w+)\\s*\\(/);
+  return signature?.[1] || '(method name unresolved)';
+}
+
 if (!fs.existsSync(controllerDir) || !fs.existsSync(inventoryPath) || !fs.existsSync(registerPath)) {
   fail('Controller directory or C1 inventory/register document is missing.');
   process.exit();
@@ -94,11 +107,19 @@ for (const name of files) {
     ? pathsFromArgs(annotationArgs(classHeader, classMappings.at(-1)))
     : [''];
 
-  const mappingAnnotations = [...source.matchAll(/@(Get|Post|Put|Patch|Delete)Mapping\b/g)];
-  const pathOperations = mappingAnnotations.reduce((sum, annotation) => {
-    const args = annotationArgs(source, annotation);
-    return sum + pathsFromArgs(args).length * classPrefixes.length;
-  }, 0);
+  const mappingAnnotations = [...source.matchAll(/@(Get|Post|Put|Patch|Delete)Mapping\\b/g)];
+  const operations = mappingAnnotations.flatMap(annotation => {
+    const method = annotation[1].toUpperCase();
+    const methodName = methodNameAfter(source, annotation);
+    const methodPaths = pathsFromArgs(annotationArgs(source, annotation));
+    return classPrefixes.flatMap(prefix => methodPaths.map(route => ({
+      method,
+      path: joinPath(prefix, route),
+      controller,
+      methodName,
+    })));
+  });
+  const pathOperations = operations.length;
 
   const methodRequestMappings = classDeclaration >= 0
     ? [...source.slice(classDeclaration).matchAll(/@RequestMapping\b/g)]
@@ -168,6 +189,23 @@ for (const row of registerRows) {
     fail('Deletion register row has a non-canonical classification: ' + cells[1] + ' => ' + classification);
   }
 }
+
+const routeOperations = [...controllers.values()].flatMap(counts => counts.operations);
+const routeSummary = [
+  '### Expanded controller route operations',
+  '',
+  '| Method | Full path | Controller method |',
+  '|---|---|---|',
+  ...routeOperations.map(operation =>
+    '| ' + operation.method + ' | `' + operation.path + '` | `' +
+    operation.controller + '.' + operation.methodName + '` |',
+  ),
+  '',
+].join('\\n');
+if (process.env.GITHUB_STEP_SUMMARY) {
+  fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, routeSummary);
+}
+console.log(routeSummary);
 
 const totalMappings = [...controllers.values()].reduce((sum, counts) => sum + counts.mappings, 0);
 const totalPathOperations = [...controllers.values()].reduce((sum, counts) => sum + counts.pathOperations, 0);
