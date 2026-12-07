@@ -9,8 +9,8 @@ import * as ts from 'typescript';
 
 const root = process.cwd();
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-const roots = ['src', 'backend-java-spring/src/main/java', 'scripts', 'tests', 'e2e'];
-const extensions = new Set(['.ts', '.tsx', '.js', '.jsx', '.java', '.mjs', '.cjs']);
+const roots = ['src', 'backend-java-spring/src/main/java', 'backend-java-spring/src/main/resources', 'scripts', 'tests', 'e2e', '.github/workflows'];
+const extensions = new Set(['.ts', '.tsx', '.js', '.jsx', '.java', '.mjs', '.cjs', '.css', '.yml', '.yaml', '.properties']);
 const tsExtensions = new Set(['.ts', '.tsx']);
 const markers = [
   ['TODO', /\bTODO\b/gi], ['FIXME', /\bFIXME\b/gi], ['HACK', /\bHACK\b/gi],
@@ -29,6 +29,9 @@ function walk(dir) {
   }
 }
 for (const item of roots) walk(path.join(root, item));
+for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
+  if (entry.isFile() && extensions.has(path.extname(entry.name))) files.push(path.join(root, entry.name));
+}
 const uniqueFiles = [...new Set(files)].sort();
 const markerCounts = Object.fromEntries(markers.map(item => [item[0], 0]));
 const markerExamples = [];
@@ -120,7 +123,7 @@ for (const file of uniqueFiles) {
   } else if (['.java', '.js', '.jsx', '.mjs', '.cjs'].includes(ext)) {
     scanNonTsComments(file, source);
   }
-  const imports = /\b(?:from\s*|import\s*\(\s*|require\s*\(\s*)['"]([^'"]+)['"]/g;
+  const imports = /\b(?:from\s*|import\s*\(\s*|require\s*\(\s*|@import\s+)['"]([^'"]+)['"]/g;
   for (const match of source.matchAll(imports)) {
     const name = packageName(match[1]), usage = name ? depUsage.get(name) : null;
     if (usage) { usage.count += 1; usage.files.add(relative); }
@@ -131,6 +134,7 @@ for (const file of uniqueFiles) {
     /\bSystem\.getenv\s*\(\s*["']([^"']+)["']\s*\)/g,
     /\bSystem\.getProperty\s*\(\s*["']([^"']+)["']\s*\)/g,
     /@Value\s*\(\s*["']\$\{([^}:]+)(?::[^}]*)?\}["']\s*\)/g,
+    /\$\{([A-Z][A-Z0-9_]+)(?::[^}]*)?\}/g,
   ];
   for (const pattern of configPatterns) for (const match of source.matchAll(pattern)) {
     const refs = config.get(match[1]) || new Set();
