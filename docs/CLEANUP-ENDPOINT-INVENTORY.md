@@ -2,6 +2,7 @@
 
 **Branch:** `cleanup/c1-inventory-and-safe-removals`  
 **Base SHA:** `b4f67e0f42dfd4aee6f85b08581a8c0acf0e7edc`  
+**Source code baseline:** `0102813c7df5a566caa3aeaf27bc03fc94b58f38` (C1 branch).  
 **Status:** C1 source inventory, 289-operation route manifest, 41-controller consumer/security/test crosswalk and safe-removal register are implemented on this branch. Exact-head CI is the remaining merge gate. The crosswalk is controller-level evidence, not a claim of per-method test assertions or runtime registration.
 
 ## 1. Inventory counts and interpretation
@@ -130,7 +131,7 @@ The route annotations were read from current-main source. The full route matrix 
 
 ## 2B. Generated controller method/path manifest
 
-**Evidence SHA:** `a077f30bb8d799a60910919097eab6753bcb9de5` (C1 branch CI, frontend inventory guard).
+**Source baseline SHA:** `0102813c7df5a566caa3aeaf27bc03fc94b58f38`. The final manifest/crosswalk guard must pass on the exact PR head before merge.
 
 The following 289 operations were emitted by `scripts/cleanup-inventory-audit.mjs` from the 41 production controller source files. This is a source annotation manifest, not proof of Spring runtime registration, authorization or a client contract. Each operation links to its controller-level consumer/security/test crosswalk in section 3A. That index is not a claim that a named test asserts every method or that every method shares the same permission; inspect the handler and service for method-specific DTO, role, ownership and transaction details.
 
