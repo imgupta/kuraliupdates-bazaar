@@ -31,6 +31,7 @@ public class SellerBillingController {
     private final JdbcTemplate jdbc;
     private final SellerBillingInvoiceService invoiceService;
     private final AdminFinancialConfigurationService financialConfiguration;
+    private final com.kuraliupdates.bazaar.service.SellerCreditPolicyService sellerCreditPolicyService;
 
     @GetMapping("/sellers/me/billing")
     public Map<String,Object> sellerBilling(@RequestHeader(value="Authorization", required=false) String authorization) {
@@ -175,6 +176,7 @@ public class SellerBillingController {
                 ""","pre-"+UUID.randomUUID(),row.get("SELLER_ID"),topupId,row.get("AMOUNT"),reference,
                     "Admin-verified seller prepaid top-up "+topupId,LocalDateTime.now(),authentication.getName());
             invoiceService.allocateSellerPrepaid(String.valueOf(row.get("SELLER_ID")));
+            sellerCreditPolicyService.recordTopupVerified(String.valueOf(row.get("SELLER_ID")), topupId);
         }
         return Map.of("topupId",topupId,"status",decision.equals("VERIFY")?"VERIFIED":"REJECTED",
                 "prepaidCredited",decision.equals("VERIFY"),"reviewNote",note==null?"":note);
