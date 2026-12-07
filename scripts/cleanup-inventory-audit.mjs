@@ -201,7 +201,7 @@ const routeSummary = [
     operation.controller + '.' + operation.methodName + '` |',
   ),
   '',
-].join('\\n');
+].join('\n');
 if (process.env.GITHUB_STEP_SUMMARY) {
   fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, routeSummary);
 }
