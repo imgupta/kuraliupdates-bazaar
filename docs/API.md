@@ -21,7 +21,7 @@
 | Session authentication | `SessionAuthenticationFilter` is inserted before username/password auth; its servlet auto-registration is disabled to prevent running outside the security chain. |
 | Public authentication entry points | GET `/auth/csrf`; POST `/auth/send-otp`, `/auth/registration-check`, `/auth/verify-otp`, `/auth/portal-handoff/redeem`. |
 | Public discovery | GET `/buyers/products/search`, `/daily-help/services`, `/daily-help/availability`, seller registration OTP settings and seller service area. |
-| Public onboarding entry points | POST seller-registration lead capture/contact verification/callback, `/sellers/register`, `/analytics/search`; seller-application continuation uses application-token paths. |
+| Public onboarding entry points | POST seller-registration lead capture/contact verification/callback and `/analytics/search`; seller-application continuation uses application-token paths. The retired direct seller registration route `/sellers/register` is no longer exposed. |
 | Admin | `/admin/**` requires `ROLE_ADMIN` in the security chain; controller-specific admin checks may apply as well. |
 | Staging E2E | `/e2e/**` is permitted through the outer matcher but its controllers independently validate staging/shared run tokens. Never expose these tokens. |
 | CSRF/CORS | Browser-cookie contract uses explicit `X-KU-CSRF`; CORS allows the first-party portal origins and local development origins enumerated in `SecurityConfig`. |
@@ -107,7 +107,6 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 **SellerController**
 | Verb | Path | Purpose |
 |---|---|---|
-| POST | `/sellers/register` | Seller registration entry |
 | GET | `/sellers/me` | Current seller profile |
 | PUT | `/sellers/me/address` | Update store address |
 | PUT | `/sellers/me/availability` | Update seller availability |
@@ -610,7 +609,6 @@ These operations can provision or delete synthetic data. Never call them against
 
 | Verb | Path | Controller / purpose |
 |---|---|---|
-| POST | `/sellers/register` | SellerController: legacy/direct registration entry |
 | GET | `/sellers/me` | SellerController |
 | PUT | `/sellers/me/address`, `/availability` | SellerController |
 | GET/POST | `/sellers/me/products` | SellerController |
