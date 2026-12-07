@@ -25,7 +25,11 @@ public class SellerCreditPolicyController {
     @GetMapping("/admin/seller-credit/sellers/{sellerId}")
     public Map<String,Object> getSellerPolicy(@PathVariable String sellerId, Authentication actor) {
         requireAdmin(actor);
-        return creditPolicies.sellerAssessment(sellerId);
+        try {
+            return creditPolicies.sellerAssessment(sellerId);
+        } catch (org.springframework.dao.EmptyResultDataAccessException ex) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Seller not found");
+        }
     }
 
     @PutMapping("/admin/seller-credit/sellers/{sellerId}")
@@ -36,6 +40,8 @@ public class SellerCreditPolicyController {
             return creditPolicies.updatePolicy(sellerId, request, actor.getName());
         } catch (IllegalArgumentException ex) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        } catch (org.springframework.dao.EmptyResultDataAccessException ex) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Seller not found");
         }
     }
 
