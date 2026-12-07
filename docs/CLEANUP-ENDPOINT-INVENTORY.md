@@ -71,7 +71,7 @@ The following 41 production files were returned by the repository search for `@R
 | `SellerReturnController` | Seller returns | Keep distinct return and pickup lifecycle |
 | `SellerServiceAreaController` | Seller service area | Trace buyer discovery, delivery radius and seller configuration |
 
-**Note:** The controller table above is an initial human-readable inventory assembled from code-search results. The mapping annotation counts below were extracted from each controller's source. The table is not yet a generated final manifest: path arrays, composed annotations, implicit mappings, and class-level prefix combinations still require a parser-backed validation pass.
+**Generated route manifest:** `scripts/cleanup-inventory-audit.mjs` now expands the 288 method-level mapping declarations into 290 method/path operations, combining class-level `@RequestMapping` prefixes and array-valued paths. It emits the complete source-level method/path/controller-handler table in the CI job summary and fails on method-level `@RequestMapping` until explicit parser support is added. This is not yet the full contract matrix: each operation still needs a verified frontend caller, auth mode, role/permission/ownership boundary, backend test, browser E2E, script/workflow/scheduled-job reference, and API/OpenAPI documentation entry.
 
 
 ## 2A. Mapping annotation count by controller
@@ -200,5 +200,5 @@ C1 must generate one row per expanded HTTP method + full path, including class-l
 3. Inspect `SecurityConfig`, controller authorization and service ownership checks for every route.
 4. Reconcile documented and generated OpenAPI operations; record drift.
 5. Confirm all diagnostics and health dependencies with source references; request owner decisions only where removal is proposed.
-6. Generate a reproducible inventory script or report, test it against all 41 production controllers, and add a CI guard after false-positive/negative review.
+6. Validate the parser against all 41 production controllers, including path arrays, empty method paths and class-level prefixes; the CI guard is added, but the latest parser revision still requires exact-head execution.
 7. Update `docs/API.md` and this inventory in the same PR as every route change.
