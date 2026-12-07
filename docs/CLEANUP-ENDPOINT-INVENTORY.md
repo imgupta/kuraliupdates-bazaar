@@ -90,10 +90,6 @@ Counts are method-level `@GetMapping`, `@PostMapping`, `@PutMapping`, `@PatchMap
 | E2eFixtureController | 3 |
 | E2eOtpController | 2 |
 | E2eRunCleanupController | 1 |
-| E2eAuthController | 1 |
-| E2eFixtureController | 3 |
-| E2eOtpController | 2 |
-| E2eRunCleanupController | 1 |
 | AdminController | 30 |
 | AdminDiagnosticsController | 1 |
 | AdminFinancialConfigurationController | 8 |
