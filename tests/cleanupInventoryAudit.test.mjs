@@ -20,10 +20,11 @@ test('route manifest expands class prefixes and multi-path mappings', () => {
   assert.ok(result.stdout.includes('| GET | `/health/ready` | `HealthController.'));
   assert.ok(result.stdout.includes('| GET | `/registration/otp-settings` | `SellerRegistrationOtpConfigController.'));
   assert.doesNotMatch(result.stdout, /method name unresolved/);
+  assert.doesNotMatch(result.stdout, /\| POST \| `/sellers/register` \| `SellerController\.registerSeller` \|/);
 });
 
 test('persisted route manifest is complete and unique', () => {
   const rows = [...result.stdout.matchAll(/^\| (GET|POST|PUT|PATCH|DELETE) \| `([^`]+)` \| `([^`]+)` \|$/gm)];
-  assert.equal(rows.length, 290);
+  assert.equal(rows.length, 289);
   assert.equal(new Set(rows.map(row => row[1] + ' ' + row[2])).size, 290);
 });
