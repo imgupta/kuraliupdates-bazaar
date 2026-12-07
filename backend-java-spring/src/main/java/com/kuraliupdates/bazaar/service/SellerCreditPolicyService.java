@@ -139,6 +139,16 @@ public class SellerCreditPolicyService {
         return Map.of("enforcementMode", mode, "previousMode", old, "automaticSellerPause", false);
     }
 
+    @Transactional
+    public void recordTopupVerified(String sellerId, String topupId) {
+        jdbc.queryForObject("SELECT SELLER_ID FROM SELLERS WHERE SELLER_ID=? FOR UPDATE", String.class, sellerId);
+        Map<String,Object> p = policy(sellerId);
+        Map<String,Object> a = assess(sellerId, p);
+        notice(sellerId, "TOPUP_VERIFIED", "TOPUP:" + topupId,
+                "Your prepaid top-up was verified and the available balance has been recalculated.",
+                p, enforcementMode(), a);
+    }
+
     @Transactional(readOnly = true)
     public List<Map<String,Object>> sellerNotices(String sellerId) {
         return jdbc.queryForList("""
