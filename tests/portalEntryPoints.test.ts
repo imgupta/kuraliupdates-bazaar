@@ -42,35 +42,35 @@ test('each role portal publishes its dashboard from a stable module entry point'
   );
 });
 
-test('legacy auth keeps seller registration in the dedicated wizard', () => {
+test('AuthPageV2 keeps seller registration in the dedicated wizard', () => {
   const auth = read('../src/components/Auth/AuthPageV2.tsx');
-  const legacyStart = auth.indexOf('const AuthPageV2Legacy');
-  const legacyEnd = auth.indexOf('const RoleRegistrationCard', legacyStart);
-  const legacy = auth.slice(legacyStart, legacyEnd);
+  const contentStart = auth.indexOf('const AuthPageV2Content');
+  const contentEnd = auth.indexOf('const RoleRegistrationCard', contentStart);
+  const content = auth.slice(contentStart, contentEnd);
 
-  assert.ok(legacyStart >= 0 && legacyEnd > legacyStart);
-  assert.doesNotMatch(legacy, /registrationRole\s*===\s*['"]seller['"]/);
-  assert.doesNotMatch(legacy, /storeNameRef|shopFrontPhotoRef|gstNumberRef|fssaiCertificateRef|uploadSellerDocument/);
+  assert.ok(contentStart >= 0 && contentEnd > contentStart);
+  assert.doesNotMatch(content, /registrationRole\s*===\s*['"]seller['"]/);
+  assert.doesNotMatch(content, /storeNameRef|shopFrontPhotoRef|gstNumberRef|fssaiCertificateRef|uploadSellerDocument/);
   assert.match(auth, /if \(props\.registrationRole === 'seller'\) return <SellerRegistrationWizard \/>;/);
 });
 
 test('delivery and Daily Help registration honor admin-configured email and mobile OTP channels', () => {
   const auth = read('../src/components/Auth/AuthPageV2.tsx');
-  const legacyStart = auth.indexOf('const AuthPageV2Legacy');
-  const legacyEnd = auth.indexOf('const RoleRegistrationCard', legacyStart);
-  const legacy = auth.slice(legacyStart, legacyEnd);
+  const contentStart = auth.indexOf('const AuthPageV2Content');
+  const contentEnd = auth.indexOf('const RoleRegistrationCard', contentStart);
+  const content = auth.slice(contentStart, contentEnd);
 
-  assert.match(legacy, /registrationRole === 'delivery' \|\| registrationRole === 'professional'/);
-  assert.match(legacy, /authApi\.getRegistrationOtpSettings\(\)/);
-  assert.match(legacy, /if \(settings\.emailOtpRequired\)/);
-  assert.match(legacy, /authApi\.sendOtp\(email, 'EMAIL', 'REGISTER'\)/);
-  assert.match(legacy, /if \(settings\.mobileOtpRequired\)/);
-  assert.match(legacy, /authApi\.sendOtp\(phone, 'PHONE', 'REGISTER'\)/);
-  assert.match(legacy, /Email verification code/);
-  assert.match(legacy, /Mobile verification code/);
-  assert.match(legacy, /emailOtp: emailOtpRequired \? emailCode : ''/);
-  assert.match(legacy, /phoneOtp: mobileOtpRequired \? phoneCode : ''/);
-  assert.match(legacy, /mode: 'REGISTER'/);
+  assert.match(content, /registrationRole === 'delivery' \|\| registrationRole === 'professional'/);
+  assert.match(content, /authApi\.getRegistrationOtpSettings\(\)/);
+  assert.match(content, /if \(settings\.emailOtpRequired\)/);
+  assert.match(content, /authApi\.sendOtp\(email, 'EMAIL', 'REGISTER'\)/);
+  assert.match(content, /if \(settings\.mobileOtpRequired\)/);
+  assert.match(content, /authApi\.sendOtp\(phone, 'PHONE', 'REGISTER'\)/);
+  assert.match(content, /Email verification code/);
+  assert.match(content, /Mobile verification code/);
+  assert.match(content, /emailOtp: emailOtpRequired \? emailCode : ''/);
+  assert.match(content, /phoneOtp: mobileOtpRequired \? phoneCode : ''/);
+  assert.match(content, /mode: 'REGISTER'/);
 });
 
 test('backend applies the same global email/mobile registration OTP policy to non-seller roles', () => {
@@ -104,13 +104,13 @@ test('admin portal delegates refresh, seller document review and configuration l
 
 test('editing login details after OTP request resets stale loading and preserves the contact value', () => {
   const auth = read('../src/components/Auth/AuthPageV2.tsx');
-  const legacyStart = auth.indexOf('const AuthPageV2Legacy');
-  const legacyEnd = auth.indexOf('const RoleRegistrationCard', legacyStart);
-  const legacy = auth.slice(legacyStart, legacyEnd);
+  const contentStart = auth.indexOf('const AuthPageV2Content');
+  const contentEnd = auth.indexOf('const RoleRegistrationCard', contentStart);
+  const content = auth.slice(contentStart, contentEnd);
 
-  assert.match(legacy, /const \[emailValue, setEmailValue\] = useState\(''\)/);
-  assert.match(legacy, /const \[phoneValue, setPhoneValue\] = useState\(''\)/);
-  assert.match(legacy, /value=\{emailValue\} onChange=\{e => setEmailValue\(e\.target\.value\)\}/);
-  assert.match(legacy, /value=\{phoneValue\} onChange=/);
-  assert.match(legacy, /setLoading\(false\); setStep\('form'\); setOtp\(''\); setEmailOtp\(''\); setPhoneOtp\(''\); setPendingIdentifier\(''\); setError\(''\)/);
+  assert.match(content, /const \[emailValue, setEmailValue\] = useState\(''\)/);
+  assert.match(content, /const \[phoneValue, setPhoneValue\] = useState\(''\)/);
+  assert.match(content, /value=\{emailValue\} onChange=\{e => setEmailValue\(e\.target\.value\)\}/);
+  assert.match(content, /value=\{phoneValue\} onChange=/);
+  assert.match(content, /setLoading\(false\); setStep\('form'\); setOtp\(''\); setEmailOtp\(''\); setPhoneOtp\(''\); setPendingIdentifier\(''\); setError\(''\)/);
 });
