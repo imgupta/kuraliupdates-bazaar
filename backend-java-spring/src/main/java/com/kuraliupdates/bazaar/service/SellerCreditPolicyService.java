@@ -26,7 +26,7 @@ public class SellerCreditPolicyService {
      * Called only for the PLACED -> ACCEPTED_BY_SELLER transition. Locking the seller
      * row serializes concurrent acceptances with verified top-ups and invoice allocation.
      */
-    @Transactional
+    @Transactional(noRollbackFor = SellerCreditEnforcementException.class)
     public void checkOrderAcceptance(String sellerId, String orderId) {
         jdbc.queryForObject("SELECT SELLER_ID FROM SELLERS WHERE SELLER_ID=? FOR UPDATE",
                 String.class, sellerId);
