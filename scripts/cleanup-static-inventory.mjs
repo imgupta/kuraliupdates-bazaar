@@ -123,6 +123,9 @@ for (const file of uniqueFiles) {
   } else if (['.java', '.js', '.jsx', '.mjs', '.cjs'].includes(ext)) {
     scanNonTsComments(file, source);
   }
+  if (source.includes('--import tsx') && depUsage.has('tsx')) {
+    const usage = depUsage.get('tsx'); usage.count += 1; usage.files.add(relative);
+  }
   const imports = /\b(?:from\s*|import\s+(?:\(\s*)?|require\s*\(\s*|@import\s+)['"]([^'"]+)['"]/g;
   for (const match of source.matchAll(imports)) {
     const name = packageName(match[1]), usage = name ? depUsage.get(name) : null;
@@ -145,7 +148,7 @@ for (const file of uniqueFiles) {
 const dependencies = Object.entries(deps).map(([name, version]) => {
   const usage = depUsage.get(name);
   return { name, version, staticImportSites: usage.count, files: [...usage.files].sort(),
-    disposition: usage.count ? 'Static import found' : 'No static import found; manual review only' };
+    disposition: name.startsWith('@types/') ? 'Type declaration package; compiler-resolved' : usage.count ? 'Static import or CLI usage found' : 'No static import found; manual review only' };
 });
 const configurationKeys = [...config.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, refs]) => ({
   key, files: [...refs].sort(), featureFlagCandidate: /FEATURE|ENABLE|DISABLE|FLAG|BATCH|OTP|EXPERIMENT|ROLLOUT/i.test(key),
@@ -155,7 +158,7 @@ const report = {
   typescriptAnyKeywordCount: anyCount, exportedDeclarationCount: exportCount,
   sourceCommentsScanned: commentCount, commentMarkerCounts: markerCounts,
   commentMarkerExamples: markerExamples, directDependencies: dependencies,
-  noStaticImportDependencyCandidates: dependencies.filter(item => item.staticImportSites === 0).map(item => item.name),
+  noStaticImportDependencyCandidates: dependencies.filter(item => item.staticImportSites === 0 && !item.name.startsWith('@types/')).map(item => item.name),
   configurationKeyCount: configurationKeys.length, configurationKeys,
   featureFlagCandidates: configurationKeys.filter(item => item.featureFlagCandidate),
   limitations: [
