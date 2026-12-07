@@ -130,7 +130,7 @@ public class SellerBillingInvoiceService {
             (INVOICE_ID,SELLER_ID,PERIOD_START,PERIOD_END,SUBTOTAL,TAX_AMOUNT,TOTAL_AMOUNT,PAID_AMOUNT,STATUS,DUE_DATE,ISSUED_AT)
             VALUES (?,?,?,?,?,0,?,0,'ISSUED',?,?)
             """, invoiceId, sellerId, Date.valueOf(periodStart), Date.valueOf(periodEnd),
-            total, total, Date.valueOf(periodEnd.plusDays(7)), now);
+            total, total, Date.valueOf(periodEnd.plusDays(configuredDueDays(sellerId))), now);
         for (Map<String,Object> line : lines) {
             jdbc.update("""
                 INSERT INTO SELLER_BILLING_INVOICE_LINES
@@ -214,6 +214,14 @@ public class SellerBillingInvoiceService {
             ORDER BY CREATED_AT
             """, sellerId, from, until, sellerId, from, until, sellerId, from, until,
                  sellerId, from, until, sellerId, from, until, sellerId, from, until);
+    }
+
+    private int configuredDueDays(String sellerId) {
+        Integer configured = jdbc.queryForObject("""
+            SELECT NVL((SELECT DUE_DAYS FROM SELLER_CREDIT_POLICIES WHERE SELLER_ID=?),7)
+              FROM DUAL
+            """, Integer.class, sellerId);
+        return configured == null ? 7 : Math.max(1, Math.min(90, configured));
     }
 
     private void validateClosedPeriod(LocalDate periodStart) {
