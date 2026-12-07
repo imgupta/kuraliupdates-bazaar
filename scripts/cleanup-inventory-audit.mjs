@@ -17,8 +17,8 @@ const controllerDir = path.join(
 const inventoryPath = path.join(root, 'docs/CLEANUP-ENDPOINT-INVENTORY.md');
 const registerPath = path.join(root, 'docs/CLEANUP-DELETION-REGISTER.md');
 const EXPECTED_BASELINE_CONTROLLER_COUNT = 41;
-const EXPECTED_BASELINE_MAPPING_DECLARATIONS = 288;
-const EXPECTED_BASELINE_PATH_OPERATIONS = 290;
+const EXPECTED_BASELINE_MAPPING_DECLARATIONS = 287;
+const EXPECTED_BASELINE_PATH_OPERATIONS = 289;
 
 function fail(message) {
   console.error('[cleanup-inventory] ' + message);
