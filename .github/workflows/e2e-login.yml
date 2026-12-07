@@ -46,6 +46,10 @@ jobs:
         run: bun install
       - name: Clean-start controller inventory drift guard
         run: bun run quality:cleanup
+      - name: Maintainability source inventory
+        run: bun run quality:audit
+      - name: TypeScript complexity inventory
+        run: bun run quality:complexity
       - name: Install Playwright test runner
         run: bun add --dev @playwright/test
       - name: TypeScript checks
