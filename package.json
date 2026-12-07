@@ -16,7 +16,8 @@
     "build:admin": "VITE_PORTAL=admin vite build --outDir dist/admin && cp dist/admin/portal-admin.html dist/admin/index.html",
     "build:portals": "bun run build:buyer && bun run build:seller && bun run build:delivery && bun run build:daily-help && bun run build:admin",
     "quality:audit": "node scripts/maintainability-audit.mjs",
-    "quality:complexity": "node scripts/complexity-audit.mjs"
+    "quality:complexity": "node scripts/complexity-audit.mjs",
+    "quality:cleanup": "node scripts/cleanup-inventory-audit.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
