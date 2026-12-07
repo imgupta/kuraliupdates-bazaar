@@ -107,7 +107,7 @@ for (const name of files) {
     ? pathsFromArgs(annotationArgs(classHeader, classMappings.at(-1)))
     : [''];
 
-  const mappingAnnotations = [...source.matchAll(/@(Get|Post|Put|Patch|Delete)Mapping\\b/g)];
+  const mappingAnnotations = [...source.matchAll(/@(Get|Post|Put|Patch|Delete)Mapping\b/g)];
   const operations = mappingAnnotations.flatMap(annotation => {
     const method = annotation[1].toUpperCase();
     const methodName = methodNameAfter(source, annotation);
@@ -119,6 +119,10 @@ for (const name of files) {
       methodName,
     })));
   });
+  const unresolvedHandlers = operations.filter(operation => operation.methodName === '(method name unresolved)');
+  if (unresolvedHandlers.length > 0) {
+    fail(controller + ' has ' + unresolvedHandlers.length + ' mapping declaration(s) without a resolved handler method.');
+  }
   const pathOperations = operations.length;
 
   const methodRequestMappings = classDeclaration >= 0
@@ -131,6 +135,7 @@ for (const name of files) {
   controllers.set(controller, {
     mappings: mappingAnnotations.length,
     pathOperations,
+    operations,
   });
 }
 
