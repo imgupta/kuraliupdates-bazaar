@@ -132,299 +132,299 @@ The route annotations were read from current-main source. The full route matrix 
 
 **Evidence SHA:** `a077f30bb8d799a60910919097eab6753bcb9de5` (C1 branch CI, frontend inventory guard).
 
-The following 289 operations were emitted by `scripts/cleanup-inventory-audit.mjs` from the 41 production controller source files. This is a source annotation manifest, not proof of Spring runtime registration, authorization or a client contract. Each operation still requires the caller/test/role/documentation crosswalk described in section 5.
+The following 289 operations were emitted by `scripts/cleanup-inventory-audit.mjs` from the 41 production controller source files. This is a source annotation manifest, not proof of Spring runtime registration, authorization or a client contract. Each operation links to its controller-level consumer/security/test crosswalk in section 3A. That index is not a claim that a named test asserts every method or that every method shares the same permission; inspect the handler and service for method-specific DTO, role, ownership and transaction details.
 
 | HTTP method | Expanded path | Controller handler | Caller / role / test crosswalk |
 |---|---|---|---|
-| GET | `/admin/buyers` | `AdminController.getBuyers` | Pending method-level trace |
-| GET | `/admin/sellers` | `AdminController.getAllSellers` | Pending method-level trace |
-| PATCH | `/admin/sellers/{sellerId}` | `AdminController.updateSellerProfile` | Pending method-level trace |
-| GET | `/admin/delivery` | `AdminController.getAllDeliveryAgents` | Pending method-level trace |
-| GET | `/admin/analytics/demand-trends` | `AdminController.getDemandAnalytics` | Pending method-level trace |
-| GET | `/admin/analytics/search-trends` | `AdminController.getSearchTrends` | Pending method-level trace |
-| GET | `/admin/sellers/pending` | `AdminController.getPendingSellers` | Pending method-level trace |
-| POST | `/admin/sellers/{sellerId}/approve` | `AdminController.approveSeller` | Pending method-level trace |
-| POST | `/admin/sellers/{sellerId}/reject` | `AdminController.rejectSeller` | Pending method-level trace |
-| GET | `/admin/delivery/pending` | `AdminController.getPendingDeliveryAgents` | Pending method-level trace |
-| POST | `/admin/delivery/{agentId}/approve` | `AdminController.approveDeliveryAgent` | Pending method-level trace |
-| POST | `/admin/delivery/{agentId}/reject` | `AdminController.rejectDeliveryAgent` | Pending method-level trace |
-| GET | `/admin/daily-help/helpers` | `AdminController.getDailyHelpHelpers` | Pending method-level trace |
-| POST | `/admin/daily-help/helpers/{professionalId}/verification` | `AdminController.updateDailyHelpProfessionalVerification` | Pending method-level trace |
-| POST | `/admin/daily-help/helpers/{professionalId}/availability` | `AdminController.updateDailyHelpProfessionalAvailability` | Pending method-level trace |
-| GET | `/admin/daily-help/configuration` | `AdminController.getDailyHelpConfiguration` | Pending method-level trace |
-| PUT | `/admin/daily-help/configuration` | `AdminController.updateDailyHelpConfiguration` | Pending method-level trace |
-| GET | `/admin/returns/policies` | `AdminController.getReturnPolicies` | Pending method-level trace |
-| PUT | `/admin/returns/policies` | `AdminController.updateReturnPolicy` | Pending method-level trace |
-| GET | `/admin/daily-help/services` | `AdminController.getDailyHelpServices` | Pending method-level trace |
-| POST | `/admin/daily-help/services` | `AdminController.createDailyHelpService` | Pending method-level trace |
-| PUT | `/admin/daily-help/services/{serviceId}` | `AdminController.updateDailyHelpService` | Pending method-level trace |
-| GET | `/admin/accounts` | `AdminController.getAccountDirectory` | Pending method-level trace |
-| PATCH | `/admin/buyers/{userId}` | `AdminController.updateBuyerDetails` | Pending method-level trace |
-| POST | `/admin/accounts/{userId}/status` | `AdminController.updateAccountStatus` | Pending method-level trace |
-| POST | `/admin/accounts/{userId}/revoke-sessions` | `AdminController.revokeAccountSessions` | Pending method-level trace |
-| GET | `/admin/accounts/{userId}/audit` | `AdminController.getAccountAudit` | Pending method-level trace |
-| GET | `/admin/delivery/configuration` | `AdminController.getDeliveryConfiguration` | Pending method-level trace |
-| PUT | `/admin/delivery/configuration` | `AdminController.updateDeliveryConfiguration` | Pending method-level trace |
-| POST | `/admin/sellers/{sellerId}/location` | `AdminController.verifySellerLocation` | Pending method-level trace |
-| GET | `/admin/diagnostics` | `AdminDiagnosticsController.getDiagnostics` | Pending method-level trace |
-| GET | `/admin/financial-configuration` | `AdminFinancialConfigurationController.list` | Pending method-level trace |
-| POST | `/admin/financial-configuration/delivery-commission` | `AdminFinancialConfigurationController.configureDeliveryCommission` | Pending method-level trace |
-| POST | `/admin/financial-configuration/seller-tax-profiles` | `AdminFinancialConfigurationController.createSellerTaxProfile` | Pending method-level trace |
-| POST | `/admin/financial-configuration/tax-rules` | `AdminFinancialConfigurationController.createTaxRule` | Pending method-level trace |
-| POST | `/admin/financial-configuration/buyer-platform-fee-rules` | `AdminFinancialConfigurationController.createBuyerFeeRule` | Pending method-level trace |
-| POST | `/admin/financial-configuration/ku-tax-profiles` | `AdminFinancialConfigurationController.createKuTaxProfile` | Pending method-level trace |
-| POST | `/admin/financial-configuration/delivery-classifications` | `AdminFinancialConfigurationController.createDeliveryClassification` | Pending method-level trace |
-| POST | `/admin/financial-configuration/{configurationType}/{configurationId}/decision` | `AdminFinancialConfigurationController.decide` | Pending method-level trace |
-| GET | `/admin/mfa/status` | `AdminMfaController.status` | Pending method-level trace |
-| POST | `/admin/mfa/enroll` | `AdminMfaController.beginEnrollment` | Pending method-level trace |
-| POST | `/admin/mfa/confirm` | `AdminMfaController.confirmEnrollment` | Pending method-level trace |
-| POST | `/admin/mfa/verify` | `AdminMfaController.verifyStepUp` | Pending method-level trace |
-| GET | `/admin/orders` | `AdminOrderController.list` | Pending method-level trace |
-| PATCH | `/admin/orders/{orderId}` | `AdminOrderController.updateDetails` | Pending method-level trace |
-| POST | `/admin/orders/{orderId}/cancel` | `AdminOrderController.cancel` | Pending method-level trace |
-| PUT | `/admin/orders/{orderId}/items` | `AdminOrderController.updateItems` | Pending method-level trace |
-| GET | `/admin/orders/{orderId}/history` | `AdminOrderController.history` | Pending method-level trace |
-| GET | `/admin/orders/{orderId}/notes` | `AdminOrderController.notes` | Pending method-level trace |
-| POST | `/admin/orders/{orderId}/notes` | `AdminOrderController.addNote` | Pending method-level trace |
-| GET | `/admin/orders/{orderId}/refunds` | `AdminOrderController.refunds` | Pending method-level trace |
-| POST | `/admin/orders/{orderId}/refunds` | `AdminOrderController.requestRefund` | Pending method-level trace |
-| POST | `/admin/orders/{orderId}/refunds/{refundId}/processed` | `AdminOrderController.markRefundProcessed` | Pending method-level trace |
-| POST | `/admin/seller-billing/invoices/{invoiceId}/debit-notes` | `AdminSellerBillingDebitNoteController.issue` | Pending method-level trace |
-| GET | `/admin/seller-billing/topups/{topupId}/proofs` | `AdminSellerBillingProofController.listProofs` | Pending method-level trace |
-| GET | `/admin/seller-billing/topups/{topupId}/proofs/{proofId}` | `AdminSellerBillingProofController.downloadProof` | Pending method-level trace |
-| PUT | `/admin/sellers/{sellerId}/commercial-terms` | `AdminSellerCommercialController.updateTerms` | Pending method-level trace |
-| POST | `/admin/sellers/subscription-invoices/generate` | `AdminSellerCommercialController.generateSubscriptionInvoices` | Pending method-level trace |
-| GET | `/admin/sellers/subscription-invoices` | `AdminSellerCommercialController.subscriptionInvoices` | Pending method-level trace |
-| POST | `/admin/sellers/{sellerId}/subscription-invoices/{invoiceId}/record-payment` | `AdminSellerCommercialController.recordSubscriptionPayment` | Pending method-level trace |
-| GET | `/admin/seller-financial-reconciliation/sellers` | `AdminSellerFinancialReconciliationController.sellers` | Pending method-level trace |
-| GET | `/admin/seller-financial-reconciliation/sellers/{sellerId}/orders` | `AdminSellerFinancialReconciliationController.orders` | Pending method-level trace |
-| GET | `/admin/seller-financial-reconciliation/sellers/{sellerId}/summary` | `AdminSellerFinancialReconciliationController.summary` | Pending method-level trace |
-| GET | `/admin/seller-financial-reconciliation/sellers/{sellerId}/issues` | `AdminSellerFinancialReconciliationController.issues` | Pending method-level trace |
-| GET | `/admin/seller-financial-reconciliation/sellers/{sellerId}/orders/{orderId}` | `AdminSellerFinancialReconciliationController.orderDetail` | Pending method-level trace |
-| GET | `/admin/seller-billing/sellers/{sellerId}/invoices/preview` | `AdminSellerFinancialReconciliationController.preview` | Pending method-level trace |
-| POST | `/admin/seller-billing/sellers/{sellerId}/invoices` | `AdminSellerFinancialReconciliationController.generate` | Pending method-level trace |
-| GET | `/admin/seller-billing/invoices/{invoiceId}/pdf` | `AdminSellerFinancialReconciliationController.invoicePdf` | Pending method-level trace |
-| GET | `/admin/seller-billing/invoices/{invoiceId}/email-status` | `AdminSellerFinancialReconciliationController.emailStatus` | Pending method-level trace |
-| GET | `/admin/seller-financial-reports/summary` | `AdminSellerFinancialReportsController.summary` | Pending method-level trace |
-| GET | `/admin/seller-leads` | `AdminSellerOnboardingController.list` | Pending method-level trace |
-| GET | `/admin/seller-leads/assignees` | `AdminSellerOnboardingController.assignees` | Pending method-level trace |
-| GET | `/admin/seller-leads/summary` | `AdminSellerOnboardingController.summary` | Pending method-level trace |
-| GET | `/admin/seller-leads/{leadId}/activity` | `AdminSellerOnboardingController.activity` | Pending method-level trace |
-| POST | `/admin/seller-leads/{leadId}/resend-contact-otps` | `AdminSellerOnboardingController.resendContactOtps` | Pending method-level trace |
-| PATCH | `/admin/seller-leads/{leadId}` | `AdminSellerOnboardingController.update` | Pending method-level trace |
-| GET | `/admin/seller-leads/{leadId}/notes` | `AdminSellerOnboardingController.notes` | Pending method-level trace |
-| POST | `/admin/seller-leads/{leadId}/notes` | `AdminSellerOnboardingController.addNote` | Pending method-level trace |
-| GET | `/admin/payment-destinations` | `AdminSellerPaymentController.list` | Pending method-level trace |
-| GET | `/admin/payment-destinations/order-issues` | `AdminSellerPaymentController.orderIssues` | Pending method-level trace |
-| PATCH | `/admin/payment-destinations/order-issues/{issueId}` | `AdminSellerPaymentController.updateIssue` | Pending method-level trace |
-| GET | `/admin/payment-destinations/complaint-suspension-policy` | `AdminSellerPaymentController.complaintSuspensionPolicy` | Pending method-level trace |
-| GET | `/admin/payment-destinations/complaint-suspension-policy/history` | `AdminSellerPaymentController.complaintSuspensionPolicyHistory` | Pending method-level trace |
-| PUT | `/admin/payment-destinations/complaint-suspension-policy` | `AdminSellerPaymentController.updateComplaintSuspensionPolicy` | Pending method-level trace |
-| GET | `/admin/payment-destinations/cod-settings` | `AdminSellerPaymentController.codSettings` | Pending method-level trace |
-| PUT | `/admin/payment-destinations/{sellerId}/cod` | `AdminSellerPaymentController.updateCod` | Pending method-level trace |
-| PUT | `/admin/payment-destinations/{sellerId}/activation` | `AdminSellerPaymentController.setActivation` | Pending method-level trace |
-| POST | `/admin/payment-destinations/{sellerId}/review` | `AdminSellerPaymentController.review` | Pending method-level trace |
-| POST | `/auth/send-otp` | `AuthController.sendOtp` | Pending method-level trace |
-| POST | `/auth/registration-check` | `AuthController.registrationCheck` | Pending method-level trace |
-| GET | `/auth/csrf` | `AuthController.csrfBootstrap` | Pending method-level trace |
-| POST | `/auth/verify-otp` | `AuthController.verifyOtp` | Pending method-level trace |
-| POST | `/auth/refresh` | `AuthController.refreshSession` | Pending method-level trace |
-| POST | `/auth/portal-handoff` | `AuthController.createPortalHandoff` | Pending method-level trace |
-| POST | `/auth/portal-handoff/redeem` | `AuthController.redeemPortalHandoff` | Pending method-level trace |
-| GET | `/auth/me/roles` | `AuthController.registeredRoles` | Pending method-level trace |
-| GET | `/auth/onboarding-status` | `AuthController.onboardingStatus` | Pending method-level trace |
-| GET | `/auth/me` | `AuthController.currentUser` | Pending method-level trace |
-| PUT | `/auth/me` | `AuthController.updateCurrentUser` | Pending method-level trace |
-| GET | `/auth/me/addresses` | `AuthController.getAddresses` | Pending method-level trace |
-| POST | `/auth/me/addresses` | `AuthController.createAddress` | Pending method-level trace |
-| PUT | `/auth/me/addresses/{addressId}` | `AuthController.updateAddress` | Pending method-level trace |
-| PUT | `/auth/me/addresses/{addressId}/default` | `AuthController.setDefaultAddress` | Pending method-level trace |
-| POST | `/auth/logout` | `AuthController.logout` | Pending method-level trace |
-| GET | `/buyers/delivery-estimate` | `BuyerController.getBuyerDeliveryEstimate` | Pending method-level trace |
-| GET | `/buyers/products/search` | `BuyerController.searchProducts` | Pending method-level trace |
-| POST | `/buyers/orders` | `BuyerController.placeOrder` | Pending method-level trace |
-| POST | `/buyers/orders/checkout` | `BuyerController.placeMultiSellerOrder` | Pending method-level trace |
-| POST | `/buyers/orders/{orderId}/cancel` | `BuyerController.cancelOrder` | Pending method-level trace |
-| POST | `/buyers/orders/{orderId}/confirm-pickup` | `BuyerController.confirmStorePickup` | Pending method-level trace |
-| GET | `/buyers/me/orders` | `BuyerController.myOrders` | Pending method-level trace |
-| GET | `/buyers/orders/{orderId}/item-adjustments` | `BuyerController.itemAdjustments` | Pending method-level trace |
-| POST | `/buyers/order-adjustments/{batchId}/refund-destination` | `BuyerController.submitRefundDestination` | Pending method-level trace |
-| GET | `/buyers/orders/{orderId}/track` | `BuyerController.trackOrder` | Pending method-level trace |
-| GET | `/buyers/orders/sellers/{sellerId}/payment-options` | `BuyerPaymentController.paymentOptions` | Pending method-level trace |
-| GET | `/buyers/orders/checkout-groups/{checkoutGroupId}/payments` | `BuyerPaymentController.groupPayments` | Pending method-level trace |
-| GET | `/buyers/orders/{orderId}/payment` | `BuyerPaymentController.payment` | Pending method-level trace |
-| POST | `/buyers/orders/{orderId}/payment/utr` | `BuyerPaymentController.submitUtr` | Pending method-level trace |
-| POST | `/buyers/orders/{orderId}/payment/refund` | `BuyerPaymentController.requestRefund` | Pending method-level trace |
-| GET | `/buyers/orders/issues` | `BuyerPaymentController.issues` | Pending method-level trace |
-| POST | `/buyers/orders/{orderId}/issues` | `BuyerPaymentController.issue` | Pending method-level trace |
-| GET | `/daily-help/services` | `DailyHelpController.services` | Pending method-level trace |
-| POST | `/daily-help/bookings` | `DailyHelpController.createBooking` | Pending method-level trace |
-| GET | `/daily-help/availability` | `DailyHelpController.availability` | Pending method-level trace |
-| POST | `/daily-help/professionals/register` | `DailyHelpController.registerProfessional` | Pending method-level trace |
-| GET | `/daily-help/professionals/by-phone/{phone}` | `DailyHelpController.professionalByPhone` | Pending method-level trace |
-| POST | `/daily-help/professionals/{professionalId}/availability` | `DailyHelpController.availability` | Pending method-level trace |
-| GET | `/daily-help/professionals/{professionalId}/slots` | `DailyHelpController.professionalSlots` | Pending method-level trace |
-| POST | `/daily-help/professionals/{professionalId}/slots` | `DailyHelpController.createProfessionalSlot` | Pending method-level trace |
-| DELETE | `/daily-help/professionals/{professionalId}/slots/{slotId}` | `DailyHelpController.cancelProfessionalSlot` | Pending method-level trace |
-| GET | `/daily-help/professionals/{professionalId}/jobs/available` | `DailyHelpController.availableJobs` | Pending method-level trace |
-| POST | `/daily-help/professionals/{professionalId}/jobs/{bookingId}/accept` | `DailyHelpController.acceptJob` | Pending method-level trace |
-| GET | `/daily-help/professionals/{professionalId}/jobs` | `DailyHelpController.professionalJobs` | Pending method-level trace |
-| GET | `/daily-help/professionals/{professionalId}/earnings` | `DailyHelpController.earnings` | Pending method-level trace |
-| GET | `/daily-help/bookings` | `DailyHelpController.getBuyerBookings` | Pending method-level trace |
-| GET | `/daily-help/bookings/latest` | `DailyHelpController.getLatestBooking` | Pending method-level trace |
-| POST | `/daily-help/bookings/{bookingId}/cancel` | `DailyHelpController.cancelBuyerBooking` | Pending method-level trace |
-| GET | `/daily-help/bookings/{bookingId}` | `DailyHelpController.getBooking` | Pending method-level trace |
-| POST | `/daily-help/bookings/{bookingId}/status` | `DailyHelpController.updateStatus` | Pending method-level trace |
-| POST | `/daily-help/bookings/{bookingId}/start` | `DailyHelpController.startBooking` | Pending method-level trace |
-| POST | `/daily-help/bookings/{bookingId}/complete` | `DailyHelpController.completeBooking` | Pending method-level trace |
-| GET | `/delivery/me` | `DeliveryController.currentAgent` | Pending method-level trace |
-| PUT | `/delivery/me/availability` | `DeliveryController.updateAvailability` | Pending method-level trace |
-| GET | `/delivery/jobs/available` | `DeliveryController.getAvailableJobs` | Pending method-level trace |
-| GET | `/delivery/route` | `DeliveryController.getCurrentRoute` | Pending method-level trace |
-| GET | `/delivery/jobs/mine` | `DeliveryController.getMyAssignedJobs` | Pending method-level trace |
-| POST | `/delivery/jobs/{orderId}/claim` | `DeliveryController.claimJob` | Pending method-level trace |
-| POST | `/delivery/jobs/checkout/{checkoutGroupId}/claim` | `DeliveryController.claimCheckoutGroup` | Pending method-level trace |
-| POST | `/delivery/jobs/{orderId}/confirm-pickup` | `DeliveryController.confirmSellerPickup` | Pending method-level trace |
-| POST | `/delivery/jobs/{orderId}/resend-otp` | `DeliveryController.resendDeliveryOtp` | Pending method-level trace |
-| POST | `/delivery/jobs/{orderId}/verify-otp` | `DeliveryController.verifyDeliveryOtp` | Pending method-level trace |
-| POST | `/tracking/delivery/{agentId}/location` | `DeliveryTrackingController.updateDeliveryLocation` | Pending method-level trace |
-| GET | `/tracking/orders/{orderId}` | `DeliveryTrackingController.getOrderTracking` | Pending method-level trace |
-| POST | `/e2e/auth/token` | `E2eAuthController.issueToken` | Pending method-level trace |
-| POST | `/e2e/fixtures/prepare/{runId}` | `E2eFixtureController.prepare` | Pending method-level trace |
-| POST | `/e2e/fixtures/portal-handoff-expiry-cleanup/{runId}` | `E2eFixtureController.cleanupExpiredPortalHandoffs` | Pending method-level trace |
-| POST | `/e2e/fixtures/rate-limit-probe/{runId}` | `E2eFixtureController.verifyRateLimit` | Pending method-level trace |
-| GET | `/e2e/otp/ready` | `E2eOtpController.ready` | Pending method-level trace |
-| GET | `/e2e/otp/latest` | `E2eOtpController.latest` | Pending method-level trace |
-| POST | `/e2e/cleanup/{runId}` | `E2eRunCleanupController.cleanup` | Pending method-level trace |
-| GET | `/health/live` | `HealthController.checkLiveness` | Pending method-level trace |
-| GET | `/health` | `HealthController.checkHealth` | Pending method-level trace |
-| GET | `/health/ready` | `HealthController.checkHealth` | Pending method-level trace |
-| GET | `/negotiations` | `NegotiationChatController.list` | Pending method-level trace |
-| POST | `/negotiations` | `NegotiationChatController.open` | Pending method-level trace |
-| GET | `/negotiations/notifications` | `NegotiationChatController.notifications` | Pending method-level trace |
-| POST | `/negotiations/notifications/{notificationId}/read` | `NegotiationChatController.markNotificationRead` | Pending method-level trace |
-| POST | `/negotiations/{chatId}/messages` | `NegotiationChatController.send` | Pending method-level trace |
-| POST | `/negotiations/{chatId}/offers/{offerId}/respond` | `NegotiationChatController.respond` | Pending method-level trace |
-| GET | `/buyers/orders/{orderId}/financial-summary` | `OrderFinancialReadController.buyerFinancialSummary` | Pending method-level trace |
-| GET | `/sellers/me/orders/{orderId}/financial-summary` | `OrderFinancialReadController.sellerFinancialSummary` | Pending method-level trace |
-| GET | `/privacy/notice-metadata` | `PrivacyComplianceController.noticeMetadata` | Pending method-level trace |
-| POST | `/me/privacy/notice-acknowledgement` | `PrivacyComplianceController.acknowledge` | Pending method-level trace |
-| POST | `/me/privacy/requests` | `PrivacyComplianceController.createRequest` | Pending method-level trace |
-| GET | `/me/privacy/requests` | `PrivacyComplianceController.mine` | Pending method-level trace |
-| GET | `/admin/privacy/requests` | `PrivacyComplianceController.queue` | Pending method-level trace |
-| PUT | `/admin/privacy/requests/{id}` | `PrivacyComplianceController.update` | Pending method-level trace |
-| GET | `/admin/compliance/requirements` | `PrivacyComplianceController.config` | Pending method-level trace |
-| PUT | `/admin/compliance/requirements` | `PrivacyComplianceController.configure` | Pending method-level trace |
-| POST | `/analytics/search` | `SearchAnalyticsController.recordSearch` | Pending method-level trace |
-| POST | `/seller-applications/self` | `SellerApplicationController.createOrResumeSelf` | Pending method-level trace |
-| GET | `/admin/seller-applications` | `SellerApplicationController.list` | Pending method-level trace |
-| POST | `/admin/seller-applications` | `SellerApplicationController.create` | Pending method-level trace |
-| GET | `/admin/seller-applications/{id}` | `SellerApplicationController.get` | Pending method-level trace |
-| PUT | `/admin/seller-applications/{id}` | `SellerApplicationController.update` | Pending method-level trace |
-| PUT | `/seller-applications/{id}` | `SellerApplicationController.sellerUpdate` | Pending method-level trace |
-| GET | `/seller-applications/{id}` | `SellerApplicationController.sellerStatus` | Pending method-level trace |
-| POST | `/admin/seller-applications/{id}/documents` | `SellerApplicationController.adminUpload` | Pending method-level trace |
-| POST | `/seller-applications/{id}/documents` | `SellerApplicationController.sellerUpload` | Pending method-level trace |
-| GET | `/admin/seller-applications/{id}/documents` | `SellerApplicationController.documents` | Pending method-level trace |
-| GET | `/seller-applications/{id}/documents` | `SellerApplicationController.sellerDocuments` | Pending method-level trace |
-| POST | `/admin/seller-applications/{id}/submit` | `SellerApplicationController.submit` | Pending method-level trace |
-| POST | `/seller-applications/{id}/submit` | `SellerApplicationController.sellerSubmit` | Pending method-level trace |
-| PATCH | `/admin/seller-applications/{id}/status` | `SellerApplicationController.status` | Pending method-level trace |
-| GET | `/admin/seller-applications/{id}/audit` | `SellerApplicationReviewController.audit` | Pending method-level trace |
-| PATCH | `/admin/seller-applications/{id}/assignment` | `SellerApplicationReviewController.assign` | Pending method-level trace |
-| PATCH | `/admin/seller-applications/{id}/documents/{documentId}/review` | `SellerApplicationReviewController.reviewDocument` | Pending method-level trace |
-| GET | `/admin/seller-applications/{id}/documents/{documentId}/download` | `SellerApplicationReviewController.download` | Pending method-level trace |
-| GET | `/sellers/me/billing/payment-instructions` | `SellerBillingCompletionController.sellerInstructions` | Pending method-level trace |
-| PUT | `/admin/seller-billing/payment-instructions` | `SellerBillingCompletionController.saveInstructions` | Pending method-level trace |
-| POST | `/sellers/me/prepaid-topups/{topupId}/proof` | `SellerBillingCompletionController.uploadProof` | Pending method-level trace |
-| POST | `/admin/seller-billing/topups/{topupId}/request-info` | `SellerBillingCompletionController.requestInfo` | Pending method-level trace |
-| POST | `/sellers/me/prepaid-topups/{topupId}/resubmit` | `SellerBillingCompletionController.resubmit` | Pending method-level trace |
-| POST | `/admin/seller-billing/sellers/{sellerId}/adjustments` | `SellerBillingCompletionController.adjustment` | Pending method-level trace |
-| POST | `/admin/seller-billing/invoices/{invoiceId}/credit-notes` | `SellerBillingCompletionController.creditNote` | Pending method-level trace |
-| GET | `/sellers/me/billing` | `SellerBillingController.sellerBilling` | Pending method-level trace |
-| POST | `/sellers/me/prepaid-topups` | `SellerBillingController.submitTopup` | Pending method-level trace |
-| GET | `/admin/seller-billing/topups` | `SellerBillingController.adminTopups` | Pending method-level trace |
-| POST | `/admin/seller-billing/topups/{topupId}/decision` | `SellerBillingController.decideTopup` | Pending method-level trace |
-| GET | `/sellers/me/billing/invoices` | `SellerBillingController.sellerInvoices` | Pending method-level trace |
-| GET | `/sellers/me/billing/invoices/{invoiceId}` | `SellerBillingController.sellerInvoiceDetail` | Pending method-level trace |
-| GET | `/sellers/me/billing/invoices/{invoiceId}/pdf` | `SellerBillingController.downloadInvoicePdf` | Pending method-level trace |
-| POST | `/admin/seller-billing/invoices/generate` | `SellerBillingController.generateInvoices` | Pending method-level trace |
-| PUT | `/admin/seller-billing/sellers/{sellerId}/platform-fee` | `SellerBillingController.configurePlatformFee` | Pending method-level trace |
-| POST | `/sellers/me/purchase-invoices` | `SellerBusinessController.uploadInvoice` | Pending method-level trace |
-| GET | `/sellers/me/purchase-invoices` | `SellerBusinessController.listInvoices` | Pending method-level trace |
-| POST | `/sellers/me/purchase-invoices/{invoiceId}/retry-ocr` | `SellerBusinessController.retryInvoiceOcr` | Pending method-level trace |
-| GET | `/sellers/me/purchase-invoices/{invoiceId}` | `SellerBusinessController.getInvoice` | Pending method-level trace |
-| POST | `/sellers/me/purchase-invoices/{invoiceId}/items` | `SellerBusinessController.addManualItem` | Pending method-level trace |
-| PUT | `/sellers/me/purchase-invoices/{invoiceId}/items/{itemId}` | `SellerBusinessController.reviewItem` | Pending method-level trace |
-| POST | `/sellers/me/purchase-invoices/{invoiceId}/items/{itemId}/skip` | `SellerBusinessController.skipItem` | Pending method-level trace |
-| POST | `/sellers/me/purchase-invoices/{invoiceId}/post-to-inventory` | `SellerBusinessController.postToInventory` | Pending method-level trace |
-| POST | `/sellers/me/purchase-invoices/{invoiceId}/complete-review` | `SellerBusinessController.completeReview` | Pending method-level trace |
-| GET | `/sellers/me/commercial-terms` | `SellerBusinessController.commercialTerms` | Pending method-level trace |
-| GET | `/sellers/me/subscription-invoices` | `SellerBusinessController.subscriptionInvoices` | Pending method-level trace |
-| GET | `/sellers/me/commission-ledger` | `SellerBusinessController.commissionLedger` | Pending method-level trace |
-| GET | `/sellers/me` | `SellerController.getCurrentSeller` | Pending method-level trace |
-| PUT | `/sellers/me/address` | `SellerController.updateMyAddress` | Pending method-level trace |
-| PUT | `/sellers/me/availability` | `SellerController.updateStoreAvailability` | Pending method-level trace |
-| GET | `/sellers/me/products` | `SellerController.getMyProducts` | Pending method-level trace |
-| POST | `/sellers/me/products` | `SellerController.addMyProduct` | Pending method-level trace |
-| PUT | `/sellers/me/products/{productId}` | `SellerController.updateMyProduct` | Pending method-level trace |
-| DELETE | `/sellers/me/products/{productId}` | `SellerController.deleteMyProduct` | Pending method-level trace |
-| GET | `/sellers/me/orders` | `SellerController.getMyOrders` | Pending method-level trace |
-| GET | `/sellers/me/order-adjustments` | `SellerController.getMyOrderAdjustments` | Pending method-level trace |
-| POST | `/sellers/me/orders/{orderId}/unavailable-items` | `SellerController.markOrderItemsUnavailable` | Pending method-level trace |
-| POST | `/sellers/me/order-adjustments/{batchId}/refund/destination` | `SellerController.revealOrderRefundDestination` | Pending method-level trace |
-| POST | `/sellers/me/order-adjustments/{batchId}/refund/start` | `SellerController.startExternalOrderRefund` | Pending method-level trace |
-| POST | `/sellers/me/order-adjustments/{batchId}/refund/complete` | `SellerController.completeExternalOrderRefund` | Pending method-level trace |
-| POST | `/sellers/me/order-adjustments/{batchId}/refund/failed` | `SellerController.failExternalOrderRefund` | Pending method-level trace |
-| POST | `/sellers/me/orders/{orderId}/status` | `SellerController.updateMyOrderStatus` | Pending method-level trace |
-| GET | `/sellers/me/discounts` | `SellerController.getMyDiscounts` | Pending method-level trace |
-| POST | `/sellers/me/discounts` | `SellerController.addMyDiscount` | Pending method-level trace |
-| DELETE | `/sellers/me/discounts/{ruleId}` | `SellerController.deleteMyDiscount` | Pending method-level trace |
-| GET | `/admin/seller-credit/sellers/{sellerId}` | `SellerCreditPolicyController.getSellerPolicy` | Pending method-level trace |
-| PUT | `/admin/seller-credit/sellers/{sellerId}` | `SellerCreditPolicyController.updateSellerPolicy` | Pending method-level trace |
-| PUT | `/admin/seller-credit/enforcement` | `SellerCreditPolicyController.updateEnforcement` | Pending method-level trace |
-| GET | `/sellers/me/credit-notices` | `SellerCreditPolicyController.sellerNotices` | Pending method-level trace |
-| POST | `/sellers/me/credit-notices/{noticeId}/read` | `SellerCreditPolicyController.markNoticeRead` | Pending method-level trace |
-| POST | `/sellers/me/documents` | `SellerDocumentController.upload` | Pending method-level trace |
-| GET | `/sellers/me/documents` | `SellerDocumentController.mine` | Pending method-level trace |
-| GET | `/admin/sellers/{sellerId}/documents` | `SellerDocumentController.adminList` | Pending method-level trace |
-| GET | `/admin/sellers/{sellerId}/documents/{documentId}` | `SellerDocumentController.download` | Pending method-level trace |
-| POST | `/admin/sellers/{sellerId}/documents/{documentId}/scan` | `SellerDocumentController.rescan` | Pending method-level trace |
-| POST | `/admin/sellers/{sellerId}/documents/{documentId}/verification` | `SellerDocumentController.verify` | Pending method-level trace |
-| POST | `/seller-registration/leads` | `SellerOnboardingLeadController.start` | Pending method-level trace |
-| POST | `/seller-registration/leads/{leadId}/send-contact-otps` | `SellerOnboardingLeadController.sendContactOtps` | Pending method-level trace |
-| POST | `/seller-registration/leads/{leadId}/verify-contact` | `SellerOnboardingLeadController.verifyContact` | Pending method-level trace |
-| POST | `/seller-registration/leads/{leadId}/callback` | `SellerOnboardingLeadController.callback` | Pending method-level trace |
-| GET | `/sellers/me/payment-destination` | `SellerPaymentController.destination` | Pending method-level trace |
-| PUT | `/sellers/me/payment-destination` | `SellerPaymentController.saveDestination` | Pending method-level trace |
-| GET | `/sellers/me/complaints` | `SellerPaymentController.complaints` | Pending method-level trace |
-| GET | `/sellers/me/complaints/summary` | `SellerPaymentController.complaintSummary` | Pending method-level trace |
-| POST | `/sellers/me/complaints/{issueId}/response` | `SellerPaymentController.respondToComplaint` | Pending method-level trace |
-| GET | `/sellers/me/payments` | `SellerPaymentController.payments` | Pending method-level trace |
-| POST | `/sellers/me/payments/{paymentId}/decision` | `SellerPaymentController.decide` | Pending method-level trace |
-| POST | `/sellers/me/payments/{paymentId}/refund` | `SellerPaymentController.refund` | Pending method-level trace |
-| GET | `/sellers/me/draft` | `SellerRegistrationDraftController.get` | Pending method-level trace |
-| PUT | `/sellers/me/draft` | `SellerRegistrationDraftController.save` | Pending method-level trace |
-| DELETE | `/sellers/me/draft` | `SellerRegistrationDraftController.delete` | Pending method-level trace |
-| GET | `/seller-registration/otp-settings` | `SellerRegistrationOtpConfigController.publicSettings` | Pending method-level trace |
-| GET | `/registration/otp-settings` | `SellerRegistrationOtpConfigController.publicSettings` | Pending method-level trace |
-| GET | `/admin/seller-registration/otp-settings` | `SellerRegistrationOtpConfigController.adminSettings` | Pending method-level trace |
-| GET | `/admin/seller-registration/otp-settings/history` | `SellerRegistrationOtpConfigController.adminHistory` | Pending method-level trace |
-| PUT | `/admin/seller-registration/otp-settings` | `SellerRegistrationOtpConfigController.update` | Pending method-level trace |
-| POST | `/buyers/orders/{orderId}/returns` | `SellerReturnController.request` | Pending method-level trace |
-| GET | `/buyers/orders/{orderId}/return-eligibility` | `SellerReturnController.returnEligibility` | Pending method-level trace |
-| GET | `/buyers/me/returns` | `SellerReturnController.buyerReturns` | Pending method-level trace |
-| GET | `/sellers/me/returns` | `SellerReturnController.sellerReturns` | Pending method-level trace |
-| POST | `/sellers/me/returns/{returnId}/decision` | `SellerReturnController.decision` | Pending method-level trace |
-| POST | `/sellers/me/returns/{returnId}/receipt` | `SellerReturnController.receipt` | Pending method-level trace |
-| POST | `/sellers/me/returns/{returnId}/refund` | `SellerReturnController.refund` | Pending method-level trace |
-| GET | `/delivery/returns/available` | `SellerReturnController.available` | Pending method-level trace |
-| GET | `/delivery/returns/mine` | `SellerReturnController.assigned` | Pending method-level trace |
-| POST | `/delivery/returns/{returnId}/claim` | `SellerReturnController.claim` | Pending method-level trace |
-| POST | `/delivery/returns/{returnId}/pickup` | `SellerReturnController.pickup` | Pending method-level trace |
-| POST | `/delivery/returns/{returnId}/handover` | `SellerReturnController.handover` | Pending method-level trace |
-| GET | `/seller-service-area` | `SellerServiceAreaController.getConfiguration` | Pending method-level trace |
-| PUT | `/seller-service-area` | `SellerServiceAreaController.updateConfiguration` | Pending method-level trace |
+| GET | `/admin/buyers` | `AdminController.getBuyers` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/sellers` | `AdminController.getAllSellers` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| PATCH | `/admin/sellers/{sellerId}` | `AdminController.updateSellerProfile` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/delivery` | `AdminController.getAllDeliveryAgents` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/analytics/demand-trends` | `AdminController.getDemandAnalytics` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/analytics/search-trends` | `AdminController.getSearchTrends` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/sellers/pending` | `AdminController.getPendingSellers` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/sellers/{sellerId}/approve` | `AdminController.approveSeller` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/sellers/{sellerId}/reject` | `AdminController.rejectSeller` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/delivery/pending` | `AdminController.getPendingDeliveryAgents` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/delivery/{agentId}/approve` | `AdminController.approveDeliveryAgent` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/delivery/{agentId}/reject` | `AdminController.rejectDeliveryAgent` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/daily-help/helpers` | `AdminController.getDailyHelpHelpers` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/daily-help/helpers/{professionalId}/verification` | `AdminController.updateDailyHelpProfessionalVerification` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/daily-help/helpers/{professionalId}/availability` | `AdminController.updateDailyHelpProfessionalAvailability` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/daily-help/configuration` | `AdminController.getDailyHelpConfiguration` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/admin/daily-help/configuration` | `AdminController.updateDailyHelpConfiguration` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/returns/policies` | `AdminController.getReturnPolicies` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/admin/returns/policies` | `AdminController.updateReturnPolicy` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/daily-help/services` | `AdminController.getDailyHelpServices` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/daily-help/services` | `AdminController.createDailyHelpService` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/admin/daily-help/services/{serviceId}` | `AdminController.updateDailyHelpService` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/accounts` | `AdminController.getAccountDirectory` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| PATCH | `/admin/buyers/{userId}` | `AdminController.updateBuyerDetails` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/accounts/{userId}/status` | `AdminController.updateAccountStatus` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/accounts/{userId}/revoke-sessions` | `AdminController.revokeAccountSessions` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/accounts/{userId}/audit` | `AdminController.getAccountAudit` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/delivery/configuration` | `AdminController.getDeliveryConfiguration` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/admin/delivery/configuration` | `AdminController.updateDeliveryConfiguration` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/sellers/{sellerId}/location` | `AdminController.verifySellerLocation` | See `AdminController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/diagnostics` | `AdminDiagnosticsController.getDiagnostics` | See `AdminDiagnosticsController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/financial-configuration` | `AdminFinancialConfigurationController.list` | See `AdminFinancialConfigurationController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/financial-configuration/delivery-commission` | `AdminFinancialConfigurationController.configureDeliveryCommission` | See `AdminFinancialConfigurationController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/financial-configuration/seller-tax-profiles` | `AdminFinancialConfigurationController.createSellerTaxProfile` | See `AdminFinancialConfigurationController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/financial-configuration/tax-rules` | `AdminFinancialConfigurationController.createTaxRule` | See `AdminFinancialConfigurationController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/financial-configuration/buyer-platform-fee-rules` | `AdminFinancialConfigurationController.createBuyerFeeRule` | See `AdminFinancialConfigurationController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/financial-configuration/ku-tax-profiles` | `AdminFinancialConfigurationController.createKuTaxProfile` | See `AdminFinancialConfigurationController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/financial-configuration/delivery-classifications` | `AdminFinancialConfigurationController.createDeliveryClassification` | See `AdminFinancialConfigurationController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/financial-configuration/{configurationType}/{configurationId}/decision` | `AdminFinancialConfigurationController.decide` | See `AdminFinancialConfigurationController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/mfa/status` | `AdminMfaController.status` | See `AdminMfaController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/mfa/enroll` | `AdminMfaController.beginEnrollment` | See `AdminMfaController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/mfa/confirm` | `AdminMfaController.confirmEnrollment` | See `AdminMfaController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/mfa/verify` | `AdminMfaController.verifyStepUp` | See `AdminMfaController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/orders` | `AdminOrderController.list` | See `AdminOrderController` crosswalk; KEEP — no route removal proposed |
+| PATCH | `/admin/orders/{orderId}` | `AdminOrderController.updateDetails` | See `AdminOrderController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/orders/{orderId}/cancel` | `AdminOrderController.cancel` | See `AdminOrderController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/admin/orders/{orderId}/items` | `AdminOrderController.updateItems` | See `AdminOrderController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/orders/{orderId}/history` | `AdminOrderController.history` | See `AdminOrderController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/orders/{orderId}/notes` | `AdminOrderController.notes` | See `AdminOrderController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/orders/{orderId}/notes` | `AdminOrderController.addNote` | See `AdminOrderController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/orders/{orderId}/refunds` | `AdminOrderController.refunds` | See `AdminOrderController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/orders/{orderId}/refunds` | `AdminOrderController.requestRefund` | See `AdminOrderController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/orders/{orderId}/refunds/{refundId}/processed` | `AdminOrderController.markRefundProcessed` | See `AdminOrderController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/seller-billing/invoices/{invoiceId}/debit-notes` | `AdminSellerBillingDebitNoteController.issue` | See `AdminSellerBillingDebitNoteController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-billing/topups/{topupId}/proofs` | `AdminSellerBillingProofController.listProofs` | See `AdminSellerBillingProofController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-billing/topups/{topupId}/proofs/{proofId}` | `AdminSellerBillingProofController.downloadProof` | See `AdminSellerBillingProofController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/admin/sellers/{sellerId}/commercial-terms` | `AdminSellerCommercialController.updateTerms` | See `AdminSellerCommercialController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/sellers/subscription-invoices/generate` | `AdminSellerCommercialController.generateSubscriptionInvoices` | See `AdminSellerCommercialController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/sellers/subscription-invoices` | `AdminSellerCommercialController.subscriptionInvoices` | See `AdminSellerCommercialController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/sellers/{sellerId}/subscription-invoices/{invoiceId}/record-payment` | `AdminSellerCommercialController.recordSubscriptionPayment` | See `AdminSellerCommercialController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-financial-reconciliation/sellers` | `AdminSellerFinancialReconciliationController.sellers` | See `AdminSellerFinancialReconciliationController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-financial-reconciliation/sellers/{sellerId}/orders` | `AdminSellerFinancialReconciliationController.orders` | See `AdminSellerFinancialReconciliationController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-financial-reconciliation/sellers/{sellerId}/summary` | `AdminSellerFinancialReconciliationController.summary` | See `AdminSellerFinancialReconciliationController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-financial-reconciliation/sellers/{sellerId}/issues` | `AdminSellerFinancialReconciliationController.issues` | See `AdminSellerFinancialReconciliationController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-financial-reconciliation/sellers/{sellerId}/orders/{orderId}` | `AdminSellerFinancialReconciliationController.orderDetail` | See `AdminSellerFinancialReconciliationController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-billing/sellers/{sellerId}/invoices/preview` | `AdminSellerFinancialReconciliationController.preview` | See `AdminSellerFinancialReconciliationController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/seller-billing/sellers/{sellerId}/invoices` | `AdminSellerFinancialReconciliationController.generate` | See `AdminSellerFinancialReconciliationController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-billing/invoices/{invoiceId}/pdf` | `AdminSellerFinancialReconciliationController.invoicePdf` | See `AdminSellerFinancialReconciliationController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-billing/invoices/{invoiceId}/email-status` | `AdminSellerFinancialReconciliationController.emailStatus` | See `AdminSellerFinancialReconciliationController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-financial-reports/summary` | `AdminSellerFinancialReportsController.summary` | See `AdminSellerFinancialReportsController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-leads` | `AdminSellerOnboardingController.list` | See `AdminSellerOnboardingController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-leads/assignees` | `AdminSellerOnboardingController.assignees` | See `AdminSellerOnboardingController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-leads/summary` | `AdminSellerOnboardingController.summary` | See `AdminSellerOnboardingController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-leads/{leadId}/activity` | `AdminSellerOnboardingController.activity` | See `AdminSellerOnboardingController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/seller-leads/{leadId}/resend-contact-otps` | `AdminSellerOnboardingController.resendContactOtps` | See `AdminSellerOnboardingController` crosswalk; KEEP — no route removal proposed |
+| PATCH | `/admin/seller-leads/{leadId}` | `AdminSellerOnboardingController.update` | See `AdminSellerOnboardingController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-leads/{leadId}/notes` | `AdminSellerOnboardingController.notes` | See `AdminSellerOnboardingController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/seller-leads/{leadId}/notes` | `AdminSellerOnboardingController.addNote` | See `AdminSellerOnboardingController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/payment-destinations` | `AdminSellerPaymentController.list` | See `AdminSellerPaymentController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/payment-destinations/order-issues` | `AdminSellerPaymentController.orderIssues` | See `AdminSellerPaymentController` crosswalk; KEEP — no route removal proposed |
+| PATCH | `/admin/payment-destinations/order-issues/{issueId}` | `AdminSellerPaymentController.updateIssue` | See `AdminSellerPaymentController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/payment-destinations/complaint-suspension-policy` | `AdminSellerPaymentController.complaintSuspensionPolicy` | See `AdminSellerPaymentController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/payment-destinations/complaint-suspension-policy/history` | `AdminSellerPaymentController.complaintSuspensionPolicyHistory` | See `AdminSellerPaymentController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/admin/payment-destinations/complaint-suspension-policy` | `AdminSellerPaymentController.updateComplaintSuspensionPolicy` | See `AdminSellerPaymentController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/payment-destinations/cod-settings` | `AdminSellerPaymentController.codSettings` | See `AdminSellerPaymentController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/admin/payment-destinations/{sellerId}/cod` | `AdminSellerPaymentController.updateCod` | See `AdminSellerPaymentController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/admin/payment-destinations/{sellerId}/activation` | `AdminSellerPaymentController.setActivation` | See `AdminSellerPaymentController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/payment-destinations/{sellerId}/review` | `AdminSellerPaymentController.review` | See `AdminSellerPaymentController` crosswalk; KEEP — no route removal proposed |
+| POST | `/auth/send-otp` | `AuthController.sendOtp` | See `AuthController` crosswalk; KEEP — no route removal proposed |
+| POST | `/auth/registration-check` | `AuthController.registrationCheck` | See `AuthController` crosswalk; KEEP — no route removal proposed |
+| GET | `/auth/csrf` | `AuthController.csrfBootstrap` | See `AuthController` crosswalk; KEEP — no route removal proposed |
+| POST | `/auth/verify-otp` | `AuthController.verifyOtp` | See `AuthController` crosswalk; KEEP — no route removal proposed |
+| POST | `/auth/refresh` | `AuthController.refreshSession` | See `AuthController` crosswalk; KEEP — no route removal proposed |
+| POST | `/auth/portal-handoff` | `AuthController.createPortalHandoff` | See `AuthController` crosswalk; KEEP — no route removal proposed |
+| POST | `/auth/portal-handoff/redeem` | `AuthController.redeemPortalHandoff` | See `AuthController` crosswalk; KEEP — no route removal proposed |
+| GET | `/auth/me/roles` | `AuthController.registeredRoles` | See `AuthController` crosswalk; KEEP — no route removal proposed |
+| GET | `/auth/onboarding-status` | `AuthController.onboardingStatus` | See `AuthController` crosswalk; KEEP — no route removal proposed |
+| GET | `/auth/me` | `AuthController.currentUser` | See `AuthController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/auth/me` | `AuthController.updateCurrentUser` | See `AuthController` crosswalk; KEEP — no route removal proposed |
+| GET | `/auth/me/addresses` | `AuthController.getAddresses` | See `AuthController` crosswalk; KEEP — no route removal proposed |
+| POST | `/auth/me/addresses` | `AuthController.createAddress` | See `AuthController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/auth/me/addresses/{addressId}` | `AuthController.updateAddress` | See `AuthController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/auth/me/addresses/{addressId}/default` | `AuthController.setDefaultAddress` | See `AuthController` crosswalk; KEEP — no route removal proposed |
+| POST | `/auth/logout` | `AuthController.logout` | See `AuthController` crosswalk; KEEP — no route removal proposed |
+| GET | `/buyers/delivery-estimate` | `BuyerController.getBuyerDeliveryEstimate` | See `BuyerController` crosswalk; KEEP — no route removal proposed |
+| GET | `/buyers/products/search` | `BuyerController.searchProducts` | See `BuyerController` crosswalk; KEEP — no route removal proposed |
+| POST | `/buyers/orders` | `BuyerController.placeOrder` | See `BuyerController` crosswalk; KEEP — no route removal proposed |
+| POST | `/buyers/orders/checkout` | `BuyerController.placeMultiSellerOrder` | See `BuyerController` crosswalk; KEEP — no route removal proposed |
+| POST | `/buyers/orders/{orderId}/cancel` | `BuyerController.cancelOrder` | See `BuyerController` crosswalk; KEEP — no route removal proposed |
+| POST | `/buyers/orders/{orderId}/confirm-pickup` | `BuyerController.confirmStorePickup` | See `BuyerController` crosswalk; KEEP — no route removal proposed |
+| GET | `/buyers/me/orders` | `BuyerController.myOrders` | See `BuyerController` crosswalk; KEEP — no route removal proposed |
+| GET | `/buyers/orders/{orderId}/item-adjustments` | `BuyerController.itemAdjustments` | See `BuyerController` crosswalk; KEEP — no route removal proposed |
+| POST | `/buyers/order-adjustments/{batchId}/refund-destination` | `BuyerController.submitRefundDestination` | See `BuyerController` crosswalk; KEEP — no route removal proposed |
+| GET | `/buyers/orders/{orderId}/track` | `BuyerController.trackOrder` | See `BuyerController` crosswalk; KEEP — no route removal proposed |
+| GET | `/buyers/orders/sellers/{sellerId}/payment-options` | `BuyerPaymentController.paymentOptions` | See `BuyerPaymentController` crosswalk; KEEP — no route removal proposed |
+| GET | `/buyers/orders/checkout-groups/{checkoutGroupId}/payments` | `BuyerPaymentController.groupPayments` | See `BuyerPaymentController` crosswalk; KEEP — no route removal proposed |
+| GET | `/buyers/orders/{orderId}/payment` | `BuyerPaymentController.payment` | See `BuyerPaymentController` crosswalk; KEEP — no route removal proposed |
+| POST | `/buyers/orders/{orderId}/payment/utr` | `BuyerPaymentController.submitUtr` | See `BuyerPaymentController` crosswalk; KEEP — no route removal proposed |
+| POST | `/buyers/orders/{orderId}/payment/refund` | `BuyerPaymentController.requestRefund` | See `BuyerPaymentController` crosswalk; KEEP — no route removal proposed |
+| GET | `/buyers/orders/issues` | `BuyerPaymentController.issues` | See `BuyerPaymentController` crosswalk; KEEP — no route removal proposed |
+| POST | `/buyers/orders/{orderId}/issues` | `BuyerPaymentController.issue` | See `BuyerPaymentController` crosswalk; KEEP — no route removal proposed |
+| GET | `/daily-help/services` | `DailyHelpController.services` | See `DailyHelpController` crosswalk; KEEP — no route removal proposed |
+| POST | `/daily-help/bookings` | `DailyHelpController.createBooking` | See `DailyHelpController` crosswalk; KEEP — no route removal proposed |
+| GET | `/daily-help/availability` | `DailyHelpController.availability` | See `DailyHelpController` crosswalk; KEEP — no route removal proposed |
+| POST | `/daily-help/professionals/register` | `DailyHelpController.registerProfessional` | See `DailyHelpController` crosswalk; KEEP — no route removal proposed |
+| GET | `/daily-help/professionals/by-phone/{phone}` | `DailyHelpController.professionalByPhone` | See `DailyHelpController` crosswalk; KEEP — no route removal proposed |
+| POST | `/daily-help/professionals/{professionalId}/availability` | `DailyHelpController.availability` | See `DailyHelpController` crosswalk; KEEP — no route removal proposed |
+| GET | `/daily-help/professionals/{professionalId}/slots` | `DailyHelpController.professionalSlots` | See `DailyHelpController` crosswalk; KEEP — no route removal proposed |
+| POST | `/daily-help/professionals/{professionalId}/slots` | `DailyHelpController.createProfessionalSlot` | See `DailyHelpController` crosswalk; KEEP — no route removal proposed |
+| DELETE | `/daily-help/professionals/{professionalId}/slots/{slotId}` | `DailyHelpController.cancelProfessionalSlot` | See `DailyHelpController` crosswalk; KEEP — no route removal proposed |
+| GET | `/daily-help/professionals/{professionalId}/jobs/available` | `DailyHelpController.availableJobs` | See `DailyHelpController` crosswalk; KEEP — no route removal proposed |
+| POST | `/daily-help/professionals/{professionalId}/jobs/{bookingId}/accept` | `DailyHelpController.acceptJob` | See `DailyHelpController` crosswalk; KEEP — no route removal proposed |
+| GET | `/daily-help/professionals/{professionalId}/jobs` | `DailyHelpController.professionalJobs` | See `DailyHelpController` crosswalk; KEEP — no route removal proposed |
+| GET | `/daily-help/professionals/{professionalId}/earnings` | `DailyHelpController.earnings` | See `DailyHelpController` crosswalk; KEEP — no route removal proposed |
+| GET | `/daily-help/bookings` | `DailyHelpController.getBuyerBookings` | See `DailyHelpController` crosswalk; KEEP — no route removal proposed |
+| GET | `/daily-help/bookings/latest` | `DailyHelpController.getLatestBooking` | See `DailyHelpController` crosswalk; KEEP — no route removal proposed |
+| POST | `/daily-help/bookings/{bookingId}/cancel` | `DailyHelpController.cancelBuyerBooking` | See `DailyHelpController` crosswalk; KEEP — no route removal proposed |
+| GET | `/daily-help/bookings/{bookingId}` | `DailyHelpController.getBooking` | See `DailyHelpController` crosswalk; KEEP — no route removal proposed |
+| POST | `/daily-help/bookings/{bookingId}/status` | `DailyHelpController.updateStatus` | See `DailyHelpController` crosswalk; KEEP — no route removal proposed |
+| POST | `/daily-help/bookings/{bookingId}/start` | `DailyHelpController.startBooking` | See `DailyHelpController` crosswalk; KEEP — no route removal proposed |
+| POST | `/daily-help/bookings/{bookingId}/complete` | `DailyHelpController.completeBooking` | See `DailyHelpController` crosswalk; KEEP — no route removal proposed |
+| GET | `/delivery/me` | `DeliveryController.currentAgent` | See `DeliveryController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/delivery/me/availability` | `DeliveryController.updateAvailability` | See `DeliveryController` crosswalk; KEEP — no route removal proposed |
+| GET | `/delivery/jobs/available` | `DeliveryController.getAvailableJobs` | See `DeliveryController` crosswalk; KEEP — no route removal proposed |
+| GET | `/delivery/route` | `DeliveryController.getCurrentRoute` | See `DeliveryController` crosswalk; KEEP — no route removal proposed |
+| GET | `/delivery/jobs/mine` | `DeliveryController.getMyAssignedJobs` | See `DeliveryController` crosswalk; KEEP — no route removal proposed |
+| POST | `/delivery/jobs/{orderId}/claim` | `DeliveryController.claimJob` | See `DeliveryController` crosswalk; KEEP — no route removal proposed |
+| POST | `/delivery/jobs/checkout/{checkoutGroupId}/claim` | `DeliveryController.claimCheckoutGroup` | See `DeliveryController` crosswalk; KEEP — no route removal proposed |
+| POST | `/delivery/jobs/{orderId}/confirm-pickup` | `DeliveryController.confirmSellerPickup` | See `DeliveryController` crosswalk; KEEP — no route removal proposed |
+| POST | `/delivery/jobs/{orderId}/resend-otp` | `DeliveryController.resendDeliveryOtp` | See `DeliveryController` crosswalk; KEEP — no route removal proposed |
+| POST | `/delivery/jobs/{orderId}/verify-otp` | `DeliveryController.verifyDeliveryOtp` | See `DeliveryController` crosswalk; KEEP — no route removal proposed |
+| POST | `/tracking/delivery/{agentId}/location` | `DeliveryTrackingController.updateDeliveryLocation` | See `DeliveryTrackingController` crosswalk; KEEP — no route removal proposed |
+| GET | `/tracking/orders/{orderId}` | `DeliveryTrackingController.getOrderTracking` | See `DeliveryTrackingController` crosswalk; KEEP — no route removal proposed |
+| POST | `/e2e/auth/token` | `E2eAuthController.issueToken` | See `E2eAuthController` crosswalk; KEEP — no route removal proposed |
+| POST | `/e2e/fixtures/prepare/{runId}` | `E2eFixtureController.prepare` | See `E2eFixtureController` crosswalk; KEEP — no route removal proposed |
+| POST | `/e2e/fixtures/portal-handoff-expiry-cleanup/{runId}` | `E2eFixtureController.cleanupExpiredPortalHandoffs` | See `E2eFixtureController` crosswalk; KEEP — no route removal proposed |
+| POST | `/e2e/fixtures/rate-limit-probe/{runId}` | `E2eFixtureController.verifyRateLimit` | See `E2eFixtureController` crosswalk; KEEP — no route removal proposed |
+| GET | `/e2e/otp/ready` | `E2eOtpController.ready` | See `E2eOtpController` crosswalk; KEEP — no route removal proposed |
+| GET | `/e2e/otp/latest` | `E2eOtpController.latest` | See `E2eOtpController` crosswalk; KEEP — no route removal proposed |
+| POST | `/e2e/cleanup/{runId}` | `E2eRunCleanupController.cleanup` | See `E2eRunCleanupController` crosswalk; KEEP — no route removal proposed |
+| GET | `/health/live` | `HealthController.checkLiveness` | See `HealthController` crosswalk; KEEP — no route removal proposed |
+| GET | `/health` | `HealthController.checkHealth` | See `HealthController` crosswalk; KEEP — no route removal proposed |
+| GET | `/health/ready` | `HealthController.checkHealth` | See `HealthController` crosswalk; KEEP — no route removal proposed |
+| GET | `/negotiations` | `NegotiationChatController.list` | See `NegotiationChatController` crosswalk; KEEP — no route removal proposed |
+| POST | `/negotiations` | `NegotiationChatController.open` | See `NegotiationChatController` crosswalk; KEEP — no route removal proposed |
+| GET | `/negotiations/notifications` | `NegotiationChatController.notifications` | See `NegotiationChatController` crosswalk; KEEP — no route removal proposed |
+| POST | `/negotiations/notifications/{notificationId}/read` | `NegotiationChatController.markNotificationRead` | See `NegotiationChatController` crosswalk; KEEP — no route removal proposed |
+| POST | `/negotiations/{chatId}/messages` | `NegotiationChatController.send` | See `NegotiationChatController` crosswalk; KEEP — no route removal proposed |
+| POST | `/negotiations/{chatId}/offers/{offerId}/respond` | `NegotiationChatController.respond` | See `NegotiationChatController` crosswalk; KEEP — no route removal proposed |
+| GET | `/buyers/orders/{orderId}/financial-summary` | `OrderFinancialReadController.buyerFinancialSummary` | See `OrderFinancialReadController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me/orders/{orderId}/financial-summary` | `OrderFinancialReadController.sellerFinancialSummary` | See `OrderFinancialReadController` crosswalk; KEEP — no route removal proposed |
+| GET | `/privacy/notice-metadata` | `PrivacyComplianceController.noticeMetadata` | See `PrivacyComplianceController` crosswalk; KEEP — no route removal proposed |
+| POST | `/me/privacy/notice-acknowledgement` | `PrivacyComplianceController.acknowledge` | See `PrivacyComplianceController` crosswalk; KEEP — no route removal proposed |
+| POST | `/me/privacy/requests` | `PrivacyComplianceController.createRequest` | See `PrivacyComplianceController` crosswalk; KEEP — no route removal proposed |
+| GET | `/me/privacy/requests` | `PrivacyComplianceController.mine` | See `PrivacyComplianceController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/privacy/requests` | `PrivacyComplianceController.queue` | See `PrivacyComplianceController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/admin/privacy/requests/{id}` | `PrivacyComplianceController.update` | See `PrivacyComplianceController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/compliance/requirements` | `PrivacyComplianceController.config` | See `PrivacyComplianceController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/admin/compliance/requirements` | `PrivacyComplianceController.configure` | See `PrivacyComplianceController` crosswalk; KEEP — no route removal proposed |
+| POST | `/analytics/search` | `SearchAnalyticsController.recordSearch` | See `SearchAnalyticsController` crosswalk; KEEP — no route removal proposed |
+| POST | `/seller-applications/self` | `SellerApplicationController.createOrResumeSelf` | See `SellerApplicationController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-applications` | `SellerApplicationController.list` | See `SellerApplicationController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/seller-applications` | `SellerApplicationController.create` | See `SellerApplicationController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-applications/{id}` | `SellerApplicationController.get` | See `SellerApplicationController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/admin/seller-applications/{id}` | `SellerApplicationController.update` | See `SellerApplicationController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/seller-applications/{id}` | `SellerApplicationController.sellerUpdate` | See `SellerApplicationController` crosswalk; KEEP — no route removal proposed |
+| GET | `/seller-applications/{id}` | `SellerApplicationController.sellerStatus` | See `SellerApplicationController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/seller-applications/{id}/documents` | `SellerApplicationController.adminUpload` | See `SellerApplicationController` crosswalk; KEEP — no route removal proposed |
+| POST | `/seller-applications/{id}/documents` | `SellerApplicationController.sellerUpload` | See `SellerApplicationController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-applications/{id}/documents` | `SellerApplicationController.documents` | See `SellerApplicationController` crosswalk; KEEP — no route removal proposed |
+| GET | `/seller-applications/{id}/documents` | `SellerApplicationController.sellerDocuments` | See `SellerApplicationController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/seller-applications/{id}/submit` | `SellerApplicationController.submit` | See `SellerApplicationController` crosswalk; KEEP — no route removal proposed |
+| POST | `/seller-applications/{id}/submit` | `SellerApplicationController.sellerSubmit` | See `SellerApplicationController` crosswalk; KEEP — no route removal proposed |
+| PATCH | `/admin/seller-applications/{id}/status` | `SellerApplicationController.status` | See `SellerApplicationController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-applications/{id}/audit` | `SellerApplicationReviewController.audit` | See `SellerApplicationReviewController` crosswalk; KEEP — no route removal proposed |
+| PATCH | `/admin/seller-applications/{id}/assignment` | `SellerApplicationReviewController.assign` | See `SellerApplicationReviewController` crosswalk; KEEP — no route removal proposed |
+| PATCH | `/admin/seller-applications/{id}/documents/{documentId}/review` | `SellerApplicationReviewController.reviewDocument` | See `SellerApplicationReviewController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-applications/{id}/documents/{documentId}/download` | `SellerApplicationReviewController.download` | See `SellerApplicationReviewController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me/billing/payment-instructions` | `SellerBillingCompletionController.sellerInstructions` | See `SellerBillingCompletionController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/admin/seller-billing/payment-instructions` | `SellerBillingCompletionController.saveInstructions` | See `SellerBillingCompletionController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/prepaid-topups/{topupId}/proof` | `SellerBillingCompletionController.uploadProof` | See `SellerBillingCompletionController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/seller-billing/topups/{topupId}/request-info` | `SellerBillingCompletionController.requestInfo` | See `SellerBillingCompletionController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/prepaid-topups/{topupId}/resubmit` | `SellerBillingCompletionController.resubmit` | See `SellerBillingCompletionController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/seller-billing/sellers/{sellerId}/adjustments` | `SellerBillingCompletionController.adjustment` | See `SellerBillingCompletionController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/seller-billing/invoices/{invoiceId}/credit-notes` | `SellerBillingCompletionController.creditNote` | See `SellerBillingCompletionController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me/billing` | `SellerBillingController.sellerBilling` | See `SellerBillingController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/prepaid-topups` | `SellerBillingController.submitTopup` | See `SellerBillingController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-billing/topups` | `SellerBillingController.adminTopups` | See `SellerBillingController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/seller-billing/topups/{topupId}/decision` | `SellerBillingController.decideTopup` | See `SellerBillingController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me/billing/invoices` | `SellerBillingController.sellerInvoices` | See `SellerBillingController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me/billing/invoices/{invoiceId}` | `SellerBillingController.sellerInvoiceDetail` | See `SellerBillingController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me/billing/invoices/{invoiceId}/pdf` | `SellerBillingController.downloadInvoicePdf` | See `SellerBillingController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/seller-billing/invoices/generate` | `SellerBillingController.generateInvoices` | See `SellerBillingController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/admin/seller-billing/sellers/{sellerId}/platform-fee` | `SellerBillingController.configurePlatformFee` | See `SellerBillingController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/purchase-invoices` | `SellerBusinessController.uploadInvoice` | See `SellerBusinessController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me/purchase-invoices` | `SellerBusinessController.listInvoices` | See `SellerBusinessController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/purchase-invoices/{invoiceId}/retry-ocr` | `SellerBusinessController.retryInvoiceOcr` | See `SellerBusinessController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me/purchase-invoices/{invoiceId}` | `SellerBusinessController.getInvoice` | See `SellerBusinessController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/purchase-invoices/{invoiceId}/items` | `SellerBusinessController.addManualItem` | See `SellerBusinessController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/sellers/me/purchase-invoices/{invoiceId}/items/{itemId}` | `SellerBusinessController.reviewItem` | See `SellerBusinessController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/purchase-invoices/{invoiceId}/items/{itemId}/skip` | `SellerBusinessController.skipItem` | See `SellerBusinessController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/purchase-invoices/{invoiceId}/post-to-inventory` | `SellerBusinessController.postToInventory` | See `SellerBusinessController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/purchase-invoices/{invoiceId}/complete-review` | `SellerBusinessController.completeReview` | See `SellerBusinessController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me/commercial-terms` | `SellerBusinessController.commercialTerms` | See `SellerBusinessController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me/subscription-invoices` | `SellerBusinessController.subscriptionInvoices` | See `SellerBusinessController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me/commission-ledger` | `SellerBusinessController.commissionLedger` | See `SellerBusinessController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me` | `SellerController.getCurrentSeller` | See `SellerController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/sellers/me/address` | `SellerController.updateMyAddress` | See `SellerController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/sellers/me/availability` | `SellerController.updateStoreAvailability` | See `SellerController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me/products` | `SellerController.getMyProducts` | See `SellerController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/products` | `SellerController.addMyProduct` | See `SellerController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/sellers/me/products/{productId}` | `SellerController.updateMyProduct` | See `SellerController` crosswalk; KEEP — no route removal proposed |
+| DELETE | `/sellers/me/products/{productId}` | `SellerController.deleteMyProduct` | See `SellerController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me/orders` | `SellerController.getMyOrders` | See `SellerController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me/order-adjustments` | `SellerController.getMyOrderAdjustments` | See `SellerController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/orders/{orderId}/unavailable-items` | `SellerController.markOrderItemsUnavailable` | See `SellerController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/order-adjustments/{batchId}/refund/destination` | `SellerController.revealOrderRefundDestination` | See `SellerController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/order-adjustments/{batchId}/refund/start` | `SellerController.startExternalOrderRefund` | See `SellerController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/order-adjustments/{batchId}/refund/complete` | `SellerController.completeExternalOrderRefund` | See `SellerController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/order-adjustments/{batchId}/refund/failed` | `SellerController.failExternalOrderRefund` | See `SellerController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/orders/{orderId}/status` | `SellerController.updateMyOrderStatus` | See `SellerController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me/discounts` | `SellerController.getMyDiscounts` | See `SellerController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/discounts` | `SellerController.addMyDiscount` | See `SellerController` crosswalk; KEEP — no route removal proposed |
+| DELETE | `/sellers/me/discounts/{ruleId}` | `SellerController.deleteMyDiscount` | See `SellerController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-credit/sellers/{sellerId}` | `SellerCreditPolicyController.getSellerPolicy` | See `SellerCreditPolicyController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/admin/seller-credit/sellers/{sellerId}` | `SellerCreditPolicyController.updateSellerPolicy` | See `SellerCreditPolicyController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/admin/seller-credit/enforcement` | `SellerCreditPolicyController.updateEnforcement` | See `SellerCreditPolicyController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me/credit-notices` | `SellerCreditPolicyController.sellerNotices` | See `SellerCreditPolicyController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/credit-notices/{noticeId}/read` | `SellerCreditPolicyController.markNoticeRead` | See `SellerCreditPolicyController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/documents` | `SellerDocumentController.upload` | See `SellerDocumentController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me/documents` | `SellerDocumentController.mine` | See `SellerDocumentController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/sellers/{sellerId}/documents` | `SellerDocumentController.adminList` | See `SellerDocumentController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/sellers/{sellerId}/documents/{documentId}` | `SellerDocumentController.download` | See `SellerDocumentController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/sellers/{sellerId}/documents/{documentId}/scan` | `SellerDocumentController.rescan` | See `SellerDocumentController` crosswalk; KEEP — no route removal proposed |
+| POST | `/admin/sellers/{sellerId}/documents/{documentId}/verification` | `SellerDocumentController.verify` | See `SellerDocumentController` crosswalk; KEEP — no route removal proposed |
+| POST | `/seller-registration/leads` | `SellerOnboardingLeadController.start` | See `SellerOnboardingLeadController` crosswalk; KEEP — no route removal proposed |
+| POST | `/seller-registration/leads/{leadId}/send-contact-otps` | `SellerOnboardingLeadController.sendContactOtps` | See `SellerOnboardingLeadController` crosswalk; KEEP — no route removal proposed |
+| POST | `/seller-registration/leads/{leadId}/verify-contact` | `SellerOnboardingLeadController.verifyContact` | See `SellerOnboardingLeadController` crosswalk; KEEP — no route removal proposed |
+| POST | `/seller-registration/leads/{leadId}/callback` | `SellerOnboardingLeadController.callback` | See `SellerOnboardingLeadController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me/payment-destination` | `SellerPaymentController.destination` | See `SellerPaymentController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/sellers/me/payment-destination` | `SellerPaymentController.saveDestination` | See `SellerPaymentController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me/complaints` | `SellerPaymentController.complaints` | See `SellerPaymentController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me/complaints/summary` | `SellerPaymentController.complaintSummary` | See `SellerPaymentController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/complaints/{issueId}/response` | `SellerPaymentController.respondToComplaint` | See `SellerPaymentController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me/payments` | `SellerPaymentController.payments` | See `SellerPaymentController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/payments/{paymentId}/decision` | `SellerPaymentController.decide` | See `SellerPaymentController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/payments/{paymentId}/refund` | `SellerPaymentController.refund` | See `SellerPaymentController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me/draft` | `SellerRegistrationDraftController.get` | See `SellerRegistrationDraftController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/sellers/me/draft` | `SellerRegistrationDraftController.save` | See `SellerRegistrationDraftController` crosswalk; KEEP — no route removal proposed |
+| DELETE | `/sellers/me/draft` | `SellerRegistrationDraftController.delete` | See `SellerRegistrationDraftController` crosswalk; KEEP — no route removal proposed |
+| GET | `/seller-registration/otp-settings` | `SellerRegistrationOtpConfigController.publicSettings` | See `SellerRegistrationOtpConfigController` crosswalk; KEEP — no route removal proposed |
+| GET | `/registration/otp-settings` | `SellerRegistrationOtpConfigController.publicSettings` | See `SellerRegistrationOtpConfigController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-registration/otp-settings` | `SellerRegistrationOtpConfigController.adminSettings` | See `SellerRegistrationOtpConfigController` crosswalk; KEEP — no route removal proposed |
+| GET | `/admin/seller-registration/otp-settings/history` | `SellerRegistrationOtpConfigController.adminHistory` | See `SellerRegistrationOtpConfigController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/admin/seller-registration/otp-settings` | `SellerRegistrationOtpConfigController.update` | See `SellerRegistrationOtpConfigController` crosswalk; KEEP — no route removal proposed |
+| POST | `/buyers/orders/{orderId}/returns` | `SellerReturnController.request` | See `SellerReturnController` crosswalk; KEEP — no route removal proposed |
+| GET | `/buyers/orders/{orderId}/return-eligibility` | `SellerReturnController.returnEligibility` | See `SellerReturnController` crosswalk; KEEP — no route removal proposed |
+| GET | `/buyers/me/returns` | `SellerReturnController.buyerReturns` | See `SellerReturnController` crosswalk; KEEP — no route removal proposed |
+| GET | `/sellers/me/returns` | `SellerReturnController.sellerReturns` | See `SellerReturnController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/returns/{returnId}/decision` | `SellerReturnController.decision` | See `SellerReturnController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/returns/{returnId}/receipt` | `SellerReturnController.receipt` | See `SellerReturnController` crosswalk; KEEP — no route removal proposed |
+| POST | `/sellers/me/returns/{returnId}/refund` | `SellerReturnController.refund` | See `SellerReturnController` crosswalk; KEEP — no route removal proposed |
+| GET | `/delivery/returns/available` | `SellerReturnController.available` | See `SellerReturnController` crosswalk; KEEP — no route removal proposed |
+| GET | `/delivery/returns/mine` | `SellerReturnController.assigned` | See `SellerReturnController` crosswalk; KEEP — no route removal proposed |
+| POST | `/delivery/returns/{returnId}/claim` | `SellerReturnController.claim` | See `SellerReturnController` crosswalk; KEEP — no route removal proposed |
+| POST | `/delivery/returns/{returnId}/pickup` | `SellerReturnController.pickup` | See `SellerReturnController` crosswalk; KEEP — no route removal proposed |
+| POST | `/delivery/returns/{returnId}/handover` | `SellerReturnController.handover` | See `SellerReturnController` crosswalk; KEEP — no route removal proposed |
+| GET | `/seller-service-area` | `SellerServiceAreaController.getConfiguration` | See `SellerServiceAreaController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/seller-service-area` | `SellerServiceAreaController.updateConfiguration` | See `SellerServiceAreaController` crosswalk; KEEP — no route removal proposed |
 
 ### Manifest limitations
 
@@ -566,12 +566,16 @@ C1 must generate one row per expanded HTTP method + full path, including class-l
 - `tests/cleanupInventoryAudit.test.mjs` asserts 289 unique method/path rows.
 - Independent source inspection parsed all 41 controller files and confirmed 287 mapping declarations, 289 expanded operations, zero unresolved handler names and no method-level `@RequestMapping`. The persisted-manifest comparison and regression test are newer changes and still require exact-head CI evidence.
 
-## 8. C1 completion work still open
+## 8. C1 closure checklist and limitations
 
-1. Enumerate every source controller and parse every route annotation with its class prefix.
-2. Reconcile each expanded route against all frontend clients, backend tests, E2E, scripts, OpenAPI and scheduled jobs.
-3. Inspect `SecurityConfig`, controller authorization and service ownership checks for every route.
-4. Reconcile documented and generated OpenAPI operations; record drift.
-5. Confirm all diagnostics and health dependencies with source references; request owner decisions only where removal is proposed.
-6. Validate the parser against all 41 production controllers, including path arrays, empty method paths and class-level prefixes; exact-head CI must pass after the retired direct seller route is removed.
-7. Update `docs/API.md` and this inventory in the same PR as every route change.
+- [x] Enumerate all 41 production controllers and parse 287 method-level mapping declarations into 289 expanded method/path operations.
+- [x] Persist the exact route manifest and cross-reference all 289 operations to their owning controller's consumer/security/test disposition.
+- [x] Inventory all 18 frontend domain API modules and add a controller-level frontend/operational consumer map.
+- [x] Record backend test files, browser E2E/UI suites, workflows and explicit coverage gaps; absent direct tests are not treated as proof of inactivity.
+- [x] Record the security boundary by controller family, including public allowlists, ROLE_ADMIN, application-token and staging run-token boundaries.
+- [x] Remove the disabled direct seller registration endpoint together with its public matcher, API entries and obsolete direct-handler test.
+- [x] Retain health/readiness, admin diagnostics, E2E support, privacy, identity compatibility, financial and delivery controls where current or operational consumers exist.
+- [x] Reconcile source route counts and docs/API.md; the API reference no longer lists the retired route.
+- [ ] Final exact-head CI must pass after the last code and documentation updates.
+ 
+**Known limits (not deletion permission):** controller-level crosswalks summarize the boundary; per-method DTO fields, permission/ownership conditions, transaction/idempotency behavior and assertion-level test coverage remain in the cited handler/service/test source. No additional route is classified as unused. No live Oracle dictionary, runtime registration, external consumer or deployed hosting configuration was queried by C1.
