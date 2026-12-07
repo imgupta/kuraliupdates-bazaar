@@ -51,7 +51,6 @@ The following 41 production files were returned by the repository search for `@R
 | `AdminSellerFinancialReportsController` | Admin finance | Keep snapshot-backed reporting; C3 removes only missing-snapshot fallback |
 | `AdminSellerOnboardingController` | Admin onboarding | Trace application review and permissions |
 | `AdminSellerPaymentController` | Admin seller payments | Trace seller top-up verification, proof and ledger idempotency |
-| `DailyHelpController` | Daily Help | See above; duplicate row intentionally avoided in final generated inventory |
 | `NegotiationChatController` | Buyer/seller negotiation | Trace both domain clients, permissions and chat lifecycle |
 | `OrderFinancialReadController` | Buyer/seller financial reads | Keep immutable snapshot-only access and ownership |
 | `PrivacyComplianceController` | Privacy/compliance | Keep request/notice audit and admin controls |
