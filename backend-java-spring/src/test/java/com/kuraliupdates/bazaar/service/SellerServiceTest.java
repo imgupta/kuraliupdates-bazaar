@@ -68,76 +68,7 @@ class SellerServiceTest {
 
         assertEquals("ACCEPTED_BY_SELLER", updated.status());
         assertNotNull(updated.updatedAt());
-package com.kuraliupdates.bazaar.service;
-
-import com.kuraliupdates.bazaar.entity.OrderEntity;
-import com.kuraliupdates.bazaar.entity.BillDiscountEntity;
-import com.kuraliupdates.bazaar.dto.seller.SellerProductRequest;
-import com.kuraliupdates.bazaar.dto.order.OrderResponse;
-import com.kuraliupdates.bazaar.entity.OrderItemEntity;
-import com.kuraliupdates.bazaar.entity.ProductEntity;
-import com.kuraliupdates.bazaar.entity.SellerEntity;
-import com.kuraliupdates.bazaar.entity.UserEntity;
-import com.kuraliupdates.bazaar.exception.ApiException;
-import com.kuraliupdates.bazaar.repository.BillDiscountRepository;
-import com.kuraliupdates.bazaar.repository.OrderRepository;
-import com.kuraliupdates.bazaar.repository.ProductRepository;
-import com.kuraliupdates.bazaar.repository.SellerRepository;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InOrder;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
-
-@ExtendWith(MockitoExtension.class)
-class SellerServiceTest {
-    private static final String TOKEN = "seller-session-token";
-
-    @Mock private AuthService authService;
-    @Mock private SellerRepository sellerRepository;
-    @Mock private ProductRepository productRepository;
-    @Mock private OrderRepository orderRepository;
-    @Mock private SellerDirectPaymentService sellerDirectPaymentService;
-    @Mock private BillDiscountRepository billDiscountRepository;
-    @Mock private JdbcTemplate jdbcTemplate;
-    @Mock private DeliveryChargeAccountingService deliveryChargeAccountingService;
-    @Mock private SellerCreditPolicyService sellerCreditPolicyService;
-    @InjectMocks private SellerService sellerService;
-
-    @Test
-    void buyerScopedSessionCannotReadSellerPortalEvenWhenAccountOwnsSellerProfile() {
-        when(authService.requireSessionRole(TOKEN)).thenReturn("BUYER");
-
-        ApiException error = assertThrows(ApiException.class, () -> sellerService.getCurrentSeller(TOKEN));
-
-        assertEquals(HttpStatus.FORBIDDEN, error.getStatus());
-        verifyNoInteractions(sellerRepository);
-    }
-
-    @Test
-    void sellerCanAcceptPlacedOrder() {
-        SellerEntity seller = approvedSeller("SELLER-1");
-        OrderEntity order = order(seller, "PLACED");
-        stubSeller(seller);
-        when(orderRepository.findLockedByOrderId("ORD-1")).thenReturn(Optional.of(order));
-        when(orderRepository.save(any(OrderEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        OrderResponse updated = sellerService.updateOrderStatus(TOKEN, "ORD-1", "accepted_by_seller");
-
-        assertEquals("ACCEPTED_BY_SELLER", updated.status());
-        assertNotNull(updated.updatedAt());
+        verify(orderRepository).save(order);
         verify(sellerCreditPolicyService).checkOrderAcceptance("SELLER-1", "ORD-1");
     }
 
