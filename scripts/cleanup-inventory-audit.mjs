@@ -196,6 +196,34 @@ for (const row of registerRows) {
 }
 
 const routeOperations = [...controllers.values()].flatMap(counts => counts.operations);
+const routeManifestSection = inventory
+  .split('## 2B. Generated controller method/path manifest')[1]
+  ?.split('## 3. API client modules')[0] || '';
+const documentedRouteOperations = [...routeManifestSection.matchAll(
+  /^\| (GET|POST|PUT|PATCH|DELETE) \| `([^`]+)` \| `([^`]+)` \|/gm,
+)].map(match => ({
+  method: match[1],
+  path: match[2],
+  handler: match[3],
+}));
+if (documentedRouteOperations.length !== routeOperations.length) {
+  fail('Persisted route manifest has ' + documentedRouteOperations.length +
+    ' operations but source expands to ' + routeOperations.length + '.');
+}
+for (let index = 0; index < routeOperations.length; index += 1) {
+  const actual = routeOperations[index];
+  const documented = documentedRouteOperations[index];
+  const handler = actual.controller + '.' + actual.methodName;
+  if (
+    documented?.method !== actual.method ||
+    documented?.path !== actual.path ||
+    documented?.handler !== handler
+  ) {
+    fail('Persisted route manifest drift at row ' + (index + 1) +
+      ': expected ' + actual.method + ' ' + actual.path + ' (' + handler + ').');
+    break;
+  }
+}
 const routeSummary = [
   '### Expanded controller route operations',
   '',
