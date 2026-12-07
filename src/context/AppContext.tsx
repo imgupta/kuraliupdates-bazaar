@@ -108,12 +108,12 @@ const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ children })
 
   const marketplaceOperations = useMarketplaceOperations({
     setSellers, setProducts, setCoupons,
-    deliveryAgents, setDeliveryAgents, orders, setOrders, user, setUser,
-    setRoleState, cart, cartCalculations, clearCart, setTrackingOrderId,
+    deliveryAgents, setDeliveryAgents, orders, setOrders, user,
+    cart, cartCalculations, clearCart, setTrackingOrderId,
     syncWithBackend, showToast,
   });
   const {
-    registerSeller, approveSeller, rejectSeller, approveDeliveryAgent, rejectDeliveryAgent,
+    approveSeller, rejectSeller, approveDeliveryAgent, rejectDeliveryAgent,
     updateSeller, addProduct, updateProduct, deleteProduct, addCoupon, deleteCoupon,
     createOrder, updateOrderStatus, claimDeliveryJob, completeDelivery,
   } = marketplaceOperations;
@@ -150,7 +150,6 @@ const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ children })
         registerBuyer,
         sellers,
         currentSeller,
-        registerSeller,
         approveSeller,
         rejectSeller,
         approveDeliveryAgent,
