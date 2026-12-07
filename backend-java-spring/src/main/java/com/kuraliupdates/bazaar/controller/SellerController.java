@@ -25,7 +25,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/sellers")
 @RequiredArgsConstructor
-@Tag(name = "Seller Microservice API", description = "Shopkeeper registration, Admin approval flow, inventory & pricing")
+@Tag(name = "Seller API", description = "Authenticated seller store, inventory, orders and pricing operations")
 public class SellerController {
     private final SellerRepository sellerRepository;
     private final ProductRepository productRepository;
