@@ -15,6 +15,8 @@ const controllerDir = path.join(
 );
 const inventoryPath = path.join(root, 'docs/CLEANUP-ENDPOINT-INVENTORY.md');
 const registerPath = path.join(root, 'docs/CLEANUP-DELETION-REGISTER.md');
+const EXPECTED_BASELINE_CONTROLLER_COUNT = 41;
+const EXPECTED_BASELINE_MAPPING_DECLARATIONS = 288;
 
 function fail(message) {
   console.error('[cleanup-inventory] ' + message);
@@ -79,6 +81,12 @@ for (const classification of ['Remove now', 'Remove with baseline (C3)', 'Keep (
 
 const totalMappings = [...controllers.values()].reduce((sum, count) => sum + count, 0);
 const expectedTotalMappings = [...expectedCounts.values()].reduce((sum, count) => sum + count, 0);
+if (controllers.size !== EXPECTED_BASELINE_CONTROLLER_COUNT) {
+  fail('Controller baseline changed: expected ' + EXPECTED_BASELINE_CONTROLLER_COUNT + ', found ' + controllers.size + '. Update only with reviewed deletion proof.');
+}
+if (totalMappings !== EXPECTED_BASELINE_MAPPING_DECLARATIONS) {
+  fail('Mapping baseline changed: expected ' + EXPECTED_BASELINE_MAPPING_DECLARATIONS + ', found ' + totalMappings + '. Update only with reviewed deletion proof.');
+}
 if (controllers.size !== controllerRows.length || controllers.size !== expectedCounts.size) {
   fail('Controller source, class inventory and mapping-count table totals do not match.');
 }
