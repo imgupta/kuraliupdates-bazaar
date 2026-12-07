@@ -10,6 +10,8 @@ cd backend-java-spring && mvn clean verify
 
 Run focused frontend regression tests for the changed domain and the relevant backend unit/integration tests. Check TypeScript/build and backend Maven verification before requesting review.
 
+For C1 cleanup changes, also run `bun run quality:cleanup`, `node --test tests/cleanupInventoryAudit.test.mjs`, `bun run quality:cleanup:static` and `node --test tests/cleanupStaticInventory.test.mjs`. The first pair guards the controller route manifest and consumer crosswalk; the second pair reports TypeScript `any`, comment markers, direct dependency imports, exported declarations and source configuration references. Static absence is a review lead, not permission to delete a dependency or export.
+
 ## CI expectations
 
 CI may run frontend lint/type checks/build, backend Maven tests, Playwright browser tests, CodeQL, dependency scanning, OWASP ZAP, Docker/source audits and documentation checks. A skipped job is not a pass. Review exact-head results for the PR being merged.
