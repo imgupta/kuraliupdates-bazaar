@@ -48,6 +48,16 @@ test('seller onboarding uses the OTP-verified application flow, not local-only r
   assert.doesNotMatch(sellerApi, /registerSeller|\/sellers\/register/);
 });
 
+test('buyer registration is authenticated only through backend OTP verification', () => {
+  const authOperations = read('../src/context/useAuthOperations.ts');
+  const buyerRegistration = read('../src/components/Auth/BuyerRegistrationPage.tsx');
+  const appContext = read('../src/context/AppContext.tsx');
+  assert.doesNotMatch(authOperations, /registerBuyer/);
+  assert.doesNotMatch(appContext, /registerBuyer/);
+  assert.match(buyerRegistration, /authApi\.verifyOtp/);
+  assert.match(buyerRegistration, /registerUserWithOtp/);
+});
+
 test('API configuration and backend order mapping are shared modules', () => {
   const apiConfig = read('../src/services/http/apiConfig.ts');
   const orderMapping = read('../src/entities/orderMapping.ts');
@@ -123,14 +133,14 @@ test('authentication actions and logout are isolated from AppContext orchestrati
   const authOperations = read('../src/context/useAuthOperations.ts');
   const appContext = read('../src/context/AppContext.tsx');
 
-  for (const operation of ['loginWithGoogle', 'loginWithOtp', 'registerUserWithOtp', 'logout', 'registerBuyer']) {
+  for (const operation of ['loginWithGoogle', 'loginWithOtp', 'registerUserWithOtp', 'logout']) {
     assert.ok(authOperations.includes(`const ${operation}`), `auth operations should own ${operation}`);
   }
   assert.ok(authOperations.includes("persistAuthToken(params.token || '__COOKIE_SESSION__')"));
   assert.ok(authOperations.includes('clearStoredAuthState()'));
   assert.ok(authOperations.includes("refreshBuyerAddresses(params.token || '__COOKIE_SESSION__', updatedUser.email)"));
   assert.ok(appContext.includes('useAuthOperations({'));
-  assert.doesNotMatch(appContext, /const loginWithOtp =|const registerUserWithOtp =|const logout =|const registerBuyer =/);
+  assert.doesNotMatch(appContext, /const loginWithOtp =|const registerUserWithOtp =|const logout =/);
 });
 
 test('shared authentication state is owned by AuthSessionProvider, not AppContext', () => {
@@ -198,7 +208,7 @@ test('seller/admin and order/delivery operations are split into focused domain h
   }
   assert.ok(!orderDelivery.includes('registerDeliveryAgent'), 'local-only delivery registration must remain removed');
   assert.doesNotMatch(sellerAdmin, /const registerSeller/);
-  assert.doesNotMatch(appContext, /registerSeller/);
+  assert.doesNotMatch(appContext, /registerSeller|registerBuyer/);
   assert.ok(operations.includes('useSellerAdminOperations'));
   assert.ok(operations.includes('useOrderDeliveryOperations'));
   assert.ok(operations.includes('return { ...sellerAdmin, ...orderDelivery }'));
