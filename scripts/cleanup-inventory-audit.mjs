@@ -141,7 +141,7 @@ for (const name of files) {
 
 const inventory = fs.readFileSync(inventoryPath, 'utf8');
 const register = fs.readFileSync(registerPath, 'utf8');
-const inventorySection = inventory.split('## 3. API client modules')[0];
+const inventorySection = inventory.split('## 2A. Mapping annotation count by controller')[0];
 const controllerRows = [...inventorySection.matchAll(/^\| \`([A-Za-z0-9]+Controller)\` \|/gm)]
   .map(match => match[1]);
 const countSection = inventory.split('## 2A. Mapping annotation count by controller')[1]?.split('## 3. API client modules')[0] || '';
@@ -170,6 +170,53 @@ for (const [name, actual] of controllers) {
 }
 for (const name of expectedCounts.keys()) {
   if (!controllers.has(name)) fail('Mapping-count table contains unknown controller: ' + name);
+}
+
+const crosswalkSection = inventory
+  .split('## 3A. Controller consumer, security and test crosswalk')[1]
+  ?.split('## 3. API client modules')[0] || '';
+const crosswalkRows = [...crosswalkSection.matchAll(
+  /^\| `([A-Za-z0-9]+Controller)` \| (\d+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| KEEP — no removal proposed without method-level negative proof \|$/gm,
+)].map(match => ({
+  controller: match[1],
+  operations: Number(match[2]),
+  consumer: match[3].trim(),
+  security: match[4].trim(),
+  backendTests: match[5].trim(),
+  e2e: match[6].trim(),
+}));
+if (crosswalkRows.length !== controllers.size) {
+  fail('Controller crosswalk has ' + crosswalkRows.length +
+    ' rows but source contains ' + controllers.size + ' controllers.');
+}
+const crosswalkNames = new Set(crosswalkRows.map(row => row.controller));
+for (const [name, actual] of controllers) {
+  const row = crosswalkRows.find(item => item.controller === name);
+  if (!row) {
+    fail('Controller missing from consumer/security/test crosswalk: ' + name);
+    continue;
+  }
+  if (row.operations !== actual.pathOperations) {
+    fail(name + ' crosswalk operation count is ' + row.operations +
+      ' but source expands to ' + actual.pathOperations + '.');
+  }
+  if (!row.consumer || !row.security || !row.backendTests || !row.e2e) {
+    fail(name + ' crosswalk has an empty consumer, security, backend-test or E2E/operations cell.');
+  }
+}
+if (crosswalkNames.size !== crosswalkRows.length) {
+  fail('Controller crosswalk contains duplicate controller rows.');
+}
+const apiDomainDir = path.join(root, 'src/services/domains');
+const actualApiModules = fs.existsSync(apiDomainDir)
+  ? fs.readdirSync(apiDomainDir).filter(name => name.endsWith('.ts')).map(name => name.replace(/\.ts$/, '')).sort()
+  : [];
+const apiModuleSection = inventory.split('## 3. API client modules')[1]?.split('## 3A.')[0] || '';
+const listedApiModules = [...apiModuleSection.matchAll(/- `([A-Za-z0-9]+Api)`/g)]
+  .map(match => match[1]).sort();
+if (actualApiModules.length !== listedApiModules.length ||
+    actualApiModules.some((name, index) => name !== listedApiModules[index])) {
+  fail('Frontend domain API module inventory does not match src/services/domains.');
 }
 if (new Set(controllerRows).size !== controllerRows.length) {
   fail('Controller class inventory contains duplicate rows.');
@@ -239,6 +286,21 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, routeSummary);
 }
 console.log(routeSummary);
+
+const crosswalkSummary = [
+  '### C1 controller consumer/security/test crosswalk',
+  '',
+  '- Controllers reconciled: **' + crosswalkRows.length + '/' + controllers.size + '**',
+  '- Expanded operations covered by controller-level crosswalk rows: **' +
+    crosswalkRows.reduce((sum, row) => sum + row.operations, 0) + '/' + totalPathOperations + '**',
+  '- Frontend domain API modules inventoried: **' + listedApiModules.length + '/' + actualApiModules.length + '**',
+  '- Test references marked absent remain explicit coverage gaps; they are not treated as proof of endpoint inactivity.',
+  '',
+].join('\\n');
+if (process.env.GITHUB_STEP_SUMMARY) {
+  fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, crosswalkSummary + '\\n');
+}
+console.log(crosswalkSummary);
 
 const totalMappings = [...controllers.values()].reduce((sum, counts) => sum + counts.mappings, 0);
 const totalPathOperations = [...controllers.values()].reduce((sum, counts) => sum + counts.pathOperations, 0);
