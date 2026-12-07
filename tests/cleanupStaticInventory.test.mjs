@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 
@@ -37,4 +38,12 @@ test('C1 dependency scan inventories direct packages without auto-deleting candi
   assert.ok(report.noStaticImportDependencyCandidates.every(name => !name.startsWith('@types/')));
   assert.ok(report.limitations.some(item => item.includes('manual review')));
   assert.match(result.stdout, new RegExp(marker));
+});
+
+test('C1 inventory and static audit regressions remain wired into pull-request CI', () => {
+  const workflow = fs.readFileSync('.github/workflows/e2e-login.yml', 'utf8');
+  assert.match(workflow, /run: bun run quality:cleanup\b/);
+  assert.match(workflow, /run: node --test tests\/cleanupInventoryAudit\.test\.mjs/);
+  assert.match(workflow, /run: bun run quality:cleanup:static\b/);
+  assert.match(workflow, /run: node --test tests\/cleanupStaticInventory\.test\.mjs/);
 });
