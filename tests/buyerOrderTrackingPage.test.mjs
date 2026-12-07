@@ -12,6 +12,7 @@ test('buyer tracking opens as a dedicated page instead of an overlay modal', () 
   assert.match(portal, /!trackingOrderId && !orderConfirmation && activeTab === 'shop' && <CartDrawer/);
   assert.match(page, /min-h-screen bg-slate-50/);
   assert.match(page, /max-w-6xl/);
+  assert.match(page, /min-w-0 w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-4/, 'Order details must occupy a full-width responsive sidebar track');
   assert.match(page, /toBuyerOrderGroupViewModels/);
   assert.match(page, /orderGroup\.sellerOrders\.map/);
   assert.doesNotMatch(page, /fixed inset-0|aria-modal="true"|document\.body\.style\.overflow/);
