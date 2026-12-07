@@ -23,7 +23,7 @@ test('route manifest expands class prefixes and multi-path mappings', () => {
 });
 
 test('persisted route manifest is complete and unique', () => {
-  const rows = [...result.stdout.matchAll(/^\| (GET|POST|PUT|PATCH|DELETE) \| `([^`]+)` \\| `([^`]+)` \\|$/gm)];
+  const rows = [...result.stdout.matchAll(/^\| (GET|POST|PUT|PATCH|DELETE) \| `([^`]+)` \| `([^`]+)` \|$/gm)];
   assert.equal(rows.length, 290);
   assert.equal(new Set(rows.map(row => row[1] + ' ' + row[2])).size, 290);
 });
