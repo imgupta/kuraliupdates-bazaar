@@ -123,7 +123,7 @@ for (const file of uniqueFiles) {
   } else if (['.java', '.js', '.jsx', '.mjs', '.cjs'].includes(ext)) {
     scanNonTsComments(file, source);
   }
-  const imports = /\b(?:from\s*|import\s*\(\s*|require\s*\(\s*|@import\s+)['"]([^'"]+)['"]/g;
+  const imports = /\b(?:from\s*|import\s+(?:\(\s*)?|require\s*\(\s*|@import\s+)['"]([^'"]+)['"]/g;
   for (const match of source.matchAll(imports)) {
     const name = packageName(match[1]), usage = name ? depUsage.get(name) : null;
     if (usage) { usage.count += 1; usage.files.add(relative); }
