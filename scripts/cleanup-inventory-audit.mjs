@@ -78,6 +78,13 @@ for (const classification of ['Remove now', 'Remove with baseline (C3)', 'Keep (
 }
 
 const totalMappings = [...controllers.values()].reduce((sum, count) => sum + count, 0);
+const expectedTotalMappings = [...expectedCounts.values()].reduce((sum, count) => sum + count, 0);
+if (controllers.size !== controllerRows.length || controllers.size !== expectedCounts.size) {
+  fail('Controller source, class inventory and mapping-count table totals do not match.');
+}
+if (totalMappings !== expectedTotalMappings) {
+  fail('Source mapping total ' + totalMappings + ' does not match documented total ' + expectedTotalMappings + '.');
+}
 if (process.exitCode) {
   console.error('[cleanup-inventory] FAILED');
   process.exit(process.exitCode);
