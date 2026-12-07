@@ -1,6 +1,6 @@
 # Backend API reference
 
-**Source baseline:** `main` at `e2cd350487a9aa334eab64d50fc8b6e77b6eb7be` (7 December 2026).  
+**Source baseline:** C1 branch implementation at `0102813c7df5a566caa3aeaf27bc03fc94b58f38` (8 December 2026); documentation-only C1 crosswalk updates follow this code baseline.  
 **Backend:** Spring Boot application in `backend-java-spring`.  
 **API base:** `/api/v1` is the configured frontend base prefix; Spring controller mappings below are application-relative paths (the deployment/proxy supplies the prefix where configured).  
 **Authority:** controller annotations and method bodies, request/response DTOs, services, security filters and tests. This document is a source index and contract guide; it does not claim a complete OpenAPI export or runtime verification.
