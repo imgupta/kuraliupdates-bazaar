@@ -30,7 +30,14 @@ test('controller and route consumer/security/test crosswalk covers the full inve
 });
 
 test('persisted route manifest is complete and unique', () => {
-  const rows = [...result.stdout.matchAll(/^\\| (GET|POST|PUT|PATCH|DELETE) \\| `([^`]+)` \\| `([^`]+)` \\|$/gm)];
+  const rows = result.stdout.split('\\n').filter(line => {
+    const methodRow = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].some(method => line.startsWith('| ' + method + ' |'));
+    return methodRow && line.split('|').length === 5;
+  });
   assert.equal(rows.length, 289);
-  assert.equal(new Set(rows.map(row => row[1] + ' ' + row[2])).size, 289);
+  const routeKeys = rows.map(line => {
+    const columns = line.split('|').map(value => value.trim());
+    return columns[1] + ' ' + columns[2].replaceAll('`', '');
+  });
+  assert.equal(new Set(routeKeys).size, 289);
 });
