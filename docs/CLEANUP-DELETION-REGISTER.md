@@ -92,4 +92,4 @@ Before C1 can be marked complete:
 
 | Date | PR | Commit | Change |
 |---|---|---|---|
-| 8 December 2026 | #505 (draft) | C1 branch, current head pending | Added the deletion-proof register, 41-controller / 287-mapping-declaration inventory, and a CI inventory-drift guard. No product behavior or database changed. |
+| 8 December 2026 | #505 (draft) | C1 branch, current head pending | Added the deletion-proof register, 41-controller / 288-mapping-declaration inventory, and a CI inventory-drift guard. No product behavior or database changed. |
