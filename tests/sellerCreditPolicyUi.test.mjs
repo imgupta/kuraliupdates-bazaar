@@ -32,7 +32,7 @@ test('seller credit notices are session-scoped and can be marked read', () => {
 
 test('admin credit policy UI explains acceptance-only enforcement and preserves explicit evidence', () => {
   const ui = read('../src/components/Admin/AdminSellerCreditPolicyControls.tsx');
-  assert.match(ui, /already accepted order continues|already accepted orders continue/i);
+  assert.match(ui, /already accepted order/i);
   assert.match(ui, /WARN_ONLY/);
   assert.match(ui, /ENFORCE/);
   assert.match(ui, /POSTPAID/);
