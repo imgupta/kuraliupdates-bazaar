@@ -44,6 +44,8 @@ jobs:
           bun-version: latest
       - name: Install frontend dependencies
         run: bun install
+      - name: Clean-start controller inventory drift guard
+        run: bun run quality:cleanup
       - name: Install Playwright test runner
         run: bun add --dev @playwright/test
       - name: TypeScript checks
