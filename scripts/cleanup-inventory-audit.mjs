@@ -323,9 +323,9 @@ const crosswalkSummary = [
   '- Frontend domain API modules inventoried: **' + listedApiModules.length + '/' + actualApiModules.length + '**',
   '- Test references marked absent remain explicit coverage gaps; they are not treated as proof of endpoint inactivity.',
   '',
-].join('\n');
+].join(String.fromCharCode(10));
 if (process.env.GITHUB_STEP_SUMMARY) {
-  fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, crosswalkSummary + '\n');
+  fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, crosswalkSummary + String.fromCharCode(10));
 }
 console.log(crosswalkSummary);
 
