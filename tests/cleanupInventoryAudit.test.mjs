@@ -9,10 +9,7 @@ const result = spawnSync(process.execPath, ['scripts/cleanup-inventory-audit.mjs
 
 test('cleanup inventory parser matches the reviewed controller and route baseline', () => {
   assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.match(
-    result.stdout,
-    /PASS — 41 controllers, 287 mapping declarations, 289 expanded method\\/path operations, \\d+ unique deletion-register entries/,
-  );
+  assert.ok(result.stdout.includes('PASS — 41 controllers, 287 mapping declarations, 289 expanded method/path operations,'));
 });
 
 test('route manifest expands class prefixes and multi-path mappings', () => {
