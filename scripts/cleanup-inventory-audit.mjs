@@ -211,7 +211,7 @@ const apiDomainDir = path.join(root, 'src/services/domains');
 const actualApiModules = fs.existsSync(apiDomainDir)
   ? fs.readdirSync(apiDomainDir).filter(name => name.endsWith('.ts')).map(name => name.replace(/\.ts$/, '')).sort()
   : [];
-const apiModuleSection = inventory.split('## 3. API client modules')[1]?.split('## 3A.')[0] || '';
+const apiModuleSection = inventory.split('## 3. API client modules')[1]?.split('## 4. Known route candidates')[0] || '';
 const listedApiModules = [...apiModuleSection.matchAll(/- `([A-Za-z0-9]+Api)`/g)]
   .map(match => match[1]).sort();
 if (actualApiModules.length !== listedApiModules.length ||
