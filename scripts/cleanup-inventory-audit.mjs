@@ -292,7 +292,7 @@ const crosswalkSummary = [
   '',
   '- Controllers reconciled: **' + crosswalkRows.length + '/' + controllers.size + '**',
   '- Expanded operations covered by controller-level crosswalk rows: **' +
-    crosswalkRows.reduce((sum, row) => sum + row.operations, 0) + '/' + totalPathOperations + '**',
+    crosswalkRows.reduce((sum, row) => sum + row.operations, 0) + '/' + routeOperations.length + '**',
   '- Frontend domain API modules inventoried: **' + listedApiModules.length + '/' + actualApiModules.length + '**',
   '- Test references marked absent remain explicit coverage gaps; they are not treated as proof of endpoint inactivity.',
   '',
