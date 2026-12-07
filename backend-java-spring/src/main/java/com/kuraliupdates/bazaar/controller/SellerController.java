@@ -33,12 +33,6 @@ public class SellerController {
     private final AuthService authService;
     private final SellerOrderAdjustmentService orderAdjustmentService;
 
-    @PostMapping("/register")
-    @Operation(summary = "Legacy seller registration disabled; use OTP-verified seller onboarding")
-    public ResponseEntity<Void> registerSeller() {
-        return ResponseEntity.status(410).build();
-    }
-
     @GetMapping("/me")
     @Operation(summary = "Get the authenticated seller store")
     public ResponseEntity<SellerEntity> getCurrentSeller(
