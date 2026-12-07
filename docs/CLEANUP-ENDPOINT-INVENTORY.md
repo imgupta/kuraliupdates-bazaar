@@ -18,7 +18,7 @@
 | Java DTO files | 48 | Current API.md source-refresh note; must be independently recounted from tree |
 | Domain frontend API modules | 18 | API.md lists the current domain modules |
 | Flyway migrations | 64 | Current target: 12 Java + 52 SQL, through V76; independently recount filenames before C3 |
-| Current exact method/path endpoint count | Pending | Some API.md rows group multiple paths; class-level prefixes and composed annotations must be expanded from source |
+| Controller mapping annotation declarations | 287 | Counted from all 41 production controller source files; this is annotation declarations, not expanded unique method/path operations |
 
 The API reference itself states that it is a source index, not a complete OpenAPI export or runtime verification. Therefore the 210 documentation rows are a coverage baseline only.
 
@@ -71,7 +71,59 @@ The following 41 production files were returned by the repository search for `@R
 | `SellerReturnController` | Seller returns | Keep distinct return and pickup lifecycle |
 | `SellerServiceAreaController` | Seller service area | Trace buyer discovery, delivery radius and seller configuration |
 
-**Note:** The controller table above is an initial human-readable inventory assembled from code-search results. It is not yet the final generated manifest: the list should be mechanically de-duplicated and checked against the source tree before C1 completion. The route count for each class remains pending.
+**Note:** The controller table above is an initial human-readable inventory assembled from code-search results. The mapping annotation counts below were extracted from each controller's source. The table is not yet a generated final manifest: path arrays, composed annotations, implicit mappings, and class-level prefix combinations still require a parser-backed validation pass.
+
+
+## 2A. Mapping annotation count by controller
+
+Counts are method-level `@GetMapping`, `@PostMapping`, `@PutMapping`, `@PatchMapping` and `@DeleteMapping` declarations observed in source. A declaration can contain multiple paths or other mapping attributes; this count is not a unique route-operation count.
+
+| Controller | Mapping declarations |
+|---|---:|
+| AuthController | 16 |
+| BuyerController | 10 |
+| BuyerPaymentController | 7 |
+| DailyHelpController | 20 |
+| DeliveryController | 10 |
+| DeliveryTrackingController | 2 |
+| HealthController | 2 |
+| E2eAuthController | 1 |
+| E2eFixtureController | 3 |
+| E2eOtpController | 2 |
+| E2eRunCleanupController | 1 |
+| AdminController | 30 |
+| AdminDiagnosticsController | 1 |
+| AdminFinancialConfigurationController | 8 |
+| AdminMfaController | 4 |
+| AdminOrderController | 10 |
+| AdminSellerBillingDebitNoteController | 1 |
+| AdminSellerBillingProofController | 2 |
+| AdminSellerCommercialController | 4 |
+| AdminSellerFinancialReconciliationController | 9 |
+| AdminSellerFinancialReportsController | 1 |
+| AdminSellerOnboardingController | 8 |
+| AdminSellerPaymentController | 10 |
+| NegotiationChatController | 6 |
+| OrderFinancialReadController | 2 |
+| PrivacyComplianceController | 8 |
+| SearchAnalyticsController | 1 |
+| SellerApplicationController | 14 |
+| SellerApplicationReviewController | 4 |
+| SellerBillingCompletionController | 7 |
+| SellerBillingController | 9 |
+| SellerBusinessController | 12 |
+| SellerController | 19 |
+| SellerCreditPolicyController | 5 |
+| SellerDocumentController | 6 |
+| SellerOnboardingLeadController | 4 |
+| SellerPaymentController | 8 |
+| SellerRegistrationDraftController | 3 |
+| SellerRegistrationOtpConfigController | 4 |
+| SellerReturnController | 11 |
+| SellerServiceAreaController | 2 |
+| **Total** | **287** |
+
+The route annotations were read from current-main source. The full route matrix still needs the final annotation/path expansion and consumer, role, test, OpenAPI, script and scheduled-job joins before any route is classified as unused.
 
 ## 3. API client modules
 
