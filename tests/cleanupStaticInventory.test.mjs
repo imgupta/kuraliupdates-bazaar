@@ -8,7 +8,7 @@ const result = spawnSync(process.execPath, ['scripts/cleanup-static-inventory.mj
   maxBuffer: 10 * 1024 * 1024,
 });
 const marker = 'C1 static inventory report';
-const reportStart = result.stdout.indexOf('{');
+const reportStart = result.stdout.indexOf('{', result.stdout.indexOf(marker));
 const report = reportStart >= 0 ? JSON.parse(result.stdout.slice(reportStart)) : null;
 
 test('C1 static inventory script emits a complete machine-readable report', () => {
@@ -34,6 +34,7 @@ test('C1 dependency scan inventories direct packages without auto-deleting candi
   assert.ok(report);
   assert.ok(report.directDependencies.length > 0);
   assert.ok(Array.isArray(report.noStaticImportDependencyCandidates));
+  assert.ok(report.noStaticImportDependencyCandidates.every(name => !name.startsWith('@types/')));
   assert.ok(report.limitations.some(item => item.includes('manual review')));
   assert.match(result.stdout, new RegExp(marker));
 });
