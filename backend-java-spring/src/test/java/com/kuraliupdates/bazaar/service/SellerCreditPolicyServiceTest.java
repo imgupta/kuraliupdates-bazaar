@@ -79,6 +79,28 @@ class SellerCreditPolicyServiceTest {
         assertTrue(java.util.Arrays.asList(tx.noRollbackFor()).contains(SellerCreditEnforcementException.class));
     }
 
+    @Test
+    void postpaidExposureIncludesUnpaidInvoicesBeforeApplyingCreditLimit() {
+        when(jdbc.queryForObject(contains("FOR UPDATE"), eq(String.class), eq("S-2"))).thenReturn("S-2");
+        when(jdbc.queryForMap(anyString(), eq("S-2"))).thenReturn(Map.of(
+                "SELLER_ID", "S-2", "BILLING_MODE", "POSTPAID",
+                "MIN_PREPAID_BALANCE", BigDecimal.ZERO,
+                "CREDIT_LIMIT", new BigDecimal("120.00"), "DUE_DAYS", 7, "GRACE_DAYS", 3,
+                "POSTPAID_APPROVED", 1, "ADMIN_PAUSED", 0));
+        when(jdbc.queryForObject(contains("ENFORCEMENT_MODE"), eq(String.class))).thenReturn("ENFORCE");
+        when(jdbc.queryForObject(anyString(), eq(BigDecimal.class), eq("S-2")))
+                .thenReturn(BigDecimal.ZERO, new BigDecimal("50.00"), BigDecimal.ZERO,
+                        BigDecimal.ZERO, new BigDecimal("100.00"), BigDecimal.ZERO);
+        when(jdbc.queryForObject(contains("SELECT COUNT(*)"), eq(Integer.class), eq("S-2"), eq(3)))
+                .thenReturn(0);
+        SellerCreditPolicyService service = new SellerCreditPolicyService(jdbc);
+
+        assertThrows(SellerCreditEnforcementException.class,
+                () -> service.checkOrderAcceptance("S-2", "O-POSTPAID"));
+
+        verify(jdbc).update(contains("INSERT INTO SELLER_CREDIT_NOTICES"), any(Object[].class));
+    }
+
     private void stubPrepaidAssessment(String gate) {
         when(jdbc.queryForObject(contains("FOR UPDATE"), eq(String.class), eq("S-1"))).thenReturn("S-1");
         when(jdbc.queryForMap(anyString(), eq("S-1"))).thenReturn(Map.of(
