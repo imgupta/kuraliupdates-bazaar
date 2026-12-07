@@ -21,3 +21,9 @@ test('route manifest expands class prefixes and multi-path mappings', () => {
   assert.ok(result.stdout.includes('| GET | `/registration/otp-settings` | `SellerRegistrationOtpConfigController.'));
   assert.doesNotMatch(result.stdout, /method name unresolved/);
 });
+
+test('persisted route manifest is complete and unique', () => {
+  const rows = [...result.stdout.matchAll(/^\\| (GET|POST|PUT|PATCH|DELETE) \\| `([^`]+)` \\| `([^`]+)` \\|$/gm)];
+  assert.equal(rows.length, 290);
+  assert.equal(new Set(rows.map(row => row[1] + ' ' + row[2])).size, 290);
+});
