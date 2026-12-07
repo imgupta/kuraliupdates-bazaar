@@ -159,7 +159,7 @@ const allowedClassifications = new Set([
   'Keep (reason)',
   'Needs my decision',
 ]);
-const registerRows = register.split('\\n').filter(line => /^\\| C1-\\d{3} \\|/.test(line));
+const registerRows = register.split('\n').filter(line => /^\| C1-\d{3} \|/.test(line));
 if (registerRows.length === 0) fail('Deletion register has no C1-### entries.');
 for (const row of registerRows) {
   const cells = row.split('|').map(cell => cell.trim());
