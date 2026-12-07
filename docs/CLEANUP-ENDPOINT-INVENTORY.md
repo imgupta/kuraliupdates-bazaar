@@ -21,8 +21,8 @@
 | Frontend TypeScript/JavaScript source files | 209 | Recounted from `src` (`.ts`, `.tsx`, `.js`, `.jsx`) |
 | Backend production Java source files | 217 | Recounted from `backend-java-spring/src/main/java` |
 | Flyway migrations | 64 | Current target: 12 Java + 52 SQL, through V76; independently recount filenames before C3 |
-| Controller mapping annotation declarations | 288 | Counted from all 41 production controller source files; one declaration may expose multiple paths |
-| Expanded method/path operations | 290 | Includes class-level prefixes and array-valued paths; HealthController and SellerRegistrationOtpConfigController each contribute one additional path |
+| Controller mapping annotation declarations | 287 | Counted from all 41 production controller source files; one declaration may expose multiple paths |
+| Expanded method/path operations | 289 | Includes class-level prefixes and array-valued paths; HealthController and SellerRegistrationOtpConfigController each contribute one additional path |
 
 The API reference itself states that it is a source index, not a complete OpenAPI export or runtime verification. Therefore the 210 documentation rows are a coverage baseline only.
 
@@ -64,7 +64,7 @@ The following 41 production files were returned by the repository search for `@R
 | `SellerBillingCompletionController` | Seller billing | Keep payment proof, invoice and append-only completion semantics |
 | `SellerBillingController` | Seller billing | Keep seller-scoped billing, statements and prepaid ledger |
 | `SellerBusinessController` | Seller profile/business | Trace sellerApi and ownership checks |
-| `SellerController` | Seller catalogue/orders | Disabled `POST /sellers/register` candidate; other routes are live seller capabilities |
+| `SellerController` | Seller catalogue/orders | Legacy direct registration route removed in C1; remaining routes are live seller capabilities |
 | `SellerCreditPolicyController` | Seller credit | Keep V76 policy, notice and OFF/WARN_ONLY/ENFORCE gate |
 | `SellerDocumentController` | Seller/admin documents | Keep private-document access, scan and verification permissions |
 | `SellerOnboardingLeadController` | Seller lead capture | Trace current registration entry and admin lead workflows |
@@ -74,12 +74,12 @@ The following 41 production files were returned by the repository search for `@R
 | `SellerReturnController` | Seller returns | Keep distinct return and pickup lifecycle |
 | `SellerServiceAreaController` | Seller service area | Trace buyer discovery, delivery radius and seller configuration |
 
-**Generated route manifest:** `scripts/cleanup-inventory-audit.mjs` now expands the 288 method-level mapping declarations into 290 method/path operations, combining class-level `@RequestMapping` prefixes and array-valued paths. It emits the complete source-level method/path/controller-handler table in the CI job summary and fails on method-level `@RequestMapping` until explicit parser support is added. This is not yet the full contract matrix: each operation still needs a verified frontend caller, auth mode, role/permission/ownership boundary, backend test, browser E2E, script/workflow/scheduled-job reference, and API/OpenAPI documentation entry.
+**Generated route manifest:** `scripts/cleanup-inventory-audit.mjs` now expands the 287 method-level mapping declarations into 289 method/path operations, combining class-level `@RequestMapping` prefixes and array-valued paths. It emits the complete source-level method/path/controller-handler table in the CI job summary and fails on method-level `@RequestMapping` until explicit parser support is added. This is not yet the full contract matrix: each operation still needs a verified frontend caller, auth mode, role/permission/ownership boundary, backend test, browser E2E, script/workflow/scheduled-job reference, and API/OpenAPI documentation entry.
 
 
 ## 2A. Mapping annotation count by controller
 
-Mapping declarations count method-level `@GetMapping`, `@PostMapping`, `@PutMapping`, `@PatchMapping` and `@DeleteMapping` annotations. Expanded operations multiply each method's declared paths by its class-level `@RequestMapping` prefixes. The 290 count is the source-level method/path inventory, not proof of runtime registration or authorization.
+Mapping declarations count method-level `@GetMapping`, `@PostMapping`, `@PutMapping`, `@PatchMapping` and `@DeleteMapping` annotations. Expanded operations multiply each method's declared paths by its class-level `@RequestMapping` prefixes. The 289 count is the source-level method/path inventory, not proof of runtime registration or authorization.
 
 | Controller | Mapping declarations | Expanded method/path operations |
 |---|---:|
@@ -115,7 +115,7 @@ Mapping declarations count method-level `@GetMapping`, `@PostMapping`, `@PutMapp
 | SellerBillingCompletionController | 7 | 7 |
 | SellerBillingController | 9 | 9 |
 | SellerBusinessController | 12 | 12 |
-| SellerController | 19 | 19 |
+| SellerController | 18 | 18 |
 | SellerCreditPolicyController | 5 | 5 |
 | SellerDocumentController | 6 | 6 |
 | SellerOnboardingLeadController | 4 | 4 |
@@ -124,7 +124,7 @@ Mapping declarations count method-level `@GetMapping`, `@PostMapping`, `@PutMapp
 | SellerRegistrationOtpConfigController | 4 | 5 |
 | SellerReturnController | 12 | 12 |
 | SellerServiceAreaController | 2 | 2 |
-| **Total** | **288** | **290** |
+| **Total** | **287** | **289** |
 
 The route annotations were read from current-main source. The full route matrix still needs the final annotation/path expansion and consumer, role, test, OpenAPI, script and scheduled-job joins before any route is classified as unused.
 
@@ -132,7 +132,7 @@ The route annotations were read from current-main source. The full route matrix 
 
 **Evidence SHA:** `a077f30bb8d799a60910919097eab6753bcb9de5` (C1 branch CI, frontend inventory guard).
 
-The following 290 operations were emitted by `scripts/cleanup-inventory-audit.mjs` from the 41 production controller source files. This is a source annotation manifest, not proof of Spring runtime registration, authorization or a client contract. Each operation still requires the caller/test/role/documentation crosswalk described in section 5.
+The following 289 operations were emitted by `scripts/cleanup-inventory-audit.mjs` from the 41 production controller source files. This is a source annotation manifest, not proof of Spring runtime registration, authorization or a client contract. Each operation still requires the caller/test/role/documentation crosswalk described in section 5.
 
 | HTTP method | Expanded path | Controller handler | Caller / role / test crosswalk |
 |---|---|---|---|
@@ -362,7 +362,6 @@ The following 290 operations were emitted by `scripts/cleanup-inventory-audit.mj
 | GET | `/sellers/me/commercial-terms` | `SellerBusinessController.commercialTerms` | Pending method-level trace |
 | GET | `/sellers/me/subscription-invoices` | `SellerBusinessController.subscriptionInvoices` | Pending method-level trace |
 | GET | `/sellers/me/commission-ledger` | `SellerBusinessController.commissionLedger` | Pending method-level trace |
-| POST | `/sellers/register` | `SellerController.registerSeller` | Pending method-level trace |
 | GET | `/sellers/me` | `SellerController.getCurrentSeller` | Pending method-level trace |
 | PUT | `/sellers/me/address` | `SellerController.updateMyAddress` | Pending method-level trace |
 | PUT | `/sellers/me/availability` | `SellerController.updateStoreAvailability` | Pending method-level trace |
@@ -463,7 +462,7 @@ Shared transport/configuration is in `src/services/http/apiConfig.ts` and `src/s
 
 | Route / family | Initial decision | Why |
 |---|---|---|
-| `POST /sellers/register` | Remove now, synchronized in C2 | Handler is explicitly disabled and returns HTTP 410; canonical OTP-verified seller onboarding is separate. Full reference sweep still required. |
+| `POST /sellers/register` | Removed in C1 | The disabled HTTP 410 handler, public security matcher, obsolete API reference and direct controller test were removed together. Canonical OTP-verified seller onboarding remains through seller-registration leads and seller applications. |
 | Health live/readiness probes | Keep pending evidence | Deployment instructions and smoke probes consume them. |
 | Admin diagnostics / Flyway history | Needs owner decision | Operationally sensitive; may support release and incident diagnosis. |
 | E2E auth/OTP/fixture/cleanup | Keep pending isolation proof | Workflow support is not a public product capability; remove only if no current workflow depends on it. |
@@ -505,10 +504,10 @@ C1 must generate one row per expanded HTTP method + full path, including class-l
 
 ## Manifest synchronization change
 
-- The 290 source operations were persisted in section 2B from the CI-generated route summary at source SHA `a077f30bb8d799a60910919097eab6753bcb9de5`.
+- The 289 source operations are persisted in section 2B from the CI-generated route summary at source SHA `a077f30bb8d799a60910919097eab6753bcb9de5`.
 - `scripts/cleanup-inventory-audit.mjs` now compares each persisted method/path/handler row with the current parsed source order and fails on missing, extra, reordered or changed rows.
-- `tests/cleanupInventoryAudit.test.mjs` asserts 290 unique method/path rows.
-- Independent source inspection parsed all 41 controller files and confirmed 288 mapping declarations, 290 expanded operations, zero unresolved handler names and no method-level `@RequestMapping`. The persisted-manifest comparison and regression test are newer changes and still require exact-head CI evidence.
+- `tests/cleanupInventoryAudit.test.mjs` asserts 289 unique method/path rows.
+- Independent source inspection parsed all 41 controller files and confirmed 287 mapping declarations, 289 expanded operations, zero unresolved handler names and no method-level `@RequestMapping`. The persisted-manifest comparison and regression test are newer changes and still require exact-head CI evidence.
 
 ## 8. C1 completion work still open
 
@@ -517,5 +516,5 @@ C1 must generate one row per expanded HTTP method + full path, including class-l
 3. Inspect `SecurityConfig`, controller authorization and service ownership checks for every route.
 4. Reconcile documented and generated OpenAPI operations; record drift.
 5. Confirm all diagnostics and health dependencies with source references; request owner decisions only where removal is proposed.
-6. Validate the parser against all 41 production controllers, including path arrays, empty method paths and class-level prefixes; the CI guard is added, but the latest parser revision still requires exact-head execution.
+6. Validate the parser against all 41 production controllers, including path arrays, empty method paths and class-level prefixes; exact-head CI must pass after the retired direct seller route is removed.
 7. Update `docs/API.md` and this inventory in the same PR as every route change.
