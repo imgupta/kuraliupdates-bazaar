@@ -5,10 +5,6 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-
-const require = createRequire(import.meta.url);
-const ts = require('typescript');
 
 const root = process.cwd();
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
@@ -89,6 +85,46 @@ function scanNonTsComments(file, source) {
     i += 1;
   }
 }
+
+function scanTypeScriptTokens(source) {
+  const tokens = [];
+  let i = 0;
+  while (i < source.length) {
+    const ch = source[i], next = source[i + 1];
+    if (/\s/.test(ch)) { i += 1; continue; }
+    if (ch === '/' && next === '/') {
+      i += 2;
+      while (i < source.length && source[i] !== '\n') i += 1;
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < source.length && !(source[i] === '*' && source[i + 1] === '/')) i += 1;
+      i = Math.min(source.length, i + 2);
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === String.fromCharCode(96)) {
+      const quote = ch;
+      i += 1;
+      while (i < source.length) {
+        if (source[i] === '\\') i += 2;
+        else if (source[i] === quote) { i += 1; break; }
+        else i += 1;
+      }
+      continue;
+    }
+    if (/[A-Za-z_$]/.test(ch)) {
+      const start = i++;
+      while (i < source.length && /[A-Za-z0-9_$]/.test(source[i])) i += 1;
+      tokens.push(source.slice(start, i));
+      continue;
+    }
+    if (['{', '}', '(', ')', '[', ']', ';', ',', ':', '=', '<', '>'].includes(ch)) tokens.push(ch);
+    i += 1;
+  }
+  return tokens;
+}
+
 function packageName(specifier) {
   if (!specifier || specifier.startsWith('.') || specifier.startsWith('/') || specifier.startsWith('#')) return null;
   const parts = specifier.split('/');
@@ -102,27 +138,16 @@ for (const file of uniqueFiles) {
   if (tsExtensions.has(ext)) {
     tsFiles += 1;
     tsLines += source.split(/\r?\n/).length - (source.endsWith('\n') ? 1 : 0);
-    const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ext === '.tsx' ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
-    const visit = node => {
-      if (node.kind === ts.SyntaxKind.AnyKeyword) anyCount += 1;
-      if (
-        (ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node) ||
-         ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node) ||
-         ts.isEnumDeclaration(node) || ts.isVariableStatement(node)) &&
-        node.modifiers && node.modifiers.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword)
-      ) exportCount += ts.isVariableStatement(node) ? node.declarationList.declarations.length : 1;
-      if (ts.isExportAssignment(node)) exportCount += 1;
-      ts.forEachChild(node, visit);
-    };
-    visit(sf);
-    const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, source);
-    while (scanner.scan() !== ts.SyntaxKind.EndOfFileToken) {
-      const token = scanner.getToken();
-      if (token === ts.SyntaxKind.SingleLineCommentTrivia || token === ts.SyntaxKind.MultiLineCommentTrivia) {
-        const line = sf.getLineAndCharacterOfPosition(scanner.getTokenPos()).line + 1;
-        recordComment(file, scanner.getTokenText(), line);
-      }
+    const tokens = scanTypeScriptTokens(source);
+    anyCount += tokens.filter(token => token === 'any').length;
+    for (let index = 0; index < tokens.length; index += 1) {
+      if (tokens[index] !== 'export') continue;
+      let next = index + 1;
+      while (['default', 'declare', 'abstract', 'async'].includes(tokens[next])) next += 1;
+      if (['function', 'class', 'interface', 'type', 'enum', 'const', 'let', 'var'].includes(tokens[next])) exportCount += 1;
+      else if (tokens[next] === '=') exportCount += 1;
     }
+    scanNonTsComments(file, source);
   } else if (['.java', '.js', '.jsx', '.mjs', '.cjs'].includes(ext)) {
     scanNonTsComments(file, source);
   }
@@ -165,10 +190,10 @@ const report = {
   configurationKeyCount: configurationKeys.length, configurationKeys,
   featureFlagCandidates: configurationKeys.filter(item => item.featureFlagCandidate),
   limitations: [
-    'Any count is TypeScript AST AnyKeyword nodes in .ts/.tsx files; comments and string literals are excluded.',
+    'TypeScript any count is a dependency-free lexical identifier count in .ts/.tsx files; comments and quoted strings/templates are excluded, but type context is not inferred.',
     'Comment marker counts are lexical matches inside recognized line/block comments; JavaScript template-expression comments may be skipped.',
     'Dependency usage is a static import/require scan; framework plugins, reflection, CSS directives and dynamic package-name construction require manual review.',
-    'Export count is an inventory, not an unused-export detector; dynamic imports, re-exports and external consumers require manual review.',
+    'Export count is a dependency-free lexical count of exported declaration keywords; it is an inventory, not an unused-export detector. Re-exports and external consumers require manual review.',
     'Configuration keys are direct source references; provider dashboard values and externally injected secrets are not discoverable from source.',
   ],
 };
