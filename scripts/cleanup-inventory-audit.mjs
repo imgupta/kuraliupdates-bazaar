@@ -2,8 +2,9 @@
 /**
  * Guard the C1 controller inventory against source drift.
  *
- * This is an inventory freshness check, not a security proof and not a
- * substitute for reviewing route consumers or authorization.
+ * This verifies controller declarations and expanded method/path counts. It is
+ * not a security proof or a substitute for reviewing route consumers,
+ * authorization, DTO contracts, or runtime behavior.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,21 +20,56 @@ const EXPECTED_BASELINE_CONTROLLER_COUNT = 41;
 const EXPECTED_BASELINE_MAPPING_DECLARATIONS = 288;
 const EXPECTED_BASELINE_PATH_OPERATIONS = 290;
 
-function extractPaths(args) {
-  const trimmed = args.trim();
-  if (!trimmed) return [''];
-  const namedPath = trimmed.match(/(?:^|,)\\s*(?:value|path)\\s*=\\s*(\\{[^}]*\\}|"[^"]*")/s);
-  let expression = namedPath?.[1];
-  if (!expression && (trimmed.startsWith('"') || trimmed.startsWith('{'))) {
-    expression = trimmed.startsWith('{') ? trimmed.slice(0, trimmed.indexOf('}') + 1) : trimmed.match(/^"[^"]*"/)?.[0];
-  }
-  const paths = expression ? [...expression.matchAll(/"([^"]*)"/g)].map(match => match[1]) : [];
-  return paths.length ? paths : [''];
-}
-
 function fail(message) {
   console.error('[cleanup-inventory] ' + message);
   process.exitCode = 1;
+}
+
+function annotationArgs(source, annotation) {
+  let index = annotation.index + annotation[0].length;
+  while (/\s/.test(source[index] || '')) index += 1;
+  if (source[index] !== '(') return '';
+
+  const start = index + 1;
+  let depth = 1;
+  let inString = false;
+  let escaped = false;
+  for (index += 1; index < source.length; index += 1) {
+    const character = source[index];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (character === '\\') escaped = true;
+      else if (character === '"') inString = false;
+      continue;
+    }
+    if (character === '"') inString = true;
+    else if (character === '(') depth += 1;
+    else if (character === ')') {
+      depth -= 1;
+      if (depth === 0) return source.slice(start, index);
+    }
+  }
+  fail('Unterminated mapping annotation: ' + annotation[0]);
+  return '';
+}
+
+function pathsFromArgs(args) {
+  const trimmed = args.trim();
+  if (!trimmed) return [''];
+
+  const namedPath = trimmed.match(/(?:^|,)\s*(?:value|path)\s*=\s*(\{[^}]*\}|"[^"]*")/s);
+  let expression = namedPath?.[1];
+  if (!expression && trimmed.startsWith('{')) {
+    const closingBrace = trimmed.indexOf('}');
+    expression = closingBrace >= 0 ? trimmed.slice(0, closingBrace + 1) : trimmed;
+  } else if (!expression && trimmed.startsWith('"')) {
+    expression = trimmed.match(/^"[^"]*"/)?.[0];
+  }
+
+  const paths = expression
+    ? [...expression.matchAll(/"([^"]*)"/g)].map(match => match[1])
+    : [];
+  return paths.length ? paths : [''];
 }
 
 if (!fs.existsSync(controllerDir) || !fs.existsSync(inventoryPath) || !fs.existsSync(registerPath)) {
@@ -49,19 +85,45 @@ const controllers = new Map();
 for (const name of files) {
   const source = fs.readFileSync(path.join(controllerDir, name), 'utf8');
   if (!/@RestController\b/.test(source)) continue;
+
   const controller = name.replace(/\.java$/, '');
-  const mappings = [...source.matchAll(/@(Get|Post|Put|Patch|Delete)Mapping\b/g)].length;
-  controllers.set(controller, mappings);
+  const classDeclaration = source.search(/\bclass\s+\w+/);
+  const classHeader = classDeclaration >= 0 ? source.slice(0, classDeclaration) : source;
+  const classMappings = [...classHeader.matchAll(/@RequestMapping\b/g)];
+  const classPrefixes = classMappings.length
+    ? pathsFromArgs(annotationArgs(classHeader, classMappings.at(-1)))
+    : [''];
+
+  const mappingAnnotations = [...source.matchAll(/@(Get|Post|Put|Patch|Delete)Mapping\b/g)];
+  const pathOperations = mappingAnnotations.reduce((sum, annotation) => {
+    const args = annotationArgs(source, annotation);
+    return sum + pathsFromArgs(args).length * classPrefixes.length;
+  }, 0);
+
+  const methodRequestMappings = classDeclaration >= 0
+    ? [...source.slice(classDeclaration).matchAll(/@RequestMapping\b/g)]
+    : [];
+  if (methodRequestMappings.length > 0) {
+    fail(controller + ' has method-level @RequestMapping; add explicit parser coverage before updating the baseline.');
+  }
+
+  controllers.set(controller, {
+    mappings: mappingAnnotations.length,
+    pathOperations,
+  });
 }
 
 const inventory = fs.readFileSync(inventoryPath, 'utf8');
 const register = fs.readFileSync(registerPath, 'utf8');
 const inventorySection = inventory.split('## 3. API client modules')[0];
-const controllerRows = [...inventorySection.matchAll(/^\| `([A-Za-z0-9]+Controller)` \|/gm)]
+const controllerRows = [...inventorySection.matchAll(/^\| \`([A-Za-z0-9]+Controller)\` \|/gm)]
   .map(match => match[1]);
 const countSection = inventory.split('## 2A. Mapping annotation count by controller')[1]?.split('## 3. API client modules')[0] || '';
-const countRows = [...countSection.matchAll(/^\| ([A-Za-z0-9]+Controller) \| (\d+) \|/gm)];
-const expectedCounts = new Map(countRows.map(match => [match[1], Number(match[2])]));
+const countRows = [...countSection.matchAll(/^\| ([A-Za-z0-9]+Controller) \| (\d+) \| (\d+) \|/gm)];
+const expectedCounts = new Map(countRows.map(match => [
+  match[1],
+  { mappings: Number(match[2]), pathOperations: Number(match[3]) },
+]));
 if (expectedCounts.size !== countRows.length) fail('Mapping-count table contains duplicate controller rows.');
 
 for (const name of controllers.keys()) {
@@ -99,11 +161,15 @@ const totalMappings = [...controllers.values()].reduce((sum, counts) => sum + co
 const totalPathOperations = [...controllers.values()].reduce((sum, counts) => sum + counts.pathOperations, 0);
 const expectedTotalMappings = [...expectedCounts.values()].reduce((sum, counts) => sum + counts.mappings, 0);
 const expectedTotalPathOperations = [...expectedCounts.values()].reduce((sum, counts) => sum + counts.pathOperations, 0);
+
 if (controllers.size !== EXPECTED_BASELINE_CONTROLLER_COUNT) {
   fail('Controller baseline changed: expected ' + EXPECTED_BASELINE_CONTROLLER_COUNT + ', found ' + controllers.size + '. Update only with reviewed deletion proof.');
 }
 if (totalMappings !== EXPECTED_BASELINE_MAPPING_DECLARATIONS) {
   fail('Mapping baseline changed: expected ' + EXPECTED_BASELINE_MAPPING_DECLARATIONS + ', found ' + totalMappings + '. Update only with reviewed deletion proof.');
+}
+if (totalPathOperations !== EXPECTED_BASELINE_PATH_OPERATIONS) {
+  fail('Expanded path-operation baseline changed: expected ' + EXPECTED_BASELINE_PATH_OPERATIONS + ', found ' + totalPathOperations + '. Update only with reviewed route inventory.');
 }
 if (controllers.size !== controllerRows.length || controllers.size !== expectedCounts.size) {
   fail('Controller source, class inventory and mapping-count table totals do not match.');
@@ -111,19 +177,18 @@ if (controllers.size !== controllerRows.length || controllers.size !== expectedC
 if (totalMappings !== expectedTotalMappings) {
   fail('Source mapping total ' + totalMappings + ' does not match documented total ' + expectedTotalMappings + '.');
 }
-if (totalPathOperations !== EXPECTED_BASELINE_PATH_OPERATIONS) {
-  fail('Expanded path-operation baseline changed: expected ' + EXPECTED_BASELINE_PATH_OPERATIONS + ', found ' + totalPathOperations + '. Update only with reviewed route inventory.');
-}
 if (totalPathOperations !== expectedTotalPathOperations) {
   fail('Source expanded path total ' + totalPathOperations + ' does not match documented total ' + expectedTotalPathOperations + '.');
 }
+
 if (process.exitCode) {
   console.error('[cleanup-inventory] FAILED');
   process.exit(process.exitCode);
 }
 console.log(
   '[cleanup-inventory] PASS — ' + controllers.size + ' controllers, ' +
-  totalMappings + ' mapping declarations, ' + totalPathOperations + ' expanded method/path operations, ' + registerIds.length +
+  totalMappings + ' mapping declarations, ' + totalPathOperations +
+  ' expanded method/path operations, ' + registerIds.length +
   ' unique deletion-register entries.',
 );
 console.log('[cleanup-inventory] This check verifies inventory freshness only; route ownership, permissions and deletion proof require review.');
