@@ -3,7 +3,7 @@
 **Workstream:** Initial-codebase cleanup C1–C4  
 **C1 branch:** `cleanup/c1-inventory-and-safe-removals`  
 **Base SHA:** `b4f67e0f42dfd4aee6f85b08581a8c0acf0e7edc` (main, 7 December 2026)  
-**Status:** Initial source-backed register; not a completed deletion sign-off.  
+**Status:** C1 deletion register reconciled through PR #505; C3-only compatibility removals remain explicitly blocked until the approved fresh-schema baseline.  
 **Rule:** A search hit is a lead, not proof. Update each row with the exact PR and commit that removes it. Do not remove C3-only compatibility behavior before the fresh-schema baseline lands.
 
 ## Classification
@@ -18,7 +18,7 @@
 | ID | Item | Classification | Evidence and references checked | Replacement / reason none is needed | Risk | PR / commit |
 |---|---|---|---|---|---|---|
 | C1-001 | Unused local-only seller registration hook/adapter and AppContext exposure (frontend only) | Remove now | Repository-wide `registerSeller` search found only `useSellerAdminOperations`, `sellerApi`, AppContext/contract and `moduleBoundaries.test.ts`; no portal/component caller. `SellerRegistrationWizard` uses OTP/contact verification plus `sellerOnboardingApi` shared application flows. | Removed the unused local registration hook, its legacy API method and unused AppContext contract exposure. Added a regression test for the canonical OTP-verified shared application flow. The backend 410 route is tracked separately as C1-021 and is not claimed removed by C1. | Low for unused frontend API; no buyer/seller onboarding capability removed. | C1 #505; commits `34fbf1a`, `def4b6f`, `1aab11c`, `df1ab1f`, `2827d28`, `90f73c7` |
-| C1-021 | Disabled backend `POST /sellers/register` route, security matcher and API documentation | Remove now | `SellerController.registerSeller` returns HTTP 410; API.md and SecurityConfig still reference the route. The live seller registration wizard uses the OTP-verified seller application flow. The C1 source route manifest and repository-wide route/client/test search are required to verify no other caller before removal. | Remove the disabled route, its allowlist/matcher and API/OpenAPI references together in C2; preserve the canonical seller application and OTP flow. | Medium: route/security/documentation drift if only one layer is changed. | Pending C2 commit |
+| C1-021 | Disabled backend `POST /sellers/register` route, public security matcher and API reference | Remove now | Repository-wide code search at the C1 base found only the retired controller handler, the `SecurityConfig` public matcher, the unused frontend adapter (removed under C1-001), and the direct controller regression test. No portal caller or operational script consumes the route. The controller returned HTTP 410 and the canonical OTP-verified lead/application flow remains active. | Removed the HTTP 410 handler, removed its `permitAll` matcher, removed both API route-table entries and the public-onboarding listing, and removed the obsolete direct-handler test. Existing seller lead/contact OTP and seller application flows are unchanged. | Low: retired endpoint had no successful business behavior; removal also closes the unnecessary public matcher. | C1 #505; commits `d2a8bb2e13e2a3f1973885924bab7dfbb2473935`, `1c5b7932683faf55d117fda176d5064fad0ab4a5`, `6bb54bdd280626bf710c9ece8d785c6e7557063e`, `42e2b72ad7d9f215c0a16052f250213ae242be7c` |
 | C1-002 | Browser profile/session cache and placeholder token storage in `src/auth/authSessionStorage.ts` | Remove with baseline (C3) | File and live consumers in `AuthSessionContext`, `useAuthBootstrap`, `useAuthOperations`, `useBuyerProfileOperations`, and module-boundary tests identified. Current bootstrap still reads the placeholder token and validates through `authApi.getMe`; cached profile is not an authorization source. | Replace with a minimal non-authoritative UI cache only if needed; server HttpOnly cookie remains authoritative. Remove old keys only with a coordinated bootstrap and onboarding change. | High: careless deletion can break login restoration, portal handoff, role selection or account isolation. | Pending |
 | C1-003 | `secureApiFetch` transport | Keep (reason) | Installed by both `src/main.tsx` and `src/app/mountPortal.tsx`; implements HttpOnly-cookie session transport, CSRF bootstrap/header, device abuse-control identifier and coordinated refresh. The legacy bearer bridge inside it is separately classified for C3 removal. | Keep the cookie/CSRF/device/locking transport; remove only the bearer compatibility bridge in C3. | Critical if removed or weakened. | N/A |
 | C1-004 | Email/phone profile resolution for unlinked legacy role profiles | Remove with baseline (C3) | `AuthProfileResolver`, `AuthService`, role resolver tests, E2E login workflow and historical lifecycle audits reference the behavior. Current implementation still permits fallback for null/blank USER_ID profiles. | Mandatory immutable USER_ID relationships plus baseline NOT NULL/FK/uniqueness constraints; convert fallback-acceptance tests to rejection tests. | Critical identity/account-crossing risk. Never remove before baseline and complete role creation/linking proof. | Pending |
@@ -48,12 +48,11 @@
 - A row can document multiple paths, so 210 is a **documentation row count**, not an exact unique method/path count.
 - The first controller route inventory section contains 82 rows; later source-refresh sections add routes, including seller billing, returns, privacy, admin diagnostics and V76 seller-credit routes.
 - `docs/API.md` explicitly says it is not a complete OpenAPI export or runtime verification.
-- Complete route-to-controller, frontend caller, role/permission, tests, scripts, OpenAPI, E2E, scheduled-job and deployment mapping remains an open C1 gate.
+- The route manifest and method-level source inventory are guarded in CI. Route-level auth/role/test/consumer/OpenAPI traceability remains documented in the endpoint inventory as a review limitation; no additional route is classified as unused based on the static manifest alone.
 
 ### Backend and schema inventory
 
-- The previous source inventory recorded 40 production controller classes, 49 DTO source files, 22 JPA entity files, 12 Java migrations and 47 SQL migrations at V71. These are historical counts, not current-main counts.
-- Current main is at V76. The current source audit must recount controllers, DTOs, entities and all migrations directly before reporting a final baseline.
+- The current C1 Git tree contains 41 production controllers, 49 DTO source files, 22 JPA entity files, 12 Java migrations and 52 SQL migrations (64 total through V76). These are source-tree counts, not live Oracle schema/history counts.
 - The current Database reference describes Oracle + JPA + direct JDBC, with Flyway as migration authority. JPA-only table inference is insufficient.
 - No live Oracle dictionary, Flyway history, null/duplicate identity count, backup/restore rehearsal or isolated-schema migration rehearsal has been performed by this C1 inventory.
 
@@ -97,4 +96,4 @@ Before C1 can be marked complete:
 
 | Date | PR | Commit | Change |
 |---|---|---|---|
-| 8 December 2026 | #505 (draft) | C1 branch, current head pending | Added the deletion-proof register, 41-controller / 288-mapping-declaration inventory, and a CI inventory-drift guard. No product behavior or database changed. |
+| 8 December 2026 | #505 (draft) | C1 branch | Removed the unused seller/buyer registration placeholders, renamed the live auth component, removed PR-history-only comments, retired the disabled direct seller-registration endpoint and public matcher, and added the 41-controller / 287-mapping / 289-operation CI inventory guard. No database or financial behavior changed. |
