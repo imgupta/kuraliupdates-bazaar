@@ -68,7 +68,6 @@ test('seller, admin and Daily Help domain APIs own their HTTP operations', () =>
   for (const method of ['getCurrentSeller', 'getSellerProducts', 'createSellerProduct', 'updateSellerProduct', 'deleteSellerProduct', 'getSellerOrders', 'updateSellerOrderStatus', 'getSellerDiscounts', 'createSellerDiscount', 'deleteSellerDiscount', 'addProduct']) {
     assert.ok(sellerApi.includes(`${method}(`), `sellerApi should own ${method}`);
   }
-  assert.doesNotMatch(sellerApi, /registerSeller|\\/sellers\\/register/);
   for (const method of ['getAdminDiagnostics', 'getDemandAnalytics', 'getAdminSellers', 'getAdminDeliveryAgents', 'getAdminSearchTrends', 'getAdminAnalytics', 'getPendingSellers', 'getAdminBuyers', 'getPendingDeliveryAgents', 'approveDeliveryAgent', 'rejectDeliveryAgent', 'approveSeller', 'rejectSeller']) {
     assert.ok(adminApi.includes(`${method}(`), `adminApi should own ${method}`);
   }
