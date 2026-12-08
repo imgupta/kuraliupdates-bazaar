@@ -9,13 +9,6 @@ import java.math.BigDecimal;
 import java.util.HashMap;
 import com.kuraliupdates.bazaar.entity.SellerEntity;
 import com.kuraliupdates.bazaar.entity.DeliveryAgentEntity;
-import com.kuraliupdates.bazaar.repository.OrderRepository;
-import com.kuraliupdates.bazaar.repository.UserRepository;
-import com.kuraliupdates.bazaar.repository.ProductRepository;
-import com.kuraliupdates.bazaar.repository.SellerRepository;
-import com.kuraliupdates.bazaar.repository.SellerDocumentRepository;
-import com.kuraliupdates.bazaar.repository.DeliveryAgentRepository;
-import com.kuraliupdates.bazaar.repository.SearchTrendRepository;
 import com.kuraliupdates.bazaar.dto.admin.AdminSearchTrendResponse;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpServiceAdminRequest;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpServiceAdminResponse;
@@ -27,7 +20,6 @@ import com.kuraliupdates.bazaar.service.AdminSellerLocationReviewService;
 import com.kuraliupdates.bazaar.service.AdminAccountManagementService;
 import com.kuraliupdates.bazaar.service.AdminSellerOperationsService;
 import com.kuraliupdates.bazaar.service.AdminAnalyticsService;
-import com.kuraliupdates.bazaar.repository.DailyHelpProfessionalRepository;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpProfessionalResponse;
 import org.springframework.data.domain.PageRequest;
 import io.swagger.v3.oas.annotations.Operation;
@@ -36,7 +28,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -55,16 +46,7 @@ import java.util.UUID;
 @Tag(name = "Admin Operations & Analytics Microservice", description = "Seller approval workflow, city analytics & demand insights")
 public class AdminController {
 
-    private final SellerRepository sellerRepository;
-    private final SellerDocumentRepository sellerDocumentRepository;
-    private final ProductRepository productRepository;
-    private final OrderRepository orderRepository;
-    private final DeliveryAgentRepository deliveryAgentRepository;
-    private final UserRepository userRepository;
-    private final SearchTrendRepository searchTrendRepository;
     private final DailyHelpService dailyHelpService;
-    private final DailyHelpProfessionalRepository dailyHelpProfessionalRepository;
-    private final JdbcTemplate jdbcTemplate;
     private final ReturnPolicyService returnPolicyService;
     private final DailyHelpConfigurationService dailyHelpConfigurationService;
     private final DeliveryConfigurationService deliveryConfigurationService;
@@ -157,9 +139,7 @@ public class AdminController {
     @GetMapping("/daily-help/helpers")
     @Operation(summary = "Get all Daily Help professionals/helpers for admin")
     public ResponseEntity<List<DailyHelpProfessionalResponse>> getDailyHelpHelpers() {
-        return ResponseEntity.ok(dailyHelpProfessionalRepository.findAll().stream()
-                .map(DailyHelpProfessionalResponse::from)
-                .toList());
+        return ResponseEntity.ok(dailyHelpService.getAllProfessionalsForAdmin());
     }
 
 
