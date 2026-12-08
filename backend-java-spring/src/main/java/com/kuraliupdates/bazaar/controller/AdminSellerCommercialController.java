@@ -42,6 +42,7 @@ public class AdminSellerCommercialController {
             @RequestParam(required=false) LocalDate periodStart, Authentication authentication) {
         requireAdmin(authentication);
         LocalDate period=periodStart==null?LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")):periodStart;
+        // Invoice generation receives the selected date; only the response labels its month start.
         int created=subscriptionBilling.generateInvoices(period);
         return Map.of("periodStart",period.withDayOfMonth(1),"invoicesCreated",created,
                 "message","Subscription invoices created. Sellers pay separately; no funds were collected.");
