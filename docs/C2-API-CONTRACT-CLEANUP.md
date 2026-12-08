@@ -1,8 +1,8 @@
 # C2 — API surface and contract cleanup
 
 **Workstream:** Initial-codebase cleanup C1–C4  
-**Branch:** `cleanup/c2-api-contract-service-boundaries`  
-**Base:** `main` at C1 merge commit `773345f2d81f01cd1de01842814b25662f24355a`  
+**Branch:** `cleanup/c2-admin-seller-location-review-service`  
+**Base:** `main` at PR #517 merge commit `3bd3f049fe980ec263bd1a00c86ed366697a41d8`  
 **Status:** In progress. This document records completed, testable slices; it does not mark C2 complete.
 
 ## Scope
@@ -153,7 +153,7 @@
 - Kept runtime delivery/checkout/route consumers and their configuration read methods unchanged. No schema/Flyway, frontend, payout snapshot, route lifecycle or deployment changes.
 - Added focused service tests and backend CI coverage; exact-head frontend, backend, browser E2E/read-only staging smoke, CodeQL, dependency, OWASP ZAP and Docker security checks passed. PR #517 squash-merged at `3bd3f049fe980ec263bd1a00c86ed366697a41d8`.
 
-### C2-014 — Admin seller location review service boundary (implementation in progress)
+### C2-014 — Admin seller location review service boundary (implemented in consolidated PR #518; exact-head validation pending)
 
 - Move seller lookup, coordinate validation/update, approval/rejection validation, seller persistence and the matching `ADMIN_ACCOUNT_AUDIT` insert from `AdminController` into `AdminSellerLocationReviewService`.
 - Preserve POST `/admin/sellers/{sellerId}/location`, the existing request and response fields, coordinate numeric/finite/range checks, approval coordinate requirement, rejection reason requirement/500-character limit, status codes and audit action/status/reason semantics.
@@ -161,7 +161,7 @@
 - Preserve the existing AdminSellerManagement UI caller; add focused service tests, backend CI coverage and API/C2 documentation. No schema/Flyway, frontend, route, delivery, or deployment changes.
 
 
-### C2-015 — Admin account support operations service boundary (implementation in progress; included in consolidated PR #518)
+### C2-015 — Admin account support operations service boundary (implemented in consolidated PR #518; exact-head validation pending)
 
 - Move the account directory role projection, buyer contact/address validation and persistence, account status validation and session invalidation, session revocation, and account audit reads from `AdminController` into `AdminAccountManagementService`.
 - Preserve the five existing route paths, response fields, HTTP status/body behavior, role projection and search semantics, contact uniqueness checks, root-admin/self-protection rules, status/reason constraints and audit action/field semantics.
@@ -169,7 +169,7 @@
 - Add focused service tests and backend CI coverage; update the API reference. No session model, token format, C3 identity bridge, schema/Flyway, frontend or deployment changes.
 
 
-### C2-016 — Admin seller and delivery account operations service boundary (implementation in progress; included in consolidated PR #518)
+### C2-016 — Admin seller and delivery account operations service boundary (implemented in consolidated PR #518; exact-head validation pending)
 
 - Move seller/buyer/delivery list projections, seller profile validation/update/audit, seller document approval gates, seller rejection and delivery-agent approval/rejection from `AdminController` into `AdminSellerOperationsService`.
 - Preserve the existing route paths, response DTOs, root-admin requirement for seller profile edits, seller-document approval gates, status values and 404 behavior.
@@ -177,7 +177,7 @@
 - Add focused service tests and backend CI coverage; update API documentation.
 
 
-### C2-017 — Admin analytics read service boundary (implementation in progress; included in consolidated PR #518)
+### C2-017 — Admin analytics read service boundary (implemented in consolidated PR #518; exact-head validation pending)
 
 - Move demand/locality/category aggregation and top search-trend reads from `AdminController` into `AdminAnalyticsService`.
 - Preserve the two GET routes, response DTOs, current source tables, category/locality ordering, 30-day search window and top-20 limit.
