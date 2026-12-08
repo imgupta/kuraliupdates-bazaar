@@ -31,6 +31,15 @@
 - Expanded `docs/API.md` with the request contract, validation behavior and unchanged-wire-contract statement.
 - No frontend caller change is required because the route and wire payload are unchanged.
 
+
+### C2-002 — Admin seller billing proof read boundary
+
+- Moved top-up existence checks, proof metadata listing, top-up/proof-scoped retrieval and BLOB extraction into `SellerBillingProofService`.
+- Kept explicit `ROLE_ADMIN` authorization and HTTP download headers in `AdminSellerBillingProofController`.
+- Preserved both existing endpoint paths, metadata response fields, media type, sanitized attachment filename and `no-store` response policy.
+- Added service tests for metadata-only listing, missing top-up, top-up/proof scoping and byte retrieval.
+- Added the service test to the focused Maven CI regression set and documented both endpoints in `docs/API.md`.
+
 ## C2 completion criteria
 
 - [ ] Every controller operation is joined to its frontend, E2E, operational and scheduled-job consumers.
