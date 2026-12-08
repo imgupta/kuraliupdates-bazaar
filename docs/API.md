@@ -133,6 +133,7 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
   - The seller-owned latest NEEDS_REVIEW invoice directory query delegates to SellerPurchaseInvoiceDirectoryService.
 | POST | `/sellers/me/purchase-invoices/{invoiceId}/retry-ocr` | Retry OCR |
 | GET | `/sellers/me/purchase-invoices/{invoiceId}` | Read purchase invoice |
+  - Seller-scoped invoice header/items/OCR detail projection and receipt classification delegate to SellerPurchaseInvoiceReadService.
 | POST | `/sellers/me/purchase-invoices/{invoiceId}/items` | Add invoice item |
 | PUT | `/sellers/me/purchase-invoices/{invoiceId}/items/{itemId}` | Update invoice item |
 | POST | `/sellers/me/purchase-invoices/{invoiceId}/items/{itemId}/skip` | Skip invoice item |
