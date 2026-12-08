@@ -482,3 +482,10 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Registered the controller, reconciliation read-service and invoice-service test suites in focused backend CI. Existing service tests cover bound filters, issue classification, cross-seller isolation, open-period rejection, preview non-mutation, idempotent invoice issuance, explicit no-email-worker status and invoice seller lookup.
 - Preserved commercial-statement-only behavior and NOT_ASSESSED tax; no tax inference, invoice-email delivery claim, payment-provider call, schema/migration, frontend API change or deployment change.
 - Dedicated browser E2E and generated OpenAPI parity remain evidence gates.
+### C2-054 — Admin seller billing debit-note and proof routes (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled POST invoice debit-note issuance and GET top-up proof metadata/download to AdminSellerBillingControls, AdminSellerBillingDebitNoteController/AdminSellerBillingProofController, SellerBillingDebitNoteService/SellerBillingProofService, ROLE_ADMIN plus MFA step-up, invoice/top-up/proof composite scoping, service tests and docs/API.md.
+- Added AdminSellerBillingDebitNoteControllerTest for authenticated admin attribution/delegation and non-admin rejection. Added AdminSellerBillingProofControllerTest for metadata listing, topupId+proofId scoping, attachment MIME/name, no-store headers and non-admin rejection.
+- Registered both controller tests and SellerBillingDebitNoteServiceTest/SellerBillingProofServiceTest in focused backend CI.
+- Preserved debit-note append-only and idempotent replay behavior without rewriting invoice totals. Proof listing remains metadata-only; proof bytes are returned only from the topup-scoped download route with Cache-Control no-store. No storage, schema, provider or deployment changes.
+- Dedicated browser E2E and generated OpenAPI parity remain evidence gates.
