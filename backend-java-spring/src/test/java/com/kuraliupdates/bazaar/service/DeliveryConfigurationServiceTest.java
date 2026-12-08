@@ -21,7 +21,7 @@ class DeliveryConfigurationServiceTest {
     @Test
     void buyerEtaReadsConfiguredValueWithoutInventingAnUnconfiguredPromise() {
         when(jdbc.queryForObject("SELECT ESTIMATED_DELIVERY_MINS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
-                Integer.class)).thenReturn(45, null);
+                Integer.class)).thenReturn(45, (Integer) null);
 
         assertEquals(45, service.estimatedDeliveryMins());
         assertNull(service.estimatedDeliveryMins());
