@@ -2,9 +2,6 @@ package com.kuraliupdates.bazaar.controller;
 
 import com.kuraliupdates.bazaar.entity.SellerEntity;
 import com.kuraliupdates.bazaar.entity.UserEntity;
-import com.kuraliupdates.bazaar.dto.seller.SellerProductRequest;
-import com.kuraliupdates.bazaar.dto.product.ProductResponse;
-import com.kuraliupdates.bazaar.service.SellerService;
 import com.kuraliupdates.bazaar.service.SellerCommercialReadService;
 import com.kuraliupdates.bazaar.service.SellerPurchaseInvoiceDirectoryService;
 import com.kuraliupdates.bazaar.service.SellerPurchaseInvoiceReadService;
@@ -15,23 +12,14 @@ import org.springframework.transaction.annotation.Transactional;
 import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.repository.SellerRepository;
 import com.kuraliupdates.bazaar.service.AuthService;
-import com.kuraliupdates.bazaar.service.SellerInvoiceOcrService;
-import com.kuraliupdates.bazaar.service.SellerInvoiceLineParser;
 import com.kuraliupdates.bazaar.service.SellerSubscriptionBillingService;
-import com.kuraliupdates.bazaar.service.MalwareScanner;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.*;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.security.MessageDigest;
-import java.time.LocalDateTime;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.*;
 
 @RestController
@@ -39,12 +27,7 @@ import java.util.*;
 public class SellerBusinessController {
     private final AuthService authService;
     private final SellerRepository sellers;
-    private final JdbcTemplate jdbc;
-    private final SellerInvoiceOcrService ocr;
-    private final SellerInvoiceLineParser invoiceLineParser;
     private final SellerSubscriptionBillingService subscriptionBilling;
-    private final MalwareScanner malwareScanner;
-    private final SellerService sellerService;
     private final SellerCommercialReadService commercialReadService;
     private final SellerPurchaseInvoiceDirectoryService purchaseInvoiceDirectoryService;
     private final SellerPurchaseInvoiceReadService purchaseInvoiceReadService;
@@ -145,11 +128,6 @@ public class SellerBusinessController {
         return commercialReadService.commissionLedger(seller.getSellerId());
     }
 
-    private boolean configEnabled(String key, boolean fallback) {
-        try { return "true".equalsIgnoreCase(Objects.toString(jdbc.queryForObject("SELECT CONFIG_VALUE FROM KU_COMPLIANCE_CONFIG WHERE CONFIG_KEY=?", String.class, key), Boolean.toString(fallback))); }
-        catch (org.springframework.dao.EmptyResultDataAccessException ex) { return fallback; }
-    }
-
     private SellerEntity currentSeller(String authorization) {
         String token=authorization!=null && authorization.startsWith("Bearer ")?authorization.substring(7).trim():null;
         UserEntity user=authService.requireUser(token);
@@ -160,25 +138,6 @@ public class SellerBusinessController {
         return purchaseInvoiceReadService.invoice(id, sellerId);
     }
 
-    private void insertDraftLines(String invoiceId,String text) {
-        SellerInvoiceLineParser.ParseResult parsed = invoiceLineParser.parse(text);
-        int line=0;
-        for (SellerInvoiceLineParser.Candidate candidate : parsed.lines()) {
-            line++;
-            jdbc.update("INSERT INTO SELLER_PURCHASE_INVOICE_ITEMS (ITEM_ID,INVOICE_ID,LINE_NUMBER,EXTRACTED_NAME,EXTRACTED_QUANTITY,UNIT,PURCHASE_UNIT_COST,CONFIDENCE,REVIEW_STATUS,CREATED_AT,UPDATED_AT) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                    "invi-"+UUID.randomUUID(),invoiceId,line,candidate.name(),candidate.quantity(),candidate.unit(),candidate.unitCost(),candidate.confidence(),"PENDING",LocalDateTime.now(),LocalDateTime.now());
-        }
-    }
-
-    private String sha256(byte[] bytes) {
-        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)); }
-        catch (java.security.NoSuchAlgorithmException impossible) { throw new IllegalStateException("SHA-256 is unavailable", impossible); }
-    }
-    private boolean validSignature(String mime,byte[] b) {
-        if(mime.equals("image/jpeg")) return b.length>3 && (b[0]&255)==255 && (b[1]&255)==216;
-        if(mime.equals("image/png")) return b.length>8 && (b[0]&255)==137 && b[1]==80 && b[2]==78 && b[3]==71;
-        return b.length>4 && b[0]=='%' && b[1]=='P' && b[2]=='D' && b[3]=='F';
-    }
     public record ReviewItem(BigDecimal quantity,BigDecimal mrp,BigDecimal sellerPrice) {}
     public record ManualItem(String name,BigDecimal quantity,String unit,BigDecimal purchaseCost) {}
 }
