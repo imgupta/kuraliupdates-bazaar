@@ -48,7 +48,7 @@
 - Added focused service tests for healthy diagnostics, database/history degradation, and individual table-count failures.
 - Added the service test to the focused Maven CI regression set and documented the endpoint response in `docs/API.md`.
 
-### C2-004 — Seller application review service boundary (implemented; validation pending)
+### C2-004 — Seller application review service boundary (merged; exact-head validation passed)
 
 - Moved audit reads, administrator assignment validation and persistence, document review validation and persistence, audit writes, and quarantined-document download reads into `SellerApplicationReviewService`.
 - Preserved the four existing admin routes, request/response fields, active-admin assignment requirement, application/document scoping, clean-scan verification/download gate, rejection reason validation and download headers.
@@ -73,7 +73,7 @@
 - The C2-001 change intentionally does not claim that the broader C2 criteria are complete.
 
 
-### C2-005 — Seller document service boundary (implemented; validation pending)
+### C2-005 — Seller document service boundary (merged; exact-head validation passed)
 
 - Moved document-type/MIME/size/signature validation, document persistence, scanner configuration lookup, malware scan state transitions, seller-scoped metadata and document reads, rescan behavior, clean-scan enforcement, and verification updates into `SellerDocumentService`.
 - Kept seller bearer-session/profile checks, explicit administrator role checks, multipart binding and HTTP download response construction in `SellerDocumentController`.
@@ -82,7 +82,7 @@
 - Added `SellerDocumentServiceTest` to the focused Maven CI regression set and documented the endpoint contracts in `docs/API.md`.
 
 
-### C2-006 — Financial reconciliation detail read boundary
+### C2-006 — Financial reconciliation detail read boundary (merged; exact-head validation passed)
 
 - Added `SellerFinancialReconciliationReadService` for seller search, seller-scoped order financial detail, and invoice-notice outbox status reads.
 - Kept all existing HTTP routes, admin authorization checks, query normalization/length validation, response keys and 404 behavior unchanged.
@@ -90,3 +90,11 @@
 - Added focused service tests for bounded seller search, parameterized search, seller/order scoping, missing snapshot handling, financial child reads and disabled notice delivery semantics.
 - Added the service test to the focused Maven CI regression set.
 - The paginated reconciliation orders, summary, issue queries and invoice-PDF lookup remain in the controller for a subsequent separately tested extraction; no financial writes, ledger mutation, snapshot updates or schema changes are included.
+
+
+### C2-007 — Paginated reconciliation orders read boundary (implementation in progress)
+
+- Move the paginated seller/order reconciliation query, count query, optional order/payment/invoice filters and bounded offset pagination from `AdminSellerFinancialReconciliationController` into `SellerFinancialReconciliationReadService`.
+- Preserve the existing GET route, ADMIN authorization, date-range validation, page/size bounds, response keys (`items`, `total`, `page`, `size`), ordering, filter semantics and parameterized SQL.
+- Preserve seller scoping across invoice joins and financial ledger/charge subqueries. This is read-only and does not reconstruct missing snapshots or mutate financial records.
+- Add service tests for parameter binding, date upper-bound behavior, pagination metadata, invoice filters and invalid filter rejection.
