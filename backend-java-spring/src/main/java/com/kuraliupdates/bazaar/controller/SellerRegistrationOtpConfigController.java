@@ -32,12 +32,13 @@ public class SellerRegistrationOtpConfigController {
 
     @PutMapping("/admin/seller-registration/otp-settings")
     public Map<String, Object> update(@RequestBody Map<String, Boolean> body) {
-        if (body.get("emailOtpEnabled") == null || body.get("mobileOtpEnabled") == null) {
+        if (body == null || body.get("emailOtpEnabled") == null || body.get("mobileOtpEnabled") == null) {
             throw new org.springframework.web.server.ResponseStatusException(
                 org.springframework.http.HttpStatus.BAD_REQUEST, "Both email and mobile OTP settings are required");
         }
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !(auth.getPrincipal() instanceof UserEntity user)) {
+        if (auth == null || !(auth.getPrincipal() instanceof UserEntity user)
+                || user.getUserId() == null || user.getUserId().isBlank()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Authenticated administrator identity is required");
         }
         String actor = user.getUserId();
