@@ -146,9 +146,16 @@
 - No schema/Flyway, frontend, booking lifecycle, provider or deployment changes.
 - Added `DailyHelpConfigurationServiceTest` to focused backend CI. Exact-head frontend, backend, browser E2E/read-only staging smoke, CodeQL, dependency, OWASP ZAP and Docker security checks passed; PR #516 squash-merged at `7100fa394cdea66a8586b9d31c4cf61384a1727a`.
 
-### C2-013 — Admin delivery configuration service boundary (implementation in progress)
+### C2-013 — Admin delivery configuration service boundary (merged; exact-head validation passed)
 
-- Move the existing GET/PUT `/admin/delivery/configuration` SQL read, required-field and optional route-capacity validation, and transactional update from `AdminController` into the existing `DeliveryConfigurationService`.
-- Preserve every response alias, SQL column, numeric range, integer conversion, flag acceptance rule, optional-field fallback, ETA zero-to-null behavior and `maxDeliveryWindowGapMins` semantics. Keep the `/admin/**` security boundary and the current admin UI payload contract unchanged.
-- Keep runtime delivery/checkout/route consumers and their configuration read methods unchanged; this slice only moves the admin configuration read/write boundary. No schema/Flyway, frontend, payout snapshot, route lifecycle or deployment changes.
-- Add focused service tests, include them in backend CI and update the API reference.
+- Moved the existing GET/PUT `/admin/delivery/configuration` SQL read, required-field and optional route-capacity validation, and transactional update from `AdminController` into `DeliveryConfigurationService`.
+- Preserved every response alias, SQL column, numeric range, integer conversion, flag acceptance rule, optional-field fallback, ETA zero-to-null behavior and `maxDeliveryWindowGapMins` semantics. The `/admin/**` security boundary and current admin UI payload contract remain unchanged.
+- Kept runtime delivery/checkout/route consumers and their configuration read methods unchanged. No schema/Flyway, frontend, payout snapshot, route lifecycle or deployment changes.
+- Added focused service tests and backend CI coverage; exact-head frontend, backend, browser E2E/read-only staging smoke, CodeQL, dependency, OWASP ZAP and Docker security checks passed. PR #517 squash-merged at `3bd3f049fe980ec263bd1a00c86ed366697a41d8`.
+
+### C2-014 — Admin seller location review service boundary (implementation in progress)
+
+- Move seller lookup, coordinate validation/update, approval/rejection validation, seller persistence and the matching `ADMIN_ACCOUNT_AUDIT` insert from `AdminController` into `AdminSellerLocationReviewService`.
+- Preserve POST `/admin/sellers/{sellerId}/location`, the existing request and response fields, coordinate numeric/finite/range checks, approval coordinate requirement, rejection reason requirement/500-character limit, status codes and audit action/status/reason semantics.
+- Keep principal extraction and the `/admin/**` security boundary in the controller. Keep seller self-service address changes resetting `locationVerified=false` unchanged.
+- Preserve the existing AdminSellerManagement UI caller; add focused service tests, backend CI coverage and API/C2 documentation. No schema/Flyway, frontend, route, delivery, or deployment changes.
