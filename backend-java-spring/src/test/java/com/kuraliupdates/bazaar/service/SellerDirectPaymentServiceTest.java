@@ -31,6 +31,36 @@ class SellerDirectPaymentServiceTest {
     @InjectMocks private SellerDirectPaymentService service;
 
     @Test
+    void adminDestinationDirectoryRejectsUnsupportedVerificationFilterBeforeDatabaseRead() {
+        assertThrows(ApiException.class, () -> service.adminDestinations("UNKNOWN"));
+        verifyNoInteractions(jdbc);
+    }
+
+    @Test
+    void adminOrderIssueDirectoryRejectsUnsupportedStatusBeforeDatabaseRead() {
+        assertThrows(ApiException.class, () -> service.adminOrderIssues("PENDING"));
+        verifyNoInteractions(jdbc);
+    }
+
+    @Test
+    void complaintSuspensionPolicyRejectsNonPositiveAndExcessiveThresholdBeforeDatabaseAccess() {
+        assertThrows(ApiException.class, () -> service.updateComplaintSuspensionPolicy(null, "admin"));
+        assertThrows(ApiException.class, () -> service.updateComplaintSuspensionPolicy(0, "admin"));
+        assertThrows(ApiException.class, () -> service.updateComplaintSuspensionPolicy(51, "admin"));
+        verifyNoInteractions(jdbc);
+    }
+
+    @Test
+    void codUpdateRejectsMissingSellerWithoutWritingAuditOrConfiguration() {
+        when(jdbc.queryForList(contains("SELECT COD_ENABLED FROM SELLERS"), any(Object[].class)))
+                .thenReturn(List.of());
+
+        assertThrows(ApiException.class, () -> service.updateCodEnabled("missing-seller", true, "admin"));
+
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+    @Test
     void createsSellerOwnedPaymentFromVerifiedActiveDestinationAndSnapshotsAmount() {
         when(jdbc.queryForMap(anyString(), any(Object[].class)))
                 .thenReturn(Map.of("UPI_ID", "store@okaxis", "PAYEE_NAME", "Kurali Store"));
