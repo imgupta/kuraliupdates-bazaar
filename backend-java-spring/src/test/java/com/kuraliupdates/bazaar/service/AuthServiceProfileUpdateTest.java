@@ -55,13 +55,13 @@ class AuthServiceProfileUpdateTest {
         when(sessionRepository.findBySessionToken(AuthService.hashSessionToken(token)))
                 .thenReturn(Optional.of(activeSession(token)));
         when(userRepository.findById("user-1")).thenReturn(Optional.of(user));
-        when(addressService.findByUserId("user-1")).thenReturn(List.of());
     }
 
     @Test
     void profileUpdatePersistsOnlyFieldsResolvedFromTheActiveSession() {
         UserEntity user = user();
         stubActiveUser("session-token", user);
+        when(addressService.findByUserId("user-1")).thenReturn(List.of());
         when(userRepository.findByPhone("9876511111")).thenReturn(Optional.empty());
 
         var result = authService.updateCurrentUser("session-token",
