@@ -28,7 +28,7 @@
 | GET | `/admin/delivery/pending` | `AdminController.getPendingDeliveryAgents` | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING | Service boundary extracted; operation-level proof pending |
 | POST | `/admin/delivery/{agentId}/approve` | `AdminController.approveDeliveryAgent` | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING | Service boundary extracted; operation-level proof pending |
 | POST | `/admin/delivery/{agentId}/reject` | `AdminController.rejectDeliveryAgent` | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING | Service boundary extracted; operation-level proof pending |
-| GET | `/admin/daily-help/helpers` | `AdminController.getDailyHelpHelpers` | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING | Pending implementation/review |
+| GET | `/admin/daily-help/helpers` | `AdminController.getDailyHelpHelpers` | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING | Service boundary extracted; operation-level proof pending |
 | POST | `/admin/daily-help/helpers/{professionalId}/verification` | `AdminController.updateDailyHelpProfessionalVerification` | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING | Pending implementation/review |
 | POST | `/admin/daily-help/helpers/{professionalId}/availability` | `AdminController.updateDailyHelpProfessionalAvailability` | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING | Pending implementation/review |
 | GET | `/admin/daily-help/configuration` | `AdminController.getDailyHelpConfiguration` | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING | Service boundary extracted; operation-level proof pending |
