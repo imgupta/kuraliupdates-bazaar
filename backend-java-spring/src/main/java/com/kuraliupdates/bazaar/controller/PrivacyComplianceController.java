@@ -24,6 +24,7 @@ public class PrivacyComplianceController {
     @PostMapping("/me/privacy/notice-acknowledgement")
     public Map<String, Object> acknowledge(@RequestBody Map<String, String> body, Authentication auth) {
         UserEntity user = currentUser(auth);
+        if (body == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Privacy acknowledgement is required");
         return privacy.acknowledge(user.getUserId(), body);
     }
 
@@ -31,6 +32,7 @@ public class PrivacyComplianceController {
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Object> createRequest(@RequestBody Map<String, String> body, Authentication auth) {
         UserEntity user = currentUser(auth);
+        if (body == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Privacy request details are required");
         return privacy.createRequest(user.getUserId(), body);
     }
 
@@ -50,6 +52,7 @@ public class PrivacyComplianceController {
     public Map<String, Object> update(@PathVariable String id, @RequestBody Map<String, String> body,
             Authentication auth) {
         UserEntity admin = requireAdmin(auth);
+        if (body == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Privacy request update is required");
         return privacy.update(id, body, admin.getUserId());
     }
 
@@ -62,6 +65,7 @@ public class PrivacyComplianceController {
     @PutMapping("/admin/compliance/requirements")
     public Map<String, Object> configure(@RequestBody Map<String, String> values, Authentication auth) {
         UserEntity admin = requireAdmin(auth);
+        if (values == null || values.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one compliance setting is required");
         return privacy.configure(values, admin.getUserId());
     }
 
