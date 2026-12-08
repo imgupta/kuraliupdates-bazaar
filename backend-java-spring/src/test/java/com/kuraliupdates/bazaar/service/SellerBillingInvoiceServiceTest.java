@@ -93,6 +93,34 @@ class SellerBillingInvoiceServiceTest {
     }
 
     @Test
+    void sellerInvoiceDetailReturnsOnlySellerScopedLinesAndCreditDebitOutstandingProjection() {
+        List<Map<String, Object>> lines = List.of(Map.of("SOURCE_ID", "line-1"));
+        Map<String, Object> invoice = Map.of("INVOICE_ID", "invoice-1",
+                "CREDIT_NOTE_AMOUNT", new BigDecimal("5.00"),
+                "DEBIT_NOTE_AMOUNT", new BigDecimal("2.00"),
+                "OUTSTANDING_AMOUNT", new BigDecimal("17.00"));
+        when(jdbc.queryForList(contains("SELLER_BILLING_INVOICE_LINES"), any(Object[].class))).thenReturn(lines);
+        when(jdbc.queryForMap(contains("FROM SELLER_BILLING_INVOICES I WHERE"), any(Object[].class))).thenReturn(invoice);
+
+        Map<String, Object> result = new SellerBillingInvoiceService(jdbc)
+                .sellerInvoiceDetail("invoice-1", "seller-1");
+
+        assertEquals(invoice, result.get("invoice"));
+        assertEquals(lines, result.get("lines"));
+        verify(jdbc, never()).queryForObject(anyString(), eq(Integer.class), any(Object[].class));
+    }
+
+    @Test
+    void sellerInvoiceDetailReturnsNotFoundWhenNoLinesAndInvoiceIsNotOwned() {
+        when(jdbc.queryForList(contains("SELLER_BILLING_INVOICE_LINES"), any(Object[].class))).thenReturn(List.of());
+        when(jdbc.queryForObject(contains("SELECT COUNT(*) FROM SELLER_BILLING_INVOICES"),
+                eq(Integer.class), any(Object[].class))).thenReturn(0);
+
+        assertThrows(com.kuraliupdates.bazaar.exception.ApiException.class,
+                () -> new SellerBillingInvoiceService(jdbc).sellerInvoiceDetail("invoice-1", "seller-1"));
+    }
+
+    @Test
     void previewRejectsAnOpenBillingMonth() {
         LocalDate currentMonth = LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).withDayOfMonth(1);
         assertThrows(IllegalArgumentException.class,
