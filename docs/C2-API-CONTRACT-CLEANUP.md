@@ -368,3 +368,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Controller retains the same read helper signatures and all caller workflows; seller token remains hashed/time-limited and is never returned.
 - Added focused tests for admin projection/secret removal, valid/invalid token and expired/missing application; registered in backend CI.
 - No application token format, contact verification, application mutation, document lifecycle, schema/Flyway or deployment changes.
+
+
+### C2-039 — Seller purchase invoice detail and OCR classification read boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved seller-scoped purchase invoice header, ordered line-item projection, OCR text retrieval, parser classification and point-of-sale receipt review warning into SellerPurchaseInvoiceReadService.
+- Preserved GET /sellers/me/purchase-invoices/{invoiceId}, sellerId-scoped header/OCR queries, line ordering, response fields and SALES_RECEIPT reviewMessage behavior. Existing controller helper delegates to this service for other purchase invoice workflows too.
+- Added focused tests for seller-scoped detail projection and receipt classification; registered in backend CI.
+- No OCR execution/retry, invoice mutation, inventory posting, schema/Flyway, frontend or deployment changes.
