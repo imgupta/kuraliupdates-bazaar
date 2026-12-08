@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 @RestController
@@ -64,7 +65,7 @@ public class SellerBillingController {
                                            Authentication authentication) {
         requireAdmin(authentication);
         return topupService.decide(topupId, request == null ? null : request.decision(),
-                request == null ? null : request.note(), authentication.getName());
+                request == null ? null : request.note(), actorUserId(authentication));
     }
 
     @GetMapping("/sellers/me/billing/invoices")
@@ -86,8 +87,14 @@ public class SellerBillingController {
         SellerEntity seller=currentSeller(authorization);
         try {
             byte[] pdf=invoiceService.renderInvoicePdf(invoiceId,seller.getSellerId());
-            return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
-                    .header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=kuraliupdates-"+invoiceId+".pdf")
+            String safeInvoiceId = invoiceId == null ? "invoice" : invoiceId.replaceAll("[^A-Za-z0-9._-]", "_");
+            return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+                    .contentType(MediaType.APPLICATION_PDF)
+                    .header(HttpHeaders.CONTENT_DISPOSITION,
+                            org.springframework.http.ContentDisposition.attachment()
+                                    .filename("kuraliupdates-" + safeInvoiceId + ".pdf", StandardCharsets.UTF_8)
+                                    .build().toString())
+                    .header("X-Content-Type-Options", "nosniff")
                     .body(pdf);
         } catch(IllegalArgumentException ex) {
             throw new ApiException(HttpStatus.NOT_FOUND,ex.getMessage());
@@ -110,6 +117,14 @@ public class SellerBillingController {
         }
         return financialConfiguration.createSellerPlatformFeeRule(sellerId, request.model(), request.value(),
                 request.effectiveFrom(), request.changeReason(), request.evidenceReference(), authentication);
+    }
+
+    private String actorUserId(Authentication authentication) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof UserEntity user)
+                || user.getUserId() == null || user.getUserId().isBlank()) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Authenticated administrator session is required");
+        }
+        return user.getUserId();
     }
 
     private SellerEntity currentSeller(String authorization) {
