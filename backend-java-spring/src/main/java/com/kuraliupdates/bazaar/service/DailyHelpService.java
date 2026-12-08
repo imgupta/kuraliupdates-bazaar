@@ -491,6 +491,7 @@ public class DailyHelpService {
             String professionalId, DailyHelpProfessionalAvailabilityRequest request) {
         DailyHelpProfessionalEntity professional = getProfessionalEntity(professionalId);
         String status = request.status().trim().toUpperCase(java.util.Locale.ROOT);
+        // Keep the legacy mobile provider alias at the boundary; OFFLINE remains the canonical stored state.
         if ("UNAVAILABLE".equals(status)) status = "OFFLINE";
         if (!List.of("AVAILABLE", "OFFLINE").contains(status)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Availability must be AVAILABLE or OFFLINE");
