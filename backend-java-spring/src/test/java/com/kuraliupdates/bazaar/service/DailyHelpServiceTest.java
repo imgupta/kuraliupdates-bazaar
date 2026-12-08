@@ -69,6 +69,19 @@ class DailyHelpServiceTest {
     }
 
     @Test
+    void adminDailyHelpServiceDirectoryReturnsSortedRepositoryProjection() {
+        DailyHelpServiceEntity item = service();
+        when(serviceRepository.findAll(any(org.springframework.data.domain.Sort.class)))
+                .thenReturn(List.of(item));
+
+        var result = dailyHelpService.getAllServicesForAdmin();
+
+        assertEquals(1, result.size());
+        assertEquals("DH-CLEAN", result.get(0).id());
+        verify(serviceRepository).findAll(any(org.springframework.data.domain.Sort.class));
+    }
+
+    @Test
     void adminCanCreateDailyHelpServiceWithNormalizedFields() {
         DailyHelpServiceEntity saved = service();
         when(serviceRepository.save(any(DailyHelpServiceEntity.class))).thenReturn(saved);
