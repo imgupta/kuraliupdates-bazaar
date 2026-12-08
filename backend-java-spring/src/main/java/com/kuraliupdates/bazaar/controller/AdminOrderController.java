@@ -1,12 +1,7 @@
 package com.kuraliupdates.bazaar.controller;
 
 import com.kuraliupdates.bazaar.dto.order.OrderResponse;
-import com.kuraliupdates.bazaar.entity.OrderEntity;
-import com.kuraliupdates.bazaar.entity.ProductEntity;
 import com.kuraliupdates.bazaar.entity.UserEntity;
-import com.kuraliupdates.bazaar.repository.OrderRepository;
-import com.kuraliupdates.bazaar.repository.ProductRepository;
-import com.kuraliupdates.bazaar.service.SellerCommercialLedgerService;
 import com.kuraliupdates.bazaar.service.AdminOrderReadService;
 import com.kuraliupdates.bazaar.service.AdminOrderSupportService;
 import com.kuraliupdates.bazaar.service.AdminOrderFulfillmentService;
@@ -14,23 +9,15 @@ import com.kuraliupdates.bazaar.service.AdminOrderItemService;
 import com.kuraliupdates.bazaar.service.AdminOrderRefundService;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.*;
 
 @RestController
 @RequestMapping("/admin/orders")
 @RequiredArgsConstructor
 public class AdminOrderController {
-    private final OrderRepository orders;
-    private final ProductRepository products;
-    private final JdbcTemplate jdbc;
-    private final SellerCommercialLedgerService sellerCommercialLedgerService;
     private final AdminOrderReadService adminOrderReadService;
     private final AdminOrderSupportService adminOrderSupportService;
     private final AdminOrderFulfillmentService adminOrderFulfillmentService;
