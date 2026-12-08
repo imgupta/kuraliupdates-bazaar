@@ -489,3 +489,10 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Registered both controller tests and SellerBillingDebitNoteServiceTest/SellerBillingProofServiceTest in focused backend CI.
 - Preserved debit-note append-only and idempotent replay behavior without rewriting invoice totals. Proof listing remains metadata-only; proof bytes are returned only from the topup-scoped download route with Cache-Control no-store. No storage, schema, provider or deployment changes.
 - Dedicated browser E2E and generated OpenAPI parity remain evidence gates.
+### C2-055 — Admin seller onboarding CRM operation contracts (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled all eight seller-lead CRM routes to SellerOnboardingCRM direct fetches, AdminSellerOnboardingController, SellerOnboardingLeadService, `/admin/**` ROLE_ADMIN plus AdminMfaFilter step-up, server-derived admin actor, lead-scoped activity/notes, service state guards, focused tests and docs/API.md.
+- Extended AdminSellerOnboardingControllerTest to cover directory filters, assignee/summary/activity/note reads and authenticated-admin OTP resend. Added SellerOnboardingLeadServiceTest cases for terminal status transition rejection, blank note rejection and OTP resend only while contact verification remains pending.
+- Registered AdminSellerOnboardingControllerTest, AdminSellerOnboardingControllerSecurityTest and SellerOnboardingLeadServiceTest in focused backend CI.
+- Preserved active-admin-only assignee choices, bounded page size and activity history, explicit status transition graph, ISO local follow-up time, note/audit transaction, and actor attribution from the authenticated UserEntity (client-supplied actor is ignored). No OTP secret is returned in admin responses.
+- No route, schema, OTP provider, frontend wire contract or deployment changes. Dedicated browser E2E and generated OpenAPI parity remain evidence gates.
