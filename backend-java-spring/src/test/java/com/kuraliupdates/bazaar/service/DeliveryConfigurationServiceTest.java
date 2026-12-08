@@ -19,6 +19,15 @@ class DeliveryConfigurationServiceTest {
     @InjectMocks private DeliveryConfigurationService service;
 
     @Test
+    void buyerEtaReadsConfiguredValueWithoutInventingAnUnconfiguredPromise() {
+        when(jdbc.queryForObject("SELECT ESTIMATED_DELIVERY_MINS FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1",
+                Integer.class)).thenReturn(45, null);
+
+        assertEquals(45, service.estimatedDeliveryMins());
+        assertNull(service.estimatedDeliveryMins());
+    }
+
+    @Test
     void storePickupRequiresAnExplicitEnabledFlag() {
         when(jdbc.queryForObject(contains("STORE_PICKUP_ENABLED"), eq(Integer.class))).thenReturn(1);
         assertTrue(service.isStorePickupEnabled());
