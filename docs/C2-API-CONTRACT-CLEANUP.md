@@ -301,3 +301,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Preserved POST /sellers/me/prepaid-topups/{topupId}/proof, active seller session and seller identity resolution in controller, error statuses/messages, proof metadata response, stored hash and transaction boundary.
 - Added focused tests for valid PDF proof, sanitized filename/hash-bound insert, invalid signature/base64/oversize rejection and non-owned/non-pending top-up rejection. Registered in backend CI.
 - No storage-provider, schema/Flyway, frontend, payment-provider or deployment changes.
+
+
+### C2-031 — Seller billing credit-note issuance and prepaid restoration boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved credit-note validation, invoice owner resolution, seller-then-invoice row locking, deterministic SHA-256 idempotency key derivation, replay consistency checks, remaining invoice value cap, append-only credit-note insert, allocation restoration ordering, linked prepaid CREDIT ledger inserts, paid amount/status reconciliation and outstanding calculation into SellerBillingCreditNoteService.
+- Preserved POST /admin/seller-billing/invoices/{invoiceId}/credit-notes, ROLE_ADMIN check in controller, idempotency key scope (invoice + actor + key), 16–100 key length, 500-character reason limit, ₹1,000,000 amount cap, same-key replay/no-double-restoration behavior, immutable original invoice source and transaction boundary.
+- Existing SellerBillingCreditNoteTest now exercises the controller-to-service path for allocation restoration and idempotent replay; registered in backend CI.
+- No schema/Flyway, ledger rewriting, payment-provider, frontend or deployment changes.
