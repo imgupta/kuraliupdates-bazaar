@@ -21,6 +21,7 @@ import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpServiceAdminRequest;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpServiceAdminResponse;
 import com.kuraliupdates.bazaar.service.DailyHelpService;
 import com.kuraliupdates.bazaar.service.ReturnPolicyService;
+import com.kuraliupdates.bazaar.service.DailyHelpConfigurationService;
 import com.kuraliupdates.bazaar.repository.DailyHelpProfessionalRepository;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpProfessionalResponse;
 import org.springframework.data.domain.PageRequest;
@@ -60,6 +61,7 @@ public class AdminController {
     private final DailyHelpProfessionalRepository dailyHelpProfessionalRepository;
     private final JdbcTemplate jdbcTemplate;
     private final ReturnPolicyService returnPolicyService;
+    private final DailyHelpConfigurationService dailyHelpConfigurationService;
 
     @GetMapping("/buyers")
     @Operation(summary = "Get registered buyer accounts for the root admin")
@@ -286,28 +288,16 @@ public class AdminController {
 
 
     @GetMapping("/daily-help/configuration")
-    @Transactional(readOnly = true)
     @Operation(summary = "Read Daily Help booking configuration")
     public ResponseEntity<Map<String, Object>> getDailyHelpConfiguration() {
-        Integer minutes = jdbcTemplate.queryForObject(
-                "SELECT TO_NUMBER(CONFIG_VALUE) FROM KU_COMPLIANCE_CONFIG WHERE CONFIG_KEY = ?",
-                Integer.class, "DAILY_HELP_TURNAROUND_MINUTES");
-        return ResponseEntity.ok(Map.of("turnaroundBufferMinutes", minutes == null ? 15 : minutes));
+        return ResponseEntity.ok(dailyHelpConfigurationService.getConfiguration());
     }
 
     @PutMapping("/daily-help/configuration")
-    @Transactional
     @Operation(summary = "Update Daily Help booking configuration")
     public ResponseEntity<Map<String, Object>> updateDailyHelpConfiguration(
             @RequestBody Map<String, Object> payload) {
-        BigDecimal value = configDecimal(payload, "turnaroundBufferMinutes", BigDecimal.ZERO, new BigDecimal("120"));
-        int minutes = value.intValueExact();
-        jdbcTemplate.update("""
-                UPDATE KU_COMPLIANCE_CONFIG
-                   SET CONFIG_VALUE = ?, UPDATED_AT = CURRENT_TIMESTAMP
-                 WHERE CONFIG_KEY = 'DAILY_HELP_TURNAROUND_MINUTES'
-                """, String.valueOf(minutes));
-        return getDailyHelpConfiguration();
+        return ResponseEntity.ok(dailyHelpConfigurationService.updateConfiguration(payload));
     }
 
     @GetMapping("/returns/policies")
