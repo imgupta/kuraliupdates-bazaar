@@ -58,6 +58,52 @@ class SellerApplicationCommandServiceTest {
     }
 
     @Test
+    void adminCreateStoresDraftAndReturnsOneTimeContinuationToken() throws Exception {
+        when(mapper.writeValueAsString(any())).thenReturn("{\"ownerName\":\"Owner\"}");
+        when(jdbc.update(anyString(), any(Object[].class))).thenReturn(1);
+
+        Map<String, Object> result = service.createAdmin(Map.of("ownerName", "Owner",
+                "email", "owner@example.test", "phone", "9876543210", "shopName", "Kurali Store",
+                "agreementAccepted", true), "admin");
+
+        assertEquals("DRAFT", result.get("status"));
+        assertTrue(String.valueOf(result.get("sellerAccessToken")).length() >= 64);
+        verify(jdbc).update(contains("VALUES (?,?,?,?,?,'DRAFT'"), any(Object[].class));
+        verify(jdbc).update(contains("SELLER_APPLICATION_AUDIT"), any(Object[].class));
+    }
+
+    @Test
+    void adminUpdatePreservesVerifiedContactsAndReopensActionRequiredApplication() throws Exception {
+        Map<String, Object> current = Map.of("applicationId", "app-1", "status", "ACTION_REQUIRED",
+                "details", Map.of("ownerName", "Owner", "email", "owner@example.test",
+                        "phone", "9876543210", "shopName", "Old Shop", "leadId", "lead-1"));
+        Map<String, Object> updated = Map.of("applicationId", "app-1", "status", "IN_PROGRESS",
+                "details", Map.of("ownerName", "Owner", "email", "owner@example.test",
+                        "phone", "9876543210", "shopName", "New Shop", "leadId", "lead-1"));
+        when(readService.read("app-1", false, null)).thenReturn(current, updated);
+        when(mapper.writeValueAsString(any())).thenReturn("{\"shopName\":\"New Shop\"}");
+        when(jdbc.update(anyString(), any(Object[].class))).thenReturn(1);
+
+        Map<String, Object> result = service.updateAdmin("app-1", Map.of("shopName", "New Shop"), "admin");
+
+        assertEquals("IN_PROGRESS", result.get("status"));
+        verify(jdbc).update(contains("STATUS=?"), any(Object[].class));
+        verify(jdbc).update(contains("SELLER_APPLICATION_AUDIT"), any(Object[].class));
+    }
+
+    @Test
+    void applicantUpdateUsesTokenAndCannotChangeVerifiedContactDetails() throws Exception {
+        Map<String, Object> current = Map.of("applicationId", "app-1", "status", "IN_PROGRESS",
+                "details", Map.of("ownerName", "Owner", "email", "owner@example.test",
+                        "phone", "9876543210", "shopName", "Old Shop", "leadId", "lead-1"));
+        when(readService.read("app-1", true, "token")).thenReturn(current);
+        assertThrows(ApiException.class, () -> service.updateApplicant("app-1", "token",
+                Map.of("email", "attacker@example.test")));
+        verify(readService).read("app-1", true, "token");
+        verifyNoInteractions(jdbc);
+    }
+
+    @Test
     void submittedApplicationIsReadOnlyAndInvalidDetailsAreRejected() {
         when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class)))
                 .thenReturn(List.of(Map.of("id", "app-1", "status", "SUBMITTED")));
