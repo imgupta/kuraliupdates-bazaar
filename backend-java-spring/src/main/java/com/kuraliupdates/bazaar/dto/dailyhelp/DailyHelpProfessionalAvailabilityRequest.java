@@ -4,4 +4,4 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-public record DailyHelpProfessionalAvailabilityRequest(@NotBlank @Pattern(regexp = "(?i)AVAILABLE|OFFLINE") String status, @Size(max = 150) String locality) {}
+public record DailyHelpProfessionalAvailabilityRequest(@NotBlank @Pattern(regexp = "(?i)\\s*(AVAILABLE|OFFLINE)\\s*") String status, @Size(max = 150) String locality) {}
