@@ -460,6 +460,22 @@ class DailyHelpServiceTest {
     }
 
     @Test
+    void legacyUnavailableStatusIsNormalizedToOffline() {
+        DailyHelpProfessionalEntity professional = professional();
+        when(professionalRepository.findById("DHP-1")).thenReturn(Optional.of(professional));
+        when(professionalRepository.save(any(DailyHelpProfessionalEntity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = dailyHelpService.updateProfessionalAvailability("DHP-1",
+                new com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpProfessionalAvailabilityRequest(
+                        "UNAVAILABLE", "Kurali"));
+
+        assertEquals("OFFLINE", response.status());
+        assertEquals("OFFLINE", professional.getStatus());
+        verify(professionalRepository).save(professional);
+    }
+
+    @Test
     void bookingRejectsUnverifiedProfessionalEvenWhenSlotIsAvailable() {
         DailyHelpServiceEntity service = service();
         DailyHelpProfessionalEntity professional = professional();
