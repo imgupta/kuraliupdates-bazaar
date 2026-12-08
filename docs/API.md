@@ -153,6 +153,7 @@ Seller portal routes require a bearer seller session; sellerId is resolved from 
 | GET | `/sellers/me/commercial-terms` | Read seller commercial terms |
   - Commercial terms and commission ledger read projections delegate to SellerCommercialReadService; seller session ownership remains in the controller.
 | GET | `/sellers/me/subscription-invoices` | List subscription invoices |
+  - Requires an active SELLER bearer session; the seller profile is resolved from the authenticated stable userId and the read service filters by that sellerId. The response includes period, amount, status, due date and external payment reference fields. This is a read-only invoice history; it does not initiate or mark a payment.
 | GET | `/sellers/me/commission-ledger` | Read seller commission ledger |
 
 **SellerDocumentController**
