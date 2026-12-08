@@ -831,3 +831,14 @@ The privacy and compliance routes retain their existing paths and wire contracts
 ## Admin return policies
 
 The root-administrator-only **GET** `/admin/returns/policies` route lists configured policies ordered by category. **PUT** `/admin/returns/policies` creates or updates one policy with `category`, Boolean `returnable`, and whole-number `returnWindowDays`. Categories are uppercased and limited to 100 characters; accepted values are `*`, the existing alphanumeric category pattern, or `PRODUCT:[A-Z0-9_-]+`. Return windows are 1–90 days for returnable categories and 0–90 days when disabled. Each write records previous and new values plus the root administrator in the append-only `KU_RETURN_POLICY_EVENTS` audit table in the same transaction. The controller retains the root-admin authorization check; `ReturnPolicyService` owns validation and persistence. Routes and response fields are unchanged.
+
+
+## Admin Daily Help booking configuration
+
+The administrator configuration routes retain their existing contract:
+
+- **GET** `/admin/daily-help/configuration` returns `turnaroundBufferMinutes`; a stored null value continues to default to 15.
+- **PUT** `/admin/daily-help/configuration` accepts `turnaroundBufferMinutes` as a JSON number from 0 through 120 inclusive. Non-numeric and out-of-range values return 400; fractional values continue to require an exact whole-number conversion.
+- The update changes only `DAILY_HELP_TURNAROUND_MINUTES` in `KU_COMPLIANCE_CONFIG`, then returns the same response shape as the GET route.
+
+`DailyHelpConfigurationService` owns the JDBC read, validation and update transaction. The controller retains route binding and the existing admin security boundary. The setting continues to be consumed by Daily Help booking availability checks; no booking lifecycle, provider, schema, migration or frontend contract is changed.
