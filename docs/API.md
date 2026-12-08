@@ -295,6 +295,11 @@ The `__Host-ku_admin_stepup` cookie is HttpOnly, Secure, SameSite=Lax, Path=/ an
 - GET `/admin/sellers/subscription-invoices`
 - POST `/admin/sellers/{sellerId}/subscription-invoices/{invoiceId}/record-payment`
 
+Admin seller commercial-term and subscription-invoice routes require ROLE_ADMIN and a fresh AdminMfaFilter step-up. PUT `/admin/sellers/{sellerId}/commercial-terms` accepts `pricingModel`, `commissionRate`, `monthlyFee` and optional `effectiveFrom`; the service validates COMMISSION/SUBSCRIPTION/HYBRID terms, verifies seller existence, defaults the effective date in Asia/Kolkata and persists an effective-dated Oracle MERGE. POST `/admin/sellers/subscription-invoices/generate` accepts optional `periodStart`, defaults to the current IST month and creates idempotent subscription invoices plus matching subscription ledger entries for approved sellers with eligible SUBSCRIPTION/HYBRID terms. GET `/admin/sellers/subscription-invoices` optionally filters by sellerId; without it the admin sees the full invoice directory.
+
+POST `/admin/sellers/{sellerId}/subscription-invoices/{invoiceId}/record-payment` records an externally received payment only; it does not initiate a transfer. It accepts method UPI/BANK_TRANSFER/CASH/OTHER and a 4–100 character external reference, locks the seller-scoped ISSUED invoice, appends a negative PAYMENT ledger entry and marks the invoice PAID. Duplicate payment references return 409. No active admin UI caller was located for these four admin routes; the admin endpoints are retained for explicit governed operations. Seller self-service commercial-term and subscription-invoice reads remain separate seller-owned routes.
+
+
 **SellerBillingController / SellerBillingCompletionController**
 - GET `/sellers/me/billing`; POST `/sellers/me/prepaid-topups`
   - The seller billing summary projection (prepaid balances, charges, invoices, top-ups and outstanding values) delegates to SellerBillingSummaryService; seller session ownership is resolved in the controller.
