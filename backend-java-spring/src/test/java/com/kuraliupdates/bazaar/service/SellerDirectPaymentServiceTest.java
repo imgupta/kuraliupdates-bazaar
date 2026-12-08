@@ -17,6 +17,7 @@ import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
 import java.util.Map;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -70,6 +71,30 @@ class SellerDirectPaymentServiceTest {
         assertEquals(true, result.get("codEnabled"));
         assertEquals(true, result.get("upiEnabled"));
         verify(jdbc).queryForMap(contains("s.STATUS='APPROVED' AND s.STORE_OPEN=1"), any(Object[].class));
+    }
+
+    @Test
+    void buyerPaymentViewUsesOrderAndAuthenticatedBuyerCompositeScope() {
+        Map<String,Object> payment = new java.util.HashMap<>();
+        payment.put("PAYMENT_ID", "payment-1");
+        payment.put("ORDER_ID", "order-1");
+        payment.put("CHECKOUT_GROUP_ID", "group-1");
+        payment.put("EXPECTED_AMOUNT", new BigDecimal("50.00"));
+        payment.put("CURRENCY", "INR");
+        payment.put("UPI_ID_SNAPSHOT", "seller@upi");
+        payment.put("PAYEE_NAME_SNAPSHOT", "Seller");
+        payment.put("PAYMENT_STATUS", "AWAITING_PAYMENT");
+        payment.put("REFUND_STATUS", "NOT_REQUESTED");
+        when(jdbc.queryForMap(contains("WHERE p.ORDER_ID=? AND p.BUYER_USER_ID=?"), any(Object[].class)))
+                .thenReturn(payment);
+        when(upiIntentLinkFactory.create("payment-1", "order-1", new BigDecimal("50.00"),
+                "seller@upi", "Seller")).thenReturn("upi://pay?pa=seller@upi");
+
+        Map<String,Object> result = service.buyerPayment("order-1", "buyer-1");
+
+        assertEquals("order-1", result.get("orderId"));
+        assertEquals("upi://pay?pa=seller@upi", result.get("upiIntentUri"));
+        verify(jdbc).queryForMap(contains("WHERE p.ORDER_ID=? AND p.BUYER_USER_ID=?"), any(Object[].class));
     }
 
     @Test
