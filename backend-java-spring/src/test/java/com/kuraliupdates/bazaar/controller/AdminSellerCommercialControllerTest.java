@@ -43,7 +43,7 @@ class AdminSellerCommercialControllerTest {
     @Test
     void subscriptionInvoiceGenerationNormalizesRequestedPeriodAndDelegates() {
         var actor = admin();
-        when(billing.generateInvoices(LocalDate.of(2027, 1, 1))).thenReturn(3);
+        when(billing.generateInvoices(LocalDate.of(2027, 1, 18))).thenReturn(3);
 
         Map<String,Object> result = controller.generateSubscriptionInvoices(
                 LocalDate.of(2027, 1, 18), actor);
