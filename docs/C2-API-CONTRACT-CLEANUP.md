@@ -277,3 +277,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Preserved seller ownership resolution in the controller, existing SQL predicates and ordering/limits, calculation/rounding semantics, invoice service integration, response keys and explicit notice that customer delivery fees are not seller charges.
 - Added a focused service projection test and registered it in backend CI.
 - No schema/Flyway, billing rule, financial ledger, payment provider, frontend or deployment changes.
+
+
+### C2-028 — Prepaid top-up request-information and seller-resubmission boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved admin request-for-information and seller resubmission validation/state-transition SQL into SellerPrepaidTopupReviewService.
+- Preserved POST /admin/seller-billing/topups/{topupId}/request-info and POST /sellers/me/prepaid-topups/{topupId}/resubmit, admin authority and seller-session ownership checks in the controller, trimmed required notes, allowed source states, pending top-up requirement, sellerId predicate and response fields.
+- Added service tests for valid transitions, seller scoping, blank-note rejection and invalid-state conflict; registered in backend CI.
+- No schema/Flyway, financial ledger, payment provider, frontend or deployment changes.
