@@ -1,7 +1,5 @@
 package com.kuraliupdates.bazaar.controller;
 
-import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.ObjectMapper;
 import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.service.MalwareScanner;
 import com.kuraliupdates.bazaar.service.AuthService;
@@ -21,8 +19,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -34,7 +30,6 @@ public class SellerApplicationController {
             "SHOP_FRONT_PHOTO", "SHOP_INTERIOR_PHOTO", "TRADE_LICENSE", "UDYAM_CERTIFICATE");
     private static final Set<String> MIMES = Set.of("application/pdf", "image/jpeg", "image/png");
     private final JdbcTemplate jdbc;
-    private final ObjectMapper mapper;
     private final MalwareScanner scanner;
     private final AuthService authService;
     private final SellerOnboardingLeadService sellerLeads;
@@ -202,27 +197,6 @@ public class SellerApplicationController {
         catch (org.springframework.dao.EmptyResultDataAccessException ex) { return fallback; }
     }
 
-    private void ensureVerifiedContactsUnchanged(Map<String,Object> original,Map<String,Object> updated) {
-        if (original == null || text(original,"leadId").isBlank()) return;
-        if (!text(original,"email").equalsIgnoreCase(text(updated,"email"))
-                || !text(original,"phone").replaceAll("\\D","").equals(text(updated,"phone").replaceAll("\\D",""))) {
-            throw new ApiException(HttpStatus.CONFLICT,"Verified email and mobile cannot be changed on a linked application. Restart contact verification for updated details.");
-        }
-    }
-
-    private void validate(Map<String,Object> body) {
-        for(String key:List.of("ownerName","email","phone","shopName"))
-            if(text(body,key).isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST,key+" is required");
-        if(text(body,"ownerName").length()>150 || text(body,"shopName").length()>150 ||
-                text(body,"email").length()>254 || text(body,"phone").replaceAll("\\D","").length()!=10)
-            throw new ApiException(HttpStatus.BAD_REQUEST,"Check owner, shop, email and 10-digit mobile details");
-        if(!text(body,"email").matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"))
-            throw new ApiException(HttpStatus.BAD_REQUEST,"Enter a valid email address");
-    }
-    private String text(Map<String,Object> map,String key) { return Objects.toString(map.get(key),"").trim(); }
-    private String json(Map<String,Object> map) { try{return mapper.writeValueAsString(map);}catch(Exception e){throw new ApiException(HttpStatus.BAD_REQUEST,"Invalid application details");} }
-    private String like(String term) { return term.isBlank()?"%":"%"+term.replace("%","\\%").replace("_","\\_")+"%"; }
-    private String hash(String value) { try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));}catch(Exception e){throw new IllegalStateException(e);} }
     private void audit(String id,String actor,String action,String details) { jdbc.update("INSERT INTO SELLER_APPLICATION_AUDIT (AUDIT_ID,APPLICATION_ID,ACTOR,ACTION,DETAILS,CREATED_AT) VALUES (?,?,?,?,?,?)","saud-"+UUID.randomUUID(),id,actor,action,details,LocalDateTime.now()); }
     private void requireAdmin(Authentication auth) { if(auth==null||auth.getAuthorities().stream().noneMatch(a->"ROLE_ADMIN".equals(a.getAuthority()))) throw new ApiException(HttpStatus.FORBIDDEN,"Administrator access required"); }
     private boolean signature(String mime,byte[] b) {
