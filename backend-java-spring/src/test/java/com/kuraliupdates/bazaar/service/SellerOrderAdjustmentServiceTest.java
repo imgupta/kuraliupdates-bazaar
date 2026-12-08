@@ -68,6 +68,38 @@ class SellerOrderAdjustmentServiceTest {
     }
 
     @Test
+    void buyerAdjustmentCasesRequireOwnedOrderAndReturnOnlyOwnedBatchItems() {
+        UserEntity buyer = UserEntity.builder().userId("buyer-1").build();
+        Map<String,Object> batch = new java.util.HashMap<>();
+        batch.put("batchId", "batch-1");
+        batch.put("orderId", "order-1");
+        when(jdbc.queryForList(contains("SELECT ORDER_ID FROM ORDERS"), any(Object[].class)))
+                .thenReturn(List.of(Map.of("ORDER_ID", "order-1")));
+        when(jdbc.queryForList(contains("FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE ORDER_ID=? AND BUYER_USER_ID=?"),
+                any(Object[].class))).thenReturn(List.of(batch));
+        when(jdbc.queryForList(contains("FROM SELLER_ORDER_ADJUSTMENT_ITEMS"), any(Object[].class)))
+                .thenReturn(List.of(Map.of("itemId", "item-1")));
+
+        var result = service.buyerCases("order-1", buyer);
+
+        assertEquals(1, result.size());
+        assertEquals("batch-1", result.get(0).get("batchId"));
+        assertEquals(1, ((List<?>) result.get(0).get("items")).size());
+    }
+
+    @Test
+    void buyerAdjustmentCasesHideOrdersOwnedByAnotherAccount() {
+        UserEntity buyer = UserEntity.builder().userId("buyer-1").build();
+        when(jdbc.queryForList(contains("SELECT ORDER_ID FROM ORDERS"), any(Object[].class)))
+                .thenReturn(List.of());
+
+        ApiException error = assertThrows(ApiException.class, () -> service.buyerCases("other-order", buyer));
+
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatus());
+        verify(jdbc, never()).queryForList(contains("FROM SELLER_ORDER_ADJUSTMENT_BATCHES"), any(Object[].class));
+    }
+
+    @Test
     void rejectsRefundDestinationSubmissionForAnotherBuyersBatch() {
         when(jdbc.queryForMap(contains("BUYER_USER_ID=? FOR UPDATE"), any(Object[].class)))
                 .thenThrow(new EmptyResultDataAccessException(1));
