@@ -37,7 +37,7 @@ public class SellerCreditPolicyController {
             @RequestBody SellerCreditPolicyService.PolicyChange request, Authentication actor) {
         requireAdmin(actor);
         try {
-            return creditPolicies.updatePolicy(sellerId, request, actor.getName());
+            return creditPolicies.updatePolicy(sellerId, request, actorUserId(actor));
         } catch (IllegalArgumentException ex) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ex.getMessage());
         } catch (org.springframework.dao.EmptyResultDataAccessException ex) {
@@ -51,7 +51,7 @@ public class SellerCreditPolicyController {
         if (request == null) throw new ApiException(HttpStatus.BAD_REQUEST, "Enforcement configuration is required");
         try {
             return creditPolicies.updateEnforcementMode(request.mode(), request.changeReason(),
-                    request.evidenceReference(), actor.getName());
+                    request.evidenceReference(), actorUserId(actor));
         } catch (IllegalArgumentException ex) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ex.getMessage());
         }
@@ -74,6 +74,14 @@ public class SellerCreditPolicyController {
         } catch (IllegalArgumentException ex) {
             throw new ApiException(HttpStatus.NOT_FOUND, ex.getMessage());
         }
+    }
+
+    private String actorUserId(Authentication actor) {
+        if (actor == null || !(actor.getPrincipal() instanceof UserEntity user)
+                || user.getUserId() == null || user.getUserId().isBlank()) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Authenticated administrator session is required");
+        }
+        return user.getUserId();
     }
 
     private SellerEntity currentSeller(String authorization) {
