@@ -207,3 +207,12 @@
 - Added focused service tests and registered AdminOrderReadServiceTest in the backend CI regression set.
 - Left order edits, checkout-group cancellation, inventory restoration, item quantity/financial recalculation, refund requests, refund processing, commission ledger reversal, audit and customer-notice writes unchanged in the controller. These mutations need a dedicated invariant-preserving extraction and are not claimed complete by this slice.
 - No schema/Flyway, frontend, payment-provider, financial snapshot, ledger or deployment changes.
+
+
+### C2-020 — Admin order internal-note write boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved internal support-note validation, note insert and matching ORDER_EVENT insert from AdminOrderController into transactional AdminOrderSupportService.addInternalNote(...).
+- Preserved POST /admin/orders/{orderId}/notes, root-admin authorization, 1–2000 character trimmed note validation, response fields, actor email, event type/details and shared timestamp.
+- Kept the note row and audit event in one transaction so partial writes cannot commit.
+- Added focused service tests for valid note/audit writes, blank/oversized rejection and missing-order behavior; registered the test in backend CI.
+- No schema/Flyway, frontend, customer-notice, refund, inventory or deployment changes.
