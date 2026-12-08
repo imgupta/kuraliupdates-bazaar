@@ -138,9 +138,17 @@
 - Keep policy mutation and its event record in one transaction. No schema, migration, frontend or deployment changes.
 
 
-### C2-012 — Daily Help configuration service boundary (implementation in progress)
+### C2-012 — Daily Help configuration service boundary (merged; exact-head validation passed)
 
 - Move the administrator Daily Help turnaround-configuration JDBC read, numeric/range validation and update from `AdminController` into `DailyHelpConfigurationService`.
 - Preserve GET/PUT `/admin/daily-help/configuration`, the `turnaroundBufferMinutes` response key, null-value default of 15, accepted numeric range 0–120, exact whole-number conversion behavior and existing SQL setting key.
 - Keep the existing admin route security boundary and preserve the setting's use by Daily Help booking availability checks. Add focused service tests and the backend CI regression entry.
 - No schema/Flyway, frontend, booking lifecycle, provider or deployment changes.
+- Added `DailyHelpConfigurationServiceTest` to focused backend CI. Exact-head frontend, backend, browser E2E/read-only staging smoke, CodeQL, dependency, OWASP ZAP and Docker security checks passed; PR #516 squash-merged at `7100fa394cdea66a8586b9d31c4cf61384a1727a`.
+
+### C2-013 — Admin delivery configuration service boundary (implementation in progress)
+
+- Move the existing GET/PUT `/admin/delivery/configuration` SQL read, required-field and optional route-capacity validation, and transactional update from `AdminController` into the existing `DeliveryConfigurationService`.
+- Preserve every response alias, SQL column, numeric range, integer conversion, flag acceptance rule, optional-field fallback, ETA zero-to-null behavior and `maxDeliveryWindowGapMins` semantics. Keep the `/admin/**` security boundary and the current admin UI payload contract unchanged.
+- Keep runtime delivery/checkout/route consumers and their configuration read methods unchanged; this slice only moves the admin configuration read/write boundary. No schema/Flyway, frontend, payout snapshot, route lifecycle or deployment changes.
+- Add focused service tests, include them in backend CI and update the API reference.

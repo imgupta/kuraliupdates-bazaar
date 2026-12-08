@@ -260,6 +260,7 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 - GET/POST `/admin/daily-help/services`; PUT `/admin/daily-help/services/{serviceId}`
 - GET `/admin/accounts`; POST `/admin/accounts/{userId}/status`, `/admin/accounts/{userId}/revoke-sessions`; GET `/admin/accounts/{userId}/audit`
 - GET/PUT `/admin/delivery/configuration`
+  - Admin GET returns the current `DELIVERY_CONFIGURATION` read model (delivery radius, batch capacity, route limits, customer charges, rider payouts, pickup/OTP/ETA flags, route-capacity controls and `updatedAt`). Admin PUT validates required numeric/boolean fields and optional route-capacity fields, persists the full configuration transactionally, and returns the same read model. Existing `/admin/**` role boundary and runtime delivery consumers are unchanged.
 - POST `/admin/sellers/{sellerId}/location`
 
 **AdminMfaController**
