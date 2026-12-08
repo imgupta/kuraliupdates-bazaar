@@ -22,6 +22,7 @@ import static org.mockito.Mockito.*;
 class SellerApplicationCommandServiceTest {
     @Mock private JdbcTemplate jdbc;
     @Mock private ObjectMapper mapper;
+    @Mock private SellerApplicationReadService readService;
     @InjectMocks private SellerApplicationCommandService service;
 
     private static UserEntity user() {
