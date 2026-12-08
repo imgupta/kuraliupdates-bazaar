@@ -527,6 +527,9 @@ For every controller-bound DTO, include source path and all record fields. Map/J
 - GET /admin/seller-leads/{leadId}/notes
 - POST /admin/seller-leads/{leadId}/notes (Map keys note, outcome, followUpAt)
 
+All seller-lead CRM routes above require ROLE_ADMIN and a fresh AdminMfaFilter step-up. SellerOnboardingLeadService owns the lead queries, status transitions, OTP resend, notes and audit persistence. The directory clamps page to >=0 and size to 1–100; assignees are restricted to active admin users; activity combines bounded lead/application audit histories. Resend is allowed only while the lead remains STARTED. PATCH accepts assignedTo/status/followUpAt/outcome, validates the lead transition graph and active-admin assignee, parses ISO local date-time and records the authenticated admin userId as actor (any body actor is ignored). Notes are lead-scoped; note text is required and limited to 2000 characters, and note/audit writes share a transaction.
+
+
 **AdminSellerPaymentController** (base /admin/payment-destinations):
 - GET /admin/payment-destinations (optional status)
 - GET /admin/payment-destinations/order-issues (optional status)
