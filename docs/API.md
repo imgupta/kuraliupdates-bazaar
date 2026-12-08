@@ -172,6 +172,9 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
   - The service validates the hashed, time-limited X-Seller-Application-Token using constant-time comparison and removes token metadata from the response.
 | GET | `/admin/seller-applications/{id}/documents` | Admin application documents |
 | GET | `/seller-applications/{id}/documents` | Applicant application documents |
+| POST | `/admin/seller-applications/{id}/documents` | Admin upload application document |
+| POST | `/seller-applications/{id}/documents` | Applicant upload application document |
+  - Document upload (quarantine insert, malware scan state, audit) and metadata listing delegate to SellerApplicationReviewService; applicant token and post-submission editability checks remain in controller.
 | POST | `/admin/seller-applications/{id}/submit` | Admin submit application |
 | POST | `/seller-applications/{id}/submit` | Applicant submit application |
   - Shared submission validation, clean document gates, seller agreement/verified lead requirement, state transition and audit write delegate to SellerApplicationSubmissionService.
