@@ -36,6 +36,7 @@ class AdminSellerOperationsServiceTest {
     void sellerProfileUpdateRequiresRootAdminAndWritesAudit() {
         SellerEntity seller = seller();
         when(sellerRepository.findById("SELLER-1")).thenReturn(Optional.of(seller));
+        when(sellerRepository.save(seller)).thenReturn(seller);
         var error = assertThrows(ApiException.class,
                 () -> service.updateSellerProfile("SELLER-1", Map.of(), UserEntity.builder().isAdmin(0).build()));
         assertEquals(403, error.getStatus().value());
