@@ -255,6 +255,7 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 - GET `/admin/sellers/pending`; POST `/admin/sellers/{sellerId}/approve`, `/admin/sellers/{sellerId}/reject`
 - GET `/admin/delivery/pending`; POST `/admin/delivery/{agentId}/approve`, `/admin/delivery/{agentId}/reject`
 - GET `/admin/daily-help/helpers`; POST `/admin/daily-help/helpers/{professionalId}/verification`, `/admin/daily-help/helpers/{professionalId}/availability`
+  - The helpers directory read is delegated to DailyHelpService.getAllProfessionalsForAdmin(); the controller retains the existing /admin/** security boundary and response DTO.
 - GET/PUT `/admin/daily-help/configuration`
 - GET/PUT `/admin/returns/policies`
 - GET/POST `/admin/daily-help/services`; PUT `/admin/daily-help/services/{serviceId}`
