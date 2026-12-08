@@ -2,6 +2,7 @@ package com.kuraliupdates.bazaar.controller;
 
 import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.service.SellerBillingInvoiceService;
+import com.kuraliupdates.bazaar.service.SellerFinancialReconciliationReadService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -20,27 +21,14 @@ import java.util.*;
 public class AdminSellerFinancialReconciliationController {
     private final JdbcTemplate jdbc;
     private final SellerBillingInvoiceService invoices;
+    private final SellerFinancialReconciliationReadService reconciliationReads;
 
     @GetMapping("/admin/seller-financial-reconciliation/sellers")
     public List<Map<String,Object>> sellers(@RequestParam(required=false) String q, Authentication actor) {
         requireAdmin(actor);
         String term = q == null ? "" : q.trim().toUpperCase(Locale.ROOT);
         if (term.length() > 100) throw bad("Search text is too long");
-        if (term.isEmpty()) {
-            return jdbc.queryForList("""
-                SELECT SELLER_ID,STORE_NAME,OWNER_NAME,EMAIL,GST_NUMBER,STATUS
-                FROM SELLERS ORDER BY STORE_NAME,SELLER_ID FETCH FIRST 50 ROWS ONLY
-                """);
-        }
-        String pattern = "%" + term + "%";
-        return jdbc.queryForList("""
-            SELECT SELLER_ID,STORE_NAME,OWNER_NAME,EMAIL,GST_NUMBER,STATUS
-            FROM SELLERS
-            WHERE UPPER(SELLER_ID) LIKE ? OR UPPER(STORE_NAME) LIKE ?
-               OR UPPER(OWNER_NAME) LIKE ? OR UPPER(EMAIL) LIKE ?
-            ORDER BY STORE_NAME,SELLER_ID
-            FETCH FIRST 50 ROWS ONLY
-            """, pattern, pattern, pattern, pattern);
+        return reconciliationReads.sellers(term);
     }
 
     @GetMapping("/admin/seller-financial-reconciliation/sellers/{sellerId}/orders")
@@ -200,28 +188,7 @@ public class AdminSellerFinancialReconciliationController {
     public Map<String,Object> orderDetail(@PathVariable String sellerId, @PathVariable String orderId,
             Authentication actor) {
         requireAdmin(actor);
-        List<Map<String,Object>> snapshots = jdbc.queryForList("""
-            SELECT F.*,O.STATUS ORDER_STATUS,O.PAYMENT_STATUS,O.PLACED_AT
-            FROM ORDER_FINANCIAL_SNAPSHOTS F JOIN ORDERS O ON O.ORDER_ID=F.ORDER_ID
-            WHERE O.SELLER_ID=? AND O.ORDER_ID=?
-            """, sellerId, orderId);
-        if (snapshots.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "Order financial snapshot not found");
-        Map<String,Object> result = new LinkedHashMap<>();
-        result.put("snapshot", snapshots.get(0));
-        result.put("components", jdbc.queryForList("""
-            SELECT COMPONENT_KEY,COMPONENT_TYPE,SOURCE_TYPE,SOURCE_ID,PRODUCT_ID,DESCRIPTION,
-                   BASIS_AMOUNT,RATE,TAX_AMOUNT,AMOUNT,TAX_STATUS,TAX_RULE_ID,DISPLAY_ORDER
-            FROM ORDER_FINANCIAL_COMPONENTS WHERE ORDER_ID=? ORDER BY DISPLAY_ORDER,COMPONENT_KEY
-            """, orderId));
-        result.put("commissionLedger", jdbc.queryForList("""
-            SELECT LEDGER_ID,ENTRY_TYPE,BASIS_AMOUNT,RATE,AMOUNT,DESCRIPTION,CREATED_AT
-            FROM SELLER_COMMISSION_LEDGER WHERE SELLER_ID=? AND ORDER_ID=? ORDER BY CREATED_AT,LEDGER_ID
-            """, sellerId, orderId));
-        result.put("sellerCharges", jdbc.queryForList("""
-            SELECT CHARGE_ID,CHARGE_TYPE,BASIS_AMOUNT,RATE,AMOUNT,DESCRIPTION,CREATED_AT
-            FROM SELLER_ORDER_CHARGES WHERE SELLER_ID=? AND ORDER_ID=? ORDER BY CREATED_AT,CHARGE_ID
-            """, sellerId, orderId));
-        return result;
+        return reconciliationReads.orderDetail(sellerId, orderId);
     }
 
     @GetMapping("/admin/seller-billing/sellers/{sellerId}/invoices/preview")
@@ -253,19 +220,7 @@ public class AdminSellerFinancialReconciliationController {
     @GetMapping("/admin/seller-billing/invoices/{invoiceId}/email-status")
     public Map<String,Object> emailStatus(@PathVariable String invoiceId, Authentication actor) {
         requireAdmin(actor);
-        List<Map<String,Object>> rows = jdbc.queryForList("""
-            SELECT NOTICE_ID,STATUS,ATTEMPTS,NEXT_ATTEMPT_AT,SENT_AT,LAST_ERROR,CREATED_AT
-            FROM SELLER_BILLING_NOTICE_OUTBOX
-            WHERE EVENT_TYPE='SELLER_INVOICE_ISSUED' AND EVENT_REFERENCE=?
-            """, invoiceId);
-        if (rows.isEmpty()) return Map.of("invoiceId", invoiceId, "status", "NOT_QUEUED",
-            "deliveryEnabled", false, "sent", false);
-        Map<String,Object> result = new LinkedHashMap<>(rows.get(0));
-        result.put("invoiceId", invoiceId);
-        result.put("deliveryEnabled", false);
-        result.put("sent", "SENT".equals(String.valueOf(result.get("STATUS"))));
-        result.put("notice", "No configured provider worker is present; PENDING means queued, not delivered.");
-        return result;
+        return reconciliationReads.emailStatus(invoiceId);
     }
 
     private void appendFilters(StringBuilder where, List<Object> args,
