@@ -6,6 +6,7 @@ import com.kuraliupdates.bazaar.entity.UserEntity;
 import com.kuraliupdates.bazaar.repository.OrderRepository;
 import com.kuraliupdates.bazaar.repository.ProductRepository;
 import com.kuraliupdates.bazaar.service.SellerCommercialLedgerService;
+import com.kuraliupdates.bazaar.service.AdminOrderRefundService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,6 +33,7 @@ class AdminOrderRefundCommissionBasisTest {
     @Mock private ProductRepository products;
     @Mock private JdbcTemplate jdbc;
     @Mock private SellerCommercialLedgerService ledger;
+    @InjectMocks private AdminOrderRefundService refundService;
     @InjectMocks private AdminOrderController controller;
 
     private OrderEntity order() {
