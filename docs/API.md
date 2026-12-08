@@ -279,6 +279,7 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 - GET `/sellers/me/billing`; POST `/sellers/me/prepaid-topups`
   - The seller billing summary projection (prepaid balances, charges, invoices, top-ups and outstanding values) delegates to SellerBillingSummaryService; seller session ownership is resolved in the controller.
 - GET `/sellers/me/billing/invoices`, `/sellers/me/billing/invoices/{invoiceId}`, `/sellers/me/billing/invoices/{invoiceId}/pdf`
+  - Invoice detail lines and credit/debit-note-aware outstanding projection delegate to SellerBillingInvoiceService; invoiceId access is scoped to the authenticated sellerId.
   - Invoice list/detail read models include `CREDIT_NOTE_AMOUNT`, `DEBIT_NOTE_AMOUNT` and `OUTSTANDING_AMOUNT`; the original statement total remains unchanged.
 - GET `/sellers/me/billing/payment-instructions`
   - Active instruction reads and admin instruction replacement/deactivation writes delegate to SellerBillingInstructionsService; seller-session and ROLE_ADMIN checks remain in the controller, and the deactivate-then-insert sequence remains transactional.
