@@ -4,6 +4,8 @@ import com.kuraliupdates.bazaar.dto.financial.BuyerPlatformFeeRuleDraftRequest;
 import com.kuraliupdates.bazaar.dto.financial.AdminSellerTaxProfileDraftRequest;
 import com.kuraliupdates.bazaar.dto.financial.FinancialRuleApprovalRequest;
 import com.kuraliupdates.bazaar.dto.financial.KuLegalTaxProfileDraftRequest;
+import com.kuraliupdates.bazaar.dto.financial.TaxRuleDraftRequest;
+import com.kuraliupdates.bazaar.dto.financial.DeliveryFinancialClassificationDraftRequest;
 import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.financial.contract.FinancialContract;
 import org.junit.jupiter.api.Test;
@@ -51,6 +53,61 @@ class AdminFinancialConfigurationServiceTest {
                 Map.of("rate", "not-a-number", "changeReason", "Reason",
                         "evidenceReference", "Evidence"), actor));
         verifyNoInteractions(jdbc);
+    }
+
+    @Test
+    void taxRuleDraftIsAuditedAndRemainsInactive() {
+        when(actor.getName()).thenReturn("admin-test");
+        TaxRuleDraftRequest request = new TaxRuleDraftRequest(
+                "PRODUCT_GST", FinancialContract.ChargeCode.PRODUCT_GST,
+                FinancialContract.TaxSupplyType.GOODS, FinancialContract.TaxApplicability.UNRESOLVED,
+                new BigDecimal("18.0000"), FinancialContract.PriceMode.UNCONFIGURED,
+                FinancialContract.JurisdictionMode.UNRESOLVED, null, null,
+                LocalDate.of(2026, 12, 1), null, "Tax classification review", "TAX-REF-001");
+
+        Map<String,Object> result = service.createTaxRule(request, actor);
+
+        assertEquals("DRAFT", result.get("reviewStatus"));
+        assertEquals(false, result.get("approved"));
+        assertEquals(false, result.get("active"));
+        verify(jdbc).update(contains("INSERT INTO GST_TAX_RULES"), any(Object[].class));
+        verify(jdbc).update(contains("INSERT INTO FINANCIAL_CONFIGURATION_AUDIT"), any(Object[].class));
+    }
+
+    @Test
+    void deliveryClassificationDraftRejectsUnsupportedSellerSuppliedModelBeforePersistence() {
+        DeliveryFinancialClassificationDraftRequest request = new DeliveryFinancialClassificationDraftRequest(
+                FinancialContract.SupplierModel.SELLER_SUPPLIED,
+                FinancialContract.Collector.SELLER,
+                FinancialContract.Beneficiary.SELLER,
+                FinancialContract.RevenueRecognition.NOT_KU_REVENUE,
+                FinancialContract.PriceMode.UNCONFIGURED,
+                null, null, null, LocalDate.of(2026, 12, 1), null,
+                "Classification review", "DELIVERY-REF-001");
+
+        assertThrows(ApiException.class, () -> service.createDeliveryClassification(request, actor));
+        verifyNoInteractions(jdbc);
+    }
+
+    @Test
+    void deliveryClassificationDraftIsAuditedAndRemainsInactive() {
+        when(actor.getName()).thenReturn("admin-test");
+        DeliveryFinancialClassificationDraftRequest request = new DeliveryFinancialClassificationDraftRequest(
+                FinancialContract.SupplierModel.INDEPENDENT_PROVIDER,
+                FinancialContract.Collector.DELIVERY_PROVIDER,
+                FinancialContract.Beneficiary.DELIVERY_PROVIDER,
+                FinancialContract.RevenueRecognition.PROVIDER_PAYABLE,
+                FinancialContract.PriceMode.UNCONFIGURED,
+                "provider-contract", null, null, LocalDate.of(2026, 12, 1), null,
+                "Classification review", "DELIVERY-REF-002");
+
+        Map<String,Object> result = service.createDeliveryClassification(request, actor);
+
+        assertEquals("DRAFT", result.get("reviewStatus"));
+        assertEquals(false, result.get("approved"));
+        assertEquals(false, result.get("active"));
+        verify(jdbc).update(contains("INSERT INTO DELIVERY_FINANCIAL_CLASSIFICATION"), any(Object[].class));
+        verify(jdbc).update(contains("INSERT INTO FINANCIAL_CONFIGURATION_AUDIT"), any(Object[].class));
     }
 
     @Test
