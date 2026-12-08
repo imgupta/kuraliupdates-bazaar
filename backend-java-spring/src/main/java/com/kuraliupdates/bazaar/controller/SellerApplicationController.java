@@ -9,6 +9,7 @@ import com.kuraliupdates.bazaar.service.SellerOnboardingLeadService;
 import com.kuraliupdates.bazaar.service.SellerApplicationDirectoryService;
 import com.kuraliupdates.bazaar.service.SellerApplicationReadService;
 import com.kuraliupdates.bazaar.service.SellerApplicationSubmissionService;
+import com.kuraliupdates.bazaar.service.SellerApplicationStatusService;
 import org.springframework.transaction.annotation.Transactional;
 import com.kuraliupdates.bazaar.entity.UserEntity;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +40,7 @@ public class SellerApplicationController {
     private final SellerApplicationDirectoryService applicationDirectoryService;
     private final SellerApplicationReadService applicationReadService;
     private final SellerApplicationSubmissionService applicationSubmissionService;
+    private final SellerApplicationStatusService applicationStatusService;
 
 
     /** Authenticated seller entry point for the shared CRM/self-service application. */
@@ -200,40 +202,11 @@ public class SellerApplicationController {
 
     @PatchMapping("/admin/seller-applications/{id}/status")
     @Transactional
-    public Map<String,Object> status(@PathVariable String id,@RequestBody Map<String,String> body,Authentication auth) {
+    public Map<String, Object> status(@PathVariable String id, @RequestBody Map<String, String> body,
+                                      Authentication auth) {
         requireAdmin(auth);
-        String next = body == null ? "" : String.valueOf(body.getOrDefault("status","")).toUpperCase(Locale.ROOT);
-        if (!Set.of("UNDER_REVIEW","ACTION_REQUIRED","APPROVED","REJECTED").contains(next))
-            throw new ApiException(HttpStatus.BAD_REQUEST,"Unsupported application status");
-        String reason = body.get("reason");
-        if (("ACTION_REQUIRED".equals(next)||"REJECTED".equals(next)) && (reason==null||reason.isBlank()))
-            throw new ApiException(HttpStatus.BAD_REQUEST,"A reason is required for this status");
-        Map<String,Object> current = read(id,false);
-        String currentStatus = String.valueOf(current.get("status"));
-        Map<String,Set<String>> transitions = Map.of(
-                "SUBMITTED", Set.of("UNDER_REVIEW","ACTION_REQUIRED","REJECTED"),
-                "UNDER_REVIEW", Set.of("ACTION_REQUIRED","APPROVED","REJECTED"),
-                "ACTION_REQUIRED", Set.of("UNDER_REVIEW","REJECTED"),
-                "APPROVED", Set.of(),
-                "REJECTED", Set.of("ACTION_REQUIRED")
-        );
-        if (!transitions.getOrDefault(currentStatus,Set.of()).contains(next))
-            throw new ApiException(HttpStatus.CONFLICT,"Invalid application status transition from " + currentStatus + " to " + next);
-        if ("APPROVED".equals(next)) {
-            Map<String,Object> details = (Map<String,Object>) current.get("details");
-            List<Map<String,Object>> docs = documentMetadata(id);
-            requireVerifiedDocument(docs,"SHOP_FRONT_PHOTO");
-            if (!text(details,"gstNumber").isBlank()) requireVerifiedDocument(docs,"GST_CERTIFICATE");
-            if (!text(details,"fssaiNumber").isBlank()) requireVerifiedDocument(docs,"FSSAI_CERTIFICATE");
-        }
-        jdbc.update("UPDATE SELLER_APPLICATIONS SET STATUS=?,STATUS_REASON=?,UPDATED_AT=? WHERE APPLICATION_ID=?",
-                next,reason,LocalDateTime.now(),id);
-        if ("APPROVED".equals(next)) {
-            jdbc.update("UPDATE SELLER_ONBOARDING_LEADS SET STATUS='CONVERTED',UPDATED_AT=? WHERE APPLICATION_ID=? AND STATUS='APPLICATION_SUBMITTED'",
-                    LocalDateTime.now(),id);
-        }
-        audit(id,auth.getName(),"STATUS_"+next,reason);
-        return read(id,false);
+        return applicationStatusService.changeStatus(id, body == null ? null : body.get("status"),
+                body == null ? null : body.get("reason"), auth.getName());
     }
 
     private Map<String, Object> submitApplication(String id, String actor, boolean sellerAccepted, String token) {
@@ -291,12 +264,6 @@ public class SellerApplicationController {
                 || !text(original,"phone").replaceAll("\\D","").equals(text(updated,"phone").replaceAll("\\D",""))) {
             throw new ApiException(HttpStatus.CONFLICT,"Verified email and mobile cannot be changed on a linked application. Restart contact verification for updated details.");
         }
-    }
-
-    private void requireVerifiedDocument(List<Map<String,Object>> docs,String type) {
-        Map<String,Object> latest = docs.stream().filter(d -> type.equals(d.get("documentType"))).findFirst().orElse(null);
-        if (latest == null || !("CLEAN".equals(latest.get("scanStatus")) || (!configEnabled("SELLER_REGISTRATION_DOC_MALWARE_SCAN_ENABLED", true) && "NOT_SCANNED".equals(latest.get("scanStatus")))) || !"VERIFIED".equals(latest.get("verificationStatus")))
-            throw new ApiException(HttpStatus.CONFLICT,"The latest " + type + " document must be clean and admin-verified before approval");
     }
 
     private void validate(Map<String,Object> body) {
