@@ -42,7 +42,7 @@ class DeliveryConfigurationServiceTest {
         assertEquals(BigDecimal.ZERO, service.customerPerKmFee());
     }
 
-@Test
+    @Test
     void adminReadPreservesEveryExistingResponseAlias() {
         Map<String, Object> expected = new java.util.LinkedHashMap<>();
         expected.put("nearbyRadiusKm", new BigDecimal("2"));
@@ -100,7 +100,7 @@ class DeliveryConfigurationServiceTest {
         payload.put("maxDeliveryWindowGapMins", 60);
 
         assertEquals(expected, service.updateAdminConfiguration(payload));
-        verify(jdbc).update(contains("UPDATE DELIVERY_CONFIGURATION"), (Object[]) any());
+        verify(jdbc).update(contains("UPDATE DELIVERY_CONFIGURATION"), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -165,6 +165,7 @@ class DeliveryConfigurationServiceTest {
         payload.put("customerBaseFee", 35);
         payload.put("customerPerKmFee", 5);
         payload.put("riderBasePayout", 45);
+        payload.put("riderPerKmPayout", 22);
         payload.put("maxWaitMinutes", 15);
         payload.put("batchEnabled", "true");
         payload.put("flexibleFallback", true);
