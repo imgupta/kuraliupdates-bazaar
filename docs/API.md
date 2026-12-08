@@ -804,3 +804,10 @@ Uploads accept only the existing six document types, PDF/JPEG/PNG MIME types wit
 ### C2-006 implementation note — reconciliation read service
 
 Seller search, seller-scoped order financial detail, and invoice notice outbox status are implemented by `SellerFinancialReconciliationReadService`. The routes and response contracts above are unchanged. The order detail service enforces the seller/order pair in the snapshot lookup before loading financial component and ledger children. Invoice notice status remains explicitly non-delivery while no provider worker is configured.
+
+
+### Admin seller financial reconciliation — paginated order read
+
+The administrator-only **GET** `/admin/seller-financial-reconciliation/sellers/{sellerId}/orders` route retains its existing query contract: required `from` and `to` dates; optional `orderStatus`, `paymentStatus`, and `invoiceStatus`; `page` defaults to 0 and is limited to 0–10000; `size` defaults to 50 and is limited to 1–100. Date ranges are limited to six months. The response retains `items`, `total`, `page`, and `size`. The count and paginated row queries are parameterized, seller-scoped and read-only. Invoice filters support `NOT_INVOICED`, `ISSUED`, `PARTIALLY_PAID`, `PAID`, and `VOID`; other values return 400. The query remains snapshot-based and does not mutate or reconstruct financial records.
+
+The controller retains ADMIN authorization, date/page validation and HTTP binding; query construction and JDBC reads are delegated to `SellerFinancialReconciliationReadService`.
