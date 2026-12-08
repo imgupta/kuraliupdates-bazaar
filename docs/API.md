@@ -785,3 +785,17 @@ The administrator-only seller application review routes remain under `/admin/sel
 - **GET** `/{id}/documents/{documentId}/download` — returns the stored file only when its malware scan status is CLEAN; quarantined files return 409. The response retains attachment filename, media type and `X-Content-Type-Options: nosniff`.
 
 Persistence and business validation are owned by `SellerApplicationReviewService`; assignment/document review and their audit records are transactional. The existing admin security boundary and wire contracts are unchanged.
+
+
+## Seller document upload and review
+
+The seller document routes remain unchanged:
+
+- **POST** `/sellers/me/documents` — requires a bearer-authenticated active SELLER session and a seller profile. Multipart fields are `documentType` and `file`.
+- **GET** `/sellers/me/documents` — returns metadata for only the seller linked to the authenticated session; file bytes are never included.
+- **GET** `/admin/sellers/{sellerId}/documents` — administrator-only metadata listing.
+- **GET** `/admin/sellers/{sellerId}/documents/{documentId}` — administrator-only download scoped to both seller and document IDs. Download is blocked until scanning is CLEAN, except NOT_SCANNED is allowed only when malware scanning is explicitly disabled. Responses retain attachment disposition, `Cache-Control: no-store, private` and `X-Content-Type-Options: nosniff`.
+- **POST** `/admin/sellers/{sellerId}/documents/{documentId}/scan` — administrator-only rescan; clean documents are not rescanned.
+- **POST** `/admin/sellers/{sellerId}/documents/{documentId}/verification` — administrator-only VERIFIED/REJECTED decision; requires a clean scan (or the explicit disabled-scanner exception); REJECTED requires a reason of 1–1000 characters.
+
+Uploads accept only the existing six document types, PDF/JPEG/PNG MIME types with matching file signatures, and files from 1 byte through 5 MiB. A clean scan returns 201; an indeterminate, failed or infected scan remains quarantined and returns 202. The service owns validation, persistence, scanner configuration, scan state transitions, seller-scoped repository reads and verification updates. The controller retains session/role checks and HTTP response construction. Existing route, payload and response contracts are preserved.

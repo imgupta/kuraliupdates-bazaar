@@ -71,3 +71,12 @@
 - The C1 inventory is a source annotation manifest and controller-level crosswalk, not a runtime route registry or method-level authorization proof.
 - The 289 operations still require per-operation contract and caller joins.
 - The C2-001 change intentionally does not claim that the broader C2 criteria are complete.
+
+
+### C2-005 — Seller document service boundary (implemented; validation pending)
+
+- Moved document-type/MIME/size/signature validation, document persistence, scanner configuration lookup, malware scan state transitions, seller-scoped metadata and document reads, rescan behavior, clean-scan enforcement, and verification updates into `SellerDocumentService`.
+- Kept seller bearer-session/profile checks, explicit administrator role checks, multipart binding and HTTP download response construction in `SellerDocumentController`.
+- Preserved all six existing routes, seller/document scoping, accepted file types and 5 MiB limit, scanner-disabled exception, quarantine behavior, verification reason constraints and download security headers.
+- Added service tests for upload validation, clean and failed scans, scanner-disabled behavior, seller-scoped metadata/lookups, verification gates and admin audit identity; simplified controller tests to verify authentication and delegation.
+- Added `SellerDocumentServiceTest` to the focused Maven CI regression set and documented the endpoint contracts in `docs/API.md`.
