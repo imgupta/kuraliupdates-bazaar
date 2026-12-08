@@ -6,6 +6,7 @@ import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpStartRequest;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpCompleteRequest;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpSlotRequest;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpProfessionalRegistrationRequest;
+import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpServiceAdminRequest;
 import com.kuraliupdates.bazaar.entity.DailyHelpBookingEntity;
 import com.kuraliupdates.bazaar.entity.DailyHelpProfessionalEntity;
 import com.kuraliupdates.bazaar.entity.DailyHelpProfessionalSlotEntity;
@@ -63,6 +64,58 @@ class DailyHelpServiceTest {
         assertEquals(1, result.size());
         assertEquals("DHP-1", result.get(0).professionalId());
         verify(professionalRepository).findAll();
+    }
+
+    @Test
+    void adminCanCreateDailyHelpServiceWithNormalizedFields() {
+        DailyHelpServiceEntity saved = service();
+        when(serviceRepository.save(any(DailyHelpServiceEntity.class))).thenReturn(saved);
+        DailyHelpServiceAdminRequest request = new DailyHelpServiceAdminRequest(
+                " Home ", " Cleaning ", "  Home cleaning  ", " hour ",
+                new BigDecimal("125.50"), 2, null, 1);
+
+        var result = dailyHelpService.createService(request);
+
+        assertEquals("DH-CLEAN", result.id());
+        verify(serviceRepository).save(argThat(entity ->
+                "Home".equals(entity.getCategory())
+                && "Cleaning".equals(entity.getName())
+                && "Home cleaning".equals(entity.getDescription())
+                && "HOUR".equals(entity.getPricingUnit())
+                && new BigDecimal("125.50").equals(entity.getPricePerHour())
+                && Integer.valueOf(2).equals(entity.getMinHours())
+                && Integer.valueOf(1).equals(entity.getActive())));
+    }
+
+    @Test
+    void adminCanUpdateExistingDailyHelpServiceAndPreserveItsIdentity() {
+        DailyHelpServiceEntity existing = service();
+        when(serviceRepository.findById("DH-CLEAN")).thenReturn(Optional.of(existing));
+        when(serviceRepository.save(any(DailyHelpServiceEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        DailyHelpServiceAdminRequest request = new DailyHelpServiceAdminRequest(
+                "Home", "Deep Cleaning", null, "visit",
+                new BigDecimal("200.00"), 3, "https://example.test/image.png", 0);
+
+        var result = dailyHelpService.updateService("DH-CLEAN", request);
+
+        assertEquals("DH-CLEAN", result.id());
+        assertEquals("Deep Cleaning", result.name());
+        assertEquals("VISIT", result.pricingUnit());
+        assertEquals(new BigDecimal("200.00"), result.pricePerHour());
+        assertEquals(0, result.active());
+        verify(serviceRepository).save(existing);
+    }
+
+    @Test
+    void updatingMissingDailyHelpServiceReturnsNotFound() {
+        when(serviceRepository.findById("missing")).thenReturn(Optional.empty());
+
+        ApiException error = assertThrows(ApiException.class, () -> dailyHelpService.updateService(
+                "missing", new DailyHelpServiceAdminRequest("Home", "Cleaning", null, "HOUR",
+                        new BigDecimal("100.00"), 1, null, 1)));
+
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatus());
+        verify(serviceRepository, never()).save(any());
     }
 
     @Test
