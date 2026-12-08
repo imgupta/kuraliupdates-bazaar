@@ -8,6 +8,7 @@ import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.service.SellerBillingInvoiceService;
 import com.kuraliupdates.bazaar.service.AdminFinancialConfigurationService;
 import com.kuraliupdates.bazaar.service.SellerBillingSummaryService;
+import com.kuraliupdates.bazaar.service.SellerPrepaidTopupDirectoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
@@ -34,6 +35,7 @@ public class SellerBillingController {
     private final AdminFinancialConfigurationService financialConfiguration;
     private final com.kuraliupdates.bazaar.service.SellerCreditPolicyService sellerCreditPolicyService;
     private final SellerBillingSummaryService billingSummaryService;
+    private final SellerPrepaidTopupDirectoryService topupDirectoryService;
 
     @GetMapping("/sellers/me/billing")
     public Map<String, Object> sellerBilling(@RequestHeader(value = "Authorization", required = false) String authorization) {
@@ -67,22 +69,10 @@ public class SellerBillingController {
     }
 
     @GetMapping("/admin/seller-billing/topups")
-    public List<Map<String,Object>> adminTopups(@RequestParam(required=false) String status, Authentication authentication) {
+    public List<Map<String, Object>> adminTopups(@RequestParam(required = false) String status,
+                                                 Authentication authentication) {
         requireAdmin(authentication);
-        if(status==null || status.isBlank()) return jdbc.queryForList("""
-            SELECT T.TOPUP_ID,T.SELLER_ID,S.STORE_NAME,T.AMOUNT,T.PAYMENT_METHOD,T.PAYMENT_REFERENCE,
-                   T.STATUS,T.SELLER_NOTE,T.REVIEW_NOTE,T.REVIEW_STATE,T.INFO_REQUEST_NOTE,T.SUBMITTED_AT
-            FROM SELLER_PREPAID_TOPUPS T JOIN SELLERS S ON S.SELLER_ID=T.SELLER_ID
-            ORDER BY CASE T.STATUS WHEN 'PENDING' THEN 0 ELSE 1 END,T.SUBMITTED_AT
-            """);
-        if(!Set.of("PENDING","VERIFIED","REJECTED").contains(status.toUpperCase(Locale.ROOT)))
-            throw new ApiException(HttpStatus.BAD_REQUEST,"Invalid top-up status");
-        return jdbc.queryForList("""
-            SELECT T.TOPUP_ID,T.SELLER_ID,S.STORE_NAME,T.AMOUNT,T.PAYMENT_METHOD,T.PAYMENT_REFERENCE,
-                   T.STATUS,T.SELLER_NOTE,T.REVIEW_NOTE,T.REVIEW_STATE,T.INFO_REQUEST_NOTE,T.SUBMITTED_AT
-            FROM SELLER_PREPAID_TOPUPS T JOIN SELLERS S ON S.SELLER_ID=T.SELLER_ID
-            WHERE T.STATUS=? ORDER BY T.SUBMITTED_AT
-            """,status.toUpperCase(Locale.ROOT));
+        return topupDirectoryService.list(status);
     }
 
     @PostMapping("/admin/seller-billing/topups/{topupId}/decision")
