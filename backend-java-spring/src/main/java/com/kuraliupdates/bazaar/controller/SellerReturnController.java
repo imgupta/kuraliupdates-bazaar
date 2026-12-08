@@ -49,8 +49,8 @@ public class SellerReturnController {
     @PostMapping("/sellers/me/returns/{returnId}/decision")
     public ResponseEntity<Map<String,Object>> decision(@PathVariable String returnId,@RequestBody Map<String,String> body,@RequestHeader(value="Authorization",required=false) String authorization) {
         SellerEntity seller=currentSeller(authorization);
-        boolean approve=body!=null && Boolean.parseBoolean(body.get("approve"));
-        return ResponseEntity.ok(returns.sellerDecision(seller.getSellerId(),returnId,approve,body==null?null:body.get("reason"),seller.getUserId()));
+        boolean approve=requiredBoolean(body,"approve");
+        return ResponseEntity.ok(returns.sellerDecision(seller.getSellerId(),returnId,approve,body.get("reason"),seller.getUserId()));
     }
 
     @PostMapping("/sellers/me/returns/{returnId}/receipt")
@@ -93,6 +93,13 @@ public class SellerReturnController {
     @PostMapping("/delivery/returns/{returnId}/handover")
     public ResponseEntity<Map<String,Object>> handover(@PathVariable String returnId,@RequestBody Map<String,String> body,Authentication auth) {
         return ResponseEntity.ok(returns.handover(returnId,body==null?null:body.get("reference"),requireRole(auth,"ROLE_DELIVERY")));
+    }
+
+    private boolean requiredBoolean(Map<String,String> body,String key) {
+        String value=body==null?null:body.get(key);
+        if(value==null || !("true".equalsIgnoreCase(value.trim()) || "false".equalsIgnoreCase(value.trim())))
+            throw new ApiException(HttpStatus.BAD_REQUEST,"A valid approve decision is required");
+        return Boolean.parseBoolean(value.trim());
     }
 
     private SellerEntity currentSeller(String authorization) {
