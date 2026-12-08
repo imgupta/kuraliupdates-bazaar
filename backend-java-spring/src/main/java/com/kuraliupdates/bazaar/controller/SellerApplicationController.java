@@ -6,6 +6,7 @@ import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.service.MalwareScanner;
 import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.service.SellerOnboardingLeadService;
+import com.kuraliupdates.bazaar.service.SellerApplicationDirectoryService;
 import org.springframework.transaction.annotation.Transactional;
 import com.kuraliupdates.bazaar.entity.UserEntity;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,7 @@ public class SellerApplicationController {
     private final MalwareScanner scanner;
     private final AuthService authService;
     private final SellerOnboardingLeadService sellerLeads;
+    private final SellerApplicationDirectoryService applicationDirectoryService;
 
 
     /** Authenticated seller entry point for the shared CRM/self-service application. */
@@ -76,27 +78,9 @@ public class SellerApplicationController {
     }
 
     @GetMapping("/admin/seller-applications")
-    public List<Map<String,Object>> list(@RequestParam(required=false) String search,
-                                         @RequestParam(required=false) String status) {
-        String term = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
-        String state = status == null ? "" : status.trim().toUpperCase(Locale.ROOT);
-        StringBuilder sql = new StringBuilder("SELECT APPLICATION_ID,OWNER_NAME,EMAIL,PHONE,SHOP_NAME,STATUS,ASSIGNED_TO,UPDATED_AT FROM SELLER_APPLICATIONS WHERE 1=1");
-        List<Object> args = new ArrayList<>();
-        if (!state.isBlank()) { sql.append(" AND STATUS=?"); args.add(state); }
-        if (!term.isBlank()) {
-            sql.append(" AND (LOWER(OWNER_NAME) LIKE ? OR LOWER(EMAIL) LIKE ? OR LOWER(SHOP_NAME) LIKE ?)");
-            String pattern = like(term);
-            args.add(pattern); args.add(pattern); args.add(pattern);
-        }
-        sql.append(" ORDER BY UPDATED_AT DESC FETCH FIRST 200 ROWS ONLY");
-        return jdbc.query(sql.toString(), (rs,n) -> {
-            Map<String,Object> row = new LinkedHashMap<>();
-            row.put("applicationId",rs.getString(1)); row.put("ownerName",rs.getString(2));
-            row.put("email",rs.getString(3)); row.put("phone",rs.getString(4));
-            row.put("shopName",rs.getString(5)); row.put("status",rs.getString(6));
-            row.put("assignedTo",rs.getString(7)); row.put("updatedAt",rs.getTimestamp(8));
-            return row;
-        }, args.toArray());
+    public List<Map<String, Object>> list(@RequestParam(required = false) String search,
+                                          @RequestParam(required = false) String status) {
+        return applicationDirectoryService.list(search, status);
     }
 
     @PostMapping("/admin/seller-applications")
