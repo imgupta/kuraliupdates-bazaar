@@ -159,3 +159,11 @@
 - Preserve POST `/admin/sellers/{sellerId}/location`, the existing request and response fields, coordinate numeric/finite/range checks, approval coordinate requirement, rejection reason requirement/500-character limit, status codes and audit action/status/reason semantics.
 - Keep principal extraction and the `/admin/**` security boundary in the controller. Keep seller self-service address changes resetting `locationVerified=false` unchanged.
 - Preserve the existing AdminSellerManagement UI caller; add focused service tests, backend CI coverage and API/C2 documentation. No schema/Flyway, frontend, route, delivery, or deployment changes.
+
+
+### C2-015 — Admin account support operations service boundary (implementation in progress; included in consolidated PR #518)
+
+- Move the account directory role projection, buyer contact/address validation and persistence, account status validation and session invalidation, session revocation, and account audit reads from `AdminController` into `AdminAccountManagementService`.
+- Preserve the five existing route paths, response fields, HTTP status/body behavior, role projection and search semantics, contact uniqueness checks, root-admin/self-protection rules, status/reason constraints and audit action/field semantics.
+- Keep authentication principal extraction and HTTP response mapping in the controller. Keep account mutation, session invalidation and audit persistence transactional.
+- Add focused service tests and backend CI coverage; update the API reference. No session model, token format, C3 identity bridge, schema/Flyway, frontend or deployment changes.
