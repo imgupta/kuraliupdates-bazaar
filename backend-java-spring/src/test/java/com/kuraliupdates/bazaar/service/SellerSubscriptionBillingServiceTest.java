@@ -34,6 +34,25 @@ class SellerSubscriptionBillingServiceTest {
     }
 
     @Test
+    void subscriptionInvoiceDirectoryCanListAllInvoicesForAdmin() {
+        List<Map<String,Object>> expected = List.of(Map.of("INVOICE_ID", "SUB-1"));
+        when(jdbc.queryForList(contains("FROM SELLER_SUBSCRIPTION_INVOICES ORDER BY"), any(Object[].class)))
+                .thenReturn(expected);
+
+        assertSame(expected, billing.invoices(null));
+        verify(jdbc).queryForList(contains("FROM SELLER_SUBSCRIPTION_INVOICES ORDER BY"), any(Object[].class));
+    }
+
+    @Test
+    void subscriptionInvoiceDirectoryCanFilterBySeller() {
+        List<Map<String,Object>> expected = List.of(Map.of("INVOICE_ID", "SUB-1", "SELLER_ID", "SELLER-1"));
+        when(jdbc.queryForList(contains("WHERE SELLER_ID=?"), any(Object[].class))).thenReturn(expected);
+
+        assertSame(expected, billing.invoices("SELLER-1"));
+        verify(jdbc).queryForList(contains("WHERE SELLER_ID=?"), any(Object[].class));
+    }
+
+    @Test
     void recordsExternalSubscriptionPaymentWithoutInitiatingAnyPaymentTransfer() {
         Map<String,Object> issued=Map.of("INVOICE_ID","SUB-1","AMOUNT",new BigDecimal("299.00"),"STATUS","ISSUED");
         Map<String,Object> paid=Map.of("INVOICE_ID","SUB-1","SELLER_ID","SELLER-1","AMOUNT",new BigDecimal("299.00"),"STATUS","PAID");
