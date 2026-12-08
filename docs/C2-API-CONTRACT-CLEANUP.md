@@ -359,3 +359,12 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Preserved GET /admin/seller-applications, existing security-filter enforcement, status normalization, case-insensitive owner/email/shop search, wildcard escaping for percent/underscore, response field names and 200-row newest-first cap.
 - Added focused tests for normalized filters, escaped search binding, result cap/order and unfiltered query shape; registered in backend CI.
 - No application state transitions, contact verification, seller application tokens, document handling, schema/Flyway or deployment changes.
+
+
+### C2-038 — Seller application detail read and continuation-token verification boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved seller application JSON/status/assignee/timestamp projection and continuation-token verification into SellerApplicationReadService.
+- Preserved admin and seller detail routes, not-found and invalid-token responses, SHA-256 token hash comparison via MessageDigest.isEqual, expiry check, tokenHash/tokenExpiresAt removal from returned data and applicationId projection.
+- Controller retains the same read helper signatures and all caller workflows; seller token remains hashed/time-limited and is never returned.
+- Added focused tests for admin projection/secret removal, valid/invalid token and expired/missing application; registered in backend CI.
+- No application token format, contact verification, application mutation, document lifecycle, schema/Flyway or deployment changes.
