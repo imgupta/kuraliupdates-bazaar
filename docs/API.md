@@ -376,6 +376,8 @@ POST `/admin/financial-configuration/delivery-commission` accepts `rate`, `chang
 - POST/GET `/me/privacy/requests`
 - GET/PUT `/admin/privacy/requests` and `/admin/compliance/requirements`
 
+Privacy notice metadata is public. Acknowledgement and data-rights request creation/history require an authenticated session and derive userId from the session principal; null acknowledgement/request bodies return 400. Admin privacy queue/update and compliance configuration require ROLE_ADMIN plus fresh AdminMfaFilter step-up and controller-side admin verification; actor userId comes from the session. Null admin update bodies and empty/null compliance-setting maps return 400. Request type, details length, due date, resolution note, compliance allow-list and minor-registration safeguards remain service validated and audited.
+
 **SearchAnalyticsController**
 - POST `/analytics/search`
   - Query normalization, authenticated-principal attribution, IP/user rate limiting and persistence are delegated to SearchAnalyticsService; client-supplied userId is ignored.
