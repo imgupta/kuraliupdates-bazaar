@@ -85,6 +85,82 @@ class SellerApplicationReviewServiceTest {
     }
 
     @Test
+    void auditRequiresApplicationAndReturnsNewestBoundedAuditProjection() {
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), eq("APP-1"))).thenReturn(1);
+        when(jdbc.query(anyString(), any(org.springframework.jdbc.core.RowMapper.class), eq("APP-1")))
+                .thenReturn(List.of(Map.of("action", "DOCUMENT_VERIFIED")));
+
+        assertEquals("DOCUMENT_VERIFIED", service.audit("APP-1").get(0).get("action"));
+
+        verify(jdbc).query(contains("ORDER BY CREATED_AT DESC FETCH FIRST 200 ROWS ONLY"),
+                any(org.springframework.jdbc.core.RowMapper.class), eq("APP-1"));
+    }
+
+    @Test
+    void assignmentAcceptsOnlyActiveAdministratorAndWritesActorAudit() {
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), eq("APP-1"))).thenReturn(1);
+        when(jdbc.queryForObject(contains("IS_ADMIN=1"), eq(Integer.class), eq("reviewer-1"))).thenReturn(1);
+        when(jdbc.update(anyString(), any(Object[].class))).thenReturn(1);
+
+        Map<String,Object> result = service.assign("APP-1", " reviewer-1 ", "admin-1");
+
+        assertEquals("reviewer-1", result.get("assignedTo"));
+        verify(jdbc).update(contains("UPDATE SELLER_APPLICATIONS SET ASSIGNED_TO=?"),
+                eq("reviewer-1"), any(), eq("APP-1"));
+        verify(jdbc).update(contains("INSERT INTO SELLER_APPLICATION_AUDIT"), any(Object[].class));
+    }
+
+    @Test
+    void cleanDocumentCanBeVerifiedAndDecisionIsAudited() {
+        when(jdbc.query(anyString(), any(org.springframework.jdbc.core.RowMapper.class), eq("DOC-1"), eq("APP-1")))
+                .thenReturn(List.of("CLEAN"));
+        when(jdbc.update(anyString(), any(Object[].class))).thenReturn(1);
+
+        Map<String,Object> result = service.reviewDocument("APP-1", "DOC-1", "verified", null, "admin-1");
+
+        assertEquals("VERIFIED", result.get("verificationStatus"));
+        assertNull(result.get("rejectionReason"));
+        verify(jdbc).update(contains("UPDATE SELLER_APPLICATION_DOCUMENTS SET VERIFICATION_STATUS=?"),
+                eq("VERIFIED"), isNull(), eq("DOC-1"), eq("APP-1"));
+        verify(jdbc).update(contains("INSERT INTO SELLER_APPLICATION_AUDIT"), any(Object[].class));
+    }
+
+    @Test
+    void cleanDocumentDownloadReturnsSanitizedAttachmentMetadataAndBytes() {
+        byte[] bytes = "%PDF-1.7".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        Map<String,Object> file = new java.util.HashMap<>();
+        file.put("name", "front.pdf");
+        file.put("type", "application/pdf");
+        file.put("data", bytes);
+        file.put("scan", "CLEAN");
+        when(jdbc.query(anyString(), any(org.springframework.jdbc.core.RowMapper.class), eq("DOC-1"), eq("APP-1")))
+                .thenReturn(List.of(file));
+
+        Map<String,Object> result = service.download("APP-1", "DOC-1");
+
+        assertEquals("front.pdf", result.get("name"));
+        assertEquals("application/pdf", result.get("type"));
+        assertArrayEquals(bytes, (byte[]) result.get("data"));
+        verify(jdbc).query(contains("WHERE DOCUMENT_ID=? AND APPLICATION_ID=?"),
+                any(org.springframework.jdbc.core.RowMapper.class), eq("DOC-1"), eq("APP-1"));
+    }
+
+    @Test
+    void quarantinedDocumentCannotBeDownloaded() {
+        Map<String,Object> file = new java.util.HashMap<>();
+        file.put("name", "pending.pdf");
+        file.put("type", "application/pdf");
+        file.put("data", new byte[]{1,2,3});
+        file.put("scan", "SCAN_FAILED");
+        when(jdbc.query(anyString(), any(org.springframework.jdbc.core.RowMapper.class), eq("DOC-1"), eq("APP-1")))
+                .thenReturn(List.of(file));
+
+        ApiException error = assertThrows(ApiException.class, () -> service.download("APP-1", "DOC-1"));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatus());
+    }
+
+    @Test
     void rejectsVerificationOfQuarantinedDocument() {
         when(jdbc.query(anyString(), any(org.springframework.jdbc.core.RowMapper.class), any(Object[].class)))
                 .thenReturn(List.of("PENDING"));
