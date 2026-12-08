@@ -426,3 +426,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Preserved POST /seller-applications/self, active SELLER session enforcement in controller, server-authoritative owner/email/phone fields, DRAFT/IN_PROGRESS/ACTION_REQUIRED resume states, read-only conflict after submission, response access token semantics and audit action names.
 - Added focused tests for new application creation, ACTION_REQUIRED resume/token rotation, submitted application read-only behavior and invalid details; registered in backend CI.
 - No token format/TTL, contact verification, application workflow, schema/Flyway or deployment changes.
+
+
+### C2-046 — Admin and applicant seller application create/update command boundaries (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved admin draft creation, one-time continuation-token issuance/hash/expiry, admin detail merge/update, applicant-token-authorized detail update, verified-contact immutability checks, validation, ACTION_REQUIRED reopening, audit writes and response projection into SellerApplicationCommandService.
+- Preserved POST /admin/seller-applications, PUT /admin/seller-applications/{id}, PUT /seller-applications/{id}; ROLE_ADMIN checks remain in controller/security, applicant token remains checked by SellerApplicationReadService, verified email/mobile cannot be changed on linked applications, admin update clears agreement acceptance and ACTION_REQUIRED returns to IN_PROGRESS.
+- Added focused tests for admin draft/token creation, admin update/state reopening, applicant token update and verified-contact tamper rejection; registered under SellerApplicationCommandServiceTest in backend CI.
+- No contact verification, token format/TTL, application document, schema/Flyway or deployment changes.
