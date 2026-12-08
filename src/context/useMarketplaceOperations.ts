@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
-import type { Coupon, CartItem, DeliveryAgent, Order, Product, Seller, UserRole } from '../types';
+import type { Coupon, CartItem, DeliveryAgent, Order, Product, Seller } from '../types';
 import type { UserProfile } from '../entities/userProfile';
 import { useSellerAdminOperations } from './useSellerAdminOperations';
 import { useOrderDeliveryOperations } from './useOrderDeliveryOperations';
@@ -13,8 +13,6 @@ type MarketplaceOperationsOptions = {
   orders: Order[];
   setOrders: Dispatch<SetStateAction<Order[]>>;
   user: UserProfile;
-  setUser: Dispatch<SetStateAction<UserProfile>>;
-  setRoleState: Dispatch<SetStateAction<UserRole>>;
   cart: CartItem[];
   cartCalculations: {
     itemSubtotal: number;
@@ -36,8 +34,6 @@ export const useMarketplaceOperations = (options: MarketplaceOperationsOptions) 
     setProducts: options.setProducts,
     setCoupons: options.setCoupons,
     setDeliveryAgents: options.setDeliveryAgents,
-    setUser: options.setUser,
-    setRoleState: options.setRoleState,
     showToast: options.showToast,
   });
   const orderDelivery = useOrderDeliveryOperations({

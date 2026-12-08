@@ -44,6 +44,18 @@ jobs:
           bun-version: latest
       - name: Install frontend dependencies
         run: bun install
+      - name: Clean-start controller inventory drift guard
+        run: bun run quality:cleanup
+      - name: Clean-start route manifest regression tests
+        run: node --test tests/cleanupInventoryAudit.test.mjs
+      - name: C1 static dependency, configuration and comment inventory
+        run: bun run quality:cleanup:static
+      - name: C1 static inventory regression tests
+        run: node --test tests/cleanupStaticInventory.test.mjs
+      - name: Maintainability source inventory
+        run: bun run quality:audit
+      - name: TypeScript complexity inventory
+        run: bun run quality:complexity
       - name: Install Playwright test runner
         run: bun add --dev @playwright/test
       - name: TypeScript checks

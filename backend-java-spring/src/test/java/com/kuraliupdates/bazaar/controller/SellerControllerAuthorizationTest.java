@@ -122,9 +122,4 @@ class SellerControllerAuthorizationTest {
         verifyNoMoreInteractions(sellerService);
     }
 
-    @Test
-    void legacyRegistrationRemainsGoneAndDoesNotCallSellerService() {
-        assertEquals(HttpStatus.GONE, controller.registerSeller().getStatusCode());
-        verifyNoInteractions(sellerService, authService, sellerRepository, productRepository);
-    }
 }

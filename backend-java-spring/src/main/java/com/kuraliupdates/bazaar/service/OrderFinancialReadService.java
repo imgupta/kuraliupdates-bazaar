@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Read-only projection of the immutable PR1 order financial snapshot.
+ * Read-only projection of the immutable order financial snapshot.
  * This service never recalculates historical prices or taxes from current rules.
  */
 @Service

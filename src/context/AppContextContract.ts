@@ -69,12 +69,10 @@ interface AppContextType {
   updateBuyerAddress: (address: SavedAddress) => Promise<SavedAddress | null>;
   setDefaultBuyerAddress: (addressId: string) => Promise<SavedAddress | null>;
   refreshBuyerAddresses: () => Promise<void>;
-  registerBuyer: (data: { name: string; email: string; phone: string; locality: string; address: string }) => void;
 
   // Sellers
   sellers: Seller[];
   currentSeller: Seller | undefined;
-  registerSeller: (sellerData: Omit<Seller, 'id' | 'status' | 'rating' | 'reviewCount' | 'registeredAt'>) => void;
   approveSeller: (sellerId: string) => void;
   rejectSeller: (sellerId: string) => void;
   approveDeliveryAgent: (agentId: string) => void;

@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Pure, deterministic PR1 calculation for the currently known checkout amounts.
+ * Pure, deterministic calculator for order-time financial snapshot components.
  * Tax-bearing components intentionally remain unconfigured until approved rules exist.
  */
 public final class OrderFinancialSnapshotCalculator {

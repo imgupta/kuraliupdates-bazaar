@@ -35,7 +35,7 @@ public class SellerCommercialLedgerService {
             terms=List.of(Map.of("model",snapshot.get("COMMISSION_PRICING_MODEL"),
                     "rate",snapshot.get("COMMISSION_RATE")));
         } else {
-            // Legacy orders pre-dating PR1 retain their existing effective-date lookup.
+            // Without a financial snapshot, resolve commission terms effective on the order date.
             terms=jdbc.query("""
                 SELECT PRICING_MODEL,COMMISSION_RATE FROM SELLER_COMMERCIAL_TERMS
                 WHERE SELLER_ID=? AND EFFECTIVE_FROM<=? ORDER BY EFFECTIVE_FROM DESC FETCH FIRST 1 ROW ONLY
@@ -106,7 +106,7 @@ public class SellerCommercialLedgerService {
                     "basis",snapshot.get("SELLER_PLATFORM_FEE_BASIS_AMOUNT")==null
                             ? BigDecimal.ZERO : snapshot.get("SELLER_PLATFORM_FEE_BASIS_AMOUNT")));
         } else {
-            // Legacy orders pre-dating PR1 retain the original fee-rule lookup.
+            // Without a financial snapshot, resolve the fee rule effective on the order date.
             rules=jdbc.query("""
                 SELECT FEE_MODEL,FEE_VALUE,ACTIVE FROM SELLER_PLATFORM_FEE_RULES
                 WHERE SELLER_ID=? AND EFFECTIVE_FROM<=?

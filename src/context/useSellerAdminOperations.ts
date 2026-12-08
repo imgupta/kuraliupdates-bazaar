@@ -1,6 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
-import type { Coupon, DeliveryAgent, Product, Seller, UserRole } from '../types';
-import type { UserProfile } from '../entities/userProfile';
+import type { Coupon, DeliveryAgent, Product, Seller } from '../types';
 import { sellerApi } from '../services/domains/sellerApi';
 import { adminApi } from '../services/domains/adminApi';
 
@@ -9,40 +8,12 @@ type SellerAdminOperationsOptions = {
   setProducts: Dispatch<SetStateAction<Product[]>>;
   setCoupons: Dispatch<SetStateAction<Coupon[]>>;
   setDeliveryAgents: Dispatch<SetStateAction<DeliveryAgent[]>>;
-  setUser: Dispatch<SetStateAction<UserProfile>>;
-  setRoleState: Dispatch<SetStateAction<UserRole>>;
   showToast: (message: string, type?: 'success' | 'info' | 'error') => void;
 };
 
 export const useSellerAdminOperations = ({
-  setSellers, setProducts, setCoupons, setDeliveryAgents, setUser, setRoleState, showToast,
+  setSellers, setProducts, setCoupons, setDeliveryAgents, showToast,
 }: SellerAdminOperationsOptions) => {
-  const registerSeller = async (
-    data: Omit<Seller, 'id' | 'status' | 'rating' | 'reviewCount' | 'registeredAt'>
-  ) => {
-    const newId = `seller-${Date.now()}`;
-    const newSeller: Seller = {
-      ...data,
-      id: newId,
-      status: 'pending',
-      rating: 5.0,
-      reviewCount: 0,
-      registeredAt: new Date().toISOString(),
-    };
-
-    setSellers(prev => [newSeller, ...prev]);
-    setUser(prev => ({ ...prev, sellerId: newId, role: 'seller', isSignedIn: true, email: data.email, name: data.ownerName }));
-    setRoleState('seller');
-    showToast('Store registered successfully! Submitted for Admin verification.', 'success');
-
-    // Async sync to Oracle DB via Render backend
-    sellerApi.registerSeller(newSeller).then(res => {
-      if (res && res.sellerId) {
-        console.log('Seller successfully recorded in Oracle DB:', res.sellerId);
-      }
-    });
-  };
-
   const approveSeller = (sellerId: string) => {
     setSellers(prev =>
       prev.map(s => (s.id === sellerId ? { ...s, status: 'approved', approvedAt: new Date().toISOString() } : s))
@@ -134,7 +105,7 @@ export const useSellerAdminOperations = ({
   };
 
   return {
-    registerSeller, approveSeller, rejectSeller, approveDeliveryAgent, rejectDeliveryAgent,
+    approveSeller, rejectSeller, approveDeliveryAgent, rejectDeliveryAgent,
     updateSeller, addProduct, updateProduct, deleteProduct, addCoupon, deleteCoupon,
   };
 };
