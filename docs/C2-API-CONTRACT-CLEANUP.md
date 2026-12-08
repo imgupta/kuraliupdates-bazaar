@@ -80,3 +80,13 @@
 - Preserved all six existing routes, seller/document scoping, accepted file types and 5 MiB limit, scanner-disabled exception, quarantine behavior, verification reason constraints and download security headers.
 - Added service tests for upload validation, clean and failed scans, scanner-disabled behavior, seller-scoped metadata/lookups, verification gates and admin audit identity; simplified controller tests to verify authentication and delegation.
 - Added `SellerDocumentServiceTest` to the focused Maven CI regression set and documented the endpoint contracts in `docs/API.md`.
+
+
+### C2-006 — Financial reconciliation detail read boundary
+
+- Added `SellerFinancialReconciliationReadService` for seller search, seller-scoped order financial detail, and invoice-notice outbox status reads.
+- Kept all existing HTTP routes, admin authorization checks, query normalization/length validation, response keys and 404 behavior unchanged.
+- Kept invoice notice delivery explicitly disabled; a PENDING outbox row is not represented as sent or delivered.
+- Added focused service tests for bounded seller search, parameterized search, seller/order scoping, missing snapshot handling, financial child reads and disabled notice delivery semantics.
+- Added the service test to the focused Maven CI regression set.
+- The paginated reconciliation orders, summary, issue queries and invoice-PDF lookup remain in the controller for a subsequent separately tested extraction; no financial writes, ledger mutation, snapshot updates or schema changes are included.
