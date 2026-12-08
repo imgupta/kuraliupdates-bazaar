@@ -12,7 +12,8 @@ const creditNoteService=read('../backend-java-spring/src/main/java/com/kuraliupd
 
 test('top-up proof storage is seller-owned, private BLOB with content signature and size validation',()=>{
  assert.match(migration,/SELLER_PREPAID_TOPUP_PROOFS/); assert.match(migration,/FILE_BYTES BLOB/); assert.match(migration,/FILE_SHA256/);
- assert.match(api,/MAX_PROOF_BYTES/); assert.match(api,/currentSeller\(auth\)/); assert.match(api,/MessageDigest/); assert.match(api,/signature\(bytes,type\)/);
+ assert.match(api,/currentSeller\\(auth\\)/); assert.match(api,/topupProofService\\.upload/);
+ assert.match(proofUploadService,/5 \\* 1024 \\* 1024/); assert.match(proofUploadService,/MessageDigest/); assert.match(proofUploadService,/signature\\(bytes, type\\)/);
 });
 test('payment instructions are admin-managed and sellers can only read active records',()=>{
  assert.match(migration,/SELLER_BILLING_PAYMENT_INSTRUCTIONS/); assert.match(migration,/ACTIVE NUMBER\(1\) DEFAULT 0/);
