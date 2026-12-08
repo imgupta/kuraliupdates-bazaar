@@ -309,3 +309,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Preserved POST /admin/seller-billing/invoices/{invoiceId}/credit-notes, ROLE_ADMIN check in controller, idempotency key scope (invoice + actor + key), 16–100 key length, 500-character reason limit, ₹1,000,000 amount cap, same-key replay/no-double-restoration behavior, immutable original invoice source and transaction boundary.
 - Existing SellerBillingCreditNoteTest now exercises the controller-to-service path for allocation restoration and idempotent replay; registered in backend CI.
 - No schema/Flyway, ledger rewriting, payment-provider, frontend or deployment changes.
+
+
+### C2-032 — Admin prepaid top-up directory read boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved admin top-up directory query and status filtering into SellerPrepaidTopupDirectoryService.
+- Preserved GET /admin/seller-billing/topups, ROLE_ADMIN authorization in controller, pending-first ordering when unfiltered, supported PENDING/VERIFIED/REJECTED filters, normalized status binding and response columns.
+- Added focused tests for unfiltered ordering, supported status binding and invalid status rejection; registered in backend CI.
+- No schema/Flyway, top-up decision state machine, payment proof, financial ledger or deployment changes.
