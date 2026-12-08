@@ -28,8 +28,8 @@ public class SellerDocumentController {
             @RequestHeader(value = "Authorization", required = false) String auth,
             @RequestParam String documentType, @RequestParam MultipartFile file) throws IOException {
         SellerEntity seller = currentSeller(auth);
-        Map<String,Object> result = documents.upload(seller.getSellerId(), documentType,
-                file.getOriginalFilename(), file.getContentType(), file.getBytes());
+        Map<String,Object> result = new LinkedHashMap<>(documents.upload(seller.getSellerId(), documentType,
+                file.getOriginalFilename(), file.getContentType(), file.getBytes()));
         int status = (Integer) result.remove("httpStatus");
         return ResponseEntity.status(status).body(result);
     }
