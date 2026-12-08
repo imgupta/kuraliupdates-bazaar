@@ -1,12 +1,16 @@
 package com.kuraliupdates.bazaar.controller;
 
 import com.kuraliupdates.bazaar.dto.order.OrderResponse;
+import com.kuraliupdates.bazaar.dto.order.PlaceOrderRequest;
+import com.kuraliupdates.bazaar.dto.order.OrderPlacementResponse;
 import com.kuraliupdates.bazaar.entity.UserEntity;
 import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.service.E2eRunTagging;
 import com.kuraliupdates.bazaar.service.OrderService;
 import com.kuraliupdates.bazaar.service.ProductService;
+import com.kuraliupdates.bazaar.service.SellerOrderAdjustmentService;
+import com.kuraliupdates.bazaar.service.DeliveryConfigurationService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -27,6 +31,8 @@ class BuyerControllerOrderAuthorizationTest {
     @Mock private OrderService orderService;
     @Mock private AuthService authService;
     @Mock private E2eRunTagging e2eRunTagging;
+    @Mock private SellerOrderAdjustmentService orderAdjustmentService;
+    @Mock private DeliveryConfigurationService deliveryConfigurationService;
     @InjectMocks private BuyerController controller;
 
     @Test
@@ -112,6 +118,32 @@ class BuyerControllerOrderAuthorizationTest {
                 "ORDER-1", java.util.Map.of("otp", "0042"), sellerAuthentication));
 
         verifyNoInteractions(orderService, e2eRunTagging, productService);
+    }
+
+    @Test
+    void deliveryEstimateRequiresBuyerSessionAndUsesConfiguredValue() {
+        when(deliveryConfigurationService.estimatedDeliveryMins()).thenReturn(45);
+
+        var response = controller.getBuyerDeliveryEstimate(authentication(buyer("buyer@example.test")));
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(45, response.getBody().get("estimatedDeliveryMins"));
+        verify(deliveryConfigurationService).estimatedDeliveryMins();
+    }
+
+    @Test
+    void singleSellerOrderPlacementPassesBuyerRunAndIdempotencyContext() {
+        UserEntity buyer = buyer("buyer@example.test");
+        PlaceOrderRequest request = mock(PlaceOrderRequest.class);
+        OrderPlacementResponse expected = mock(OrderPlacementResponse.class);
+        when(e2eRunTagging.optionalRunId("run-1", "flow-token")).thenReturn("run-1");
+        when(orderService.placeOrder(request, buyer, "run-1", "idem-1")).thenReturn(expected);
+
+        var response = controller.placeOrder(request, "run-1", "flow-token", "idem-1",
+                "correlation-123", authentication(buyer));
+
+        assertSame(expected, response.getBody());
+        verify(orderService).placeOrder(request, buyer, "run-1", "idem-1");
     }
 
     @Test
