@@ -8,7 +8,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,7 +18,6 @@ import java.util.*;
 @RestController
 @RequiredArgsConstructor
 public class AdminSellerFinancialReconciliationController {
-    private final JdbcTemplate jdbc;
     private final SellerBillingInvoiceService invoices;
     private final SellerFinancialReconciliationReadService reconciliationReads;
 
@@ -92,10 +90,8 @@ public class AdminSellerFinancialReconciliationController {
     @GetMapping("/admin/seller-billing/invoices/{invoiceId}/pdf")
     public ResponseEntity<byte[]> invoicePdf(@PathVariable String invoiceId, Authentication actor) {
         requireAdmin(actor);
-        List<Map<String,Object>> rows = jdbc.queryForList(
-            "SELECT SELLER_ID FROM SELLER_BILLING_INVOICES WHERE INVOICE_ID=?", invoiceId);
-        if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "Invoice not found");
-        byte[] pdf = invoices.renderInvoicePdf(invoiceId, String.valueOf(rows.get(0).get("SELLER_ID")));
+        String sellerId = reconciliationReads.invoiceSellerId(invoiceId);
+        byte[] pdf = invoices.renderInvoicePdf(invoiceId, sellerId);
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
             .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + invoiceId + ".pdf\"")
             .header(HttpHeaders.CACHE_CONTROL, "no-store").body(pdf);

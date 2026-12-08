@@ -105,10 +105,19 @@
 - Preserved route, ADMIN authorization, six-month date-range validation, page/size bounds, response keys, ordering, seller-scoped invoice joins and supported invoice status filters.
 - Added focused tests for parameter binding, pagination metadata, invoice filters and invalid filter rejection. Exact-head backend, frontend, browser E2E/read-only smoke, CodeQL, dependency, OWASP ZAP and Docker security checks passed before merge.
 
-### C2-008 — Reconciliation summary and issue read boundary (implementation in progress)
+### C2-008 — Reconciliation summary and issue read boundary (merged; exact-head validation passed)
 
 - Move the seller-scoped reconciliation summary aggregate and bounded issue-list query into `SellerFinancialReconciliationReadService`.
 - Preserve summary aggregates, issue codes/descriptions, date/status filters, invoice-status semantics, ordering and 500-row issue cap.
 - Keep reads parameterized and read-only; preserve immutable snapshots and append-only ledger semantics.
 - Add focused service tests for summary aggregation, filter binding, issue classification/bounds and invalid invoice filters.
-- Invoice PDF seller lookup remains controller-owned for a later slice; invoice rendering/generation remains in `SellerBillingInvoiceService`.
+- Invoice PDF seller lookup was extracted separately in C2-009; invoice rendering/generation remains in `SellerBillingInvoiceService`.
+
+- C2-008 exact-head browser E2E/read-only smoke, backend, frontend, CodeQL, dependency, OWASP ZAP and Docker security checks passed; PR #512 was squash-merged at `704edd60966718c392a9b19147cd5eca55da6899`.
+
+### C2-009 — Invoice PDF seller lookup service boundary (implementation in progress)
+
+- Move the invoice-ID-to-seller-ID lookup from the admin reconciliation controller into `SellerFinancialReconciliationReadService.invoiceSellerId(...)`.
+- Preserve `GET /admin/seller-billing/invoices/{invoiceId}/pdf`, explicit `ROLE_ADMIN` authorization, missing-invoice 404 behavior, invoice rendering delegation, PDF content type, attachment filename and `Cache-Control: no-store`.
+- Keep PDF generation/rendering in `SellerBillingInvoiceService`; this slice only extracts the read query. No financial writes, invoice mutation or schema changes.
+- Add focused tests for bound invoice lookup and missing-invoice 404 behavior.

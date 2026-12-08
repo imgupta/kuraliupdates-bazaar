@@ -219,4 +219,14 @@ public class SellerFinancialReconciliationReadService {
         result.put("notice", "No configured provider worker is present; PENDING means queued, not delivered.");
         return result;
     }
+    /** Resolve the owning seller before delegating PDF rendering; missing invoices remain 404. */
+    @Transactional(readOnly = true)
+    public String invoiceSellerId(String invoiceId) {
+        List<Map<String,Object>> rows = jdbc.queryForList(
+            "SELECT SELLER_ID FROM SELLER_BILLING_INVOICES WHERE INVOICE_ID=?", invoiceId);
+        if (rows.isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Invoice not found");
+        }
+        return String.valueOf(rows.get(0).get("SELLER_ID"));
+    }
 }
