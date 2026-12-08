@@ -85,6 +85,22 @@ public class AdminFinancialConfigurationService {
         return result;
     }
 
+    /** Parses the public request contract inside the service boundary before applying financial validation. */
+    @Transactional
+    public Map<String,Object> configureDeliveryCommission(Map<String, Object> request, Authentication actor) {
+        if (request == null) throw bad("A delivery commission request is required");
+        BigDecimal rate;
+        try {
+            rate = new BigDecimal(String.valueOf(request.get("rate")));
+        } catch (RuntimeException invalid) {
+            throw bad("A numeric delivery commission rate is required");
+        }
+        String reason = request.get("changeReason") == null ? null : String.valueOf(request.get("changeReason"));
+        String evidenceReference = request.get("evidenceReference") == null
+                ? null : String.valueOf(request.get("evidenceReference"));
+        return configureDeliveryCommission(rate, reason, evidenceReference, actor);
+    }
+
     /** Explicit admin configuration; null is never interpreted as a zero commission. */
     @Transactional
     public Map<String,Object> configureDeliveryCommission(BigDecimal rate, String reason,
