@@ -6,7 +6,6 @@ import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.repository.SellerRepository;
 import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.service.SellerDocumentService;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -32,18 +31,11 @@ class SellerDocumentControllerTest {
     @Mock private SellerDocumentService documents;
     @InjectMocks private SellerDocumentController controller;
 
-    private final UsernamePasswordAuthenticationToken admin = new UsernamePasswordAuthenticationToken(
-            "unit-admin", "n/a", List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
-
-    @BeforeEach
-    void setUp() {
+    @Test
+    void sellerUploadUsesAuthenticatedSellerAndDelegatesFileContent() throws Exception {
         when(authService.requireUser("seller-token")).thenReturn(UserEntity.builder().userId("user-1").build());
         when(authService.requireSessionRole("seller-token")).thenReturn("SELLER");
         when(sellerRepository.findByUserId("user-1")).thenReturn(Optional.of(SellerEntity.builder().sellerId("seller-1").build()));
-    }
-
-    @Test
-    void sellerUploadUsesAuthenticatedSellerAndDelegatesFileContent() throws Exception {
         when(documents.upload(eq("seller-1"), eq("GST_CERTIFICATE"), eq("proof.pdf"),
                 eq("application/pdf"), any(byte[].class))).thenReturn(Map.of(
                 "success", true, "httpStatus", 201, "documentId", "doc-1"));
@@ -56,6 +48,7 @@ class SellerDocumentControllerTest {
 
     @Test
     void buyerScopedSessionCannotReadOrUploadSellerDocuments() throws Exception {
+        when(authService.requireUser("seller-token")).thenReturn(UserEntity.builder().userId("user-1").build());
         when(authService.requireSessionRole("seller-token")).thenReturn("BUYER");
         assertEquals(HttpStatus.FORBIDDEN, assertThrows(ApiException.class,
                 () -> controller.mine("Bearer seller-token")).getStatus());
