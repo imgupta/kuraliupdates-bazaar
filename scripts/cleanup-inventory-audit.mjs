@@ -297,6 +297,32 @@ for (let index = 0; index < routeOperations.length; index += 1) {
     break;
   }
 }
+
+const operationMatrixPath = path.join(root, 'docs/C2-OPERATION-CONTRACT-MATRIX.md');
+if (!fs.existsSync(operationMatrixPath)) {
+  fail('C2 operation contract matrix is missing.');
+} else {
+  const operationMatrix = fs.readFileSync(operationMatrixPath, 'utf8');
+  const matrixRows = [...operationMatrix.matchAll(
+    /^\\| (GET|POST|PUT|PATCH|DELETE) \\| `([^`]+)` \\| `([^`]+)` \\|/gm,
+  )].map(match => ({ method: match[1], path: match[2], handler: match[3] }));
+  if (matrixRows.length !== routeOperations.length) {
+    fail('C2 operation matrix has ' + matrixRows.length +
+      ' rows but source expands to ' + routeOperations.length + ' operations.');
+  }
+  for (let index = 0; index < routeOperations.length; index += 1) {
+    const actual = routeOperations[index];
+    const matrix = matrixRows[index];
+    if (
+      matrix?.method !== actual.method ||
+      matrix?.path !== actual.path ||
+      matrix?.handler !== actual.controller + '.' + actual.methodName
+    ) {
+      fail('C2 operation matrix drift at row ' + (index + 1) + '.');
+      break;
+    }
+  }
+}
 const routeSummary = [
   '### Expanded controller route operations',
   '',
@@ -318,6 +344,7 @@ const crosswalkSummary = [
   '',
   '- Controllers reconciled: **' + crosswalkRows.length + '/' + controllers.size + '**',
   '- Route rows linked to controller crosswalk: **' + documentedRouteCrosswalk.length + '/' + routeOperations.length + '**',
+  '- C2 operation-level contract matrix rows reconciled: **' + routeOperations.length + '/' + routeOperations.length + '**',
   '- Expanded operations covered by controller-level crosswalk rows: **' +
     crosswalkRows.reduce((sum, row) => sum + row.operations, 0) + '/' + routeOperations.length + '**',
   '- Frontend domain API modules inventoried: **' + listedApiModules.length + '/' + actualApiModules.length + '**',
