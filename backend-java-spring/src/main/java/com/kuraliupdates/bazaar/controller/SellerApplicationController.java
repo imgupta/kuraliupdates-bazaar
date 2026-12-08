@@ -1,43 +1,34 @@
 package com.kuraliupdates.bazaar.controller;
 
 import com.kuraliupdates.bazaar.exception.ApiException;
-import com.kuraliupdates.bazaar.service.MalwareScanner;
 import com.kuraliupdates.bazaar.service.AuthService;
-import com.kuraliupdates.bazaar.service.SellerOnboardingLeadService;
 import com.kuraliupdates.bazaar.service.SellerApplicationDirectoryService;
 import com.kuraliupdates.bazaar.service.SellerApplicationReadService;
 import com.kuraliupdates.bazaar.service.SellerApplicationSubmissionService;
 import com.kuraliupdates.bazaar.service.SellerApplicationStatusService;
 import com.kuraliupdates.bazaar.service.SellerApplicationCommandService;
+import com.kuraliupdates.bazaar.service.SellerApplicationReviewService;
 import org.springframework.transaction.annotation.Transactional;
 import com.kuraliupdates.bazaar.entity.UserEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.*;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.time.LocalDateTime;
 import java.util.*;
 
 @RestController
 @RequiredArgsConstructor
 public class SellerApplicationController {
-    private static final long MAX_BYTES = 5L * 1024 * 1024;
-    private static final Set<String> TYPES = Set.of("GST_CERTIFICATE", "FSSAI_CERTIFICATE",
-            "SHOP_FRONT_PHOTO", "SHOP_INTERIOR_PHOTO", "TRADE_LICENSE", "UDYAM_CERTIFICATE");
-    private static final Set<String> MIMES = Set.of("application/pdf", "image/jpeg", "image/png");
-    private final JdbcTemplate jdbc;
-    private final MalwareScanner scanner;
     private final AuthService authService;
-    private final SellerOnboardingLeadService sellerLeads;
     private final SellerApplicationDirectoryService applicationDirectoryService;
     private final SellerApplicationReadService applicationReadService;
     private final SellerApplicationSubmissionService applicationSubmissionService;
     private final SellerApplicationStatusService applicationStatusService;
     private final SellerApplicationCommandService applicationCommandService;
+    private final SellerApplicationReviewService applicationReviewService;
 
 
     /** Authenticated seller entry point for the shared CRM/self-service application. */
@@ -91,35 +82,38 @@ public class SellerApplicationController {
         return read(id,true,token);
     }
 
-    @PostMapping(value="/admin/seller-applications/{id}/documents",consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
-    public Map<String,Object> adminUpload(@PathVariable String id,@RequestParam String documentType,
-                                          @RequestParam MultipartFile file,Authentication auth) throws IOException {
+    @PostMapping(value = "/admin/seller-applications/{id}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Map<String, Object> adminUpload(@PathVariable String id, @RequestParam String documentType,
+                                           @RequestParam MultipartFile file, Authentication auth) throws IOException {
         requireAdmin(auth);
-        return upload(id,documentType,file,auth.getName());
+        return applicationReviewService.upload(id, documentType, file.getOriginalFilename(),
+                file.getContentType(), file.getSize(), file.getBytes(), auth.getName());
     }
 
-    @PostMapping(value="/seller-applications/{id}/documents",consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
-    public Map<String,Object> sellerUpload(@PathVariable String id,
-             @RequestHeader("X-Seller-Application-Token") String token,@RequestParam String documentType,
-             @RequestParam MultipartFile file) throws IOException {
-        Map<String,Object> application = read(id,true,token);
-        if (Set.of("SUBMITTED","UNDER_REVIEW","APPROVED","REJECTED").contains(String.valueOf(application.get("status"))))
-            throw new ApiException(HttpStatus.CONFLICT,"Documents cannot be changed after submission");
-        return upload(id,documentType,file,"SELLER");
+    @PostMapping(value = "/seller-applications/{id}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Map<String, Object> sellerUpload(@PathVariable String id,
+            @RequestHeader("X-Seller-Application-Token") String token, @RequestParam String documentType,
+            @RequestParam MultipartFile file) throws IOException {
+        Map<String, Object> application = read(id, true, token);
+        if (Set.of("SUBMITTED", "UNDER_REVIEW", "APPROVED", "REJECTED").contains(String.valueOf(application.get("status"))))
+            throw new ApiException(HttpStatus.CONFLICT, "Documents cannot be changed after submission");
+        return applicationReviewService.upload(id, documentType, file.getOriginalFilename(),
+                file.getContentType(), file.getSize(), file.getBytes(), "SELLER");
     }
 
     @GetMapping("/admin/seller-applications/{id}/documents")
-    public List<Map<String,Object>> documents(@PathVariable String id,Authentication auth) {
+    public List<Map<String, Object>> documents(@PathVariable String id, Authentication auth) {
         requireAdmin(auth);
-        return documentMetadata(id);
+        return applicationReviewService.documents(id);
     }
 
     @GetMapping("/seller-applications/{id}/documents")
-    public List<Map<String,Object>> sellerDocuments(@PathVariable String id,
-             @RequestHeader("X-Seller-Application-Token") String token) {
-        read(id,true,token);
-        return documentMetadata(id);
+    public List<Map<String, Object>> sellerDocuments(@PathVariable String id,
+            @RequestHeader("X-Seller-Application-Token") String token) {
+        read(id, true, token);
+        return applicationReviewService.documents(id);
     }
+
 
     @PostMapping("/admin/seller-applications/{id}/submit")
     @Transactional
@@ -152,52 +146,6 @@ public class SellerApplicationController {
         return applicationSubmissionService.submit(id, actor, sellerAccepted, token);
     }
 
-    private Map<String,Object> upload(String id,String type,MultipartFile file,String actor) throws IOException {
-        String normalized = type == null ? "" : type.trim().toUpperCase(Locale.ROOT);
-        String mime = Optional.ofNullable(file.getContentType()).orElse("").toLowerCase(Locale.ROOT);
-        if (!TYPES.contains(normalized)) throw new ApiException(HttpStatus.BAD_REQUEST,"Unsupported document type");
-        if (file.isEmpty() || file.getSize()>MAX_BYTES || !MIMES.contains(mime))
-            throw new ApiException(HttpStatus.BAD_REQUEST,"Upload a PDF, JPEG or PNG file up to 5 MB");
-        byte[] bytes=file.getBytes();
-        if (!signature(mime,bytes)) throw new ApiException(HttpStatus.BAD_REQUEST,"File signature does not match content type");
-        String docId="sappdoc-"+UUID.randomUUID();
-        String name=Optional.ofNullable(file.getOriginalFilename()).orElse("document").replaceAll("[^A-Za-z0-9._-]","_");
-        jdbc.update("INSERT INTO SELLER_APPLICATION_DOCUMENTS (DOCUMENT_ID,APPLICATION_ID,DOCUMENT_TYPE,FILE_NAME,CONTENT_TYPE,FILE_SIZE,DOCUMENT_DATA,SCAN_STATUS,VERIFICATION_STATUS,UPLOADED_BY,UPLOADED_AT) VALUES (?,?,?,?,?,?,?,'QUARANTINED','PENDING',?,?)",
-                docId,id,normalized,name,mime,(long)bytes.length,bytes,actor,LocalDateTime.now());
-        String scan="NOT_SCANNED";
-        if (configEnabled("SELLER_REGISTRATION_DOC_MALWARE_SCAN_ENABLED", true)) {
-            scan="SCAN_FAILED";
-            try { scan=scanner.scan(bytes)==MalwareScanner.ScanResult.CLEAN?"CLEAN":"INFECTED"; }
-            catch(RuntimeException ignored) { /* fail closed: document remains unavailable */ }
-        }
-        jdbc.update("UPDATE SELLER_APPLICATION_DOCUMENTS SET SCAN_STATUS=?,SCANNED_AT=? WHERE DOCUMENT_ID=?",
-                scan,"SCAN_FAILED".equals(scan)?null:LocalDateTime.now(),docId);
-        audit(id,actor,"DOCUMENT_UPLOADED",normalized+":"+scan);
-        return Map.of("documentId",docId,"documentType",normalized,"scanStatus",scan,
-                "verificationStatus","PENDING","message","Documents are quarantined unless the malware scan succeeds");
-    }
-
-    private List<Map<String,Object>> documentMetadata(String id) {
-        return jdbc.query("SELECT DOCUMENT_ID,DOCUMENT_TYPE,FILE_NAME,FILE_SIZE,SCAN_STATUS,VERIFICATION_STATUS,REJECTION_REASON,UPLOADED_AT FROM SELLER_APPLICATION_DOCUMENTS WHERE APPLICATION_ID=? ORDER BY UPLOADED_AT DESC",
-                (rs,n)->Map.of("documentId",rs.getString(1),"documentType",rs.getString(2),"fileName",rs.getString(3),
-                        "fileSize",rs.getLong(4),"scanStatus",rs.getString(5),"verificationStatus",rs.getString(6),
-                        "rejectionReason",Objects.toString(rs.getString(7),""),"uploadedAt",rs.getTimestamp(8)),id);
-    }
-
-    private Map<String, Object> read(String id, boolean tokenRequired) {
-        return applicationReadService.read(id, tokenRequired, null);
-    }
-
-    private Map<String, Object> read(String id, boolean tokenRequired, String token) {
-        return applicationReadService.read(id, tokenRequired, token);
-    }
-
-    private boolean configEnabled(String key, boolean fallback) {
-        try { return "true".equalsIgnoreCase(Objects.toString(jdbc.queryForObject("SELECT CONFIG_VALUE FROM KU_COMPLIANCE_CONFIG WHERE CONFIG_KEY=?", String.class, key), Boolean.toString(fallback))); }
-        catch (org.springframework.dao.EmptyResultDataAccessException ex) { return fallback; }
-    }
-
-    private void audit(String id,String actor,String action,String details) { jdbc.update("INSERT INTO SELLER_APPLICATION_AUDIT (AUDIT_ID,APPLICATION_ID,ACTOR,ACTION,DETAILS,CREATED_AT) VALUES (?,?,?,?,?,?)","saud-"+UUID.randomUUID(),id,actor,action,details,LocalDateTime.now()); }
     private void requireAdmin(Authentication auth) { if(auth==null||auth.getAuthorities().stream().noneMatch(a->"ROLE_ADMIN".equals(a.getAuthority()))) throw new ApiException(HttpStatus.FORBIDDEN,"Administrator access required"); }
     private boolean signature(String mime,byte[] b) {
         if("application/pdf".equals(mime)) return b.length>=4&&b[0]=='%'&&b[1]=='P'&&b[2]=='D'&&b[3]=='F';
