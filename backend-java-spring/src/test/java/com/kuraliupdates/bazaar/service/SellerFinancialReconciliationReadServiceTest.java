@@ -157,4 +157,22 @@ class SellerFinancialReconciliationReadServiceTest {
         assertEquals(false, result.get("sent"));
         assertTrue(String.valueOf(result.get("notice")).contains("not delivered"));
     }
+    @Test
+    void invoiceSellerLookupReturnsOwningSellerIdUsingBoundInvoiceId() {
+        when(jdbc.queryForList(anyString(), any(Object[].class)))
+            .thenReturn(List.of(Map.of("SELLER_ID", "seller-1")));
+        assertEquals("seller-1",
+            new SellerFinancialReconciliationReadService(jdbc).invoiceSellerId("invoice-1"));
+        verify(jdbc).queryForList(
+            eq("SELECT SELLER_ID FROM SELLER_BILLING_INVOICES WHERE INVOICE_ID=?"),
+            eq(new Object[]{"invoice-1"}));
+    }
+
+    @Test
+    void missingInvoiceSellerLookupPreservesNotFoundBehavior() {
+        when(jdbc.queryForList(anyString(), any(Object[].class))).thenReturn(List.of());
+        ApiException error = assertThrows(ApiException.class,
+            () -> new SellerFinancialReconciliationReadService(jdbc).invoiceSellerId("missing"));
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatus());
+    }
 }
