@@ -216,3 +216,12 @@
 - Kept the note row and audit event in one transaction so partial writes cannot commit.
 - Added focused service tests for valid note/audit writes, blank/oversized rejection and missing-order behavior; registered the test in backend CI.
 - No schema/Flyway, frontend, customer-notice, refund, inventory or deployment changes.
+
+
+### C2-021 — Admin order buyer/contact detail update boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved order row locking, buyer name/phone/email and delivery address/locality normalization and validation, change detection, persistence, admin audit, order event and customer-notice outbox insert from AdminOrderController into AdminOrderSupportService.updateDetails(...).
+- Preserved PATCH /admin/orders/{orderId}, root-admin authorization, all field defaults/limits/normalization, existing error response text, no-op behavior (save without audit/outbox when values are unchanged), audit action, event type, outbox event/message and transaction boundary.
+- Added focused service tests for successful audited updates and invalid-phone rejection before persistence. The test is covered by the existing backend focused-regression CI command.
+- Checkout cancellation, inventory restoration, item quantity/financial recalculation and refund request/processing paths remain unextracted due to their stock-locking, immutable snapshot, refund-basis, append-only ledger and idempotency invariants.
+- No schema/Flyway, frontend, payment-provider, financial snapshot or deployment changes.
