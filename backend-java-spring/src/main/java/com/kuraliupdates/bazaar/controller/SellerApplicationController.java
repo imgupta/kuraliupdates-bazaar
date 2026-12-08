@@ -66,20 +66,9 @@ public class SellerApplicationController {
     }
 
     @PostMapping("/admin/seller-applications")
-    public Map<String,Object> create(@RequestBody Map<String,Object> body, Authentication auth) {
+    public Map<String, Object> create(@RequestBody Map<String, Object> body, Authentication auth) {
         requireAdmin(auth);
-        validate(body);
-        body.remove("agreementAccepted");
-        String id = "sapp-" + UUID.randomUUID();
-        String accessToken = UUID.randomUUID().toString() + UUID.randomUUID();
-        LocalDateTime now = LocalDateTime.now();
-        jdbc.update("INSERT INTO SELLER_APPLICATIONS (APPLICATION_ID,OWNER_NAME,EMAIL,PHONE,SHOP_NAME,STATUS,APPLICATION_JSON,ACCESS_TOKEN_HASH,ACCESS_TOKEN_EXPIRES_AT,CREATED_BY,CREATED_AT,UPDATED_AT) VALUES (?,?,?,?,?,'DRAFT',?,?,?,?,?,?)",
-                id, text(body,"ownerName"), text(body,"email").toLowerCase(Locale.ROOT),
-                text(body,"phone").replaceAll("\\D",""), text(body,"shopName"), json(body),
-                hash(accessToken), now.plusDays(30), auth.getName(), now, now);
-        audit(id, auth.getName(), "APPLICATION_CREATED", "CRM created application");
-        return Map.of("applicationId",id,"status","DRAFT","sellerAccessToken",accessToken,
-                "message","Copy this secure continuation token now. It is not stored in readable form.");
+        return applicationCommandService.createAdmin(body, auth.getName());
     }
 
     @GetMapping("/admin/seller-applications/{id}")
@@ -89,21 +78,10 @@ public class SellerApplicationController {
     }
 
     @PutMapping("/admin/seller-applications/{id}")
-    public Map<String,Object> update(@PathVariable String id, @RequestBody Map<String,Object> body, Authentication auth) {
+    public Map<String, Object> update(@PathVariable String id, @RequestBody Map<String, Object> body,
+                                      Authentication auth) {
         requireAdmin(auth);
-        Map<String,Object> current = read(id, false);
-        Map<String,Object> merged = new LinkedHashMap<>((Map<String,Object>) current.get("details"));
-        merged.putAll(body);
-        merged.put("agreementAccepted", Boolean.FALSE);
-        ensureVerifiedContactsUnchanged((Map<String,Object>) current.get("details"),merged);
-        validate(merged);
-        String next = "ACTION_REQUIRED".equals(current.get("status")) ? "IN_PROGRESS" : String.valueOf(current.get("status"));
-        jdbc.update("UPDATE SELLER_APPLICATIONS SET OWNER_NAME=?,EMAIL=?,PHONE=?,SHOP_NAME=?,APPLICATION_JSON=?,STATUS=?,UPDATED_AT=? WHERE APPLICATION_ID=?",
-                text(merged,"ownerName"), text(merged,"email").toLowerCase(Locale.ROOT),
-                text(merged,"phone").replaceAll("\\D",""), text(merged,"shopName"), json(merged), next,
-                LocalDateTime.now(), id);
-        audit(id, auth.getName(), "APPLICATION_UPDATED", "CRM updated application details");
-        return read(id, false);
+        return applicationCommandService.updateAdmin(id, body, auth.getName());
     }
 
     @PutMapping("/seller-applications/{id}")
