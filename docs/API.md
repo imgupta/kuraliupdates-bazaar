@@ -167,6 +167,7 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
   - Application JSON/status projection and hashed continuation-token validation delegate to SellerApplicationReadService; admin routes remain protected by `/admin/**`.
 | PUT | `/admin/seller-applications/{id}` | Admin update application |
 | PUT | `/seller-applications/{id}` | Applicant-token application update |
+  - Admin create/update and applicant-token update persistence, verified-contact immutability, state reopening and audit writes delegate to SellerApplicationCommandService.
 | GET | `/seller-applications/{id}` | Applicant-token application read |
   - The service validates the hashed, time-limited X-Seller-Application-Token using constant-time comparison and removes token metadata from the response.
 | GET | `/admin/seller-applications/{id}/documents` | Admin application documents |
