@@ -137,6 +137,7 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 | POST | `/sellers/me/purchase-invoices/{invoiceId}/items` | Add invoice item |
 | PUT | `/sellers/me/purchase-invoices/{invoiceId}/items/{itemId}` | Update invoice item |
 | POST | `/sellers/me/purchase-invoices/{invoiceId}/items/{itemId}/skip` | Skip invoice item |
+  - Manual item validation/insertion, line review/price projection, seller-scoped skip and completion-state checks delegate to SellerPurchaseInvoiceReviewService.
 | POST | `/sellers/me/purchase-invoices/{invoiceId}/post-to-inventory` | Post reviewed invoice to inventory |
 | POST | `/sellers/me/purchase-invoices/{invoiceId}/complete-review` | Complete invoice review |
 | GET | `/sellers/me/commercial-terms` | Read seller commercial terms |
