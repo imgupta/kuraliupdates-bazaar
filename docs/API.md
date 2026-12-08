@@ -761,3 +761,9 @@ Invoice due dates use the seller's configured due-days value for newly issued co
 - Terms are upserted for the seller/effective-date pair. This operation does not collect money or alter buyer-to-seller payment behavior.
 
 The controller delegates validation and persistence to `SellerCommercialTermsService`; HTTP authentication and request binding remain in `AdminSellerCommercialController`. This is a service-boundary refactor only: the route, method, payload fields and response shape are unchanged.
+
+## Admin seller prepaid top-up proof endpoints
+
+- **GET** `/admin/seller-billing/topups/{topupId}/proofs` — administrator-only metadata listing for uploaded payment proofs. The top-up must exist; file bytes are not returned by this endpoint.
+- **GET** `/admin/seller-billing/topups/{topupId}/proofs/{proofId}` — administrator-only download. The proof is scoped to both the requested top-up and proof ID. Responses use the stored media type, a sanitized attachment filename, and `Cache-Control: no-store`.
+- Persistence reads and stored-file extraction are owned by `SellerBillingProofService`; the controller retains the explicit `ROLE_ADMIN` check and HTTP response construction. Existing paths and response behavior are preserved.
