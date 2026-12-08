@@ -343,3 +343,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Preserved GET /sellers/me/commercial-terms and GET /sellers/me/commission-ledger, seller session ownership resolution in controller, effective-date cutoff using Asia/Kolkata date, latest effective rule ordering, awaiting-configuration default response and newest-first ledger ordering.
 - Added focused tests for unconfigured defaults, configured effective terms and seller-scoped commission ledger read; registered in backend CI.
 - No commercial pricing, commission accrual/reversal, ledger write, schema/Flyway, frontend or deployment changes.
+
+
+### C2-036 — Seller purchase invoice review directory boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved seller purchase invoice NEEDS_REVIEW directory query into SellerPurchaseInvoiceDirectoryService.
+- Preserved GET /sellers/me/purchase-invoices, authenticated seller ownership resolution in controller, sellerId predicate, NEEDS_REVIEW-only filter, newest-first order and single latest draft limit.
+- Added a focused service test for seller scoping and ordering; registered in backend CI.
+- No OCR behavior, purchase invoice mutation, inventory posting, schema/Flyway, frontend or deployment changes.
