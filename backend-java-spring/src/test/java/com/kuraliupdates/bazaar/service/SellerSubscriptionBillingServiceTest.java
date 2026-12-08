@@ -36,11 +36,11 @@ class SellerSubscriptionBillingServiceTest {
     @Test
     void subscriptionInvoiceDirectoryCanListAllInvoicesForAdmin() {
         List<Map<String,Object>> expected = List.of(Map.of("INVOICE_ID", "SUB-1"));
-        when(jdbc.queryForList(contains("FROM SELLER_SUBSCRIPTION_INVOICES ORDER BY"), any(Object[].class)))
+        when(jdbc.queryForList(contains("FROM SELLER_SUBSCRIPTION_INVOICES ORDER BY")))
                 .thenReturn(expected);
 
         assertSame(expected, billing.invoices(null));
-        verify(jdbc).queryForList(contains("FROM SELLER_SUBSCRIPTION_INVOICES ORDER BY"), any(Object[].class));
+        verify(jdbc).queryForList(contains("FROM SELLER_SUBSCRIPTION_INVOICES ORDER BY"));
     }
 
     @Test
