@@ -609,6 +609,8 @@ All seller-lead CRM routes above require ROLE_ADMIN and a fresh AdminMfaFilter s
 - POST /delivery/returns/{returnId}/pickup (body reference)
 - POST /delivery/returns/{returnId}/handover (body reference)
 
+Buyer return request/eligibility/history routes require an active BUYER session and derive buyer identity from the authenticated principal. Seller decision/receipt/refund/history routes require a bearer session resolved to the current seller profile and scope every return by sellerId. Seller `approve` must be an explicit Boolean; missing or invalid values return 400 rather than defaulting to rejection. Delivery return pickup routes require an active DELIVERY session, derive the rider profile from the principal and enforce assigned-rider ownership, status transitions and replay guards. Return windows, category policy, remaining quantity and refund conflict checks are service enforced and audited.
+
 **E2E-only controllers** (not customer APIs; staging configuration, allow-list, strong tokens and run-scoping are mandatory):
 - E2eAuthController: POST /e2e/auth/token (headers X-E2E-Flow-Token, X-E2E-Run-Id; body identifier, role)
 - E2eFixtureController: POST /e2e/fixtures/prepare/{runId}, /portal-handoff-expiry-cleanup/{runId}, /rate-limit-probe/{runId}; X-E2E-Flow-Token header
