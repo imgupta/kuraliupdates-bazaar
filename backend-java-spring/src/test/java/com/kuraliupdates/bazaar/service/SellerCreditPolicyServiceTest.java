@@ -107,11 +107,14 @@ class SellerCreditPolicyServiceTest {
                 "MIN_PREPAID_BALANCE", new BigDecimal("10.00"), "CREDIT_LIMIT", BigDecimal.ZERO,
                 "DUE_DAYS", 7, "GRACE_DAYS", 3, "ADMIN_PAUSED", 0);
         when(jdbc.queryForObject(contains("FOR UPDATE"), eq(String.class), eq("S-1"))).thenReturn("S-1");
-        when(jdbc.queryForMap(anyString(), eq("S-1"))).thenReturn(old, old);
+        Map<String,Object> updated = Map.of("SELLER_ID", "S-1", "BILLING_MODE", "POSTPAID",
+                "MIN_PREPAID_BALANCE", BigDecimal.ZERO, "CREDIT_LIMIT", new BigDecimal("500.00"),
+                "DUE_DAYS", 14, "GRACE_DAYS", 5, "ADMIN_PAUSED", 0);
+        when(jdbc.queryForMap(anyString(), eq("S-1"))).thenReturn(old, updated);
         when(jdbc.queryForObject(anyString(), eq(BigDecimal.class), eq("S-1")))
                 .thenReturn(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
                         BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
-        when(jdbc.queryForObject(contains("SELECT COUNT(*)"), eq(Integer.class), eq("S-1"), eq(3))).thenReturn(0);
+        when(jdbc.queryForObject(contains("SELECT COUNT(*)"), eq(Integer.class), eq("S-1"), eq(5))).thenReturn(0);
         when(jdbc.queryForObject(contains("ENFORCEMENT_MODE"), eq(String.class))).thenReturn("WARN_ONLY");
         when(jdbc.update(anyString(), any(Object[].class))).thenReturn(1);
         var change = new SellerCreditPolicyService.PolicyChange("POSTPAID", new BigDecimal("0.00"),
