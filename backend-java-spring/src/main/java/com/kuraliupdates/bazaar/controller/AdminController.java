@@ -25,6 +25,7 @@ import com.kuraliupdates.bazaar.service.DailyHelpConfigurationService;
 import com.kuraliupdates.bazaar.service.DeliveryConfigurationService;
 import com.kuraliupdates.bazaar.service.AdminSellerLocationReviewService;
 import com.kuraliupdates.bazaar.service.AdminAccountManagementService;
+import com.kuraliupdates.bazaar.service.AdminSellerOperationsService;
 import com.kuraliupdates.bazaar.repository.DailyHelpProfessionalRepository;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpProfessionalResponse;
 import org.springframework.data.domain.PageRequest;
@@ -68,65 +69,35 @@ public class AdminController {
     private final DeliveryConfigurationService deliveryConfigurationService;
     private final AdminSellerLocationReviewService adminSellerLocationReviewService;
     private final AdminAccountManagementService adminAccountManagementService;
+    private final AdminSellerOperationsService adminSellerOperationsService;
 
     @GetMapping("/buyers")
     @Operation(summary = "Get registered buyer accounts for the root admin")
     public ResponseEntity<List<AdminBuyerResponse>> getBuyers() {
-        List<AdminBuyerResponse> buyers = userRepository.findByRoleIgnoreCaseOrderByCreatedAtDesc("BUYER")
-                .stream()
-                .map(user -> new AdminBuyerResponse(
-                        user.getUserId(),
-                        user.getName(),
-                        user.getEmail(),
-                        user.getPhone(),
-                        user.getLocality(),
-                        user.getAddress(),
-                        user.getFormattedAddress(),
-                        user.getIsVerified(),
-                        user.getCreatedAt(),
-                        user.getLastLogin()))
-                .toList();
-        return ResponseEntity.ok(buyers);
+        return ResponseEntity.ok(adminSellerOperationsService.getBuyers());
     }
 
     @GetMapping("/sellers")
     @Operation(summary = "Get all seller accounts from the database")
     public ResponseEntity<List<AdminSellerResponse>> getAllSellers() {
-        return ResponseEntity.ok(sellerRepository.findAll().stream().map(AdminSellerResponse::from).toList());
+        return ResponseEntity.ok(adminSellerOperationsService.getAllSellers());
     }
 
     @PatchMapping("/sellers/{sellerId}")
-    @Transactional
     @Operation(summary = "Update editable seller profile fields from the root admin desk")
-    public ResponseEntity<AdminSellerResponse> updateSellerProfile(@PathVariable String sellerId, @RequestBody Map<String,String> request) {
+    public ResponseEntity<AdminSellerResponse> updateSellerProfile(
+            @PathVariable String sellerId, @RequestBody Map<String, String> request) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         Object principal = authentication == null ? null : authentication.getPrincipal();
-        com.kuraliupdates.bazaar.entity.UserEntity actor = principal instanceof com.kuraliupdates.bazaar.entity.UserEntity u ? u : null;
-        if (actor == null || !Integer.valueOf(1).equals(actor.getIsAdmin()))
-            throw new com.kuraliupdates.bazaar.exception.ApiException(org.springframework.http.HttpStatus.FORBIDDEN, "Root administrator access is required" );
-        SellerEntity seller = sellerRepository.findById(sellerId).orElseThrow(() -> new com.kuraliupdates.bazaar.exception.ApiException(org.springframework.http.HttpStatus.NOT_FOUND, "Seller not found"));
-        String storeName = request.getOrDefault("storeName", seller.getStoreName()).trim();
-        String ownerName = request.getOrDefault("ownerName", seller.getOwnerName()).trim();
-        String phone = request.getOrDefault("phone", seller.getPhone()).replaceAll("\\D", "");
-        String category = request.getOrDefault("category", seller.getCategory()).trim();
-        String address = request.getOrDefault("address", seller.getAddress()).trim();
-        String locality = request.getOrDefault("locality", seller.getLocality()).trim();
-        String description = request.getOrDefault("description", seller.getDescription() == null ? "" : seller.getDescription()).trim();
-        if (storeName.isBlank() || storeName.length() > 255 || ownerName.isBlank() || ownerName.length() > 150 || category.isBlank() || category.length() > 100 || phone.length() < 10 || phone.length() > 15 || address.isBlank() || address.length() > 500 || locality.isBlank() || locality.length() > 150 || description.length() > 4000)
-            throw new com.kuraliupdates.bazaar.exception.ApiException(org.springframework.http.HttpStatus.BAD_REQUEST, "Check required seller fields and maximum lengths");
-        Map<String,String> before = new LinkedHashMap<>();
-        before.put("storeName", seller.getStoreName()); before.put("ownerName", seller.getOwnerName()); before.put("phone", seller.getPhone()); before.put("category", seller.getCategory()); before.put("address", seller.getAddress()); before.put("locality", seller.getLocality()); before.put("description", seller.getDescription() == null ? "" : seller.getDescription());
-        seller.setStoreName(storeName); seller.setOwnerName(ownerName); seller.setPhone(phone); seller.setCategory(category); seller.setAddress(address); seller.setLocality(locality); seller.setDescription(description);
-        SellerEntity saved = sellerRepository.save(seller);
-        jdbcTemplate.update("INSERT INTO ADMIN_ACCOUNT_AUDIT (AUDIT_ID,ACTOR_USER_ID,ACTOR_EMAIL,TARGET_USER_ID,TARGET_EMAIL,ACTION,PREVIOUS_STATUS,NEW_STATUS,REASON,OCCURRED_AT) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                UUID.randomUUID().toString(), actor.getUserId(), actor.getEmail(), seller.getUserId(), seller.getEmail(), "SELLER_PROFILE_UPDATE", seller.getStatus(), seller.getStatus(), "Seller profile fields updated: " + before.keySet().stream().filter(k -> !java.util.Objects.equals(before.get(k), switch(k) { case "storeName" -> storeName; case "ownerName" -> ownerName; case "phone" -> phone; case "category" -> category; case "address" -> address; case "locality" -> locality; default -> description; })).collect(java.util.stream.Collectors.joining(", ")), LocalDateTime.now());
-        return ResponseEntity.ok(AdminSellerResponse.from(saved));
+        com.kuraliupdates.bazaar.entity.UserEntity actor =
+                principal instanceof com.kuraliupdates.bazaar.entity.UserEntity u ? u : null;
+        return ResponseEntity.ok(adminSellerOperationsService.updateSellerProfile(sellerId, request, actor));
     }
 
     @GetMapping("/delivery")
     @Operation(summary = "Get all delivery partners from the database")
     public ResponseEntity<List<AdminDeliveryAgentResponse>> getAllDeliveryAgents() {
-        return ResponseEntity.ok(deliveryAgentRepository.findAll().stream().map(AdminDeliveryAgentResponse::from).toList());
+        return ResponseEntity.ok(adminSellerOperationsService.getAllDeliveryAgents());
     }
 
     @GetMapping("/analytics/demand-trends")
@@ -193,79 +164,42 @@ public class AdminController {
     @GetMapping("/sellers/pending")
     @Operation(summary = "Get list of newly registered sellers waiting for Admin Approval")
     public ResponseEntity<List<AdminSellerResponse>> getPendingSellers() {
-        return ResponseEntity.ok(sellerRepository.findByStatusNormalized("PENDING").stream().map(AdminSellerResponse::from).toList());
+        return ResponseEntity.ok(adminSellerOperationsService.getPendingSellers());
     }
 
     @PostMapping("/sellers/{sellerId}/approve")
     @Operation(summary = "Admin approves Kurali store to publish inventory & start selling")
     public ResponseEntity<AdminSellerResponse> approveSeller(@PathVariable String sellerId) {
-        return sellerRepository.findById(sellerId).map(seller -> {
-            List<com.kuraliupdates.bazaar.entity.SellerDocumentEntity> documents =
-                    sellerDocumentRepository.findBySellerIdOrderByUploadedAtDesc(sellerId);
-            boolean shopPhotoVerified = documents.stream().anyMatch(d ->
-                    "SHOP_FRONT_PHOTO".equals(d.getDocumentType()) && "VERIFIED".equals(d.getVerificationStatus()));
-            if (!shopPhotoVerified) {
-                throw new com.kuraliupdates.bazaar.exception.ApiException(
-                        org.springframework.http.HttpStatus.CONFLICT,
-                        "Verify the shop-front photo before approving this seller");
-            }
-            if (seller.getGstNumber() != null && !seller.getGstNumber().isBlank()) {
-                boolean gstVerified = documents.stream().anyMatch(d ->
-                        "GST_CERTIFICATE".equals(d.getDocumentType()) && "VERIFIED".equals(d.getVerificationStatus()));
-                if (!gstVerified) throw new com.kuraliupdates.bazaar.exception.ApiException(
-                        org.springframework.http.HttpStatus.CONFLICT, "Verify the GST certificate before approving this seller");
-                seller.setGstVerificationStatus("VERIFIED");
-            }
-            String category = seller.getCategory() == null ? "" : seller.getCategory().toLowerCase(Locale.ROOT);
-            boolean foodBusiness = category.contains("grocery") || category.contains("food")
-                    || category.contains("bakery") || category.contains("restaurant")
-                    || category.contains("dairy") || category.contains("meat");
-            if (foodBusiness) {
-                boolean fssaiVerified = documents.stream().anyMatch(d ->
-                        "FSSAI_CERTIFICATE".equals(d.getDocumentType()) && "VERIFIED".equals(d.getVerificationStatus()));
-                if (!fssaiVerified) throw new com.kuraliupdates.bazaar.exception.ApiException(
-                        org.springframework.http.HttpStatus.CONFLICT, "Verify the FSSAI certificate before approving this food seller");
-                seller.setFssaiVerificationStatus("VERIFIED");
-            }
-            seller.setStatus("APPROVED");
-            seller.setApprovedAt(LocalDateTime.now());
-            return ResponseEntity.ok(AdminSellerResponse.from(sellerRepository.save(seller)));
-        }).orElse(ResponseEntity.notFound().build());
+        return adminSellerOperationsService.approveSeller(sellerId)
+                .map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping("/sellers/{sellerId}/reject")
     @Operation(summary = "Admin rejects Kurali store registration")
     public ResponseEntity<AdminSellerResponse> rejectSeller(@PathVariable String sellerId) {
-        return sellerRepository.findById(sellerId).map(seller -> {
-            seller.setStatus("REJECTED");
-            return ResponseEntity.ok(AdminSellerResponse.from(sellerRepository.save(seller)));
-        }).orElse(ResponseEntity.notFound().build());
+        return adminSellerOperationsService.rejectSeller(sellerId)
+                .map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
 
     @GetMapping("/delivery/pending")
     @Operation(summary = "Get delivery partners waiting for Admin Approval")
     public ResponseEntity<List<AdminDeliveryAgentResponse>> getPendingDeliveryAgents() {
-        return ResponseEntity.ok(deliveryAgentRepository.findByStatus("PENDING").stream().map(AdminDeliveryAgentResponse::from).toList());
+        return ResponseEntity.ok(adminSellerOperationsService.getPendingDeliveryAgents());
     }
 
     @PostMapping("/delivery/{agentId}/approve")
     @Operation(summary = "Admin approves Kurali Express delivery partner")
     public ResponseEntity<AdminDeliveryAgentResponse> approveDeliveryAgent(@PathVariable String agentId) {
-        return deliveryAgentRepository.findById(agentId).map(agent -> {
-            agent.setStatus("ACTIVE");
-            return ResponseEntity.ok(AdminDeliveryAgentResponse.from(deliveryAgentRepository.save(agent)));
-        }).orElse(ResponseEntity.notFound().build());
+        return adminSellerOperationsService.approveDeliveryAgent(agentId)
+                .map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping("/delivery/{agentId}/reject")
     @Operation(summary = "Admin rejects Kurali Express delivery partner")
     public ResponseEntity<AdminDeliveryAgentResponse> rejectDeliveryAgent(@PathVariable String agentId) {
-        return deliveryAgentRepository.findById(agentId).map(agent -> {
-            agent.setStatus("REJECTED");
-            return ResponseEntity.ok(AdminDeliveryAgentResponse.from(deliveryAgentRepository.save(agent)));
-        }).orElse(ResponseEntity.notFound().build());
+        return adminSellerOperationsService.rejectDeliveryAgent(agentId)
+                .map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
-
 
     @GetMapping("/daily-help/helpers")
     @Operation(summary = "Get all Daily Help professionals/helpers for admin")
