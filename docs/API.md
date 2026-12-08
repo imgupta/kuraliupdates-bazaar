@@ -157,6 +157,7 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 |---|---|---|
 | POST | `/seller-applications/self` | Create self-service application |
 | GET | `/admin/seller-applications` | Admin application list |
+  - Search/status filtering, SQL projection and bounded newest-first result read delegate to SellerApplicationDirectoryService.
 | POST | `/admin/seller-applications` | Admin create application |
 | GET | `/admin/seller-applications/{id}` | Admin application detail |
 | PUT | `/admin/seller-applications/{id}` | Admin update application |
