@@ -85,20 +85,10 @@ public class SellerApplicationController {
     }
 
     @PutMapping("/seller-applications/{id}")
-    public Map<String,Object> sellerUpdate(@PathVariable String id, @RequestHeader("X-Seller-Application-Token") String token,
-                                          @RequestBody Map<String,Object> body) {
-        Map<String,Object> current = read(id, true, token);
-        if (Set.of("SUBMITTED","APPROVED","REJECTED").contains(String.valueOf(current.get("status"))))
-            throw new ApiException(HttpStatus.CONFLICT,"This application is no longer editable");
-        Map<String,Object> merged = new LinkedHashMap<>((Map<String,Object>) current.get("details"));
-        merged.putAll(body);
-        ensureVerifiedContactsUnchanged((Map<String,Object>) current.get("details"),merged);
-        validate(merged);
-        jdbc.update("UPDATE SELLER_APPLICATIONS SET OWNER_NAME=?,EMAIL=?,PHONE=?,SHOP_NAME=?,APPLICATION_JSON=?,STATUS='IN_PROGRESS',UPDATED_AT=? WHERE APPLICATION_ID=?",
-                text(merged,"ownerName"),text(merged,"email").toLowerCase(Locale.ROOT),
-                text(merged,"phone").replaceAll("\\D",""),text(merged,"shopName"),json(merged),LocalDateTime.now(),id);
-        audit(id,"SELLER","SELLER_DETAILS_UPDATED","Seller updated application details");
-        return read(id,true,token);
+    public Map<String, Object> sellerUpdate(@PathVariable String id,
+                                            @RequestHeader("X-Seller-Application-Token") String token,
+                                            @RequestBody Map<String, Object> body) {
+        return applicationCommandService.updateApplicant(id, token, body);
     }
 
     @GetMapping("/seller-applications/{id}")
