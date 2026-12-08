@@ -58,7 +58,10 @@ public class AuthController {
 
     @PostMapping("/registration-check")
     public ResponseEntity<Map<String, Object>> registrationCheck(
-            @RequestBody Map<String, String> request) {
+            @RequestBody(required = false) Map<String, String> request) {
+        if (request == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Email, mobile number and role are required");
+        }
         return ResponseEntity.ok(authService.registrationCheck(
                 request.get("email"), request.get("phone"), request.get("role")));
     }
