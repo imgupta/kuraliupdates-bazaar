@@ -10,6 +10,7 @@ import com.kuraliupdates.bazaar.service.SellerCommercialLedgerService;
 import com.kuraliupdates.bazaar.service.AdminOrderReadService;
 import com.kuraliupdates.bazaar.service.AdminOrderSupportService;
 import com.kuraliupdates.bazaar.service.AdminOrderFulfillmentService;
+import com.kuraliupdates.bazaar.service.AdminOrderItemService;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -32,6 +33,7 @@ public class AdminOrderController {
     private final AdminOrderReadService adminOrderReadService;
     private final AdminOrderSupportService adminOrderSupportService;
     private final AdminOrderFulfillmentService adminOrderFulfillmentService;
+    private final AdminOrderItemService adminOrderItemService;
 
     private UserEntity requireRootAdmin() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -69,47 +71,7 @@ public class AdminOrderController {
     @Transactional
     public OrderResponse updateItems(@PathVariable String orderId, @RequestBody Map<String, Object> body) {
         UserEntity actor = requireRootAdmin();
-        OrderEntity order = orders.findLockedByOrderId(orderId).orElseThrow(() ->
-            new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "Order not found"));
-        if (!Set.of("PLACED", "ACCEPTED_BY_SELLER").contains(safe(order.getStatus()).toUpperCase(Locale.ROOT))
-                || order.getDeliveryAgent() != null || order.getCombinedDeliveryBatchId() != null) {
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT, "Items can only be changed before fulfilment and rider assignment.");
-        }
-        Object raw = body == null ? null : body.get("items");
-        if (!(raw instanceof List<?> requested) || requested.isEmpty())
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Provide at least one item and quantity.");
-        Map<String,Integer> quantities = new LinkedHashMap<>();
-        for (Object row : requested) {
-            if (!(row instanceof Map<?,?> m) || m.get("itemId") == null || !(m.get("quantity") instanceof Number n))
-                throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Each item needs itemId and quantity.");
-            int q=n.intValue(); if(q<1 || q>999) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Quantity must be between 1 and 999.");
-            quantities.put(String.valueOf(m.get("itemId")),q);
-        }
-        if (quantities.size()!=order.getItems().size() || order.getItems().stream().anyMatch(i->!quantities.containsKey(i.getItemId())))
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Only quantities of existing order items can be changed.");
-        BigDecimal oldSubtotal = order.getSubtotal()==null?BigDecimal.ZERO:order.getSubtotal();
-        Map<String,Integer> deltas=new TreeMap<>();
-        for (var item:order.getItems()) deltas.merge(item.getProduct().getProductId(), quantities.get(item.getItemId())-item.getQuantity(), Integer::sum);
-        for(var e:deltas.entrySet()) if(e.getValue()!=0) {
-            ProductEntity p=products.findLockedByProductId(e.getKey()).orElseThrow();
-            int available=p.getStock()==null?0:p.getStock();
-            if(e.getValue()>available) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"Insufficient stock for "+p.getTitle());
-            p.setStock(available-e.getValue()); products.save(p);
-        }
-        BigDecimal newSubtotal=BigDecimal.ZERO;
-        for(var item:order.getItems()) {
-            int q=quantities.get(item.getItemId()); item.setQuantity(q);
-            BigDecimal unit=item.getNegotiatedPrice()!=null?item.getNegotiatedPrice():item.getUnitPrice();
-            item.setTotalPrice(unit.multiply(BigDecimal.valueOf(q)).setScale(2, java.math.RoundingMode.HALF_UP));
-            newSubtotal=newSubtotal.add(item.getTotalPrice());
-        }
-        BigDecimal delta=newSubtotal.subtract(oldSubtotal);
-        order.setSubtotal(newSubtotal);
-        order.setTotalAmount((order.getTotalAmount()==null?oldSubtotal:order.getTotalAmount()).add(delta).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP));
-        order.setUpdatedAt(LocalDateTime.now()); orders.save(order);
-        recordEvent(order,actor,"ITEMS_UPDATED","Order quantities updated; subtotal "+oldSubtotal+" -> "+newSubtotal);
-        queueCustomerNotice(order,"ORDER_UPDATED","Your KuraliUpdates order "+orderId+" was updated by support. Revised total: ₹"+order.getTotalAmount());
-        return OrderResponse.from(order);
+        return adminOrderItemService.updateItems(orderId, body, actor);
     }
 
     @GetMapping("/{orderId}/history")
