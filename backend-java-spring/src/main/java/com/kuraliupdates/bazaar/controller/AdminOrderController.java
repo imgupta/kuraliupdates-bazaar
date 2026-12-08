@@ -8,6 +8,7 @@ import com.kuraliupdates.bazaar.repository.OrderRepository;
 import com.kuraliupdates.bazaar.repository.ProductRepository;
 import com.kuraliupdates.bazaar.service.SellerCommercialLedgerService;
 import com.kuraliupdates.bazaar.service.AdminOrderReadService;
+import com.kuraliupdates.bazaar.service.AdminOrderSupportService;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -28,6 +29,7 @@ public class AdminOrderController {
     private final JdbcTemplate jdbc;
     private final SellerCommercialLedgerService sellerCommercialLedgerService;
     private final AdminOrderReadService adminOrderReadService;
+    private final AdminOrderSupportService adminOrderSupportService;
 
     private UserEntity requireRootAdmin() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -193,13 +195,8 @@ public class AdminOrderController {
     @PostMapping("/{orderId}/notes")
     @Transactional
     public Map<String,Object> addNote(@PathVariable String orderId,@RequestBody Map<String,String> body) {
-        UserEntity actor=requireRootAdmin(); ensureOrder(orderId);
-        String note=value(body,"note","");
-        if(note.isBlank()||note.length()>2000) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Note must contain 1–2000 characters.");
-        String id=UUID.randomUUID().toString(); LocalDateTime now=LocalDateTime.now();
-        jdbc.update("INSERT INTO ADMIN_ORDER_NOTES (NOTE_ID,ORDER_ID,NOTE_TEXT,CREATED_BY,CREATED_AT) VALUES (?,?,?,?,?)",id,orderId,note,actor.getEmail(),now);
-        recordEvent(orders.findById(orderId).orElseThrow(),actor,"INTERNAL_NOTE_ADDED","Internal support note added");
-        return Map.of("noteId",id,"note",note,"createdBy",actor.getEmail(),"createdAt",now);
+        UserEntity actor = requireRootAdmin();
+        return adminOrderSupportService.addInternalNote(orderId, body, actor);
     }
 
     @GetMapping("/{orderId}/refunds")
