@@ -843,3 +843,10 @@ The administrator configuration routes retain their existing contract:
 - The update changes only `DAILY_HELP_TURNAROUND_MINUTES` in `KU_COMPLIANCE_CONFIG`, then returns the same response shape as the GET route.
 
 `DailyHelpConfigurationService` owns the JDBC read, validation and update transaction. The controller retains route binding and the existing admin security boundary. The setting continues to be consumed by Daily Help booking availability checks; no booking lifecycle, provider, schema, migration or frontend contract is changed.
+
+
+## Admin seller location review
+
+The administrator-only **POST** `/admin/sellers/{sellerId}/location` route keeps its existing request and response contract. The request accepts optional numeric `latitude` and `longitude` together, Boolean `verified`, and optional `reason`. Coordinates must be finite and within latitude -90..90 and longitude -180..180; approving requires coordinates to exist. Rejection requires a nonblank reason, limited to 500 characters. The response retains `sellerId`, `latitude`, `longitude`, `locationVerified` and `reviewStatus`.
+
+`AdminSellerLocationReviewService` owns seller lookup, coordinate/reason validation, seller persistence and the matching `ADMIN_ACCOUNT_AUDIT` insert in one transaction. The controller retains request binding, principal extraction and the existing `/admin/**` security boundary. The existing admin UI caller and seller address-change re-verification behavior are unchanged.
