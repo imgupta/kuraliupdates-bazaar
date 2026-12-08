@@ -98,10 +98,8 @@ class SellerCreditPolicyControllerTest {
     @Test
     void sellerNoticesAndReadAcknowledgementAreScopedToAuthenticatedSellerProfile() {
         stubSeller("seller-session");
-        List<Map<String,Object>> notices = List.of(Map.of("noticeId", "notice-1", "readAt", null));
         Map<String,Object> expected = Map.of("noticeId", "notice-1", "read", true);
         when(policies.sellerNotices("seller-1")).thenReturn(List.of(Map.of("noticeId", "notice-1")));
-        doNothing().when(policies).markNoticeRead("seller-1", "notice-1");
 
         assertEquals("notice-1", controller.sellerNotices("Bearer seller-session").get(0).get("noticeId"));
         assertEquals(expected, controller.markNoticeRead("Bearer seller-session", "notice-1"));
