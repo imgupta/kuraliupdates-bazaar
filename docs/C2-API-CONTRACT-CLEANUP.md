@@ -236,3 +236,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Added focused tests for multi-seller grouped stock restoration/audit writes, paid-order rejection before stock mutation and replayed cancellation not restoring stock twice. Registered the test in backend CI.
 - Item quantity/financial recalculation and refund request/processing remain unextracted; their stock and immutable financial snapshot/commission-ledger invariants require dedicated service tests before moving.
 - No schema/Flyway, frontend, payment-provider or deployment changes.
+
+
+### C2-023 — Admin order item quantity, stock and total update boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved order row locking, pre-fulfilment/rider/batch eligibility checks, request item-set/quantity validation, deterministic product stock locking and delta adjustment, negotiated/unit price total calculation, subtotal/order-total delta recalculation, order save, event insert and customer-notice outbox insert into AdminOrderItemService.updateItems(...).
+- Preserved PUT /admin/orders/{orderId}/items, root-admin authorization, accepted status set, exact existing item-set requirement, quantity range 1–999, TreeMap product lock ordering, stock sufficiency semantics, negotiated-price preference, HALF_UP rounding, total delta behavior, event text and customer-notice text.
+- Added focused tests for quantity/stock/total update, insufficient stock rejection before order mutation and rejection of fulfilled/unknown item sets. Registered the test in backend CI.
+- No schema/Flyway, frontend, payment-provider, financial snapshot or deployment changes.
