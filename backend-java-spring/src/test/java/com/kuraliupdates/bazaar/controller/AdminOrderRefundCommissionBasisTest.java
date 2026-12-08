@@ -8,10 +8,10 @@ import com.kuraliupdates.bazaar.repository.ProductRepository;
 import com.kuraliupdates.bazaar.service.SellerCommercialLedgerService;
 import com.kuraliupdates.bazaar.service.AdminOrderRefundService;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -33,8 +33,14 @@ class AdminOrderRefundCommissionBasisTest {
     @Mock private ProductRepository products;
     @Mock private JdbcTemplate jdbc;
     @Mock private SellerCommercialLedgerService ledger;
-    @InjectMocks private AdminOrderRefundService refundService;
-    @InjectMocks private AdminOrderController controller;
+    private AdminOrderRefundService refundService;
+    private AdminOrderController controller;
+
+    @BeforeEach
+    void setUp() {
+        refundService = new AdminOrderRefundService(orders, jdbc, ledger);
+        controller = new AdminOrderController(null, null, null, null, refundService);
+    }
 
     private OrderEntity order() {
         SellerEntity seller=SellerEntity.builder().sellerId("seller-1").build();
