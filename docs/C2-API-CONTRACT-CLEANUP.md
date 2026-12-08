@@ -175,3 +175,11 @@
 - Preserve the existing route paths, response DTOs, root-admin requirement for seller profile edits, seller-document approval gates, status values and 404 behavior.
 - Keep seller profile persistence and its audit event transactional. Do not change seller onboarding, document verification, seller commercial terms, delivery dispatch/route lifecycle or financial behavior.
 - Add focused service tests and backend CI coverage; update API documentation.
+
+
+### C2-017 — Admin analytics read service boundary (implementation in progress; included in consolidated PR #518)
+
+- Move demand/locality/category aggregation and top search-trend reads from `AdminController` into `AdminAnalyticsService`.
+- Preserve the two GET routes, response DTOs, current source tables, category/locality ordering, 30-day search window and top-20 limit.
+- Keep the operations read-only; do not change financial snapshots, order totals, seller/inventory state, search analytics retention or schema.
+- Add focused service tests, backend CI coverage and API documentation.
