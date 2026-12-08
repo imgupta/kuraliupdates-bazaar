@@ -53,33 +53,7 @@ public class AdminOrderController {
     @Transactional
     public OrderResponse updateDetails(@PathVariable String orderId, @RequestBody Map<String, String> body) {
         UserEntity actor = requireRootAdmin();
-        OrderEntity order = orders.findLockedByOrderId(orderId).orElseThrow(() ->
-                new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "Order not found"));
-        String name = value(body, "buyerName", order.getBuyerName());
-        String phone = value(body, "buyerPhone", order.getBuyerPhone()).replaceAll("\\D", "");
-        String email = value(body, "buyerEmail", order.getBuyerEmail()).toLowerCase(Locale.ROOT);
-        String address = value(body, "deliveryAddress", order.getDeliveryAddress());
-        String locality = value(body, "deliveryLocality", order.getDeliveryLocality());
-        if (name.isBlank() || name.length() > 150 || !phone.matches("\\d{10}") ||
-                (!email.isBlank() && !email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) ||
-                address.isBlank() || address.length() > 500 || locality.isBlank() || locality.length() > 150) {
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Check customer name, 10-digit mobile, email and delivery address.");
-        }
-        List<String> changed = new ArrayList<>();
-        if (!Objects.equals(order.getBuyerName(), name)) { order.setBuyerName(name); changed.add("buyerName"); }
-        if (!Objects.equals(order.getBuyerPhone(), phone)) { order.setBuyerPhone(phone); changed.add("buyerPhone"); }
-        if (!Objects.equals(order.getBuyerEmail(), email)) { order.setBuyerEmail(email); changed.add("buyerEmail"); }
-        if (!Objects.equals(order.getDeliveryAddress(), address)) { order.setDeliveryAddress(address); changed.add("deliveryAddress"); }
-        if (!Objects.equals(order.getDeliveryLocality(), locality)) { order.setDeliveryLocality(locality); changed.add("deliveryLocality"); }
-        order.setUpdatedAt(LocalDateTime.now());
-        OrderEntity saved = orders.save(order);
-        if (!changed.isEmpty()) {
-            String details = "Updated: " + String.join(", ", changed);
-            audit(actor, saved, "ORDER_DETAILS_UPDATE", details);
-            recordEvent(saved, actor, "ORDER_DETAILS_UPDATED", details);
-            queueCustomerNotice(saved, "ORDER_UPDATED", "Your KuraliUpdates order " + orderId + " delivery/contact details were updated by support.");
-        }
-        return OrderResponse.from(saved);
+        return adminOrderSupportService.updateDetails(orderId, body, actor);
     }
 
     @PostMapping("/{orderId}/cancel")
