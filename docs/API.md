@@ -255,10 +255,14 @@ Professional availability accepts AVAILABLE, OFFLINE and the legacy UNAVAILABLE 
 ### Negotiation
 
 **NegotiationChatController**
+- GET `/negotiations`
+- POST `/negotiations`
 - GET `/negotiations/notifications`
 - POST `/negotiations/notifications/{notificationId}/read`
 - POST `/negotiations/{chatId}/messages`
 - POST `/negotiations/{chatId}/offers/{offerId}/respond`
+
+Negotiation chat operations require an authenticated BUYER or SELLER active session. Buyer lists and notifications are scoped to authenticated buyer email; seller lists and notifications are scoped to the authenticated approved store. Opening a chat requires BUYER role and a product resolving to an approved seller; it creates a private draft only, without offer, expiry or seller notification until the buyer sends a message/offer. Messages require text or an offer and are limited to 2000 characters. Offer responses accept only supported ACCEPT/REJECT/COUNTER transitions and verify chat, offer and participant ownership. Notification reads and mark-read writes are scoped to the authenticated recipient and active role.
 
 ### Admin order operations
 
