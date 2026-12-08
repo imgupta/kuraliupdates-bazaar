@@ -456,17 +456,25 @@ The following examples are deliberately limited to endpoints whose method body h
 
 **Auth:** ADMIN. Request requires `amount`, `reason`, `commissionRefundBasis`. The basis is product-only (excludes GST and delivery); send explicit zero for delivery/other-only refunds. Server rejects negative/missing basis, basis above refund amount, cumulative basis above captured commission basis and ambiguous historical refund basis. Refund workflows are mutually guarded against overlapping seller/admin refunds. V68 adds nullable historical basis; NULL means unknown, not zero. Provider settlement is not independently verified by this endpoint.
 
+### GET /privacy/notice-metadata
+
+**Auth:** public. Returns the configured notice `version`, `privacyContact`, `grievanceContact` and `publicationStatus`. Defaults are version `2026-11-16-v1`, contacts `NOT_CONFIGURED` and publication status `DRAFT_CONTACTS_REQUIRE_CONFIGURATION`.
+
 ### POST /me/privacy/notice-acknowledgement
 
-**Auth:** authenticated account. Body fields: required `version`, optional `language` (default `en`; accepted `en`, `hi`, `pa`). Response: `success`, `version`, `acknowledged`.
+**Auth:** authenticated account. The controller derives userId from the session. Body fields: required `version`, optional `language` (default `en`; accepted `en`, `hi`, `pa`). The service performs an idempotent MERGE keyed by user/version/language and writes a security audit event. Response: `success`, `version`, `acknowledged`.
 
-### POST /me/privacy/requests
+### POST /me/privacy/requests and GET /me/privacy/requests
 
-**Auth:** authenticated account. Body fields: required `type` in `ACCESS`, `CORRECTION`, `ERASURE`, `WITHDRAW_CONSENT`, `GRIEVANCE`; optional `details` max 2,000 chars. Response: `success`, `requestId`, `status=OPEN`, `requestedAt`. Due date is set to 30 days by the implementation. GET returns the current user's own requests.
+**Auth:** authenticated account. The controller derives userId from the session; callers cannot select another account. POST body fields: required `type` in `ACCESS`, `CORRECTION`, `ERASURE`, `WITHDRAW_CONSENT`, `GRIEVANCE`; optional `details` max 2,000 chars. Response is HTTP 201 with `success`, `requestId`, `status=OPEN`, `requestedAt`; due date is set to 30 days and creation is audited transactionally. GET returns only the current user's own requests, newest first.
 
-### PUT /admin/compliance/requirements
+### GET /admin/privacy/requests and PUT /admin/privacy/requests/{id}
 
-**Auth:** ADMIN. Body is a map of allowed configuration keys to nonblank string values. The allow-list and validation are in `PrivacyComplianceController`; unsupported keys, invalid booleans, invalid age and attempts to enable minor registration are rejected. Response: `success`, `settings`.
+**Auth:** ADMIN plus the existing admin step-up requirement. GET accepts optional `status` (default `OPEN`; allowed OPEN/IN_REVIEW/COMPLETED/REJECTED) and returns the oldest-first review queue. PUT body accepts `status` and optional `resolutionNote`; closing as COMPLETED or REJECTED requires a nonblank note (max 2,000 chars). Missing request returns 404. Updates and actor audit are transactional; actor userId is derived from the authenticated admin session.
+
+### GET/PUT /admin/compliance/requirements
+
+**Auth:** ADMIN plus the existing admin step-up requirement. GET returns the compliance configuration map. PUT accepts nonblank string values (max 2,000 chars) for the service allow-list: `SELLER_GST_REQUIRED`, `SELLER_FSSAI_REQUIRED_CATEGORIES`, `SELLER_GST_REQUIRED_CATEGORIES`, `MINIMUM_REGISTRATION_AGE`, `ALLOW_MINOR_REGISTRATION`, `PRIVACY_NOTICE_VERSION`, `PRIVACY_CONTACT_EMAIL`, `GRIEVANCE_CONTACT_EMAIL`, `SELLER_BILL_MALWARE_SCAN_ENABLED`, `SELLER_REGISTRATION_DOC_MALWARE_SCAN_ENABLED`. Boolean settings require true/false; minimum age is 18–100; enabling `ALLOW_MINOR_REGISTRATION=true` is rejected until parental-consent and child-data safeguards exist. Changes are audited transactionally and return `success`, `settings`.
 
 ## DTO coverage status
 
