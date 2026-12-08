@@ -67,6 +67,13 @@ Routes below are source mappings, not an authorization guarantee. The base path 
 | PUT | `/auth/me/addresses/{addressId}/default` | Set default address |
 | POST | `/auth/logout` | End session |
 
+Auth/session contract details: POST `/auth/send-otp` is public but rate-limited and uses persisted OTP resend controls; it accepts a nonblank identifier and LOGIN/REGISTER mode and returns a masked identifier with expiry/cooldown. POST `/auth/registration-check` validates email+10-digit phone and rejects identities belonging to different accounts or an already-owned requested role; a missing request body returns 400. POST `/auth/verify-otp` consumes the OTP and provisions/login-resolves the requested profile server-side. For allowlisted first-party browser Origins, successful verification returns a Secure, HttpOnly, SameSite=Lax session cookie (30-minute idle window) and never echoes the raw token in JSON; non-first-party staging clients retain the explicit bearer compatibility response.
+
+GET `/auth/csrf` bootstraps the Spring Security CSRF cookie; browser mutations require an allowlisted Origin and matching double-submit token. POST `/auth/refresh` atomically rotates the session token, resets the 30-minute idle expiry without extending absolute expiry, and returns the rotated credential only in the first-party cookie for allowlisted browser Origins. Portal handoff uses a 60-second high-entropy one-time code whose digest is stored; the target role must already be registered to the source account, and redemption revalidates the role and cannot outlive the source session. Role discovery and onboarding status are derived from the authenticated account's linked profiles.
+
+Profile/address operations are scoped to the user resolved from the active session. Profile DTO bounds remain name 150, phone 10 digits, locality 150, address 500, addressLine1 300, landmark 200, formattedAddress 500 and placeId 255. Address update/default routes return 404 for an address not owned by the session user. Logout revokes the bearer token hash when supplied and clears both the session and admin step-up cookies; legacy body-token fallback remains for the current client contract.
+
+
 ### Buyer
 
 **BuyerController**
