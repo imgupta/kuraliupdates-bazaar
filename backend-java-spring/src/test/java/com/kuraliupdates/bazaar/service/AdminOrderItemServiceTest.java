@@ -82,6 +82,44 @@ class AdminOrderItemServiceTest {
     }
 
     @Test
+    void itemQuantityUpdateRejectsFractionalQuantities() {
+        OrderItemEntity item = OrderItemEntity.builder().itemId("ITEM-1")
+                .product(ProductEntity.builder().productId("P-1").stock(8).build())
+                .quantity(2).unitPrice(BigDecimal.TEN).totalPrice(new BigDecimal("20.00")).build();
+        OrderEntity order = OrderEntity.builder().orderId("ORDER-1").status("PLACED")
+                .subtotal(new BigDecimal("20.00")).totalAmount(new BigDecimal("20.00"))
+                .items(List.of(item)).build();
+        when(orders.findLockedByOrderId("ORDER-1")).thenReturn(Optional.of(order));
+
+        assertThrows(ResponseStatusException.class, () -> service.updateItems("ORDER-1",
+                Map.of("items", List.of(Map.of("itemId", "ITEM-1", "quantity", new BigDecimal("2.5")))),
+                UserEntity.builder().email("admin@example.test").build()));
+
+        verifyNoInteractions(products, jdbc);
+        verify(orders, never()).save(any());
+    }
+
+    @Test
+    void itemQuantityUpdateRejectsDuplicateItemIds() {
+        OrderItemEntity item = OrderItemEntity.builder().itemId("ITEM-1")
+                .product(ProductEntity.builder().productId("P-1").stock(8).build())
+                .quantity(2).unitPrice(BigDecimal.TEN).totalPrice(new BigDecimal("20.00")).build();
+        OrderEntity order = OrderEntity.builder().orderId("ORDER-1").status("PLACED")
+                .subtotal(new BigDecimal("20.00")).totalAmount(new BigDecimal("20.00"))
+                .items(List.of(item)).build();
+        when(orders.findLockedByOrderId("ORDER-1")).thenReturn(Optional.of(order));
+
+        assertThrows(ResponseStatusException.class, () -> service.updateItems("ORDER-1",
+                Map.of("items", List.of(
+                        Map.of("itemId", "ITEM-1", "quantity", 3),
+                        Map.of("itemId", "ITEM-1", "quantity", 4))),
+                UserEntity.builder().email("admin@example.test").build()));
+
+        verifyNoInteractions(products, jdbc);
+        verify(orders, never()).save(any());
+    }
+
+    @Test
     void itemQuantityUpdateRejectsUnknownItemSetAndFulfilledOrders() {
         OrderEntity order = OrderEntity.builder().orderId("ORDER-1").status("DELIVERED").items(List.of()).build();
         when(orders.findLockedByOrderId("ORDER-1")).thenReturn(Optional.of(order));
