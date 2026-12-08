@@ -35,7 +35,7 @@ public class AdminOrderSupportService {
         String address = value(body, "deliveryAddress", order.getDeliveryAddress());
         String locality = value(body, "deliveryLocality", order.getDeliveryLocality());
         if (name.isBlank() || name.length() > 150 || !phone.matches("\\d{10}")
-                || (!email.isBlank() && !email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"))
+                || (!email.isBlank() && !validEmail(email))
                 || address.isBlank() || address.length() > 500 || locality.isBlank() || locality.length() > 150) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Check customer name, 10-digit mobile, email and delivery address.");
@@ -91,4 +91,14 @@ public class AdminOrderSupportService {
         String candidate = body != null && body.containsKey(key) ? body.get(key) : fallback;
         return candidate == null ? "" : candidate.trim();
     }
+
+    private static boolean validEmail(String email) {
+        if (email == null || email.isBlank() || email.length() > 254) return false;
+        int at = email.indexOf('@');
+        return at > 0 && at == email.lastIndexOf('@') && at < email.length() - 3
+                && email.indexOf('.', at + 2) > at + 1
+                && email.charAt(email.length() - 1) != '.'
+                && email.chars().noneMatch(Character::isWhitespace);
+    }
+
 }
