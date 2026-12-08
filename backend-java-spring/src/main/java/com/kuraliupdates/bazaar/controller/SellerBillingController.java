@@ -15,15 +15,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.*;
 
 @RestController
@@ -31,7 +28,6 @@ import java.util.*;
 public class SellerBillingController {
     private final AuthService authService;
     private final SellerRepository sellers;
-    private final JdbcTemplate jdbc;
     private final SellerBillingInvoiceService invoiceService;
     private final AdminFinancialConfigurationService financialConfiguration;
     private final com.kuraliupdates.bazaar.service.SellerCreditPolicyService sellerCreditPolicyService;
@@ -116,10 +112,6 @@ public class SellerBillingController {
                 request.effectiveFrom(), request.changeReason(), request.evidenceReference(), authentication);
     }
 
-    private BigDecimal amount(String sql,String sellerId) {
-        BigDecimal value=jdbc.queryForObject(sql,BigDecimal.class,sellerId);
-        return value==null?BigDecimal.ZERO:value.setScale(2,java.math.RoundingMode.HALF_UP);
-    }
     private SellerEntity currentSeller(String authorization) {
         String token=authorization!=null && authorization.startsWith("Bearer ")?authorization.substring(7).trim():null;
         UserEntity user=authService.requireUser(token);
