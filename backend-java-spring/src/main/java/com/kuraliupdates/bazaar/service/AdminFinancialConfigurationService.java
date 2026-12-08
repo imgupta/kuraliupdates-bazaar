@@ -1,6 +1,7 @@
 package com.kuraliupdates.bazaar.service;
 
 import com.kuraliupdates.bazaar.dto.financial.*;
+import com.kuraliupdates.bazaar.entity.UserEntity;
 import com.kuraliupdates.bazaar.exception.ApiException;
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
@@ -158,7 +159,7 @@ public class AdminFinancialConfigurationService {
              APPROVED,REVIEW_STATUS,CHANGE_REASON,EVIDENCE_REFERENCE)
             VALUES (?,?,?,?,?,0,?,?,0,'DRAFT',?,?)
             """, ruleId, sellerId, normalizedModel, normalizedValue, java.sql.Date.valueOf(effective),
-                actor.getName(), now, changeReason.trim(), evidenceReference.trim());
+                actorUserId(actor), now, changeReason.trim(), evidenceReference.trim());
         audit("SELLER_PLATFORM_FEE", ruleId, "DRAFT_CREATED", actor, changeReason, evidenceReference,
                 "{\"sellerId\":\"" + json(sellerId) + "\",\"feeModel\":\"" + normalizedModel
                     + "\",\"feeValue\":\"" + normalizedValue.toPlainString()
@@ -212,7 +213,7 @@ public class AdminFinancialConfigurationService {
                 blankToNull(request.legalName()), blankToNull(request.registeredAddress()),
                 blankToNull(request.stateCode()), blankToNull(request.placeOfSupply()),
                 java.sql.Date.valueOf(request.effectiveFrom()), sqlDate(request.effectiveTo()),
-                request.changeReason().trim(), request.evidenceReference().trim(), actor.getName(), now);
+                request.changeReason().trim(), request.evidenceReference().trim(), actorUserId(actor), now);
         audit("SELLER_TAX_PROFILE", id, "DRAFT_CREATED", actor, request.changeReason(),
                 request.evidenceReference(),
                 "{\"sellerId\":\"" + json(request.sellerId()) + "\",\"taxRegime\":\"" + request.taxRegime().name()
@@ -243,7 +244,7 @@ public class AdminFinancialConfigurationService {
             """, id, request.taxCategoryCode().trim().toUpperCase(Locale.ROOT), componentType,
                 request.supplyType().name(), request.taxRate(), request.priceMode().name(),
                 request.jurisdictionMode().name(), java.sql.Date.valueOf(request.effectiveFrom()),
-                sqlDate(request.effectiveTo()), actor.getName(), request.chargeCode().name(),
+                sqlDate(request.effectiveTo()), actorUserId(actor), request.chargeCode().name(),
                 request.taxApplicability().name(), split == null ? null : split.cgstRate(),
                 split == null ? null : split.sgstRate(), split == null ? null : split.igstRate(),
                 split == null ? null : split.cessRate(), blankToNull(request.classificationCode()),
@@ -283,7 +284,7 @@ public class AdminFinancialConfigurationService {
             VALUES (?,?,?,?,?,0,0,?,?,?,?,?,?,?,'DRAFT')
             """, id, request.feeModel().name(), request.feeValue(),
                 java.sql.Date.valueOf(request.effectiveFrom()), sqlDate(request.effectiveTo()),
-                actor.getName(), request.scope().name(), blankToNull(request.scopeReference()),
+                actorUserId(actor), request.scope().name(), blankToNull(request.scopeReference()),
                 request.basis().name(), blankToNull(request.taxCategoryCode()),
                 request.changeReason().trim(), request.evidenceReference().trim());
         audit("BUYER_PLATFORM_FEE", id, "DRAFT_CREATED", actor, request.changeReason(), request.evidenceReference(),
@@ -315,7 +316,7 @@ public class AdminFinancialConfigurationService {
             VALUES (?,'KU',?,?,?,?,?,?,0,?,?,?,?,?,?,?,?,?,?,0,'DRAFT',?,?)
             """, id, java.sql.Date.valueOf(request.effectiveFrom()), sqlDate(request.effectiveTo()),
                 request.legalEntityName().trim(), request.registrationStatus().name(), blankToNull(request.gstin()),
-                blankToNull(request.placeOfSupply()), actor.getName(), blankToNull(request.registeredAddress()), blankToNull(request.stateCode()),
+                blankToNull(request.placeOfSupply()), actorUserId(actor), blankToNull(request.registeredAddress()), blankToNull(request.stateCode()),
                 blankToNull(request.invoiceSeriesPrefix()), blankToNull(request.commissionSacCode()),
                 blankToNull(request.buyerPlatformFeeSacCode()), blankToNull(request.sellerPlatformFeeSacCode()),
                 blankToNull(request.deliverySacCode()), request.eInvoiceAssessment().name(),
@@ -348,7 +349,7 @@ public class AdminFinancialConfigurationService {
              ACTIVE,REVIEW_STATUS,CHANGE_REASON,EVIDENCE_REFERENCE)
             VALUES (?,'KU_DELIVERY',?,?,?,?,?,?,?,?,?,?,?,?,0,'DRAFT',?,?)
             """, id, java.sql.Date.valueOf(request.effectiveFrom()), sqlDate(request.effectiveTo()),
-                request.supplierModel().name(), 0, actor.getName(), request.collector().name(),
+                request.supplierModel().name(), 0, actorUserId(actor), request.collector().name(),
                 request.beneficiary().name(), request.revenueRecognition().name(),
                 request.deliveryPriceMode().name(), blankToNull(request.supplierReference()),
                 blankToNull(request.serviceTaxCategoryCode()), blankToNull(request.serviceClassificationCode()),
@@ -382,7 +383,7 @@ public class AdminFinancialConfigurationService {
         }
         if ("APPROVED".equals(action)) {
             jdbc.update("UPDATE " + table.table + " SET APPROVED=1,ACTIVE=0,APPROVED_BY=?,APPROVED_AT=?,REVIEW_STATUS='APPROVED' WHERE " + table.idColumn + "=?",
-                    actor.getName(), LocalDateTime.now(), configurationId);
+                    actorUserId(actor), LocalDateTime.now(), configurationId);
         } else {
             jdbc.update("UPDATE " + table.table + " SET APPROVED=0,ACTIVE=0,APPROVED_BY=NULL,APPROVED_AT=NULL,REVIEW_STATUS='REJECTED' WHERE " + table.idColumn + "=?",
                     configurationId);
@@ -394,13 +395,21 @@ public class AdminFinancialConfigurationService {
                 "notice", "Approval does not activate the rule or change checkout/invoice behavior.");
     }
 
+    private String actorUserId(Authentication actor) {
+        if (actor == null || !(actor.getPrincipal() instanceof UserEntity user)
+                || user.getUserId() == null || user.getUserId().isBlank()) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Authenticated administrator session is required");
+        }
+        return user.getUserId();
+    }
+
     private void audit(String type, String id, String action, Authentication actor, String reason,
                        String evidence, String safeState) {
         jdbc.update("""
             INSERT INTO FINANCIAL_CONFIGURATION_AUDIT
             (AUDIT_ID,CONFIGURATION_TYPE,CONFIGURATION_ID,ACTION,ACTOR,REASON,EVIDENCE_REFERENCE,SAFE_STATE_JSON,CREATED_AT)
             VALUES (?,?,?,?,?,?,?,?,?)
-            """, "fca-" + UUID.randomUUID(), type, id, action, actor.getName(),
+            """, "fca-" + UUID.randomUUID(), type, id, action, actorUserId(actor),
                 reason.trim(), blankToNull(evidence), safeState, LocalDateTime.now());
     }
 
