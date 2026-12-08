@@ -10,6 +10,7 @@ import com.kuraliupdates.bazaar.service.SellerPurchaseInvoiceDirectoryService;
 import com.kuraliupdates.bazaar.service.SellerPurchaseInvoiceReadService;
 import com.kuraliupdates.bazaar.service.SellerPurchaseInvoiceReviewService;
 import com.kuraliupdates.bazaar.service.SellerPurchaseInvoiceInventoryService;
+import com.kuraliupdates.bazaar.service.SellerPurchaseInvoiceIngestionService;
 import org.springframework.transaction.annotation.Transactional;
 import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.repository.SellerRepository;
@@ -36,8 +37,6 @@ import java.util.*;
 @RestController
 @RequiredArgsConstructor
 public class SellerBusinessController {
-    private static final long MAX_INVOICE_BYTES = 5L * 1024 * 1024;
-    private static final Set<String> MIME_TYPES = Set.of("image/jpeg", "image/png", "application/pdf");
     private final AuthService authService;
     private final SellerRepository sellers;
     private final JdbcTemplate jdbc;
@@ -51,54 +50,16 @@ public class SellerBusinessController {
     private final SellerPurchaseInvoiceReadService purchaseInvoiceReadService;
     private final SellerPurchaseInvoiceReviewService purchaseInvoiceReviewService;
     private final SellerPurchaseInvoiceInventoryService purchaseInvoiceInventoryService;
+    private final SellerPurchaseInvoiceIngestionService purchaseInvoiceIngestionService;
 
-    @PostMapping(value="/sellers/me/purchase-invoices", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(value = "/sellers/me/purchase-invoices", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Transactional
-    public ResponseEntity<Map<String,Object>> uploadInvoice(
-            @RequestHeader(value="Authorization", required=false) String authorization,
+    public ResponseEntity<Map<String, Object>> uploadInvoice(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam("file") MultipartFile file) throws IOException {
         SellerEntity seller = currentSeller(authorization);
-        if (!"APPROVED".equalsIgnoreCase(seller.getStatus()))
-            throw new ApiException(HttpStatus.FORBIDDEN, "Your shop must be approved before adding inventory");
-        String mime = Optional.ofNullable(file.getContentType()).orElse("").toLowerCase(Locale.ROOT);
-        if (file.isEmpty() || file.getSize() > MAX_INVOICE_BYTES || !MIME_TYPES.contains(mime))
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Upload a JPG, PNG or PDF purchase bill up to 5 MB");
-        byte[] bytes = file.getBytes();
-        if (!validSignature(mime, bytes)) throw new ApiException(HttpStatus.BAD_REQUEST, "The file content does not match its file type");
-        String malwareStatus = "NOT_SCANNED";
-        LocalDateTime malwareScannedAt = null;
-        if (configEnabled("SELLER_BILL_MALWARE_SCAN_ENABLED", true)) {
-            try {
-                if (malwareScanner.scan(bytes) != MalwareScanner.ScanResult.CLEAN)
-                    throw new ApiException(HttpStatus.BAD_REQUEST, "This purchase bill was blocked by the malware scanner");
-                malwareStatus = "CLEAN";
-                malwareScannedAt = LocalDateTime.now();
-            } catch (IllegalStateException unavailable) {
-                throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
-                        "Purchase bill upload is temporarily unavailable because malware scanning is not configured or reachable");
-            }
-        }
-        String hash = sha256(bytes);
-        String invoiceId = "inv-" + UUID.randomUUID();
-        String name = Optional.ofNullable(file.getOriginalFilename()).orElse("purchase-bill").replaceAll("[^A-Za-z0-9._-]", "_");
-        String extracted = mime.equals("application/pdf") ? ocr.extractPdfText(bytes) : ocr.extractText(bytes);
-        SellerInvoiceLineParser.ParseResult parsed = invoiceLineParser.parse(extracted);
-        String ocrStatus = parsed.lines().isEmpty() ? "MANUAL_REVIEW" : "EXTRACTED";
-        try {
-            List<String> previousDrafts = jdbc.queryForList("SELECT INVOICE_ID FROM SELLER_PURCHASE_INVOICES WHERE SELLER_ID=? AND INVOICE_STATUS='NEEDS_REVIEW' FOR UPDATE", String.class, seller.getSellerId());
-            for (String previousId : previousDrafts) {
-                jdbc.update("DELETE FROM SELLER_PURCHASE_INVOICE_ITEMS WHERE INVOICE_ID=?", previousId);
-                jdbc.update("DELETE FROM SELLER_PURCHASE_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=? AND INVOICE_STATUS='NEEDS_REVIEW'", previousId, seller.getSellerId());
-            }
-            jdbc.update("INSERT INTO SELLER_PURCHASE_INVOICES (INVOICE_ID,SELLER_ID,FILE_NAME,CONTENT_TYPE,FILE_SIZE,FILE_SHA256,FILE_DATA,OCR_STATUS,OCR_TEXT,INVOICE_STATUS,CREATED_AT,UPDATED_AT,MALWARE_SCAN_STATUS,MALWARE_SCANNED_AT) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                    invoiceId,seller.getSellerId(),name,mime,bytes.length,hash,bytes,ocrStatus,extracted,"NEEDS_REVIEW",LocalDateTime.now(),LocalDateTime.now(),malwareStatus,malwareScannedAt);
-        } catch (org.springframework.dao.DuplicateKeyException duplicate) {
-            throw new ApiException(HttpStatus.CONFLICT, "This purchase bill was already uploaded");
-        }
-        if (extracted != null) insertDraftLines(invoiceId, extracted);
-        Map<String,Object> response = invoice(invoiceId, seller.getSellerId());
-        response.put("documentType", parsed.documentType());
-        response.put("message", parsed.documentType().equals("SALES_RECEIPT") ? "This looks like a restaurant/POS sales receipt, not a supplier purchase bill. No inventory products were extracted." : parsed.lines().isEmpty() ? "No reliable product rows were found. Add products manually or upload a clearer supplier bill." : "Bill uploaded. Review every suggested product before adding stock.");
+        Map<String, Object> response = purchaseInvoiceIngestionService.upload(seller,
+                file.getOriginalFilename(), file.getContentType(), file.getSize(), file.getBytes());
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -110,27 +71,11 @@ public class SellerBusinessController {
 
     @PostMapping("/sellers/me/purchase-invoices/{invoiceId}/retry-ocr")
     @Transactional
-    public Map<String,Object> retryInvoiceOcr(@RequestHeader(value="Authorization", required=false) String authorization, @PathVariable String invoiceId) {
-        SellerEntity seller=currentSeller(authorization);
-        Map<String,Object> stored=jdbc.queryForMap("SELECT CONTENT_TYPE,FILE_DATA,INVOICE_STATUS FROM SELLER_PURCHASE_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=?", invoiceId, seller.getSellerId());
-        if (!"NEEDS_REVIEW".equalsIgnoreCase(Objects.toString(stored.get("INVOICE_STATUS"), "")))
-            throw new ApiException(HttpStatus.CONFLICT, "Only the current bill awaiting review can be re-read");
-        Integer count=jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_PURCHASE_INVOICE_ITEMS WHERE INVOICE_ID=?", Integer.class, invoiceId);
-        if (count!=null && count>0) throw new ApiException(HttpStatus.CONFLICT, "OCR retry is available only before product lines are added");
-        byte[] bytes=(byte[])stored.get("FILE_DATA");
-        String mime=Objects.toString(stored.get("CONTENT_TYPE"), "");
-        String extracted="application/pdf".equalsIgnoreCase(mime)?ocr.extractPdfText(bytes):ocr.extractText(bytes);
-        SellerInvoiceLineParser.ParseResult parsed = invoiceLineParser.parse(extracted);
-        if (extracted==null || extracted.isBlank() || parsed.lines().isEmpty()) {
-            String message=ocr.isConfigured()
-                ? "OCR provider returned no readable text. Check Google Cloud Vision API access, billing, permissions and image quality."
-                : "Invoice OCR is not configured. Set SELLER_INVOICE_VISION_API_KEY (or APP_SELLER_INVOICE_VISION_API_KEY) on the backend service.";
-            jdbc.update("UPDATE SELLER_PURCHASE_INVOICES SET OCR_STATUS='MANUAL_REVIEW',OCR_TEXT=?,UPDATED_AT=? WHERE INVOICE_ID=? AND SELLER_ID=?", extracted, LocalDateTime.now(), invoiceId, seller.getSellerId());
-            return Map.of("invoiceId",invoiceId,"ocrStatus","MANUAL_REVIEW","documentType",parsed.documentType(),"message",parsed.documentType().equals("SALES_RECEIPT") ? "This looks like a restaurant/POS sales receipt, not a supplier purchase bill. No inventory products were extracted." : message);
-        }
-        jdbc.update("UPDATE SELLER_PURCHASE_INVOICES SET OCR_STATUS='EXTRACTED',OCR_TEXT=?,UPDATED_AT=? WHERE INVOICE_ID=? AND SELLER_ID=?", extracted, LocalDateTime.now(), invoiceId, seller.getSellerId());
-        insertDraftLines(invoiceId, extracted);
-        return Map.of("invoiceId",invoiceId,"ocrStatus","EXTRACTED","documentType",parsed.documentType(),"message","Bill re-read. Review every suggested product before adding stock.");
+    public Map<String, Object> retryInvoiceOcr(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable String invoiceId) {
+        SellerEntity seller = currentSeller(authorization);
+        return purchaseInvoiceIngestionService.retryOcr(invoiceId, seller.getSellerId());
     }
 
     @GetMapping("/sellers/me/purchase-invoices/{invoiceId}")
