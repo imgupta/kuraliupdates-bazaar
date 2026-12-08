@@ -183,3 +183,18 @@
 - Preserve the two GET routes, response DTOs, current source tables, category/locality ordering, 30-day search window and top-20 limit.
 - Keep the operations read-only; do not change financial snapshots, order totals, seller/inventory state, search analytics retention or schema.
 - Add focused service tests, backend CI coverage and API documentation.
+
+
+### C2-018 — Daily Help admin helper directory read boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved the /admin/daily-help/helpers directory repository read and DailyHelpProfessionalResponse projection from AdminController into the read-only DailyHelpService.getAllProfessionalsForAdmin() method.
+- Preserved the route, response DTO and ordering behavior (findAll() repository order); the controller keeps its existing /admin/** security boundary and delegates only.
+- Added a focused service test verifying the repository-backed projection and updated the API reference.
+- Removed obsolete repository/JDBC dependencies and imports from AdminController after verifying they were no longer used by its remaining operations.
+- No schema/Flyway, frontend, booking lifecycle, OTP, professional verification/availability, payout or deployment changes.
+
+## Consolidated PR #518 current state
+
+- C2-014 through C2-018 are implemented in the single umbrella PR; exact-head validation remains pending after each new commit.
+- C2 completion is **not** achieved: the 289-operation caller/auth/ownership/validation/test/OpenAPI crosswalk, duplicate-route evidence, remaining controller-to-service extractions outside the completed slices, frontend DTO reconciliation and generated OpenAPI comparison are still open.
+- Do not merge until all completion criteria above are met and every required check passes on the final exact PR head.
