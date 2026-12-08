@@ -30,6 +30,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Optional;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -116,6 +118,30 @@ class DailyHelpServiceTest {
 
         assertEquals(HttpStatus.NOT_FOUND, error.getStatus());
         verify(serviceRepository, never()).save(any());
+    }
+
+    @Test
+    void adminDailyHelpServiceRequestEnforcesDatabaseFieldBoundsAndActiveFlag() {
+        Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
+        DailyHelpServiceAdminRequest invalid = new DailyHelpServiceAdminRequest(
+                "x".repeat(101), "x".repeat(151), "x".repeat(1001), "x".repeat(21),
+                new BigDecimal("100000000.00"), 1, "x".repeat(501), 2);
+
+        var violations = validator.validate(invalid);
+
+        assertTrue(violations.size() >= 7);
+    }
+
+    @Test
+    void availabilityRequestAcceptsOnlySupportedStatusesAndBoundedLocality() {
+        Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
+
+        assertTrue(validator.validate(new com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpProfessionalAvailabilityRequest(
+                " available ", "Kurali")).isEmpty());
+        assertFalse(validator.validate(new com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpProfessionalAvailabilityRequest(
+                "BUSY", "Kurali")).isEmpty());
+        assertFalse(validator.validate(new com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpProfessionalAvailabilityRequest(
+                "OFFLINE", "x".repeat(151))).isEmpty());
     }
 
     @Test
