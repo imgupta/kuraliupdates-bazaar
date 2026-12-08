@@ -838,6 +838,10 @@ The seller policy update body contains `billingMode`, `minimumPrepaidBalance`, `
 
 New sellers and sellers without a policy row resolve to PREPAID, ₹0 minimum balance, ₹0 credit limit, 7 due days, 3 grace days and not manually paused. The global gate is seeded WARN_ONLY. WARN_ONLY records notices but does not block. ENFORCE can block only the PLACED → ACCEPTED_BY_SELLER transition; it does not interrupt accepted orders or automatically pause a seller. A manual administrator pause is separately audited and blocks only new acceptances.
 
+Admin policy assessment/update and global enforcement routes require ROLE_ADMIN through `/admin/**` plus the existing AdminMfaFilter session-bound step-up. Update actors are taken from the authenticated `UserEntity.userId`; malformed principals are rejected rather than recording `Authentication.getName()`. Policy changes require a change reason and evidence reference; money values are non-negative INR with at most two decimals, due days are 1–90 and grace days are 0–90. POSTPAID requires explicit approval, and manual pause requires a separate reason.
+
+Seller notice routes require an active SELLER bearer session and resolve sellerId from the authenticated stable userId. The list is newest-first and capped at 100. Mark-read uses a composite `NOTICE_ID + SELLER_ID` update, is idempotent, and returns 404 for a foreign or missing notice.
+
 Exposure:
 - PREPAID: `max(0, unbilled seller charges - verified prepaid balance)`.
 - POSTPAID: `max(0, unbilled seller charges + unpaid invoices - verified prepaid balance)`.
