@@ -38,8 +38,8 @@ class AdminAnalyticsServiceTest {
         when(deliveryAgentRepository.findByStatus("ACTIVE")).thenReturn(List.of());
 
         var result = service.getDemandAnalytics();
-        assertEquals(0, result.totalSellers());
-        assertEquals(0, result.approvedSellers());
+        assertEquals(0, result.totalStores());
+        assertEquals(0, result.approvedStores());
         assertEquals(0, result.totalProducts());
         assertEquals(0, result.totalOrders());
         assertEquals(java.math.BigDecimal.ZERO, result.totalGmv());
