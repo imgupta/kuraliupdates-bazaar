@@ -227,3 +227,12 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Added focused service tests for successful audited updates and invalid-phone rejection before persistence. The test is covered by the existing backend focused-regression CI command.
 - Checkout cancellation, inventory restoration, item quantity/financial recalculation and refund request/processing paths remain unextracted due to their stock-locking, immutable snapshot, refund-basis, append-only ledger and idempotency invariants.
 - No schema/Flyway, frontend, payment-provider, financial snapshot or deployment changes.
+
+
+### C2-022 — Admin checkout cancellation and stock restoration boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved checkout-group lookup/locking, requested-order membership verification, COD/unpaid/pre-fulfilment/rider/batch eligibility checks, inventory-item presence checks, product stock aggregation/locking/restoration, cancellation status updates, admin audit, order events, customer-notice outbox inserts and group save into AdminOrderFulfillmentService.cancel(...).
+- Preserved POST /admin/orders/{orderId}/cancel, root-admin authorization, optional reason/default, checkout-group atomicity, already-cancelled child handling, deterministic product lock order (TreeMap), Math.addExact overflow behavior, response projection and transaction boundary.
+- Added focused tests for multi-seller grouped stock restoration/audit writes, paid-order rejection before stock mutation and replayed cancellation not restoring stock twice. Registered the test in backend CI.
+- Item quantity/financial recalculation and refund request/processing remain unextracted; their stock and immutable financial snapshot/commission-ledger invariants require dedicated service tests before moving.
+- No schema/Flyway, frontend, payment-provider or deployment changes.
