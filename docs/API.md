@@ -871,6 +871,15 @@ The administrator configuration routes retain their existing contract:
 `DailyHelpConfigurationService` owns the JDBC read, validation and update transaction. The controller retains route binding and the existing admin security boundary. The setting continues to be consumed by Daily Help booking availability checks; no booking lifecycle, provider, schema, migration or frontend contract is changed.
 
 
+## Admin Daily Help helper and service catalogue administration
+
+The admin helper directory and helper mutations remain under `/admin/**` and therefore require ROLE_ADMIN. The directory returns the existing professional response projection. Verification accepts the `verified` Boolean query parameter; revoking verification also forces the professional OFFLINE. Availability accepts only AVAILABLE or OFFLINE (case-insensitive, surrounding whitespace allowed) and an optional locality of at most 150 characters; setting AVAILABLE requires the helper to be verified.
+
+The admin service catalogue routes remain GET/POST `/admin/daily-help/services` and PUT `/admin/daily-help/services/{serviceId}`. Requests retain category, name, description, pricingUnit, pricePerHour, minHours, imageUrl and active fields. Validation now matches DAILY_HELP_SERVICES storage bounds: category 100, name 150, description 1000, pricingUnit 20, pricePerHour >= 0.01 with precision 10,2, minHours >= 1, imageUrl 500 and active 0/1. The service continues to normalize category/name/description, uppercase pricingUnit, generate IDs and timestamps, and return the same DailyHelpServiceAdminResponse projection.
+
+DailyHelpService owns catalogue reads and mutations; the existing admin API hooks, dashboard refresh, helper/service tabs and action workflows remain the callers. No routes or schema were changed.
+
+
 ## Admin seller location review
 
 The administrator-only **POST** `/admin/sellers/{sellerId}/location` route keeps its existing request and response contract. The request accepts optional numeric `latitude` and `longitude` together, Boolean `verified`, and optional `reason`. Coordinates must be finite and within latitude -90..90 and longitude -180..180; approving requires coordinates to exist. Rejection requires a nonblank reason, limited to 500 characters. The response retains `sellerId`, `latitude`, `longitude`, `locationVerified` and `reviewStatus`.
