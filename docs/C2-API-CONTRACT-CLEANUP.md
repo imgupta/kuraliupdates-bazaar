@@ -112,3 +112,10 @@
 - Keep reads parameterized and read-only; preserve immutable snapshots and append-only ledger semantics.
 - Add focused service tests for summary aggregation, filter binding, issue classification/bounds and invalid invoice filters.
 - Invoice PDF seller lookup remains controller-owned for a later slice; invoice rendering/generation remains in `SellerBillingInvoiceService`.
+
+### C2-009 — Invoice PDF seller lookup service boundary (implementation in progress)
+
+- Move the invoice-ID-to-seller-ID lookup from the admin reconciliation controller into `SellerFinancialReconciliationReadService.invoiceSellerId(...)`.
+- Preserve `GET /admin/seller-billing/invoices/{invoiceId}/pdf`, explicit `ROLE_ADMIN` authorization, missing-invoice 404 behavior, invoice rendering delegation, PDF content type, attachment filename and `Cache-Control: no-store`.
+- Keep PDF generation/rendering in `SellerBillingInvoiceService`; this slice only extracts the read query. No financial writes, invoice mutation or schema changes.
+- Add focused tests for bound invoice lookup and missing-invoice 404 behavior.
