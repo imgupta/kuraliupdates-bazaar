@@ -5,6 +5,7 @@ import com.kuraliupdates.bazaar.entity.UserEntity;
 import com.kuraliupdates.bazaar.dto.seller.SellerProductRequest;
 import com.kuraliupdates.bazaar.dto.product.ProductResponse;
 import com.kuraliupdates.bazaar.service.SellerService;
+import com.kuraliupdates.bazaar.service.SellerCommercialReadService;
 import org.springframework.transaction.annotation.Transactional;
 import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.repository.SellerRepository;
@@ -41,6 +42,7 @@ public class SellerBusinessController {
     private final SellerSubscriptionBillingService subscriptionBilling;
     private final MalwareScanner malwareScanner;
     private final SellerService sellerService;
+    private final SellerCommercialReadService commercialReadService;
 
     @PostMapping(value="/sellers/me/purchase-invoices", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
     @Transactional
@@ -223,14 +225,10 @@ public class SellerBusinessController {
     }
 
     @GetMapping("/sellers/me/commercial-terms")
-    public Map<String,Object> commercialTerms(@RequestHeader(value="Authorization", required=false) String authorization) {
-        SellerEntity seller=currentSeller(authorization);
-        List<Map<String,Object>> rows=jdbc.queryForList("SELECT PRICING_MODEL,COMMISSION_RATE,MONTHLY_FEE,EFFECTIVE_FROM FROM SELLER_COMMERCIAL_TERMS WHERE SELLER_ID=? AND EFFECTIVE_FROM<=? ORDER BY EFFECTIVE_FROM DESC FETCH FIRST 1 ROW ONLY",seller.getSellerId(),java.sql.Date.valueOf(LocalDate.now(ZoneId.of("Asia/Kolkata"))));
-        if(rows.isEmpty()) return Map.of("pricingModel","COMMISSION","commissionRate",BigDecimal.ZERO,"monthlyFee",BigDecimal.ZERO,"status","AWAITING_ADMIN_CONFIGURATION");
-        Map<String,Object> row=rows.get(0);
-        return Map.of("pricingModel",row.get("PRICING_MODEL"),"commissionRate",row.get("COMMISSION_RATE"),"monthlyFee",row.get("MONTHLY_FEE"),"effectiveFrom",row.get("EFFECTIVE_FROM"));
+    public Map<String, Object> commercialTerms(@RequestHeader(value = "Authorization", required = false) String authorization) {
+        SellerEntity seller = currentSeller(authorization);
+        return commercialReadService.commercialTerms(seller.getSellerId());
     }
-
 
     @GetMapping("/sellers/me/subscription-invoices")
     public List<Map<String,Object>> subscriptionInvoices(
@@ -240,9 +238,9 @@ public class SellerBusinessController {
     }
 
     @GetMapping("/sellers/me/commission-ledger")
-    public List<Map<String,Object>> commissionLedger(@RequestHeader(value="Authorization", required=false) String authorization) {
-        SellerEntity seller=currentSeller(authorization);
-        return jdbc.queryForList("SELECT ENTRY_TYPE,BASIS_AMOUNT,RATE,AMOUNT,DESCRIPTION,PERIOD_START,PERIOD_END,CREATED_AT FROM SELLER_COMMISSION_LEDGER WHERE SELLER_ID=? ORDER BY CREATED_AT DESC",seller.getSellerId());
+    public List<Map<String, Object>> commissionLedger(@RequestHeader(value = "Authorization", required = false) String authorization) {
+        SellerEntity seller = currentSeller(authorization);
+        return commercialReadService.commissionLedger(seller.getSellerId());
     }
 
     private boolean configEnabled(String key, boolean fallback) {
