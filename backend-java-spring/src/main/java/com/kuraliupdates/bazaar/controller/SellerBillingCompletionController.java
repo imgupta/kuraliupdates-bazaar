@@ -7,6 +7,7 @@ import com.kuraliupdates.bazaar.repository.SellerRepository;
 import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.service.SellerBillingInstructionsService;
 import com.kuraliupdates.bazaar.service.SellerPrepaidTopupReviewService;
+import com.kuraliupdates.bazaar.service.SellerPrepaidAdjustmentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -28,6 +29,7 @@ public class SellerBillingCompletionController {
     private final JdbcTemplate jdbc;
     private final SellerBillingInstructionsService instructionsService;
     private final SellerPrepaidTopupReviewService topupReviewService;
+    private final SellerPrepaidAdjustmentService prepaidAdjustmentService;
 
     @GetMapping("/sellers/me/billing/payment-instructions")
     public List<Map<String,Object>> sellerInstructions(@RequestHeader(value="Authorization",required=false) String auth) {
@@ -87,22 +89,11 @@ public class SellerBillingCompletionController {
 
     @PostMapping("/admin/seller-billing/sellers/{sellerId}/adjustments")
     @Transactional
-    public Map<String,Object> adjustment(@PathVariable String sellerId,@RequestBody AdjustmentRequest r,Authentication actor) {
+    public Map<String, Object> adjustment(@PathVariable String sellerId, @RequestBody AdjustmentRequest request,
+                                          Authentication actor) {
         requireAdmin(actor);
-        if(r==null||r.amount()==null||r.amount().signum()<=0||r.amount().compareTo(new BigDecimal("1000000"))>0
-                ||blank(r.direction())||!Set.of("CREDIT","DEBIT").contains(r.direction().toUpperCase(Locale.ROOT))||blank(r.reason()))
-            throw bad("Direction, positive amount and reason are required");
-        jdbc.queryForObject("SELECT SELLER_ID FROM SELLERS WHERE SELLER_ID=? FOR UPDATE",String.class,sellerId);
-        BigDecimal credits=amount("SELECT NVL(SUM(AMOUNT),0) FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=? AND ENTRY_TYPE='CREDIT'",sellerId);
-        BigDecimal debits=amount("SELECT NVL(SUM(AMOUNT),0) FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=? AND ENTRY_TYPE='DEBIT'",sellerId);
-        String direction=r.direction().toUpperCase(Locale.ROOT); BigDecimal value=r.amount().setScale(2,java.math.RoundingMode.HALF_UP);
-        if("DEBIT".equals(direction)&&debits.add(value).compareTo(credits)>0) throw new ApiException(HttpStatus.CONFLICT,"Adjustment would make prepaid balance negative");
-        String entry="pre-"+UUID.randomUUID(),id="adj-"+UUID.randomUUID();
-        jdbc.update("INSERT INTO SELLER_PREPAID_LEDGER (ENTRY_ID,SELLER_ID,ENTRY_TYPE,AMOUNT,REFERENCE_ID,DESCRIPTION,CREATED_AT,CREATED_BY) VALUES (?,?,?,?,?,?,?,?)",
-            entry,sellerId,direction,value,"ADJUSTMENT:"+id,"Admin adjustment: "+r.reason().trim(),LocalDateTime.now(),actor.getName());
-        jdbc.update("INSERT INTO SELLER_BILLING_ADJUSTMENTS (ADJUSTMENT_ID,SELLER_ID,ENTRY_ID,DIRECTION,AMOUNT,REASON,ADMIN_ACTOR,CREATED_AT) VALUES (?,?,?,?,?,?,?,?)",
-            id,sellerId,entry,direction,value,r.reason().trim(),actor.getName(),LocalDateTime.now());
-        return Map.of("adjustmentId",id,"entryId",entry,"direction",direction,"amount",value);
+        return prepaidAdjustmentService.create(sellerId, request == null ? null : request.direction(),
+                request == null ? null : request.amount(), request == null ? null : request.reason(), actor.getName());
     }
 
     @PostMapping("/admin/seller-billing/invoices/{invoiceId}/credit-notes")
