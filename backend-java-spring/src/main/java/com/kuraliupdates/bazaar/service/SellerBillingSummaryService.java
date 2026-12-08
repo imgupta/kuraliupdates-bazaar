@@ -56,7 +56,7 @@ public class SellerBillingSummaryService {
         BigDecimal outstanding = grossDue.subtract(prepaid).max(BigDecimal.ZERO).setScale(2, java.math.RoundingMode.HALF_UP);
         BigDecimal available = prepaid.subtract(platformLedger.add(platformFees))
                 .max(BigDecimal.ZERO).setScale(2, java.math.RoundingMode.HALF_UP);
-        List<Map<String, Object>> charges = jdbc.queryForList("""
+        List<Map<String, Object>> charges = new java.util.ArrayList<>(jdbc.queryForList("""
             SELECT L.LEDGER_ID,L.ORDER_ID,L.ENTRY_TYPE,L.BASIS_AMOUNT,L.RATE,L.AMOUNT,L.DESCRIPTION,L.CREATED_AT,
                    O.SUBTOTAL,O.DELIVERY_FEE,O.TOTAL_AMOUNT,O.PAYMENT_STATUS
             FROM SELLER_COMMISSION_LEDGER L LEFT JOIN ORDERS O ON O.ORDER_ID=L.ORDER_ID
