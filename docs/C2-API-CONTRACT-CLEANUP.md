@@ -293,3 +293,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Preserved POST /admin/seller-billing/sellers/{sellerId}/adjustments, ROLE_ADMIN check in controller, CREDIT/DEBIT values, ₹1,000,000 maximum, HALF_UP scale-2 rounding, reason normalization, lock order, ledger reference/description, actor attribution and atomic dual inserts.
 - Added focused tests for ledger+adjustment creation, negative-balance rejection and invalid input rejection; registered in backend CI.
 - No schema/Flyway, existing ledger rewrite, payment provider, frontend or deployment changes.
+
+
+### C2-030 — Prepaid top-up payment-proof validation and storage boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved base64 decoding, 1-byte–5-MiB size bounds, PDF/JPEG/PNG MIME and magic-byte signature validation, seller-owned pending-top-up verification, safe filename normalization, SHA-256 hashing and proof BLOB insert into SellerPrepaidTopupProofService.
+- Preserved POST /sellers/me/prepaid-topups/{topupId}/proof, active seller session and seller identity resolution in controller, error statuses/messages, proof metadata response, stored hash and transaction boundary.
+- Added focused tests for valid PDF proof, sanitized filename/hash-bound insert, invalid signature/base64/oversize rejection and non-owned/non-pending top-up rejection. Registered in backend CI.
+- No storage-provider, schema/Flyway, frontend, payment-provider or deployment changes.
