@@ -247,6 +247,11 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 - POST `/daily-help/bookings/{bookingId}/start`
 - POST `/daily-help/bookings/{bookingId}/complete`
 
+Daily Help public catalogue and slot availability reads do not require a session. Booking creation requires a BUYER session and the request phone must match the authenticated account; buyer name/phone are overwritten from that session. Buyer booking list/latest reads require the same session phone and BUYER authority. Professional registration and by-phone lookup require an authenticated account and bind the phone to that account. Every professional slot/job/availability/earnings operation requires ROLE_PROFESSIONAL and verifies the path professionalId against the phone-linked profile; booking mutations additionally verify the professional is assigned to the booking.
+
+Professional availability accepts AVAILABLE, OFFLINE and the legacy UNAVAILABLE alias (normalized to offline), preserving the existing mobile provider client. Buyer booking duration is 1–12 hours in quarter-hour increments; slots reject overlaps and insufficient remaining availability. Start OTP is one-use/replay-safe; completion requires customer OTP or a reasoned, audited override. Buyer cancellation is limited to the buyer's own future booking before service starts.
+
+
 ### Negotiation
 
 **NegotiationChatController**
