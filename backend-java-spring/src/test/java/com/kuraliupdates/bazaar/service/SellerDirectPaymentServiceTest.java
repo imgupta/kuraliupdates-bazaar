@@ -99,7 +99,9 @@ class SellerDirectPaymentServiceTest {
 
     @Test
     void buyerGroupPaymentDirectoryUsesCheckoutGroupAndBuyerIdentity() {
-        lenient().when(jdbc.queryForList(contains("SELECT ORDER_ID FROM ORDER_SELLER_PAYMENTS WHERE CHECKOUT_GROUP_ID=? AND BUYER_USER_ID=?"),
+        lenient().when(jdbc.queryForList(contains("EXPIRES_AT<? FOR UPDATE SKIP LOCKED"), any(Object[].class)))
+                .thenReturn(List.of());
+        when(jdbc.queryForList(contains("SELECT ORDER_ID FROM ORDER_SELLER_PAYMENTS WHERE CHECKOUT_GROUP_ID=? AND BUYER_USER_ID=?"),
                 any(Object[].class))).thenReturn(List.of());
 
         assertTrue(service.buyerGroupPayments("group-1", "buyer-1").isEmpty());
