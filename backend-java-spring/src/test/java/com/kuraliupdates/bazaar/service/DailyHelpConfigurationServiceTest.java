@@ -67,13 +67,13 @@ class DailyHelpConfigurationServiceTest {
         assertEquals(400, aboveMaximum.getStatusCode().value());
         assertEquals("turnaroundBufferMinutes must be between 0 and 120", aboveMaximum.getReason());
 
-        verify(jdbcTemplate, never()).update(anyString(), any());
+        verify(jdbcTemplate, never()).update(anyString(), (Object[]) any());
     }
 
     @Test
     void preservesWholeNumberValidationForFractionalValues() {
         assertThrows(ArithmeticException.class,
                 () -> service().updateConfiguration(Map.of("turnaroundBufferMinutes", 15.5)));
-        verify(jdbcTemplate, never()).update(anyString(), any());
+        verify(jdbcTemplate, never()).update(anyString(), (Object[]) any());
     }
 }
