@@ -149,15 +149,6 @@ class DeliveryConfigurationServiceTest {
 
     @Test
     void adminUpdateRejectsInvalidFlagsAndDeliveryWindowGap() {
-        Map<String, Object> current = Map.of(
-                "maxActiveOrders", 3,
-                "maxPickupStops", 4,
-                "maxRouteDetourKm", new BigDecimal("2"),
-                "multiOrderBatchingEnabled", 1,
-                "independentCheckoutBatchingEnabled", 1,
-                "addOrdersAfterRouteStartEnabled", 1,
-                "maxDeliveryWindowGapMins", 60);
-        when(jdbc.queryForMap(contains("SELECT MAX_ACTIVE_ORDERS"))).thenReturn(current);
         Map<String, Object> payload = new java.util.HashMap<>();
         payload.put("nearbyRadiusKm", 2);
         payload.put("maxSellersPerBatch", 3);
