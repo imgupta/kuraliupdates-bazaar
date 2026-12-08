@@ -44,6 +44,17 @@ class AdminOrderReadServiceTest {
     }
 
     @Test
+    void notesAndRefundListsUseOrderScopedParameterizedQueries() {
+        when(orders.findById("ORDER-1")).thenReturn(Optional.of(mock(OrderEntity.class)));
+
+        assertNotNull(service.notes("ORDER-1"));
+        assertNotNull(service.refunds("ORDER-1"));
+
+        verify(jdbc).queryForList(startsWith("SELECT NOTE_ID"), any(Object[].class));
+        verify(jdbc).queryForList(startsWith("SELECT REFUND_ID"), any(Object[].class));
+    }
+
+    @Test
     void missingOrderPreventsHistoryNotesAndRefundReads() {
         when(orders.findById("MISSING")).thenReturn(Optional.empty());
 
