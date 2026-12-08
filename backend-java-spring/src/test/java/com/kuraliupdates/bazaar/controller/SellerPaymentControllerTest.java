@@ -6,6 +6,7 @@ import com.kuraliupdates.bazaar.service.SellerDirectPaymentService;
 import com.kuraliupdates.bazaar.service.SellerService;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
@@ -104,13 +105,13 @@ class SellerPaymentControllerTest {
 
     @Test
     void missingOrInvalidSellerSessionStopsBeforeAnyPaymentServiceCall() {
-        doThrow(new ApiException(HttpStatus.UNAUTHORIZED, "Unauthorized"))
+        doThrow(new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unauthorized"))
                 .when(sellerService).getCurrentSeller(null);
-        assertThrows(ApiException.class, () -> controller.destination(null));
+        assertThrows(ResponseStatusException.class, () -> controller.destination(null));
 
         doThrow(new ApiException(HttpStatus.UNAUTHORIZED, "Unauthorized"))
                 .when(sellerService).getCurrentSeller("bad-token");
-        assertThrows(ApiException.class, () -> controller.payments("Bearer bad-token"));
+        assertThrows(ResponseStatusException.class, () -> controller.payments("Bearer bad-token"));
 
         verifyNoInteractions(payments);
     }
