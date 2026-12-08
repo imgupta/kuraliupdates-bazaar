@@ -660,8 +660,10 @@ The response contains `checkedAt`, `database` (`status`, `schema`), `identityChe
 | GET | `/admin/sellers/{sellerId}/documents`, `/{documentId}` | SellerDocumentController |
 | POST | `/admin/sellers/{sellerId}/documents/{documentId}/scan`, `/verification` | SellerDocumentController |
 | POST | `/sellers/me/purchase-invoices` | SellerBusinessController: invoice upload |
+  - Seller approval, MIME/signature/size validation, malware scan, SHA-256, prior draft replacement, OCR extraction and initial draft line persistence delegate to SellerPurchaseInvoiceIngestionService.
 | GET | `/sellers/me/purchase-invoices`, `/{invoiceId}` | SellerBusinessController |
 | POST | `/sellers/me/purchase-invoices/{invoiceId}/retry-ocr`, `/items`, `/items/{itemId}/skip`, `/post-to-inventory`, `/complete-review` | SellerBusinessController |
+  - OCR retry state/line inserts delegate to SellerPurchaseInvoiceIngestionService; item review and inventory posting delegate to dedicated purchase-invoice services.
 | PUT | `/sellers/me/purchase-invoices/{invoiceId}/items/{itemId}` | SellerBusinessController |
 | GET | `/sellers/me/commercial-terms`, `/subscription-invoices`, `/commission-ledger` | SellerBusinessController |
 | GET/PUT | `/sellers/me/payment-destination` | SellerPaymentController |
