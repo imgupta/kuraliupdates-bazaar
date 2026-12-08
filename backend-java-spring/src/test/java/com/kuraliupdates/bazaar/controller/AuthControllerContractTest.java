@@ -120,7 +120,7 @@ class AuthControllerContractTest {
         assertEquals(Boolean.TRUE, response.getBody().get("authenticated"));
         assertFalse(response.getBody().containsKey("token"));
         assertTrue(response.getHeaders().getFirst(HttpHeaders.SET_COOKIE)
-                .contains(AuthController.SESSION_COOKIE + "=new-session"));
+                .contains(SessionAuthenticationFilter.SESSION_COOKIE + "=new-session"));
         verify(auth).refreshSession("old-session");
         verify(auth).currentUser("new-session");
     }
@@ -163,7 +163,7 @@ class AuthControllerContractTest {
         assertEquals(Boolean.TRUE, response.getBody().get("success"));
         List<String> cookies = response.getHeaders().get(HttpHeaders.SET_COOKIE);
         assertEquals(2, cookies.size());
-        assertTrue(cookies.stream().anyMatch(value -> value.contains(AuthController.SESSION_COOKIE + "=")
+        assertTrue(cookies.stream().anyMatch(value -> value.contains(SessionAuthenticationFilter.SESSION_COOKIE + "=")
                 && value.contains("Max-Age=0") && value.contains("HttpOnly") && value.contains("Secure")));
         assertTrue(cookies.stream().anyMatch(value -> value.contains(AdminMfaController.STEP_UP_COOKIE + "=")
                 && value.contains("Max-Age=0") && value.contains("HttpOnly") && value.contains("Secure")));
