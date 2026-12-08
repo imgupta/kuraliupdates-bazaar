@@ -172,6 +172,7 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 | GET | `/seller-applications/{id}/documents` | Applicant application documents |
 | POST | `/admin/seller-applications/{id}/submit` | Admin submit application |
 | POST | `/seller-applications/{id}/submit` | Applicant submit application |
+  - Shared submission validation, clean document gates, seller agreement/verified lead requirement, state transition and audit write delegate to SellerApplicationSubmissionService.
 | PATCH | `/admin/seller-applications/{id}/status` | Admin status transition |
 
 **SellerApplicationReviewController**
