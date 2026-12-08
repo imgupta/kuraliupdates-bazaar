@@ -253,3 +253,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Preserved existing routes, root-admin authorization in controller, SQL predicates, messages, rounding, status transition and one-transaction behavior. Ledger reversal still delegates to SellerCommercialLedgerService.reverseCommission using the stored product-only basis and refund ID as idempotency reference.
 - Existing focused AdminOrderRefundCommissionBasisTest cases now exercise the controller-to-service path and remain registered in backend CI.
 - No payment provider call, schema/Flyway, frontend, financial-history rewrite or deployment change.
+
+
+### C2-025 — Seller billing payment instruction read/write boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved active payment instruction listing and admin replacement persistence into SellerBillingInstructionsService.
+- Preserved GET /sellers/me/billing/payment-instructions and PUT /admin/seller-billing/payment-instructions, seller session-role check and administrator authority check in the controller, supported UPI/BANK_TRANSFER methods, method-specific required fields, response shape, active-row deactivation before insert and transaction boundary.
+- Added focused service tests for active instruction reads, replacement persistence ordering/normalization and method-specific validation. Registered in backend CI.
+- No schema/Flyway, payment provider, credentials, frontend or deployment changes.
