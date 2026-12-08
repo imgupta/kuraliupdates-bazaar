@@ -159,11 +159,16 @@ Seller portal routes require a bearer seller session; sellerId is resolved from 
 **SellerDocumentController**
 | Verb | Path | Purpose |
 |---|---|---|
-| GET | `/sellers/me/documents` | Seller-owned document list |
-| GET | `/admin/sellers/{sellerId}/documents` | Admin document list |
-| GET | `/admin/sellers/{sellerId}/documents/{documentId}` | Admin document metadata/detail |
-| POST | `/admin/sellers/{sellerId}/documents/{documentId}/scan` | Trigger document scan |
-| POST | `/admin/sellers/{sellerId}/documents/{documentId}/verification` | Admin document verification |
+| POST | `/sellers/me/documents` | Seller multipart document upload |
+| GET | `/sellers/me/documents` | Seller-owned document metadata list |
+| GET | `/admin/sellers/{sellerId}/documents` | Admin document metadata list |
+| GET | `/admin/sellers/{sellerId}/documents/{documentId}` | Admin clean document attachment download |
+| POST | `/admin/sellers/{sellerId}/documents/{documentId}/scan` | Trigger document malware rescan |
+| POST | `/admin/sellers/{sellerId}/documents/{documentId}/verification` | Admin document verification/rejection |
+
+Seller upload and metadata routes require an active SELLER bearer session and resolve sellerId from the authenticated stable userId. Upload accepts only GST_CERTIFICATE/FSSAI_CERTIFICATE/SHOP_FRONT_PHOTO/SHOP_INTERIOR_PHOTO/TRADE_LICENSE/UDYAM_CERTIFICATE, files from 1 byte to 5 MB, PDF/JPEG/PNG MIME types with matching file signatures, and sanitized filenames. With malware scanning enabled (default), new files are quarantined until ClamAV returns CLEAN; scanner failure/indeterminate results remain quarantined. If the admin explicitly disables scanning, the service marks files NOT_SCANNED and allows access only while that configuration remains disabled. Seller metadata never includes binary document bytes.
+
+Admin document list/download/scan/verification require ROLE_ADMIN through `/admin/**` plus AdminMfaFilter step-up. Download requires a composite sellerId+documentId match and a CLEAN scan (or NOT_SCANNED while scanning is disabled); quarantined/failed/infected files return 423. Attachments use a sanitized filename, stored allowlisted MIME type, `Cache-Control: no-store, private` and `X-Content-Type-Options: nosniff`. Verification accepts VERIFIED/REJECTED; rejection requires a nonblank reason of 1–1,000 characters. The audit actor is the authenticated `UserEntity.userId`, never `Authentication.getName()` or request data.
 
 **SellerApplicationController**
 | Verb | Path | Purpose |
