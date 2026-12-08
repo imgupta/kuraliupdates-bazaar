@@ -1,29 +1,70 @@
+package com.kuraliupdates.bazaar.service;
 
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import java.math.BigDecimal;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class DeliveryConfigurationServiceTest {
+    @Mock private JdbcTemplate jdbc;
+    @InjectMocks private DeliveryConfigurationService service;
 
     @Test
+    void storePickupRequiresAnExplicitEnabledFlag() {
+        when(jdbc.queryForObject(contains("STORE_PICKUP_ENABLED"), eq(Integer.class))).thenReturn(1);
+        assertTrue(service.isStorePickupEnabled());
+        when(jdbc.queryForObject(contains("STORE_PICKUP_ENABLED"), eq(Integer.class))).thenReturn(null);
+        assertFalse(service.isStorePickupEnabled());
+    }
+
+    @Test
+    void sellerBatchLimitUsesSafeDefaultAndCapsConfiguration() {
+        when(jdbc.queryForObject(contains("MAX_SELLERS_PER_BATCH"), eq(Integer.class))).thenReturn(null);
+        assertEquals(3, service.maxSellersPerBatch());
+        when(jdbc.queryForObject(contains("MAX_SELLERS_PER_BATCH"), eq(Integer.class))).thenReturn(50);
+        assertEquals(10, service.maxSellersPerBatch());
+    }
+
+    @Test
+    void customerDeliveryFeesUseDocumentedDefaultsWhenUnset() {
+        when(jdbc.queryForObject(contains("CUSTOMER_BASE_FEE"), eq(BigDecimal.class))).thenReturn(null);
+        when(jdbc.queryForObject(contains("CUSTOMER_PER_KM_FEE"), eq(BigDecimal.class))).thenReturn(null);
+        assertEquals(new BigDecimal("35"), service.customerBaseFee());
+        assertEquals(BigDecimal.ZERO, service.customerPerKmFee());
+    }
+
+@Test
     void adminReadPreservesEveryExistingResponseAlias() {
-        Map<String, Object> expected = Map.of(
-                "nearbyRadiusKm", new BigDecimal("2"),
-                "maxSellersPerBatch", 3,
-                "maxRouteKm", new BigDecimal("8"),
-                "customerBaseFee", new BigDecimal("35"),
-                "customerPerKmFee", BigDecimal.ZERO,
-                "riderBasePayout", new BigDecimal("45"),
-                "riderPerKmPayout", new BigDecimal("22"),
-                "maxWaitMinutes", 15,
-                "batchEnabled", 1,
-                "flexibleFallback", 1,
-                "storePickupEnabled", 1,
-                "otpResendTimeoutSeconds", 20,
-                "estimatedDeliveryMins", 30,
-                "maxActiveOrders", 3,
-                "maxPickupStops", 4,
-                "maxRouteDetourKm", new BigDecimal("2"),
-                "multiOrderBatchingEnabled", 1,
-                "independentCheckoutBatchingEnabled", 1,
-                "addOrdersAfterRouteStartEnabled", 1,
-                "maxDeliveryWindowGapMins", 60,
-                "updatedAt", "timestamp");
+        Map<String, Object> expected = new java.util.LinkedHashMap<>();
+        expected.put("nearbyRadiusKm", new BigDecimal("2"));
+        expected.put("maxSellersPerBatch", 3);
+        expected.put("maxRouteKm", new BigDecimal("8"));
+        expected.put("customerBaseFee", new BigDecimal("35"));
+        expected.put("customerPerKmFee", BigDecimal.ZERO);
+        expected.put("riderBasePayout", new BigDecimal("45"));
+        expected.put("riderPerKmPayout", new BigDecimal("22"));
+        expected.put("maxWaitMinutes", 15);
+        expected.put("batchEnabled", 1);
+        expected.put("flexibleFallback", 1);
+        expected.put("storePickupEnabled", 1);
+        expected.put("otpResendTimeoutSeconds", 20);
+        expected.put("estimatedDeliveryMins", 30);
+        expected.put("maxActiveOrders", 3);
+        expected.put("maxPickupStops", 4);
+        expected.put("maxRouteDetourKm", new BigDecimal("2"));
+        expected.put("multiOrderBatchingEnabled", 1);
+        expected.put("independentCheckoutBatchingEnabled", 1);
+        expected.put("addOrdersAfterRouteStartEnabled", 1);
+        expected.put("maxDeliveryWindowGapMins", 60);
+        expected.put("updatedAt", "timestamp");
         when(jdbc.queryForMap(contains("SELECT NEARBY_RADIUS_KM"))).thenReturn(expected);
         assertEquals(expected, service.getAdminConfiguration());
     }
@@ -136,4 +177,5 @@
         verify(jdbc, never()).update(anyString(), (Object[]) any());
     }
 
+}
 }
