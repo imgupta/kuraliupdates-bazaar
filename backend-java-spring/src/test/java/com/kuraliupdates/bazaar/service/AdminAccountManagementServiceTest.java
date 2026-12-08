@@ -119,7 +119,7 @@ class AdminAccountManagementServiceTest {
         when(userRepository.existsById("missing")).thenReturn(false);
         var result = service.getAccountAudit("missing");
         assertEquals(404, result.status());
-        verify(jdbcTemplate, never()).queryForList(anyString(), any());
+        verify(jdbcTemplate, never()).queryForList(anyString(), any(Object[].class));
     }
 
     private static UserEntity user(String id, String email, String phone, String role, int adminFlag) {
