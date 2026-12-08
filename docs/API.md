@@ -159,6 +159,7 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 | Verb | Path | Purpose |
 |---|---|---|
 | POST | `/seller-applications/self` | Create self-service application |
+  - Verified seller identity projection, editable-application resume/create, access-token rotation/hash/expiry and audit write delegate to SellerApplicationCommandService; controller retains active SELLER session enforcement.
 | GET | `/admin/seller-applications` | Admin application list |
   - Search/status filtering, SQL projection and bounded newest-first result read delegate to SellerApplicationDirectoryService.
 | POST | `/admin/seller-applications` | Admin create application |
