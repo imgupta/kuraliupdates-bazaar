@@ -7,6 +7,7 @@ import com.kuraliupdates.bazaar.service.MalwareScanner;
 import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.service.SellerOnboardingLeadService;
 import com.kuraliupdates.bazaar.service.SellerApplicationDirectoryService;
+import com.kuraliupdates.bazaar.service.SellerApplicationReadService;
 import org.springframework.transaction.annotation.Transactional;
 import com.kuraliupdates.bazaar.entity.UserEntity;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +36,7 @@ public class SellerApplicationController {
     private final AuthService authService;
     private final SellerOnboardingLeadService sellerLeads;
     private final SellerApplicationDirectoryService applicationDirectoryService;
+    private final SellerApplicationReadService applicationReadService;
 
 
     /** Authenticated seller entry point for the shared CRM/self-service application. */
@@ -288,23 +290,12 @@ public class SellerApplicationController {
                         "rejectionReason",Objects.toString(rs.getString(7),""),"uploadedAt",rs.getTimestamp(8)),id);
     }
 
-    private Map<String,Object> read(String id,boolean tokenRequired) { return read(id,tokenRequired,null); }
-    private Map<String,Object> read(String id,boolean tokenRequired,String token) {
-        List<Map<String,Object>> rows=jdbc.query("SELECT APPLICATION_JSON,STATUS,STATUS_REASON,ASSIGNED_TO,UPDATED_AT,ACCESS_TOKEN_HASH,ACCESS_TOKEN_EXPIRES_AT FROM SELLER_APPLICATIONS WHERE APPLICATION_ID=?",
-                (rs,n)->{
-                    Map<String,Object> m=new LinkedHashMap<>();
-                    try { m.put("details",mapper.readValue(rs.getString(1),new TypeReference<Map<String,Object>>(){})); }
-                    catch(Exception e) { throw new IllegalStateException("Invalid stored application",e); }
-                    m.put("status",rs.getString(2));m.put("statusReason",rs.getString(3));
-                    m.put("assignedTo",rs.getString(4));m.put("updatedAt",rs.getTimestamp(5));m.put("tokenHash",rs.getString(6));m.put("tokenExpiresAt",rs.getTimestamp(7));return m;
-                },id);
-        if(rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND,"Seller application not found");
-        Map<String,Object> result=rows.get(0);
-        if(tokenRequired && (token==null || !constantEquals(String.valueOf(result.get("tokenHash")),hash(token)) || result.get("tokenExpiresAt")==null || ((java.sql.Timestamp)result.get("tokenExpiresAt")).toLocalDateTime().isBefore(LocalDateTime.now())))
-            throw new ApiException(HttpStatus.FORBIDDEN,"Invalid seller application access token");
-        result.remove("tokenHash"); result.remove("tokenExpiresAt");
-        result.put("applicationId",id);
-        return result;
+    private Map<String, Object> read(String id, boolean tokenRequired) {
+        return applicationReadService.read(id, tokenRequired, null);
+    }
+
+    private Map<String, Object> read(String id, boolean tokenRequired, String token) {
+        return applicationReadService.read(id, tokenRequired, token);
     }
 
     private boolean configEnabled(String key, boolean fallback) {
@@ -345,7 +336,6 @@ public class SellerApplicationController {
     private String json(Map<String,Object> map) { try{return mapper.writeValueAsString(map);}catch(Exception e){throw new ApiException(HttpStatus.BAD_REQUEST,"Invalid application details");} }
     private String like(String term) { return term.isBlank()?"%":"%"+term.replace("%","\\%").replace("_","\\_")+"%"; }
     private String hash(String value) { try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));}catch(Exception e){throw new IllegalStateException(e);} }
-    private boolean constantEquals(String a,String b) { return MessageDigest.isEqual(a.getBytes(StandardCharsets.UTF_8),b.getBytes(StandardCharsets.UTF_8)); }
     private void audit(String id,String actor,String action,String details) { jdbc.update("INSERT INTO SELLER_APPLICATION_AUDIT (AUDIT_ID,APPLICATION_ID,ACTOR,ACTION,DETAILS,CREATED_AT) VALUES (?,?,?,?,?,?)","saud-"+UUID.randomUUID(),id,actor,action,details,LocalDateTime.now()); }
     private void requireAdmin(Authentication auth) { if(auth==null||auth.getAuthorities().stream().noneMatch(a->"ROLE_ADMIN".equals(a.getAuthority()))) throw new ApiException(HttpStatus.FORBIDDEN,"Administrator access required"); }
     private boolean signature(String mime,byte[] b) {
