@@ -207,9 +207,14 @@ All four operations require ROLE_ADMIN through `/admin/**` and the existing Admi
 Document download scopes by both application ID and document ID and is available only after the scan status is CLEAN; missing/foreign documents return 404 and quarantined/failed documents return 409. The response is an attachment with the stored MIME type, a sanitized filename, `X-Content-Type-Options: nosniff` and `Cache-Control: no-store`.
 
 **SellerOnboardingLeadController**
+- POST `/seller-registration/leads`
 - POST `/seller-registration/leads/{leadId}/send-contact-otps`
 - POST `/seller-registration/leads/{leadId}/verify-contact`
 - POST `/seller-registration/leads/{leadId}/callback`
+
+These four assisted seller-onboarding routes are intentionally public and explicitly allowlisted in SecurityConfig; they do not create an authenticated account or seller profile. Lead creation normalizes email with Locale.ROOT and phone to digits (removing an India 91 prefix), validates ownerName/email/phone lengths and applies independent 3/hour rate limits to combined contact, email and phone. Existing lead reuse does not overwrite applicant name before contact verification.
+
+Contact OTP send validates UUID leadId and is limited to 3/hour per lead; OTP values are never returned. Contact verification validates UUID/body and is limited to 10 attempts per lead per 15 minutes; at least one enabled channel must actually verify, disabled channels do not count as verified, and lead states cannot replay/backtrack after advancing. Callback requests validate UUID and are limited to 2/day per lead; service requires CONTACT_VERIFIED plus explicit consent, preferredTime <=120 characters, and only one callback request.
 
 **SellerRegistrationOtpConfigController**
 - GET `/admin/seller-registration/otp-settings`
