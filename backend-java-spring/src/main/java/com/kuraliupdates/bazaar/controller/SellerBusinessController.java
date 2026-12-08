@@ -9,6 +9,7 @@ import com.kuraliupdates.bazaar.service.SellerCommercialReadService;
 import com.kuraliupdates.bazaar.service.SellerPurchaseInvoiceDirectoryService;
 import com.kuraliupdates.bazaar.service.SellerPurchaseInvoiceReadService;
 import com.kuraliupdates.bazaar.service.SellerPurchaseInvoiceReviewService;
+import com.kuraliupdates.bazaar.service.SellerPurchaseInvoiceInventoryService;
 import org.springframework.transaction.annotation.Transactional;
 import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.repository.SellerRepository;
@@ -49,6 +50,7 @@ public class SellerBusinessController {
     private final SellerPurchaseInvoiceDirectoryService purchaseInvoiceDirectoryService;
     private final SellerPurchaseInvoiceReadService purchaseInvoiceReadService;
     private final SellerPurchaseInvoiceReviewService purchaseInvoiceReviewService;
+    private final SellerPurchaseInvoiceInventoryService purchaseInvoiceInventoryService;
 
     @PostMapping(value="/sellers/me/purchase-invoices", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
     @Transactional
@@ -166,32 +168,10 @@ public class SellerBusinessController {
 
     @PostMapping("/sellers/me/purchase-invoices/{invoiceId}/post-to-inventory")
     @Transactional
-    public Map<String,Object> postToInventory(@RequestHeader(value="Authorization", required=false) String authorization,@PathVariable String invoiceId) {
-        SellerEntity seller=currentSeller(authorization);
-        Integer draftCount=jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_PURCHASE_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=? AND INVOICE_STATUS='NEEDS_REVIEW'",Integer.class,invoiceId,seller.getSellerId());
-        if(draftCount==null || draftCount==0) throw new ApiException(HttpStatus.CONFLICT,"This purchase bill is no longer awaiting review. Refresh your bills and try again.");
-        List<Map<String,Object>> rows=jdbc.queryForList("SELECT ITEM_ID,EXTRACTED_NAME,EXTRACTED_QUANTITY,UNIT,MRP,SELLER_PRICE FROM SELLER_PURCHASE_INVOICE_ITEMS WHERE INVOICE_ID=? AND REVIEW_STATUS='CONFIRMED' AND CREATED_PRODUCT_ID IS NULL AND EXISTS (SELECT 1 FROM SELLER_PURCHASE_INVOICES h WHERE h.INVOICE_ID=SELLER_PURCHASE_INVOICE_ITEMS.INVOICE_ID AND h.SELLER_ID=?) ORDER BY LINE_NUMBER",invoiceId,seller.getSellerId());
-        if(rows.isEmpty()) throw new ApiException(HttpStatus.CONFLICT,"No reviewed products are ready to add");
-        if(authorization==null || !authorization.startsWith("Bearer ") || authorization.substring(7).isBlank()) throw new ApiException(HttpStatus.UNAUTHORIZED,"Your seller session has expired. Please sign in again.");
-        String token=authorization.substring(7).trim();
-        String productCategory=Optional.ofNullable(seller.getCategory()).map(String::trim).filter(value->!value.isEmpty()).orElse("Grocery");
-        int added=0;
-        for(Map<String,Object> row:rows) {
-            BigDecimal mrp=(BigDecimal)row.get("MRP"), price=(BigDecimal)row.get("SELLER_PRICE"), quantity=(BigDecimal)row.get("EXTRACTED_QUANTITY");
-            String productName=Objects.toString(row.get("EXTRACTED_NAME"),"").trim();
-            if(productName.isEmpty()) throw new ApiException(HttpStatus.CONFLICT,"A confirmed invoice line has no product name. Edit the line before posting.");
-            if(mrp==null || price==null || quantity==null) throw new ApiException(HttpStatus.CONFLICT,"Every product needs a quantity, MRP and selling price");
-            int stock; try { stock=quantity.intValueExact(); } catch(ArithmeticException ex) { throw new ApiException(HttpStatus.BAD_REQUEST,"Stock must be a whole number; correct the unit quantity before posting"); }
-            if(stock<=0) throw new ApiException(HttpStatus.BAD_REQUEST,"Stock quantity must be greater than zero");
-            SellerProductRequest request=new SellerProductRequest(productName,productCategory,"Added from reviewed purchase bill",null,mrp,price,BigDecimal.ZERO,stock,Objects.toString(row.get("UNIT"),"piece"),List.of("purchase-invoice"),false);
-            ProductResponse product=sellerService.addProduct(token,request);
-            int linked=jdbc.update("UPDATE SELLER_PURCHASE_INVOICE_ITEMS SET CREATED_PRODUCT_ID=?,UPDATED_AT=? WHERE ITEM_ID=? AND CREATED_PRODUCT_ID IS NULL",product.productId(),LocalDateTime.now(),row.get("ITEM_ID"));
-            if(linked!=1) throw new ApiException(HttpStatus.CONFLICT,"A product line changed while inventory was being posted. Refresh and try again.");
-            added++;
-        }
-        int completed=jdbc.update("UPDATE SELLER_PURCHASE_INVOICES SET INVOICE_STATUS='CONFIRMED',UPDATED_AT=? WHERE INVOICE_ID=? AND SELLER_ID=? AND INVOICE_STATUS='NEEDS_REVIEW'",LocalDateTime.now(),invoiceId,seller.getSellerId());
-        if(completed!=1) throw new ApiException(HttpStatus.CONFLICT,"The purchase bill changed while inventory was being posted. Refresh and try again.");
-        return Map.of("invoiceId",invoiceId,"productsAdded",added,"status","POSTED");
+    public Map<String, Object> postToInventory(@RequestHeader(value = "Authorization", required = false) String authorization,
+                                               @PathVariable String invoiceId) {
+        SellerEntity seller = currentSeller(authorization);
+        return purchaseInvoiceInventoryService.postToInventory(authorization, seller, invoiceId);
     }
 
     @PostMapping("/sellers/me/purchase-invoices/{invoiceId}/complete-review")
