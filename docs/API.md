@@ -318,12 +318,18 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 
 **AdminFinancialConfigurationController**
 - GET `/admin/financial-configuration`
+- POST `/admin/financial-configuration/delivery-commission`
 - POST `/admin/financial-configuration/seller-tax-profiles`
 - POST `/admin/financial-configuration/tax-rules`
 - POST `/admin/financial-configuration/buyer-platform-fee-rules`
 - POST `/admin/financial-configuration/ku-tax-profiles`
 - POST `/admin/financial-configuration/delivery-classifications`
 - POST `/admin/financial-configuration/{configurationType}/{configurationId}/decision`
+
+Financial configuration authoring routes require ROLE_ADMIN and retain a controller-level authorization check. The GET returns the bounded governance projections and explicit inactive-feature notice. POST draft routes accept the corresponding typed request DTOs and always create inactive/unapproved drafts with server-derived actor attribution and append-only audit records. Seller tax-profile drafts lock the target seller and reject overlapping effective dates; tax rules validate tax-component splits; buyer fee drafts currently support fixed/percentage models only; KU legal/tax profiles remain unverified drafts; delivery classification rejects the unsupported SELLER_SUPPLIED model. The decision route locks the target configuration row, accepts APPROVE/REJECT plus a reason and evidence reference, is idempotent for repeated decisions and never activates the rule.
+
+POST `/admin/financial-configuration/delivery-commission` accepts `rate`, `changeReason` and `evidenceReference`. The rate must be numeric, at least 0 and below 100, with no more than four decimal places; reason and evidence are mandatory. The request parsing, validation, singleton configuration update and financial audit insert are owned by `AdminFinancialConfigurationService` in one transaction. Existing order financial snapshots are not rewritten.
+
 
 **AdminSellerFinancialReportsController**
 - GET `/admin/seller-financial-reports/summary`
