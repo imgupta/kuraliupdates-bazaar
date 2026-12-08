@@ -7,6 +7,7 @@ import com.kuraliupdates.bazaar.entity.UserEntity;
 import com.kuraliupdates.bazaar.repository.OrderRepository;
 import com.kuraliupdates.bazaar.repository.ProductRepository;
 import com.kuraliupdates.bazaar.service.SellerCommercialLedgerService;
+import com.kuraliupdates.bazaar.service.AdminOrderReadService;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -26,6 +27,7 @@ public class AdminOrderController {
     private final ProductRepository products;
     private final JdbcTemplate jdbc;
     private final SellerCommercialLedgerService sellerCommercialLedgerService;
+    private final AdminOrderReadService adminOrderReadService;
 
     private UserEntity requireRootAdmin() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -42,16 +44,7 @@ public class AdminOrderController {
     public List<OrderResponse> list(@RequestParam(required = false) String search,
                                    @RequestParam(required = false) String status) {
         requireRootAdmin();
-        String q = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
-        String state = status == null ? "" : status.trim();
-        return orders.findAll().stream()
-                .filter(o -> state.isBlank() || state.equalsIgnoreCase(o.getStatus()))
-                .filter(o -> q.isBlank() || List.of(
-                        safe(o.getOrderId()), safe(o.getBuyerName()), safe(o.getBuyerPhone()),
-                        safe(o.getBuyerEmail()), safe(o.getSeller() == null ? null : o.getSeller().getStoreName()))
-                        .stream().anyMatch(v -> v.toLowerCase(Locale.ROOT).contains(q)))
-                .sorted(Comparator.comparing(OrderEntity::getPlacedAt, Comparator.nullsLast(Comparator.reverseOrder())))
-                .map(OrderResponse::from).toList();
+        return adminOrderReadService.list(search, status);
     }
 
     @PatchMapping("/{orderId}")
@@ -186,15 +179,15 @@ public class AdminOrderController {
     @GetMapping("/{orderId}/history")
     @Transactional(readOnly=true)
     public List<Map<String,Object>> history(@PathVariable String orderId) {
-        requireRootAdmin(); ensureOrder(orderId);
-        return jdbc.queryForList("SELECT EVENT_TYPE, DETAILS, ACTOR_EMAIL, OCCURRED_AT FROM ADMIN_ORDER_EVENTS WHERE ORDER_ID=? ORDER BY OCCURRED_AT DESC",orderId);
+        requireRootAdmin();
+        return adminOrderReadService.history(orderId);
     }
 
     @GetMapping("/{orderId}/notes")
     @Transactional(readOnly=true)
     public List<Map<String,Object>> notes(@PathVariable String orderId) {
-        requireRootAdmin(); ensureOrder(orderId);
-        return jdbc.queryForList("SELECT NOTE_ID, NOTE_TEXT, CREATED_BY, CREATED_AT FROM ADMIN_ORDER_NOTES WHERE ORDER_ID=? ORDER BY CREATED_AT DESC",orderId);
+        requireRootAdmin();
+        return adminOrderReadService.notes(orderId);
     }
 
     @PostMapping("/{orderId}/notes")
@@ -212,8 +205,8 @@ public class AdminOrderController {
     @GetMapping("/{orderId}/refunds")
     @Transactional(readOnly=true)
     public List<Map<String,Object>> refunds(@PathVariable String orderId) {
-        requireRootAdmin(); ensureOrder(orderId);
-        return jdbc.queryForList("SELECT REFUND_ID,AMOUNT,COMMISSION_REFUND_BASIS,STATUS,REASON,TRANSACTION_REFERENCE,REQUESTED_BY,REQUESTED_AT,PROCESSED_BY,PROCESSED_AT FROM ADMIN_ORDER_REFUNDS WHERE ORDER_ID=? ORDER BY REQUESTED_AT DESC",orderId);
+        requireRootAdmin();
+        return adminOrderReadService.refunds(orderId);
     }
 
     @PostMapping("/{orderId}/refunds")
