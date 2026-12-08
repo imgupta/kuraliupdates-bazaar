@@ -317,3 +317,12 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Preserved GET /admin/seller-billing/topups, ROLE_ADMIN authorization in controller, pending-first ordering when unfiltered, supported PENDING/VERIFIED/REJECTED filters, normalized status binding and response columns.
 - Added focused tests for unfiltered ordering, supported status binding and invalid status rejection; registered in backend CI.
 - No schema/Flyway, top-up decision state machine, payment proof, financial ledger or deployment changes.
+
+
+### C2-033 — Seller prepaid top-up submission and admin verification boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved seller top-up amount/method/reference validation, pending top-up insert and duplicate transaction-reference handling into SellerPrepaidTopupService.submit(...).
+- Moved admin decision validation, top-up row lock, pending-state guard, conditional status transition, verified prepaid ledger CREDIT insert, invoice prepaid allocation and credit-policy recording into SellerPrepaidTopupService.decide(...).
+- Preserved POST /sellers/me/prepaid-topups and POST /admin/seller-billing/topups/{topupId}/decision, seller identity and ROLE_ADMIN checks in controller, ₹1–₹10,00,000 range, UPI/BANK_TRANSFER methods, UTR regex, duplicate conflict, required rejection reason, exactly-one-row transition and verification side effects order.
+- Added service tests for pending submission/no early credit, duplicate reference conflict, verify ledger+allocation+credit policy and reject-without-credit. Registered in backend CI.
+- No schema/Flyway, payment-provider confirmation, financial ledger rewrite, frontend or deployment changes.
