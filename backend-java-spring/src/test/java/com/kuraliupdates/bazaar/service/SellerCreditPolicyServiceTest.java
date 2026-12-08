@@ -170,7 +170,6 @@ class SellerCreditPolicyServiceTest {
     @Test
     void adminPauseRequiresReasonAndGlobalGateRequiresReasonAndEvidence() {
         when(jdbc.queryForObject(contains("FOR UPDATE"), eq(String.class), eq("S-1"))).thenReturn("S-1");
-        when(jdbc.queryForMap(anyString(), eq("S-1"))).thenReturn(Map.of("SELLER_ID", "S-1"));
         var pause = new SellerCreditPolicyService.PolicyChange("PREPAID", BigDecimal.ZERO,
                 BigDecimal.ZERO, 7, 3, false, true, " ", "Pause", "EVIDENCE");
 
