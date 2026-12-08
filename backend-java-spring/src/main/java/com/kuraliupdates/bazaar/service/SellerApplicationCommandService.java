@@ -100,6 +100,26 @@ public class SellerApplicationCommandService {
         return applicationReadService.read(id, false, null);
     }
 
+    @Transactional
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> updateApplicant(String id, String token, Map<String, Object> body) {
+        Map<String, Object> current = applicationReadService.read(id, true, token);
+        if (Set.of("SUBMITTED", "APPROVED", "REJECTED").contains(String.valueOf(current.get("status")))) {
+            throw new ApiException(HttpStatus.CONFLICT, "This application is no longer editable");
+        }
+        Map<String, Object> original = (Map<String, Object>) current.get("details");
+        Map<String, Object> merged = new LinkedHashMap<>(original);
+        if (body != null) merged.putAll(body);
+        ensureVerifiedContactsUnchanged(original, merged);
+        validate(merged);
+        jdbc.update("UPDATE SELLER_APPLICATIONS SET OWNER_NAME=?,EMAIL=?,PHONE=?,SHOP_NAME=?,APPLICATION_JSON=?,STATUS='IN_PROGRESS',UPDATED_AT=? WHERE APPLICATION_ID=?",
+                text(merged, "ownerName"), text(merged, "email").toLowerCase(Locale.ROOT),
+                text(merged, "phone").replaceAll("\\D", ""), text(merged, "shopName"),
+                json(merged), LocalDateTime.now(), id);
+        audit(id, "SELLER", "SELLER_DETAILS_UPDATED", "Seller updated application details");
+        return applicationReadService.read(id, true, token);
+    }
+
     private void ensureVerifiedContactsUnchanged(Map<String, Object> original, Map<String, Object> updated) {
         if (original == null || text(original, "leadId").isBlank()) return;
         if (!text(original, "email").equalsIgnoreCase(text(updated, "email"))
