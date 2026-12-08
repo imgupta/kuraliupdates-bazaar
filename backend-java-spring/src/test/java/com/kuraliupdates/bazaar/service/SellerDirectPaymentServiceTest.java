@@ -340,7 +340,7 @@ class SellerDirectPaymentServiceTest {
                 .thenReturn(2);
         when(jdbc.queryForMap(contains("SELECT COMPLAINT_SUSPENDED"), eq("S-1")))
                 .thenReturn(Map.of("complaintSuspended", 1));
-        when(jdbc.queryForObject(contains("SELLER_COMPLAINT_SUSPENSION_THRESHOLD"), eq(Integer.class)))
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), eq("SELLER_COMPLAINT_SUSPENSION_THRESHOLD")))
                 .thenReturn(5);
 
         var issues = service.sellerOrderIssues("S-1");
