@@ -43,63 +43,7 @@ public class AdminSellerFinancialReconciliationController {
         validateRange(from, to);
         if (page < 0 || page > 10000 || size < 1 || size > 100)
             throw bad("Page must be 0–10000 and page size 1–100");
-        StringBuilder where = new StringBuilder(
-            " WHERE O.SELLER_ID=? AND O.PLACED_AT>=? AND O.PLACED_AT<?");
-        List<Object> args = new ArrayList<>(List.of(sellerId, java.sql.Date.valueOf(from),
-            java.sql.Date.valueOf(to.plusDays(1))));
-        if (orderStatus != null && !orderStatus.isBlank()) {
-            where.append(" AND UPPER(O.STATUS)=?");
-            args.add(orderStatus.trim().toUpperCase(Locale.ROOT));
-        }
-        if (paymentStatus != null && !paymentStatus.isBlank()) {
-            where.append(" AND UPPER(O.PAYMENT_STATUS)=?");
-            args.add(paymentStatus.trim().toUpperCase(Locale.ROOT));
-        }
-        if (invoiceStatus != null && !invoiceStatus.isBlank()) {
-            String invoiceFilter = invoiceStatus.trim().toUpperCase(Locale.ROOT);
-            if ("NOT_INVOICED".equals(invoiceFilter)) {
-                where.append(" AND NOT EXISTS (SELECT 1 FROM SELLER_BILLING_INVOICE_LINES IL JOIN SELLER_BILLING_INVOICES I ON I.INVOICE_ID=IL.INVOICE_ID WHERE IL.ORDER_ID=O.ORDER_ID AND I.SELLER_ID=O.SELLER_ID)");
-            } else if (Set.of("ISSUED","PARTIALLY_PAID","PAID","VOID").contains(invoiceFilter)) {
-                where.append(" AND EXISTS (SELECT 1 FROM SELLER_BILLING_INVOICE_LINES IL JOIN SELLER_BILLING_INVOICES I ON I.INVOICE_ID=IL.INVOICE_ID WHERE IL.ORDER_ID=O.ORDER_ID AND I.SELLER_ID=O.SELLER_ID AND I.STATUS=?)");
-                args.add(invoiceFilter);
-            } else {
-                throw bad("Unsupported invoice status filter");
-            }
-        }
-        Integer total = jdbc.queryForObject(
-            "SELECT COUNT(*) FROM ORDERS O" + where, Integer.class, args.toArray());
-        StringBuilder sql = new StringBuilder("""
-            SELECT O.ORDER_ID,O.PLACED_AT,O.STATUS ORDER_STATUS,O.PAYMENT_STATUS,
-                   O.SUBTOTAL LEGACY_SUBTOTAL,O.TOTAL_AMOUNT LEGACY_TOTAL,
-                   F.SNAPSHOT_ID,F.SNAPSHOT_VERSION,F.CURRENCY_CODE,F.PRODUCT_SUBTOTAL,
-                   F.BILL_DISCOUNT_AMOUNT,F.COUPON_DISCOUNT_AMOUNT,F.BUYER_DELIVERY_FEE,
-                   F.BUYER_PLATFORM_FEE,F.PRODUCT_TAX_AMOUNT,F.BUYER_SERVICE_TAX_AMOUNT,
-                   F.ORDER_TOTAL,F.TAX_STATUS,F.SNAPSHOT_HASH,F.COMMISSION_BASIS_AMOUNT,
-                   F.COMMISSION_BASIS_STATUS,
-                   NVL((SELECT SUM(L.AMOUNT) FROM SELLER_COMMISSION_LEDGER L
-                        WHERE L.ORDER_ID=O.ORDER_ID AND L.SELLER_ID=O.SELLER_ID
-                          AND L.ENTRY_TYPE IN ('COMMISSION','REVERSAL')),0) COMMISSION_NET,
-                   NVL((SELECT SUM(C.AMOUNT) FROM SELLER_ORDER_CHARGES C
-                        WHERE C.ORDER_ID=O.ORDER_ID AND C.SELLER_ID=O.SELLER_ID),0) SELLER_PLATFORM_CHARGES,
-                   (SELECT MAX(I.INVOICE_ID) FROM SELLER_BILLING_INVOICE_LINES IL
-                    JOIN SELLER_BILLING_INVOICES I ON I.INVOICE_ID=IL.INVOICE_ID
-                    WHERE IL.ORDER_ID=O.ORDER_ID AND I.SELLER_ID=O.SELLER_ID) INVOICE_ID,
-                   (SELECT MAX(I.STATUS) FROM SELLER_BILLING_INVOICE_LINES IL
-                    JOIN SELLER_BILLING_INVOICES I ON I.INVOICE_ID=IL.INVOICE_ID
-                    WHERE IL.ORDER_ID=O.ORDER_ID AND I.SELLER_ID=O.SELLER_ID) INVOICE_STATUS
-            FROM ORDERS O
-            LEFT JOIN ORDER_FINANCIAL_SNAPSHOTS F ON F.ORDER_ID=O.ORDER_ID
-            """);
-        sql.append(where).append(" ORDER BY O.PLACED_AT DESC,O.ORDER_ID OFFSET ? ROWS FETCH NEXT ? ROWS ONLY");
-        List<Object> pageArgs = new ArrayList<>(args);
-        pageArgs.add(page * size);
-        pageArgs.add(size);
-        Map<String,Object> result = new LinkedHashMap<>();
-        result.put("items", jdbc.queryForList(sql.toString(), pageArgs.toArray()));
-        result.put("total", total == null ? 0 : total);
-        result.put("page", page);
-        result.put("size", size);
-        return result;
+        return reconciliationReads.orders(sellerId, from, to, orderStatus, paymentStatus, invoiceStatus, page, size);
     }
 
     @GetMapping("/admin/seller-financial-reconciliation/sellers/{sellerId}/summary")
