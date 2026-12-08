@@ -22,6 +22,7 @@ import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpServiceAdminResponse;
 import com.kuraliupdates.bazaar.service.DailyHelpService;
 import com.kuraliupdates.bazaar.service.ReturnPolicyService;
 import com.kuraliupdates.bazaar.service.DailyHelpConfigurationService;
+import com.kuraliupdates.bazaar.service.DeliveryConfigurationService;
 import com.kuraliupdates.bazaar.repository.DailyHelpProfessionalRepository;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpProfessionalResponse;
 import org.springframework.data.domain.PageRequest;
@@ -62,7 +63,7 @@ public class AdminController {
     private final JdbcTemplate jdbcTemplate;
     private final ReturnPolicyService returnPolicyService;
     private final DailyHelpConfigurationService dailyHelpConfigurationService;
-    private final com.kuraliupdates.bazaar.service.DeliveryConfigurationService deliveryConfigurationService;
+    private final DeliveryConfigurationService deliveryConfigurationService;
 
     @GetMapping("/buyers")
     @Operation(summary = "Get registered buyer accounts for the root admin")
