@@ -8,6 +8,7 @@ import com.kuraliupdates.bazaar.service.SellerService;
 import com.kuraliupdates.bazaar.service.SellerCommercialReadService;
 import com.kuraliupdates.bazaar.service.SellerPurchaseInvoiceDirectoryService;
 import com.kuraliupdates.bazaar.service.SellerPurchaseInvoiceReadService;
+import com.kuraliupdates.bazaar.service.SellerPurchaseInvoiceReviewService;
 import org.springframework.transaction.annotation.Transactional;
 import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.repository.SellerRepository;
@@ -47,6 +48,7 @@ public class SellerBusinessController {
     private final SellerCommercialReadService commercialReadService;
     private final SellerPurchaseInvoiceDirectoryService purchaseInvoiceDirectoryService;
     private final SellerPurchaseInvoiceReadService purchaseInvoiceReadService;
+    private final SellerPurchaseInvoiceReviewService purchaseInvoiceReviewService;
 
     @PostMapping(value="/sellers/me/purchase-invoices", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
     @Transactional
@@ -137,52 +139,29 @@ public class SellerBusinessController {
 
 
     @PostMapping("/sellers/me/purchase-invoices/{invoiceId}/items")
-    public Map<String,Object> addManualItem(@RequestHeader(value="Authorization", required=false) String authorization,
-            @PathVariable String invoiceId,@RequestBody ManualItem request) {
-        SellerEntity seller=currentSeller(authorization);
-        if(request==null || request.name()==null || request.name().isBlank() || request.name().trim().length()>255
-                || request.quantity()==null || request.quantity().compareTo(BigDecimal.ZERO)<=0
-                || request.quantity().compareTo(new BigDecimal("1000000"))>0
-                || request.purchaseCost()!=null && request.purchaseCost().compareTo(BigDecimal.ZERO)<0
-                || request.purchaseCost()!=null && request.purchaseCost().compareTo(new BigDecimal("10000000"))>0
-                || request.unit()!=null && (request.unit().isBlank() || request.unit().trim().length()>50))
-            throw new ApiException(HttpStatus.BAD_REQUEST,"Enter a product name, valid quantity, unit and non-negative purchase cost");
-        Integer owns=jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_PURCHASE_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=? AND INVOICE_STATUS='NEEDS_REVIEW'",Integer.class,invoiceId,seller.getSellerId());
-        if(owns==null || owns==0) throw new ApiException(HttpStatus.NOT_FOUND,"Purchase bill draft not found");
-        String id="invi-"+UUID.randomUUID();
-        Integer line=jdbc.queryForObject("SELECT NVL(MAX(LINE_NUMBER),0)+1 FROM SELLER_PURCHASE_INVOICE_ITEMS WHERE INVOICE_ID=?",Integer.class,invoiceId);
-        jdbc.update("INSERT INTO SELLER_PURCHASE_INVOICE_ITEMS (ITEM_ID,INVOICE_ID,LINE_NUMBER,EXTRACTED_NAME,EXTRACTED_QUANTITY,UNIT,PURCHASE_UNIT_COST,CONFIDENCE,REVIEW_STATUS,CREATED_AT,UPDATED_AT) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                id,invoiceId,line,request.name().trim(),request.quantity(),request.unit()==null?"piece":request.unit(),request.purchaseCost(),new BigDecimal("100"),"PENDING",LocalDateTime.now(),LocalDateTime.now());
-        return Map.of("itemId",id,"status","PENDING_REVIEW");
+    public Map<String, Object> addManualItem(@RequestHeader(value = "Authorization", required = false) String authorization,
+                                             @PathVariable String invoiceId, @RequestBody ManualItem request) {
+        SellerEntity seller = currentSeller(authorization);
+        return purchaseInvoiceReviewService.addManualItem(invoiceId, seller.getSellerId(),
+                request == null ? null : request.name(), request == null ? null : request.quantity(),
+                request == null ? null : request.unit(), request == null ? null : request.purchaseCost());
     }
 
     @PutMapping("/sellers/me/purchase-invoices/{invoiceId}/items/{itemId}")
-    public Map<String,Object> reviewItem(@RequestHeader(value="Authorization", required=false) String authorization,
-            @PathVariable String invoiceId,@PathVariable String itemId,@RequestBody ReviewItem request) {
-        SellerEntity seller=currentSeller(authorization);
-        if(request==null || request.mrp()==null || request.mrp().compareTo(BigDecimal.ZERO)<=0 || request.sellerPrice()==null || request.sellerPrice().compareTo(BigDecimal.ZERO)<=0
-                || request.quantity()==null || request.quantity().compareTo(BigDecimal.ZERO)<=0)
-            throw new ApiException(HttpStatus.BAD_REQUEST,"Enter a valid quantity and selling price");
-        Map<String,Object> item=jdbc.queryForMap("SELECT i.ITEM_ID,i.EXTRACTED_NAME,i.PURCHASE_UNIT_COST,i.MRP FROM SELLER_PURCHASE_INVOICE_ITEMS i JOIN SELLER_PURCHASE_INVOICES h ON h.INVOICE_ID=i.INVOICE_ID WHERE i.ITEM_ID=? AND i.INVOICE_ID=? AND h.SELLER_ID=? AND i.REVIEW_STATUS='PENDING'",itemId,invoiceId,seller.getSellerId());
-        BigDecimal mrp=request.mrp()!=null?request.mrp():(BigDecimal)item.get("MRP");
-        BigDecimal cost=(BigDecimal)item.get("PURCHASE_UNIT_COST");
-        if(mrp!=null && request.sellerPrice().compareTo(mrp)>0) throw new ApiException(HttpStatus.BAD_REQUEST,"Selling price cannot exceed MRP");
-        BigDecimal discount=mrp==null?BigDecimal.ZERO:mrp.subtract(request.sellerPrice()).multiply(new BigDecimal("100")).divide(mrp,2,java.math.RoundingMode.HALF_UP);
-        jdbc.update("UPDATE SELLER_PURCHASE_INVOICE_ITEMS SET EXTRACTED_QUANTITY=?,MRP=?,SELLER_PRICE=?,DISCOUNT_PERCENT=?,REVIEW_STATUS='CONFIRMED',UPDATED_AT=? WHERE ITEM_ID=? AND INVOICE_ID=?",
-                request.quantity(),mrp,request.sellerPrice(),discount,LocalDateTime.now(),itemId,invoiceId);
-        return Map.of("itemId",itemId,"purchaseCost",cost==null?BigDecimal.ZERO:cost,"sellerPrice",request.sellerPrice(),"discountPercent",discount,"estimatedGrossMargin",cost==null?BigDecimal.ZERO:request.sellerPrice().subtract(cost));
+    public Map<String, Object> reviewItem(@RequestHeader(value = "Authorization", required = false) String authorization,
+                                          @PathVariable String invoiceId, @PathVariable String itemId,
+                                          @RequestBody ReviewItem request) {
+        SellerEntity seller = currentSeller(authorization);
+        return purchaseInvoiceReviewService.reviewItem(invoiceId, seller.getSellerId(), itemId,
+                request == null ? null : request.quantity(), request == null ? null : request.mrp(),
+                request == null ? null : request.sellerPrice());
     }
 
-
-
     @PostMapping("/sellers/me/purchase-invoices/{invoiceId}/items/{itemId}/skip")
-    public Map<String,Object> skipItem(@RequestHeader(value="Authorization", required=false) String authorization,
-            @PathVariable String invoiceId,@PathVariable String itemId) {
-        SellerEntity seller=currentSeller(authorization);
-        int changed=jdbc.update("UPDATE SELLER_PURCHASE_INVOICE_ITEMS SET REVIEW_STATUS='SKIPPED',UPDATED_AT=? WHERE ITEM_ID=? AND INVOICE_ID=? AND REVIEW_STATUS='PENDING' AND EXISTS (SELECT 1 FROM SELLER_PURCHASE_INVOICES h WHERE h.INVOICE_ID=? AND h.SELLER_ID=?)",
-                LocalDateTime.now(),itemId,invoiceId,invoiceId,seller.getSellerId());
-        if(changed==0) throw new ApiException(HttpStatus.NOT_FOUND,"Pending invoice line not found");
-        return Map.of("itemId",itemId,"status","SKIPPED");
+    public Map<String, Object> skipItem(@RequestHeader(value = "Authorization", required = false) String authorization,
+                                        @PathVariable String invoiceId, @PathVariable String itemId) {
+        SellerEntity seller = currentSeller(authorization);
+        return purchaseInvoiceReviewService.skipItem(invoiceId, seller.getSellerId(), itemId);
     }
 
     @PostMapping("/sellers/me/purchase-invoices/{invoiceId}/post-to-inventory")
@@ -216,16 +195,10 @@ public class SellerBusinessController {
     }
 
     @PostMapping("/sellers/me/purchase-invoices/{invoiceId}/complete-review")
-    public Map<String,Object> completeReview(@RequestHeader(value="Authorization", required=false) String authorization,@PathVariable String invoiceId) {
-        SellerEntity seller=currentSeller(authorization);
-        Integer owns=jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_PURCHASE_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=? AND INVOICE_STATUS='NEEDS_REVIEW'",Integer.class,invoiceId,seller.getSellerId());
-        if(owns==null || owns==0) throw new ApiException(HttpStatus.NOT_FOUND,"Purchase bill draft not found");
-        Integer pending=jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_PURCHASE_INVOICE_ITEMS WHERE INVOICE_ID=? AND REVIEW_STATUS='PENDING'",Integer.class,invoiceId);
-        Integer count=jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_PURCHASE_INVOICE_ITEMS WHERE INVOICE_ID=? AND REVIEW_STATUS='CONFIRMED'",Integer.class,invoiceId);
-        if(pending!=null && pending>0) throw new ApiException(HttpStatus.CONFLICT,"Review or skip every extracted line before finishing");
-        if(count==null || count==0) throw new ApiException(HttpStatus.BAD_REQUEST,"Confirm at least one product");
-        jdbc.update("UPDATE SELLER_PURCHASE_INVOICES SET INVOICE_STATUS='CONFIRMED',UPDATED_AT=? WHERE INVOICE_ID=? AND SELLER_ID=?",LocalDateTime.now(),invoiceId,seller.getSellerId());
-        return Map.of("invoiceId",invoiceId,"status","CONFIRMED","confirmedItems",count,"message","Bill review completed. Inventory publication is not automatic; confirmed rows remain available for stock posting.");
+    public Map<String, Object> completeReview(@RequestHeader(value = "Authorization", required = false) String authorization,
+                                              @PathVariable String invoiceId) {
+        SellerEntity seller = currentSeller(authorization);
+        return purchaseInvoiceReviewService.completeReview(invoiceId, seller.getSellerId());
     }
 
     @GetMapping("/sellers/me/commercial-terms")
