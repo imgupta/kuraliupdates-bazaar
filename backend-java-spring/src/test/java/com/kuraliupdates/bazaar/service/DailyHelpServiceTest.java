@@ -151,6 +151,8 @@ class DailyHelpServiceTest {
 
         assertTrue(validator.validate(new com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpProfessionalAvailabilityRequest(
                 " available ", "Kurali")).isEmpty());
+        assertTrue(validator.validate(new com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpProfessionalAvailabilityRequest(
+                "UNAVAILABLE", "Kurali")).isEmpty());
         assertFalse(validator.validate(new com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpProfessionalAvailabilityRequest(
                 "BUSY", "Kurali")).isEmpty());
         assertFalse(validator.validate(new com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpProfessionalAvailabilityRequest(
