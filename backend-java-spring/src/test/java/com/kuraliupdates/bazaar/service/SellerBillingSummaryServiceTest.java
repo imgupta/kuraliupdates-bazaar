@@ -25,7 +25,7 @@ class SellerBillingSummaryServiceTest {
     void summaryProjectsAllSellerBillingBucketsWithoutMixingDeliveryFeesIntoSellerCharges() {
         when(jdbc.queryForObject(anyString(), eq(BigDecimal.class), any(Object[].class))).thenReturn(BigDecimal.ZERO);
         when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class))).thenReturn(0);
-        when(jdbc.queryForList(anyString(), any(Object[].class))).thenReturn(List.of());
+        when(jdbc.queryForList(anyString(), any(Object[].class))).thenReturn(new java.util.ArrayList<>());
         when(invoiceService.sellerInvoices("seller-1")).thenReturn(List.of());
 
         Map<String, Object> result = service.sellerBilling("seller-1");
