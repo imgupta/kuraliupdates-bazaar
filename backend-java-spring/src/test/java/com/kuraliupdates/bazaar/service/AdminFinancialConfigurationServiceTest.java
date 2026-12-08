@@ -30,6 +30,30 @@ class AdminFinancialConfigurationServiceTest {
     @InjectMocks private AdminFinancialConfigurationService service;
 
     @Test
+    void deliveryCommissionRequestParsingAndAuditAreOwnedByTheService() {
+        when(actor.getName()).thenReturn("admin-test");
+        when(jdbc.update(contains("UPDATE DELIVERY_CONFIGURATION"), any(Object[].class))).thenReturn(1);
+
+        Map<String,Object> result = service.configureDeliveryCommission(Map.of(
+                "rate", "2.5000", "changeReason", "Approved commercial terms",
+                "evidenceReference", "FIN-REVIEW-001"), actor);
+
+        assertEquals("CONFIGURED", result.get("status"));
+        assertEquals(new BigDecimal("2.5000"), result.get("rate"));
+        verify(jdbc).update(contains("UPDATE DELIVERY_CONFIGURATION"), any(Object[].class));
+        verify(jdbc).update(contains("INSERT INTO FINANCIAL_CONFIGURATION_AUDIT"), any(Object[].class));
+    }
+
+    @Test
+    void deliveryCommissionRequestRejectsMissingAndNonNumericRatesBeforePersistence() {
+        assertThrows(ApiException.class, () -> service.configureDeliveryCommission(null, actor));
+        assertThrows(ApiException.class, () -> service.configureDeliveryCommission(
+                Map.of("rate", "not-a-number", "changeReason", "Reason",
+                        "evidenceReference", "Evidence"), actor));
+        verifyNoInteractions(jdbc);
+    }
+
+    @Test
     void sellerTaxProfileVersionIsSavedAsAnInactiveDraftWithoutChangingLegacyProjection() {
         when(actor.getName()).thenReturn("admin-test");
         when(jdbc.queryForObject(anyString(), eq(Integer.class), eq("seller-1"))).thenReturn(1);
