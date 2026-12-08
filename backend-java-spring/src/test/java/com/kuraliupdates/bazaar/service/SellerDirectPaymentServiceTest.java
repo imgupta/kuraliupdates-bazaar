@@ -141,6 +141,39 @@ class SellerDirectPaymentServiceTest {
     }
 
     @Test
+    void sellerDestinationSubmissionNormalizesUpiAndAlwaysRequiresFreshVerification() {
+        SellerEntity seller = SellerEntity.builder().sellerId("S-1").userId("USER-1")
+                .email("seller@example.test").status("APPROVED").build();
+        when(jdbc.queryForList(contains("SELECT DESTINATION_ID FROM SELLER_PAYMENT_DESTINATIONS"), eq("S-1")))
+                .thenReturn(List.of());
+        when(jdbc.queryForList(contains("SELECT DESTINATION_ID AS"), eq("S-1")))
+                .thenReturn(List.of(Map.of("destinationId", "UPI-1", "upiId", "seller@upi",
+                        "verificationStatus", "PENDING_VERIFICATION", "active", 0)));
+        when(jdbc.update(anyString(), any(Object[].class))).thenReturn(1);
+
+        var result = service.saveSellerDestination(seller, " Seller@UPI ", " Seller Name ", "seller@example.test");
+
+        assertEquals("PENDING_VERIFICATION", result.get("verificationStatus"));
+        assertEquals(0, result.get("active"));
+        verify(jdbc).update(contains("INSERT INTO SELLER_PAYMENT_DESTINATIONS"), any(Object[].class));
+        verify(jdbc).update(contains("INSERT INTO SELLER_PAYMENT_AUDIT"), any(Object[].class));
+    }
+
+    @Test
+    void sellerDestinationSubmissionRejectsUnapprovedSellerAndInvalidUpiBeforeDatabaseAccess() {
+        SellerEntity pending = SellerEntity.builder().sellerId("S-1").userId("USER-1")
+                .email("seller@example.test").status("PENDING").build();
+
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ApiException.class,
+                () -> service.saveSellerDestination(pending, "seller@upi", "Seller", "seller@example.test")).getStatus());
+        SellerEntity approved = SellerEntity.builder().sellerId("S-1").userId("USER-1")
+                .email("seller@example.test").status("APPROVED").build();
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ApiException.class,
+                () -> service.saveSellerDestination(approved, "not-a-upi", "Seller", "seller@example.test")).getStatus());
+        verifyNoInteractions(jdbc);
+    }
+
+    @Test
     void createsSellerOwnedPaymentFromVerifiedActiveDestinationAndSnapshotsAmount() {
         when(jdbc.queryForMap(anyString(), any(Object[].class)))
                 .thenReturn(Map.of("UPI_ID", "store@okaxis", "PAYEE_NAME", "Kurali Store"));
