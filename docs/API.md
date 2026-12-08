@@ -139,6 +139,7 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 | POST | `/sellers/me/purchase-invoices/{invoiceId}/items/{itemId}/skip` | Skip invoice item |
   - Manual item validation/insertion, line review/price projection, seller-scoped skip and completion-state checks delegate to SellerPurchaseInvoiceReviewService.
 | POST | `/sellers/me/purchase-invoices/{invoiceId}/post-to-inventory` | Post reviewed invoice to inventory |
+  - Confirmed line validation, seller product creation, conditional line-to-product linking and invoice completion delegate to SellerPurchaseInvoiceInventoryService within one transaction.
 | POST | `/sellers/me/purchase-invoices/{invoiceId}/complete-review` | Complete invoice review |
 | GET | `/sellers/me/commercial-terms` | Read seller commercial terms |
   - Commercial terms and commission ledger read projections delegate to SellerCommercialReadService; seller session ownership remains in the controller.
