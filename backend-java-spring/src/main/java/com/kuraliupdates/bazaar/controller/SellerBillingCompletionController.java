@@ -12,14 +12,10 @@ import com.kuraliupdates.bazaar.service.SellerPrepaidTopupProofService;
 import com.kuraliupdates.bazaar.service.SellerBillingCreditNoteService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
-import java.security.MessageDigest;
-import java.nio.charset.StandardCharsets;
-import java.time.LocalDateTime;
 import java.util.*;
 
 @RestController
@@ -27,7 +23,6 @@ import java.util.*;
 public class SellerBillingCompletionController {
     private final AuthService authService;
     private final SellerRepository sellers;
-    private final JdbcTemplate jdbc;
     private final SellerBillingInstructionsService instructionsService;
     private final SellerPrepaidTopupReviewService topupReviewService;
     private final SellerPrepaidAdjustmentService prepaidAdjustmentService;
@@ -104,9 +99,6 @@ public class SellerBillingCompletionController {
         if(a==null||!a.isAuthenticated()||a.getAuthorities().stream().noneMatch(x->"ROLE_ADMIN".equals(x.getAuthority())))
             throw new ApiException(HttpStatus.FORBIDDEN,"Administrator access is required");
     }
-    private BigDecimal amount(String sql,String id) { BigDecimal n=jdbc.queryForObject(sql,BigDecimal.class,id); return n==null?BigDecimal.ZERO:n; }
-    private static boolean blank(String s) { return s==null||s.isBlank(); }
-    private static ApiException bad(String m) { return new ApiException(HttpStatus.BAD_REQUEST,m); }
     public record InstructionRequest(String method,String label,String payeeName,String upiId,String bankName,String maskedAccount,String ifsc,String text,Boolean active) {}
     public record ProofRequest(String fileName,String contentType,String contentBase64) {}
     public record NoteRequest(String note) {}
