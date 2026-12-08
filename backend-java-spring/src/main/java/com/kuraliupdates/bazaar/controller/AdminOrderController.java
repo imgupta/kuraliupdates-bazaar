@@ -9,6 +9,7 @@ import com.kuraliupdates.bazaar.repository.ProductRepository;
 import com.kuraliupdates.bazaar.service.SellerCommercialLedgerService;
 import com.kuraliupdates.bazaar.service.AdminOrderReadService;
 import com.kuraliupdates.bazaar.service.AdminOrderSupportService;
+import com.kuraliupdates.bazaar.service.AdminOrderFulfillmentService;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -30,6 +31,7 @@ public class AdminOrderController {
     private final SellerCommercialLedgerService sellerCommercialLedgerService;
     private final AdminOrderReadService adminOrderReadService;
     private final AdminOrderSupportService adminOrderSupportService;
+    private final AdminOrderFulfillmentService adminOrderFulfillmentService;
 
     private UserEntity requireRootAdmin() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -60,50 +62,8 @@ public class AdminOrderController {
     @Transactional
     public OrderResponse cancel(@PathVariable String orderId, @RequestBody(required = false) Map<String, String> body) {
         UserEntity actor = requireRootAdmin();
-        OrderEntity snapshot = orders.findById(orderId).orElseThrow(() ->
-                new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "Order not found"));
-        List<OrderEntity> group = snapshot.getCheckoutGroupId() == null || snapshot.getCheckoutGroupId().isBlank()
-                ? List.of(orders.findLockedByOrderId(orderId).orElseThrow())
-                : orders.findLockedByCheckoutGroupId(snapshot.getCheckoutGroupId());
-        if (group.isEmpty() || group.stream().noneMatch(o -> orderId.equals(o.getOrderId()))) {
-            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "Order not found");
-        }
-        for (OrderEntity order : group) {
-            if ("CANCELLED".equalsIgnoreCase(order.getStatus())) continue;
-            if (!Set.of("PLACED", "ACCEPTED_BY_SELLER").contains(safe(order.getStatus()).toUpperCase(Locale.ROOT)) ||
-                    !"COD".equalsIgnoreCase(order.getPaymentMethod()) || "PAID".equalsIgnoreCase(order.getPaymentStatus()) ||
-                    order.getDeliveryAgent() != null || order.getCombinedDeliveryBatchId() != null) {
-                throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
-                        "This checkout can only be cancelled before fulfilment, delivery assignment and payment collection.");
-            }
-            if (order.getItems() == null || order.getItems().isEmpty()) {
-                throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT, "Order inventory items are unavailable; cancellation was not applied.");
-            }
-        }
-        Map<String, Integer> restore = new TreeMap<>();
-        for (OrderEntity order : group) if (!"CANCELLED".equalsIgnoreCase(order.getStatus()))
-            for (var item : order.getItems()) restore.merge(item.getProduct().getProductId(), item.getQuantity(), Math::addExact);
-        for (var entry : restore.entrySet()) {
-            ProductEntity product = products.findLockedByProductId(entry.getKey()).orElseThrow(() ->
-                    new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT, "Product inventory could not be locked."));
-            product.setStock(Math.addExact(product.getStock() == null ? 0 : product.getStock(), entry.getValue()));
-            products.save(product);
-        }
-        LocalDateTime now = LocalDateTime.now();
-        for (OrderEntity order : group) {
-            if ("CANCELLED".equalsIgnoreCase(order.getStatus())) continue;
-            order.setStatus("CANCELLED");
-            order.setFulfilmentStatus("CANCELLED");
-            order.setUpdatedAt(now);
-            String reason = body == null ? "Cancelled by administrator" : body.getOrDefault("reason", "Cancelled by administrator");
-            audit(actor, order, "ORDER_CANCELLED", reason);
-            recordEvent(order, actor, "ORDER_CANCELLED", reason);
-            queueCustomerNotice(order, "ORDER_CANCELLED", "Your KuraliUpdates order " + order.getOrderId() + " has been cancelled.");
-        }
-        orders.saveAll(group);
-        return OrderResponse.from(group.stream().filter(o -> orderId.equals(o.getOrderId())).findFirst().orElseThrow());
+        return adminOrderFulfillmentService.cancel(orderId, body, actor);
     }
-
 
     @PutMapping("/{orderId}/items")
     @Transactional
