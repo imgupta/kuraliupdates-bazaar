@@ -739,3 +739,31 @@ Exposure:
 - POSTPAID acceptance is blocked when exposure exceeds the approved credit limit or an invoice remains unpaid beyond the configured grace period.
 
 Invoice due dates use the seller's configured due-days value for newly issued commercial statements. Existing issued invoices are not rewritten. Seller-direct buyer payments remain unchanged.
+
+## Admin seller commercial terms — write contract
+
+**PUT** `/admin/sellers/{sellerId}/commercial-terms` is an authenticated administrator operation. The request body is:
+
+```json
+{
+  "pricingModel": "COMMISSION | SUBSCRIPTION | HYBRID",
+  "commissionRate": 2.0,
+  "monthlyFee": 299.00,
+  "effectiveFrom": "2026-12-01"
+}
+```
+
+- `pricingModel` is case-insensitive and normalized to uppercase by the backend.
+- `commissionRate` is required and must be between 0 and 100 inclusive.
+- `monthlyFee` is required and cannot be negative. SUBSCRIPTION and HYBRID require a positive monthly fee; HYBRID also requires a positive commission rate.
+- `effectiveFrom` is optional; when omitted, the backend uses the current date in the Asia/Kolkata time zone.
+- The seller must exist. A missing seller returns 404; invalid terms return 400.
+- Terms are upserted for the seller/effective-date pair. This operation does not collect money or alter buyer-to-seller payment behavior.
+
+The controller delegates validation and persistence to `SellerCommercialTermsService`; HTTP authentication and request binding remain in `AdminSellerCommercialController`. This is a service-boundary refactor only: the route, method, payload fields and response shape are unchanged.
+
+## Admin seller prepaid top-up proof endpoints
+
+- **GET** `/admin/seller-billing/topups/{topupId}/proofs` — administrator-only metadata listing for uploaded payment proofs. The top-up must exist; file bytes are not returned by this endpoint.
+- **GET** `/admin/seller-billing/topups/{topupId}/proofs/{proofId}` — administrator-only download. The proof is scoped to both the requested top-up and proof ID. Responses use the stored media type, a sanitized attachment filename, and `Cache-Control: no-store`.
+- Persistence reads and stored-file extraction are owned by `SellerBillingProofService`; the controller retains the explicit `ROLE_ADMIN` check and HTTP response construction. Existing paths and response behavior are preserved.
