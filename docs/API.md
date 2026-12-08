@@ -387,7 +387,7 @@ The following examples are deliberately limited to endpoints whose method body h
 
 ### POST /admin/seller-billing/invoices/{invoiceId}/credit-notes
 
-**Auth:** ADMIN. The controller delegates to the completion service. Current documented command fields are `amount`, `reason`, `idempotencyKey`; key length 16–100. Reusing the same key and same command returns the existing credit note; reusing it with changed amount/reason is rejected. Prepaid restoration is append-only and idempotent. Exact response keys are service-defined.
+**Auth:** ADMIN. The controller enforces ROLE_ADMIN and delegates the idempotent, transactional credit-note operation to SellerBillingCreditNoteService. Current documented command fields are `amount`, `reason`, `idempotencyKey`; key length 16–100. Reusing the same key and same command returns the existing credit note; reusing it with changed amount/reason is rejected. Prepaid restoration is append-only and idempotent. Exact response keys are service-defined.
 
 ### POST /admin/orders/{orderId}/refunds
 
