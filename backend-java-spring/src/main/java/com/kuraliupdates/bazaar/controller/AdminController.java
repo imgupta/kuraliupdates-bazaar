@@ -23,6 +23,7 @@ import com.kuraliupdates.bazaar.service.DailyHelpService;
 import com.kuraliupdates.bazaar.service.ReturnPolicyService;
 import com.kuraliupdates.bazaar.service.DailyHelpConfigurationService;
 import com.kuraliupdates.bazaar.service.DeliveryConfigurationService;
+import com.kuraliupdates.bazaar.service.AdminSellerLocationReviewService;
 import com.kuraliupdates.bazaar.repository.DailyHelpProfessionalRepository;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpProfessionalResponse;
 import org.springframework.data.domain.PageRequest;
