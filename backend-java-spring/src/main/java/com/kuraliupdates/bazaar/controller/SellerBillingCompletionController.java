@@ -8,6 +8,7 @@ import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.service.SellerBillingInstructionsService;
 import com.kuraliupdates.bazaar.service.SellerPrepaidTopupReviewService;
 import com.kuraliupdates.bazaar.service.SellerPrepaidAdjustmentService;
+import com.kuraliupdates.bazaar.service.SellerPrepaidTopupProofService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -30,6 +31,7 @@ public class SellerBillingCompletionController {
     private final SellerBillingInstructionsService instructionsService;
     private final SellerPrepaidTopupReviewService topupReviewService;
     private final SellerPrepaidAdjustmentService prepaidAdjustmentService;
+    private final SellerPrepaidTopupProofService topupProofService;
 
     @GetMapping("/sellers/me/billing/payment-instructions")
     public List<Map<String,Object>> sellerInstructions(@RequestHeader(value="Authorization",required=false) String auth) {
@@ -50,27 +52,12 @@ public class SellerBillingCompletionController {
 
     @PostMapping("/sellers/me/prepaid-topups/{topupId}/proof")
     @Transactional
-    public Map<String,Object> uploadProof(@RequestHeader(value="Authorization",required=false) String auth,
-            @PathVariable String topupId,@RequestBody ProofRequest r) {
-        SellerEntity seller=currentSeller(auth);
-        if(r==null||blank(r.fileName())||blank(r.contentType())||r.contentBase64()==null) throw bad("Select a payment proof file");
-        byte[] bytes;
-        try { bytes=Base64.getDecoder().decode(r.contentBase64()); } catch(IllegalArgumentException ex) { throw bad("Invalid base64 file content"); }
-        if(bytes.length==0||bytes.length>MAX_PROOF_BYTES) throw bad("Proof must be between 1 byte and 5 MiB");
-        String type=r.contentType().toLowerCase(Locale.ROOT);
-        if(!Set.of("application/pdf","image/jpeg","image/png").contains(type)||!signature(bytes,type)) throw bad("Only valid PDF, JPEG or PNG proof files are accepted");
-        Integer owned=jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_PREPAID_TOPUPS WHERE TOPUP_ID=? AND SELLER_ID=? AND STATUS='PENDING'",Integer.class,topupId,seller.getSellerId());
-        if(owned==null||owned==0) throw new ApiException(HttpStatus.NOT_FOUND,"Pending top-up not found");
-        try {
-            String hash=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
-            String id="proof-"+UUID.randomUUID();
-            jdbc.update("""
-                INSERT INTO SELLER_PREPAID_TOPUP_PROOFS
-                (PROOF_ID,TOPUP_ID,SELLER_ID,FILE_NAME,CONTENT_TYPE,FILE_SIZE,FILE_SHA256,FILE_BYTES,UPLOADED_AT,UPLOADED_BY)
-                VALUES (?,?,?,?,?,?,?,?,?,?)
-                """,id,topupId,seller.getSellerId(),safeName(r.fileName()),type,bytes.length,hash,bytes,LocalDateTime.now(),seller.getSellerId());
-            return Map.of("proofId",id,"sha256",hash,"size",bytes.length,"status","UPLOADED");
-        } catch(Exception ex) { throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR,"Unable to store payment proof"); }
+    public Map<String, Object> uploadProof(@RequestHeader(value = "Authorization", required = false) String auth,
+                                           @PathVariable String topupId, @RequestBody ProofRequest request) {
+        SellerEntity seller = currentSeller(auth);
+        return topupProofService.upload(topupId, seller.getSellerId(),
+                request == null ? null : request.fileName(), request == null ? null : request.contentType(),
+                request == null ? null : request.contentBase64());
     }
 
     @PostMapping("/admin/seller-billing/topups/{topupId}/request-info")
