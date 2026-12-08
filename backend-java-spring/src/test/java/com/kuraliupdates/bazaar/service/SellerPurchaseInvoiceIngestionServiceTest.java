@@ -77,7 +77,7 @@ class SellerPurchaseInvoiceIngestionServiceTest {
         service.upload(seller(), "bill.pdf", "application/pdf", bytes.length, bytes);
 
         verify(jdbc).update("DELETE FROM SELLER_PURCHASE_INVOICE_ITEMS WHERE INVOICE_ID=?", "old-invoice");
-        verify(jdbc).update(contains("DELETE FROM SELLER_PURCHASE_INVOICES"), "old-invoice", "seller-1");
+        verify(jdbc).update(contains("DELETE FROM SELLER_PURCHASE_INVOICES"), eq("old-invoice"), eq("seller-1"));
     }
 
     @Test
