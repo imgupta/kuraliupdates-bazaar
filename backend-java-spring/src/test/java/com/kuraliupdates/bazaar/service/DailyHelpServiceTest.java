@@ -69,6 +69,18 @@ class DailyHelpServiceTest {
     }
 
     @Test
+    void publicServiceCatalogueReturnsOnlyActiveServicesInCategoryNameOrder() {
+        DailyHelpServiceEntity item = service();
+        when(serviceRepository.findByActiveOrderByCategoryAscNameAsc(1)).thenReturn(List.of(item));
+
+        var result = dailyHelpService.getActiveServices();
+
+        assertEquals(1, result.size());
+        assertEquals("DH-CLEAN", result.get(0).id());
+        verify(serviceRepository).findByActiveOrderByCategoryAscNameAsc(1);
+    }
+
+    @Test
     void adminDailyHelpServiceDirectoryReturnsSortedRepositoryProjection() {
         DailyHelpServiceEntity item = service();
         when(serviceRepository.findAll(any(org.springframework.data.domain.Sort.class)))
