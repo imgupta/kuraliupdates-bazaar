@@ -296,6 +296,14 @@ Negotiation chat operations require an authenticated BUYER or SELLER active sess
   - Admin GET returns the current `DELIVERY_CONFIGURATION` read model (delivery radius, batch capacity, route limits, customer charges, rider payouts, pickup/OTP/ETA flags, route-capacity controls and `updatedAt`). Admin PUT validates required numeric/boolean fields and optional route-capacity fields, persists the full configuration transactionally, and returns the same read model. Existing `/admin/**` role boundary and runtime delivery consumers are unchanged.
 - POST `/admin/sellers/{sellerId}/location`
 
+All AdminController routes above require ROLE_ADMIN through `SecurityConfig /admin/**` and a fresh session-bound admin step-up token through `AdminMfaFilter` (except the MFA bootstrap/status routes listed below). Admin seller profile editing and buyer contact editing additionally require the authenticated principal's root-admin `isAdmin=1` flag. The server derives the audit actor from the authenticated session; actor IDs/emails are never accepted from request bodies.
+
+Buyer/seller/delivery directories and analytics are read-only service projections. Seller approval requires a verified shop-front photo, plus a verified GST certificate when a GST number is supplied and an FSSAI certificate for food/grocery-related sellers; missing compliance evidence returns 409 without approval. Delivery partner approval/rejection changes only the partner status to ACTIVE/REJECTED. Seller profile edits validate required values and length/phone bounds and append an admin audit record.
+
+The account directory accepts an optional case-insensitive `search` over account identity and linked role names; it returns role/status metadata, not session credentials. Buyer profile PATCH validates buyer target role, name/email/10-digit phone/address bounds and email/phone uniqueness; it audits actual changes. Account status POST accepts ACTIVE/SUSPENDED/REVOKED, requires a reason for non-ACTIVE states, prevents self/protected-root-account changes, revokes sessions for suspended/revoked accounts and appends an audit event. Session-revoke POST deletes only the target account's sessions and records the actor/action; account-audit GET returns newest-first audit events and 404 for a missing target.
+
+Seller location POST accepts paired finite latitude/longitude within geographic bounds; verification requires coordinates, while rejection requires a nonblank reason up to 500 characters. The service persists the location decision and append-only actor audit in one transaction. Delivery configuration GET returns the current configuration projection; PUT validates required numeric/boolean fields and optional route-capacity settings before transactional persistence, preserving the existing runtime configuration contract.
+
 **AdminMfaController**
 - GET `/admin/mfa/status`
 - POST `/admin/mfa/enroll`, `/admin/mfa/confirm`, `/admin/mfa/verify`
