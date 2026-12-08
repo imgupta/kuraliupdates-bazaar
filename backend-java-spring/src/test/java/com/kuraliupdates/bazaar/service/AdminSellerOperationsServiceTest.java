@@ -78,6 +78,76 @@ class AdminSellerOperationsServiceTest {
         verify(sellerRepository, never()).save(any());
     }
 
+    @Test
+    void adminDirectoriesReturnTheRepositoryBackedBuyerSellerAndDeliveryProjections() {
+        UserEntity buyer = UserEntity.builder().userId("BUYER-1").name("Buyer")
+                .email("buyer@example.test").phone("9876500000").role("BUYER").build();
+        SellerEntity seller = seller();
+        var agent = com.kuraliupdates.bazaar.entity.DeliveryAgentEntity.builder()
+                .agentId("AGENT-1").userId("USER-2").fullName("Rider").phone("9876511111")
+                .email("rider@example.test").vehicleType("BIKE").vehicleNumber("PB-01")
+                .licenseNumber("DL-1").currentLocality("Kurali").status("ACTIVE").build();
+        when(userRepository.findByRoleIgnoreCaseOrderByCreatedAtDesc("BUYER")).thenReturn(List.of(buyer));
+        when(sellerRepository.findAll()).thenReturn(List.of(seller));
+        when(sellerRepository.findByStatusNormalized("PENDING")).thenReturn(List.of(seller));
+        when(deliveryAgentRepository.findAll()).thenReturn(List.of(agent));
+        when(deliveryAgentRepository.findByStatus("PENDING")).thenReturn(List.of(agent));
+
+        assertEquals("BUYER-1", service.getBuyers().get(0).userId());
+        assertEquals("SELLER-1", service.getAllSellers().get(0).sellerId());
+        assertEquals("SELLER-1", service.getPendingSellers().get(0).sellerId());
+        assertEquals("AGENT-1", service.getAllDeliveryAgents().get(0).agentId());
+        assertEquals("AGENT-1", service.getPendingDeliveryAgents().get(0).agentId());
+    }
+
+    @Test
+    void sellerApprovalRequiresVerifiedFoodComplianceDocumentsBeforePublishing() {
+        SellerEntity foodSeller = seller();
+        foodSeller.setCategory("grocery");
+        var shopPhoto = SellerDocumentEntity.builder().documentType("SHOP_FRONT_PHOTO")
+                .verificationStatus("VERIFIED").build();
+        when(sellerRepository.findById("SELLER-1")).thenReturn(Optional.of(foodSeller));
+        when(sellerDocumentRepository.findBySellerIdOrderByUploadedAtDesc("SELLER-1"))
+                .thenReturn(List.of(shopPhoto));
+
+        ApiException error = assertThrows(ApiException.class, () -> service.approveSeller("SELLER-1"));
+
+        assertEquals(409, error.getStatus().value());
+        assertEquals("Verify the FSSAI certificate before approving this food seller", error.getMessage());
+        verify(sellerRepository, never()).save(any());
+    }
+
+    @Test
+    void verifiedShopFrontAllowsNonFoodSellerApprovalAndDeliveryReviewChangesStatus() {
+        SellerEntity seller = seller();
+        seller.setCategory("general");
+        when(sellerRepository.findById("SELLER-1")).thenReturn(Optional.of(seller));
+        when(sellerDocumentRepository.findBySellerIdOrderByUploadedAtDesc("SELLER-1"))
+                .thenReturn(List.of(SellerDocumentEntity.builder().documentType("SHOP_FRONT_PHOTO")
+                        .verificationStatus("VERIFIED").build()));
+        when(sellerRepository.save(seller)).thenReturn(seller);
+
+        var approved = service.approveSeller("SELLER-1");
+
+        assertTrue(approved.isPresent());
+        assertEquals("APPROVED", seller.getStatus());
+        assertNotNull(seller.getApprovedAt());
+
+        var agent = com.kuraliupdates.bazaar.entity.DeliveryAgentEntity.builder()
+                .agentId("AGENT-1").userId("USER-2").fullName("Rider").phone("9876511111")
+                .email("rider@example.test").vehicleType("BIKE").vehicleNumber("PB-01")
+                .licenseNumber("DL-1").currentLocality("Kurali").status("PENDING").build();
+        when(deliveryAgentRepository.findById("AGENT-1")).thenReturn(Optional.of(agent));
+        when(deliveryAgentRepository.save(agent)).thenReturn(agent);
+
+        assertEquals("ACTIVE", service.approveDeliveryAgent("AGENT-1").orElseThrow().status());
+        assertEquals("ACTIVE", agent.getStatus());
+        agent.setStatus("PENDING");
+        assertEquals("REJECTED", service.rejectDeliveryAgent("AGENT-1").orElseThrow().status());
+        assertEquals("REJECTED", agent.getStatus());
+        verify(deliveryAgentRepository, times(2)).save(agent);
+    }
+
     private static SellerEntity seller() {
         return SellerEntity.builder().sellerId("SELLER-1").userId("USER-1").storeName("Store")
                 .ownerName("Owner").email("seller@example.test").phone("9876543210")
