@@ -198,3 +198,12 @@
 - C2-014 through C2-018 are implemented in the single umbrella PR; exact-head validation remains pending after each new commit.
 - C2 completion is **not** achieved: the 289-operation caller/auth/ownership/validation/test/OpenAPI crosswalk, duplicate-route evidence, remaining controller-to-service extractions outside the completed slices, frontend DTO reconciliation and generated OpenAPI comparison are still open.
 - Do not merge until all completion criteria above are met and every required check passes on the final exact PR head.
+
+
+### C2-019 — Admin order read service boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved the admin order directory filtering/sorting/projection and read-only order event history, internal-note listing and refund listing from AdminOrderController into AdminOrderReadService.
+- Preserved all GET routes, root-administrator checks, search/status semantics, null-safe descending placement-time ordering, SQL projections, parameterized order scoping and not-found behavior.
+- Added focused service tests and registered AdminOrderReadServiceTest in the backend CI regression set.
+- Left order edits, checkout-group cancellation, inventory restoration, item quantity/financial recalculation, refund requests, refund processing, commission ledger reversal, audit and customer-notice writes unchanged in the controller. These mutations need a dedicated invariant-preserving extraction and are not claimed complete by this slice.
+- No schema/Flyway, frontend, payment-provider, financial snapshot, ledger or deployment changes.
