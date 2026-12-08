@@ -6,6 +6,7 @@ import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.repository.SellerRepository;
 import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.service.SellerBillingInstructionsService;
+import com.kuraliupdates.bazaar.service.SellerPrepaidTopupReviewService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -26,6 +27,7 @@ public class SellerBillingCompletionController {
     private final SellerRepository sellers;
     private final JdbcTemplate jdbc;
     private final SellerBillingInstructionsService instructionsService;
+    private final SellerPrepaidTopupReviewService topupReviewService;
 
     @GetMapping("/sellers/me/billing/payment-instructions")
     public List<Map<String,Object>> sellerInstructions(@RequestHeader(value="Authorization",required=false) String auth) {
@@ -70,26 +72,17 @@ public class SellerBillingCompletionController {
     }
 
     @PostMapping("/admin/seller-billing/topups/{topupId}/request-info")
-    public Map<String,Object> requestInfo(@PathVariable String topupId,@RequestBody NoteRequest r,Authentication actor) {
-        requireAdmin(actor); if(r==null||blank(r.note())) throw bad("Information request note is required");
-        int n=jdbc.update("""
-            UPDATE SELLER_PREPAID_TOPUPS SET REVIEW_STATE='INFO_REQUESTED',INFO_REQUEST_NOTE=?,INFO_REQUESTED_BY=?,INFO_REQUESTED_AT=?
-            WHERE TOPUP_ID=? AND STATUS='PENDING' AND REVIEW_STATE IN ('PENDING','RESUBMITTED')
-            """,r.note().trim(),actor.getName(),LocalDateTime.now(),topupId);
-        if(n!=1) throw new ApiException(HttpStatus.CONFLICT,"Top-up is not awaiting review");
-        return Map.of("topupId",topupId,"reviewState","INFO_REQUESTED");
+    public Map<String, Object> requestInfo(@PathVariable String topupId, @RequestBody NoteRequest request,
+                                           Authentication actor) {
+        requireAdmin(actor);
+        return topupReviewService.requestInfo(topupId, request == null ? null : request.note(), actor.getName());
     }
 
     @PostMapping("/sellers/me/prepaid-topups/{topupId}/resubmit")
-    public Map<String,Object> resubmit(@RequestHeader(value="Authorization",required=false) String auth,
-            @PathVariable String topupId,@RequestBody NoteRequest r) {
-        SellerEntity seller=currentSeller(auth); if(r==null||blank(r.note())) throw bad("Provide the requested information");
-        int n=jdbc.update("""
-            UPDATE SELLER_PREPAID_TOPUPS SET REVIEW_STATE='RESUBMITTED',SELLER_NOTE=?,RESUBMITTED_AT=?,INFO_REQUEST_NOTE=NULL
-            WHERE TOPUP_ID=? AND SELLER_ID=? AND STATUS='PENDING' AND REVIEW_STATE='INFO_REQUESTED'
-            """,r.note().trim(),LocalDateTime.now(),topupId,seller.getSellerId());
-        if(n!=1) throw new ApiException(HttpStatus.CONFLICT,"Top-up is not waiting for seller information");
-        return Map.of("topupId",topupId,"reviewState","RESUBMITTED");
+    public Map<String, Object> resubmit(@RequestHeader(value = "Authorization", required = false) String auth,
+                                        @PathVariable String topupId, @RequestBody NoteRequest request) {
+        SellerEntity seller = currentSeller(auth);
+        return topupReviewService.resubmit(topupId, seller.getSellerId(), request == null ? null : request.note());
     }
 
     @PostMapping("/admin/seller-billing/sellers/{sellerId}/adjustments")
