@@ -108,18 +108,5 @@ public class AdminOrderController {
         return adminOrderRefundService.markRefundProcessed(orderId, refundId, body, actor);
     }
 
-    private void audit(UserEntity actor, OrderEntity order, String action, String reason) {
-        jdbc.update("""
-            INSERT INTO ADMIN_ACCOUNT_AUDIT
-              (AUDIT_ID, ACTOR_USER_ID, ACTOR_EMAIL, TARGET_USER_ID, TARGET_EMAIL,
-               ACTION, PREVIOUS_STATUS, NEW_STATUS, REASON, OCCURRED_AT)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """, UUID.randomUUID().toString(), actor.getUserId(), actor.getEmail(),
-                order.getOrderId(), order.getBuyerEmail(), action, order.getStatus(), order.getStatus(),
-                reason == null ? action : reason, LocalDateTime.now());
-    }
-    private static String safe(String s) { return s == null ? "" : s; }
-    private static String value(Map<String, String> body, String key, String fallback) {
-        return body != null && body.containsKey(key) ? safe(body.get(key)).trim() : safe(fallback).trim();
-    }
+
 }
