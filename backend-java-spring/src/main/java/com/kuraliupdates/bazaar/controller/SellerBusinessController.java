@@ -6,6 +6,7 @@ import com.kuraliupdates.bazaar.dto.seller.SellerProductRequest;
 import com.kuraliupdates.bazaar.dto.product.ProductResponse;
 import com.kuraliupdates.bazaar.service.SellerService;
 import com.kuraliupdates.bazaar.service.SellerCommercialReadService;
+import com.kuraliupdates.bazaar.service.SellerPurchaseInvoiceDirectoryService;
 import org.springframework.transaction.annotation.Transactional;
 import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.repository.SellerRepository;
@@ -43,6 +44,7 @@ public class SellerBusinessController {
     private final MalwareScanner malwareScanner;
     private final SellerService sellerService;
     private final SellerCommercialReadService commercialReadService;
+    private final SellerPurchaseInvoiceDirectoryService purchaseInvoiceDirectoryService;
 
     @PostMapping(value="/sellers/me/purchase-invoices", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
     @Transactional
@@ -95,9 +97,9 @@ public class SellerBusinessController {
     }
 
     @GetMapping("/sellers/me/purchase-invoices")
-    public List<Map<String,Object>> listInvoices(@RequestHeader(value="Authorization", required=false) String authorization) {
-        SellerEntity seller=currentSeller(authorization);
-        return jdbc.queryForList("SELECT INVOICE_ID,FILE_NAME,OCR_STATUS,INVOICE_STATUS,CREATED_AT FROM SELLER_PURCHASE_INVOICES WHERE SELLER_ID=? AND INVOICE_STATUS='NEEDS_REVIEW' ORDER BY CREATED_AT DESC FETCH FIRST 1 ROW ONLY",seller.getSellerId());
+    public List<Map<String, Object>> listInvoices(@RequestHeader(value = "Authorization", required = false) String authorization) {
+        SellerEntity seller = currentSeller(authorization);
+        return purchaseInvoiceDirectoryService.listNeedsReview(seller.getSellerId());
     }
 
     @PostMapping("/sellers/me/purchase-invoices/{invoiceId}/retry-ocr")
