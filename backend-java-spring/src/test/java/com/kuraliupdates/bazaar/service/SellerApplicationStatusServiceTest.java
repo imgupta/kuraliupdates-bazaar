@@ -29,12 +29,13 @@ class SellerApplicationStatusServiceTest {
     @Test
     void submittedApplicationCanMoveToReviewAndAuditIsRecorded() {
         Map<String, Object> app = application("SUBMITTED", "", "");
-        when(readService.read("app-1", false, null)).thenReturn(app, app);
+        Map<String, Object> updated = application("UNDER_REVIEW", "", "");
+        when(readService.read("app-1", false, null)).thenReturn(app, updated);
         when(jdbc.update(anyString(), any(Object[].class))).thenReturn(1);
 
         Map<String, Object> result = service.changeStatus("app-1", "under_review", null, "admin");
 
-        assertEquals("SUBMITTED", result.get("status"));
+        assertEquals("UNDER_REVIEW", result.get("status"));
         verify(jdbc).update(contains("SET STATUS=?"), eq("UNDER_REVIEW"), isNull(), any(), eq("app-1"));
         verify(jdbc).update(contains("SELLER_APPLICATION_AUDIT"), any(Object[].class));
     }
