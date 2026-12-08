@@ -25,6 +25,51 @@ class AdminOrderSupportServiceTest {
     @InjectMocks private AdminOrderSupportService service;
 
     @Test
+    void orderDetailUpdatePersistsAuditEventAndPendingCustomerNoticeTogether() {
+        OrderEntity order = mock(OrderEntity.class);
+        UserEntity actor = mock(UserEntity.class);
+        when(orders.findLockedByOrderId("ORDER-1")).thenReturn(Optional.of(order));
+        when(order.getOrderId()).thenReturn("ORDER-1");
+        when(order.getBuyerName()).thenReturn("Old Name");
+        when(order.getBuyerPhone()).thenReturn("9876543210");
+        when(order.getBuyerEmail()).thenReturn("buyer@example.test");
+        when(order.getDeliveryAddress()).thenReturn("Old Street");
+        when(order.getDeliveryLocality()).thenReturn("Kurali");
+        when(order.getStatus()).thenReturn("PLACED");
+        when(actor.getUserId()).thenReturn("ADMIN-1");
+        when(actor.getEmail()).thenReturn("admin@example.test");
+        when(orders.save(order)).thenReturn(order);
+
+        var response = service.updateDetails("ORDER-1", Map.of(
+                "buyerName", "New Name", "buyerPhone", "98765-43210",
+                "buyerEmail", "BUYER@example.test", "deliveryAddress", "New Street",
+                "deliveryLocality", "Kurali"), actor);
+
+        assertEquals("ORDER-1", response.orderId());
+        verify(orders).save(order);
+        verify(jdbc, times(3)).update(anyString(), any(Object[].class));
+    }
+
+    @Test
+    void orderDetailUpdateRejectsInvalidPhoneBeforePersistence() {
+        OrderEntity order = mock(OrderEntity.class);
+        when(orders.findLockedByOrderId("ORDER-1")).thenReturn(Optional.of(order));
+        when(order.getBuyerName()).thenReturn("Buyer");
+        when(order.getBuyerPhone()).thenReturn("123");
+        when(order.getBuyerEmail()).thenReturn("buyer@example.test");
+        when(order.getDeliveryAddress()).thenReturn("Street");
+        when(order.getDeliveryLocality()).thenReturn("Kurali");
+
+        assertThrows(ResponseStatusException.class, () -> service.updateDetails(
+                "ORDER-1", Map.of("buyerName", "Buyer", "buyerPhone", "invalid",
+                        "buyerEmail", "buyer@example.test", "deliveryAddress", "Street",
+                        "deliveryLocality", "Kurali"), mock(UserEntity.class)));
+
+        verify(orders, never()).save(any());
+        verifyNoInteractions(jdbc);
+    }
+
+    @Test
     void internalNoteAndAuditEventAreWrittenForExistingOrder() {
         OrderEntity order = mock(OrderEntity.class);
         UserEntity actor = mock(UserEntity.class);
