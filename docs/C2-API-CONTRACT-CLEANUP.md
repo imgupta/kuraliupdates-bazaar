@@ -285,3 +285,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Preserved POST /admin/seller-billing/topups/{topupId}/request-info and POST /sellers/me/prepaid-topups/{topupId}/resubmit, admin authority and seller-session ownership checks in the controller, trimmed required notes, allowed source states, pending top-up requirement, sellerId predicate and response fields.
 - Added service tests for valid transitions, seller scoping, blank-note rejection and invalid-state conflict; registered in backend CI.
 - No schema/Flyway, financial ledger, payment provider, frontend or deployment changes.
+
+
+### C2-029 — Seller prepaid adjustment ledger transaction boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved administrator prepaid credit/debit validation, seller row lock, credit/debit balance aggregation, negative-balance prevention, immutable prepaid ledger insert and matching billing adjustment record insert into SellerPrepaidAdjustmentService.
+- Preserved POST /admin/seller-billing/sellers/{sellerId}/adjustments, ROLE_ADMIN check in controller, CREDIT/DEBIT values, ₹1,000,000 maximum, HALF_UP scale-2 rounding, reason normalization, lock order, ledger reference/description, actor attribution and atomic dual inserts.
+- Added focused tests for ledger+adjustment creation, negative-balance rejection and invalid input rejection; registered in backend CI.
+- No schema/Flyway, existing ledger rewrite, payment provider, frontend or deployment changes.
