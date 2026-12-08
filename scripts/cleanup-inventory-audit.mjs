@@ -303,9 +303,17 @@ if (!fs.existsSync(operationMatrixPath)) {
   fail('C2 operation contract matrix is missing.');
 } else {
   const operationMatrix = fs.readFileSync(operationMatrixPath, 'utf8');
-  const matrixRows = [...operationMatrix.matchAll(
-    /^\\| (GET|POST|PUT|PATCH|DELETE) \\| `([^`]+)` \\| `([^`]+)` \\|/gm,
-  )].map(match => ({ method: match[1], path: match[2], handler: match[3] }));
+  const matrixRows = operationMatrix.split('\n')
+    .filter(line => ['| GET |', '| POST |', '| PUT |', '| PATCH |', '| DELETE |']
+      .some(prefix => line.startsWith(prefix)))
+    .map(line => {
+      const columns = line.split('|').map(value => value.trim());
+      return {
+        method: columns[1],
+        path: columns[2]?.replaceAll('`', ''),
+        handler: columns[3]?.replaceAll('`', ''),
+      };
+    });
   if (matrixRows.length !== routeOperations.length) {
     fail('C2 operation matrix has ' + matrixRows.length +
       ' rows but source expands to ' + routeOperations.length + ' operations.');
