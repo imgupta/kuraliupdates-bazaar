@@ -318,6 +318,7 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 
 **SearchAnalyticsController**
 - POST `/analytics/search`
+  - Query normalization, authenticated-principal attribution, IP/user rate limiting and persistence are delegated to SearchAnalyticsService; client-supplied userId is ignored.
 
 **HealthController**
 - GET `/health/live` (other health/readiness endpoints may be mapped by configuration or separate health mechanisms; verify source before use).
