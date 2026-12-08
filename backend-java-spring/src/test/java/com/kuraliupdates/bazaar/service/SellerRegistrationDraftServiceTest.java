@@ -90,6 +90,18 @@ class SellerRegistrationDraftServiceTest {
     }
 
     @Test
+    void rejectsSerializedDraftOverOneHundredThousandCharactersBeforePersistence() {
+        Map<String,Object> payload = new LinkedHashMap<>();
+        payload.put("currentStep", 2);
+        payload.put("storeName", "x".repeat(100_100));
+
+        ApiException error = assertThrows(ApiException.class, () -> service.save("user-1", payload));
+
+        assertEquals(org.springframework.http.HttpStatus.PAYLOAD_TOO_LARGE, error.getStatus());
+        verify(repository, never()).save(any());
+    }
+
+    @Test
     void returnsEmptyDraftForNewAccount() {
         assertEquals(Map.of("exists", false), service.get("user-1"));
     }
