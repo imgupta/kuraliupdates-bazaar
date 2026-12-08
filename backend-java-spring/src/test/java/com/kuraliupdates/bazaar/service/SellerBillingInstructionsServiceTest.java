@@ -6,7 +6,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.web.server.ResponseStatusException;
+import com.kuraliupdates.bazaar.exception.ApiException;
 
 import java.util.List;
 import java.util.Map;
@@ -43,7 +43,7 @@ class SellerBillingInstructionsServiceTest {
 
     @Test
     void saveRejectsInvalidMethodAndMissingMethodSpecificFieldsBeforeWrites() {
-        assertThrows(ResponseStatusException.class,
+        assertThrows(ApiException.class,
                 () -> service.save("CASH", "label", "payee", null, null, null, null, "text", true, "admin"));
         assertThrows(ResponseStatusException.class,
                 () -> service.save("UPI", "label", "payee", null, null, null, null, "text", true, "admin"));
