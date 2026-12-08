@@ -269,3 +269,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Preserved POST /analytics/search response semantics (400 for invalid query, 202 after recording), normalized/display query behavior, 255-character limits, anonymous 600/min and authenticated 300/min thresholds, and rejection of client-supplied userId attribution.
 - Added service tests for normalization, authenticated/anonymous attribution, rate limiting and invalid-input rejection; updated controller delegation tests and registered the service test in backend CI.
 - No schema/Flyway, frontend, rate-limit policy or deployment changes.
+
+
+### C2-027 — Seller billing summary read-model boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved seller billing summary aggregation into SellerBillingSummaryService, including prepaid credit/consumption/restoration, commission net, subscription amount, unbilled platform charges, invoice due, available credit, outstanding amount, recent order charges, top-ups, prepaid ledger, invoice projection and active platform-fee status.
+- Preserved seller ownership resolution in the controller, existing SQL predicates and ordering/limits, calculation/rounding semantics, invoice service integration, response keys and explicit notice that customer delivery fees are not seller charges.
+- Added a focused service projection test and registered it in backend CI.
+- No schema/Flyway, billing rule, financial ledger, payment provider, frontend or deployment changes.
