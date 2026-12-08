@@ -56,7 +56,7 @@ public class PrivacyComplianceService {
         if (!REQUEST_TYPES.contains(type)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported privacy request type");
         }
-        String details = Optional.ofNullable(body.get("details").orElse("").trim();
+        String details = Optional.ofNullable(body.get("details")).orElse("").trim();
         if (details.length() > 2000) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Details must be 2000 characters or fewer");
         }
