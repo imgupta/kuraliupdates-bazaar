@@ -26,8 +26,8 @@ class SellerPrepaidTopupReviewServiceTest {
         Map<String, Object> result = service.requestInfo("topup-1", "  Upload clearer proof  ", "admin@example.test");
 
         assertEquals("INFO_REQUESTED", result.get("reviewState"));
-        verify(jdbc).update(contains("STATUS='PENDING' AND REVIEW_STATE IN ('PENDING','RESUBMITTED')"),
-                eq("Upload clearer proof"), any(), eq("admin@example.test"), any());
+        verify(jdbc).update(contains("WHERE TOPUP_ID=? AND STATUS='PENDING' AND REVIEW_STATE IN ('PENDING','RESUBMITTED')"),
+                eq("Upload clearer proof"), eq("admin@example.test"), any(), eq("topup-1"));
     }
 
     @Test
