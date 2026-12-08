@@ -23,6 +23,7 @@ test('route manifest expands class prefixes and multi-path mappings', () => {
 test('controller and route consumer/security/test crosswalk covers the full inventory', () => {
   assert.ok(result.stdout.includes('Controllers reconciled: **41/41**'));
   assert.ok(result.stdout.includes('Route rows linked to controller crosswalk: **289/289**'));
+  assert.ok(result.stdout.includes('C2 operation-level contract matrix rows reconciled: **289/289**'));
   assert.ok(result.stdout.includes('Frontend domain API modules inventoried: **18/18**'));
 });
 
