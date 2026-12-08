@@ -408,7 +408,7 @@ class SellerDirectPaymentServiceTest {
         when(jdbc.queryForList(contains("WHERE i.ISSUE_ID=? AND o.SELLER_ID=? FOR UPDATE"),
                 eq("CLOSED"), eq("S-1"))).thenReturn(List.of(Map.of("STATUS", "CLOSED")));
 
-        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ApiException.class,
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ApiException.class,
                 () -> service.respondToSellerIssue("S-1", "FOREIGN", "response", "seller@example.test")).getStatus());
         assertEquals(HttpStatus.CONFLICT, assertThrows(ApiException.class,
                 () -> service.respondToSellerIssue("S-1", "CLOSED", "response", "seller@example.test")).getStatus());
