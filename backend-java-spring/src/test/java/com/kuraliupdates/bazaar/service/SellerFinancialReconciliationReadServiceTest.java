@@ -22,6 +22,37 @@ class SellerFinancialReconciliationReadServiceTest {
 
 
     @Test
+    void summaryUsesSellerScopedAggregatesAndNormalizedFilters() {
+        Map<String,Object> row = Map.of("ORDER_COUNT", 2);
+        when(jdbc.queryForMap(anyString(), any(Object[].class))).thenReturn(row);
+        Map<String,Object> result = new SellerFinancialReconciliationReadService(jdbc).summary(
+            "seller-1", LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 7), " accepted ", " paid ", " issued ");
+        assertSame(row, result);
+        verify(jdbc).queryForMap(argThat(sql -> sql.contains("WITH COMMISSION_TOTALS") && sql.contains("SELLER_CHARGE_TOTALS")
+                && sql.contains("WHERE O.SELLER_ID=?") && sql.contains("AND I.STATUS=?")),
+            eq(new Object[]{"seller-1", java.sql.Date.valueOf("2026-12-01"), java.sql.Date.valueOf("2026-12-08"), "ACCEPTED", "PAID", "ISSUED"}));
+    }
+
+    @Test
+    void issuesAreSellerScopedBoundedAndKeepIssueClassification() {
+        List<Map<String,Object>> rows = List.of(Map.of("ISSUE_CODE", "MISSING_FINANCIAL_SNAPSHOT"));
+        when(jdbc.queryForList(anyString(), any(Object[].class))).thenReturn(rows);
+        List<Map<String,Object>> result = new SellerFinancialReconciliationReadService(jdbc).issues(
+            "seller-1", LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 7), null, " unpaid ", "not_invoiced");
+        assertSame(rows, result);
+        verify(jdbc).queryForList(argThat(sql -> sql.contains("MISSING_FINANCIAL_SNAPSHOT") && sql.contains("FETCH FIRST 500 ROWS ONLY")
+                && sql.contains("NOT EXISTS") && sql.contains("WHERE O.SELLER_ID=?")),
+            eq(new Object[]{"seller-1", java.sql.Date.valueOf("2026-12-01"), java.sql.Date.valueOf("2026-12-08"), "UNPAID"}));
+    }
+
+    @Test
+    void summaryAndIssuesRejectUnsupportedInvoiceStatusBeforeDatabaseRead() {
+        SellerFinancialReconciliationReadService service = new SellerFinancialReconciliationReadService(jdbc);
+        assertThrows(ApiException.class, () -> service.summary("seller-1", LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 1), null, null, "UNKNOWN"));
+        assertThrows(ApiException.class, () -> service.issues("seller-1", LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 1), null, null, "UNKNOWN"));
+        verifyNoInteractions(jdbc);
+    }
+    @Test
     void paginatedOrdersUseSellerScopedBoundFiltersAndReturnPageMetadata() {
         when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class))).thenReturn(3);
         List<Map<String,Object>> rows = List.of(Map.of("ORDER_ID", "order-1"));
