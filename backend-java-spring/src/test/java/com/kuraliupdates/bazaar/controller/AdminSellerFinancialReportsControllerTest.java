@@ -45,8 +45,8 @@ class AdminSellerFinancialReportsControllerTest {
         var admin = new UsernamePasswordAuthenticationToken("admin", "credentials",
                 List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
         LocalDate from = LocalDate.of(2026, 11, 1);
-        LocalDate to = LocalDate.of(2027, 1, 1);
-        when(reports.summary(from, to)).thenThrow(new IllegalArgumentException("Report range exceeds 31 days"));
+        LocalDate to = LocalDate.of(2027, 12, 1);
+        when(reports.summary(from, to)).thenThrow(new IllegalArgumentException("Select a valid report period of up to twelve months"));
 
         ApiException error = assertThrows(ApiException.class, () -> controller.summary(from, to, admin));
 
