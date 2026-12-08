@@ -385,3 +385,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Added focused tests for manual line creation, review pricing calculations, seller-scoped skip, valid completion and pending/empty line rejection; registered in backend CI.
 - Inventory posting remains unchanged in the controller pending separate review of product creation, stock quantity, idempotent item linking and final invoice state invariants.
 - No schema/Flyway, OCR, product pricing rules, inventory, frontend or deployment changes.
+
+
+### C2-041 — Seller purchase invoice inventory posting transaction boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved draft ownership check, confirmed/unlinked line query, bearer-token validation, product category fallback, confirmed line data validation, whole-number stock validation, SellerService product creation, conditional item-to-product linking and final invoice confirmation into SellerPurchaseInvoiceInventoryService.
+- Preserved POST /sellers/me/purchase-invoices/{invoiceId}/post-to-inventory, seller profile ownership resolution in controller, confirmed-only/unlinked-only row selection, product request defaults/tags/category, token-based SellerService call, exactly-one-row link and final state transitions.
+- Added focused tests for successful product creation/link/completion, fractional stock rejection before product creation, no-lines/missing-token rejection and changed-line conflict preventing invoice completion; registered in backend CI.
+- All operations remain in one transaction; a failed product link or invoice completion rolls back the same database transaction. No schema/Flyway, OCR, price-rule, frontend or deployment changes.
