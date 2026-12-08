@@ -826,3 +826,8 @@ The privacy and compliance routes retain their existing paths and wire contracts
 - **GET/PUT** `/admin/compliance/requirements` require ADMIN. Updates retain the existing setting allow-list, nonblank/2000-character checks, boolean validation, minimum age 18–100 and rejection of enabling minor registration.
 
 `PrivacyComplianceService` owns JDBC operations and validation. The controller retains authentication principal extraction and administrator authorization. Notice acknowledgement, request creation, request status updates and compliance configuration updates now commit their audit event in the same transaction as the corresponding data change. No route, schema, migration or frontend caller changes are part of this service-boundary refactor.
+
+
+## Admin return policies
+
+The root-administrator-only **GET** `/admin/returns/policies` route lists configured policies ordered by category. **PUT** `/admin/returns/policies` creates or updates one policy with `category`, Boolean `returnable`, and whole-number `returnWindowDays`. Categories are uppercased and limited to 100 characters; accepted values are `*`, the existing alphanumeric category pattern, or `PRODUCT:[A-Z0-9_-]+`. Return windows are 1–90 days for returnable categories and 0–90 days when disabled. Each write records previous and new values plus the root administrator in the append-only `KU_RETURN_POLICY_EVENTS` audit table in the same transaction. The controller retains the root-admin authorization check; `ReturnPolicyService` owns validation and persistence. Routes and response fields are unchanged.
