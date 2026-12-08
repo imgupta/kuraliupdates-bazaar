@@ -248,6 +248,143 @@ class SellerDirectPaymentServiceTest {
     }
 
     @Test
+    void sellerPaymentDirectoryExpiresPendingRowsThenReadsOnlyTheRequestedSeller() {
+        when(jdbc.queryForList(contains("EXPIRES_AT<? FOR UPDATE SKIP LOCKED"), any(Object[].class)))
+                .thenReturn(List.of());
+        when(jdbc.queryForList(contains("FROM ORDER_SELLER_PAYMENTS p WHERE p.SELLER_ID=?"), eq("S-1")))
+                .thenReturn(List.of(Map.of("paymentId", "PAY-1", "sellerId", "S-1")));
+
+        var result = service.sellerPayments("S-1");
+
+        assertEquals(1, result.size());
+        assertEquals("PAY-1", result.get(0).get("paymentId"));
+        verify(jdbc).queryForList(contains("WHERE p.SELLER_ID=?"), eq("S-1"));
+    }
+
+    @Test
+    void sellerPaymentDecisionLocksSellerOwnedSubmittedUtrAndAuditsDecision() {
+        Map<String,Object> payment = new java.util.HashMap<>();
+        payment.put("PAYMENT_ID", "PAY-1");
+        payment.put("ORDER_ID", "ORDER-1");
+        payment.put("SELLER_ID", "S-1");
+        payment.put("PAYMENT_STATUS", "AWAITING_SELLER_CONFIRMATION");
+        payment.put("REFUND_STATUS", "NOT_REQUESTED");
+        payment.put("EXPIRES_AT", LocalDateTime.now().plusMinutes(10));
+        when(jdbc.queryForMap(contains("WHERE PAYMENT_ID=? AND SELLER_ID=? FOR UPDATE"),
+                eq("PAY-1"), eq("S-1"))).thenReturn(payment);
+        when(jdbc.queryForList(contains("EXPIRES_AT<? FOR UPDATE SKIP LOCKED"), any(Object[].class)))
+                .thenReturn(List.of());
+        when(jdbc.queryForList(contains("FROM ORDER_SELLER_PAYMENTS p WHERE p.SELLER_ID=?"), eq("S-1")))
+                .thenReturn(List.of(Map.of("paymentId", "PAY-1", "paymentStatus", "PAYMENT_REJECTED")));
+
+        var result = service.sellerDecision("S-1", "PAY-1", false, "UTR does not match", "seller@example.test");
+
+        assertEquals("PAYMENT_REJECTED", result.get("paymentStatus"));
+        verify(jdbc).update(contains("UPDATE ORDER_SELLER_PAYMENTS SET PAYMENT_STATUS=?"),
+                eq("PAYMENT_REJECTED"), eq("seller@example.test"), any(), eq("UTR does not match"), any(), eq("PAY-1"));
+        verify(jdbc).update(contains("UPDATE ORDERS SET PAYMENT_STATUS=?"), eq("PENDING_UPI"), eq("ORDER-1"));
+        verify(jdbc).update(contains("INSERT INTO SELLER_PAYMENT_AUDIT"), any(Object[].class));
+    }
+
+    @Test
+    void sellerCannotRejectSubmittedUtrWithoutReasonBeforeAnyWrite() {
+        Map<String,Object> payment = new java.util.HashMap<>();
+        payment.put("PAYMENT_ID", "PAY-1");
+        payment.put("ORDER_ID", "ORDER-1");
+        payment.put("PAYMENT_STATUS", "AWAITING_SELLER_CONFIRMATION");
+        payment.put("EXPIRES_AT", LocalDateTime.now().plusMinutes(10));
+        when(jdbc.queryForMap(contains("WHERE PAYMENT_ID=? AND SELLER_ID=? FOR UPDATE"),
+                eq("PAY-1"), eq("S-1"))).thenReturn(payment);
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> service.sellerDecision("S-1", "PAY-1", false, " ", "seller@example.test"));
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+    @Test
+    void sellerRefundCompletionRequiresActualReferenceAndMovesOnlyInitiatedSellerRefund() {
+        Map<String,Object> payment = new java.util.HashMap<>();
+        payment.put("PAYMENT_ID", "PAY-1");
+        payment.put("ORDER_ID", "ORDER-1");
+        payment.put("SELLER_ID", "S-1");
+        payment.put("PAYMENT_STATUS", "PAYMENT_CONFIRMED");
+        payment.put("REFUND_STATUS", "INITIATED_BY_SELLER");
+        payment.put("REFUND_REASON", "Buyer request");
+        when(jdbc.queryForMap(contains("WHERE PAYMENT_ID=? AND SELLER_ID=? FOR UPDATE"),
+                eq("PAY-1"), eq("S-1"))).thenReturn(payment);
+        when(jdbc.queryForList(contains("EXPIRES_AT<? FOR UPDATE SKIP LOCKED"), any(Object[].class)))
+                .thenReturn(List.of());
+        when(jdbc.queryForList(contains("FROM ORDER_SELLER_PAYMENTS p WHERE p.SELLER_ID=?"), eq("S-1")))
+                .thenReturn(List.of(Map.of("paymentId", "PAY-1", "refundStatus", "COMPLETED_BY_SELLER")));
+
+        ApiException missingReference = assertThrows(ApiException.class,
+                () -> service.sellerRefund("S-1", "PAY-1", "COMPLETE", "bad", null, "seller@example.test"));
+        assertEquals(HttpStatus.BAD_REQUEST, missingReference.getStatus());
+        verify(jdbc, never()).update(contains("UPDATE ORDER_SELLER_PAYMENTS SET REFUND_STATUS=?"), any(Object[].class));
+
+        var result = service.sellerRefund("S-1", "PAY-1", "COMPLETE", "BANKREF123456", null, "seller@example.test");
+
+        assertEquals("COMPLETED_BY_SELLER", result.get("refundStatus"));
+        verify(jdbc).update(contains("UPDATE ORDER_SELLER_PAYMENTS SET REFUND_STATUS=?"),
+                eq("COMPLETED_BY_SELLER"), eq("BANKREF123456"), eq("seller@example.test"), any(), any(), eq("PAY-1"));
+        verify(jdbc).update(contains("INSERT INTO SELLER_PAYMENT_AUDIT"), any(Object[].class));
+    }
+
+    @Test
+    void sellerComplaintDirectoryAndSummaryAreScopedToSellerAndExposeSuspensionThreshold() {
+        when(jdbc.queryForList(contains("FROM ORDER_ISSUES i JOIN ORDERS o"), eq("S-1")))
+                .thenReturn(List.of(Map.of("issueId", "ISSUE-1")));
+        when(jdbc.queryForObject(contains("SELECT COUNT(*) FROM ORDER_ISSUES i JOIN ORDERS o"), eq(Integer.class), eq("S-1")))
+                .thenReturn(2);
+        when(jdbc.queryForMap(contains("SELECT COMPLAINT_SUSPENDED"), eq("S-1")))
+                .thenReturn(Map.of("complaintSuspended", 1));
+        when(jdbc.queryForObject(contains("SELLER_COMPLAINT_SUSPENSION_THRESHOLD"), eq(Integer.class)))
+                .thenReturn(5);
+
+        var issues = service.sellerOrderIssues("S-1");
+        var summary = service.sellerComplaintSummary("S-1");
+
+        assertEquals(1, issues.size());
+        assertEquals(2, summary.get("unresolvedComplaintCount"));
+        assertEquals(5, summary.get("suspensionThreshold"));
+        assertEquals(true, summary.get("complaintSuspended"));
+        assertEquals(3, summary.get("remainingBeforeSuspension"));
+    }
+
+    @Test
+    void sellerComplaintResponseIsOwnerScopedBoundedAndAudited() {
+        when(jdbc.queryForList(contains("WHERE i.ISSUE_ID=? AND o.SELLER_ID=? FOR UPDATE"),
+                eq("ISSUE-1"), eq("S-1"))).thenReturn(List.of(Map.of("STATUS", "OPEN")));
+
+        var result = service.respondToSellerIssue("S-1", "ISSUE-1", "  We will replace the item  ",
+                "seller@example.test");
+
+        assertEquals("IN_REVIEW", result.get("status"));
+        assertEquals("We will replace the item", result.get("sellerResponse"));
+        verify(jdbc).update(contains("UPDATE ORDER_ISSUES SET SELLER_RESPONSE=?"),
+                eq("We will replace the item"), any(), any(), eq("ISSUE-1"));
+        verify(jdbc).update(contains("INSERT INTO ORDER_ISSUE_AUDIT"), any(Object[].class));
+    }
+
+    @Test
+    void sellerComplaintResponseRejectsForeignClosedAndOversizedComplaintsBeforeWrite() {
+        when(jdbc.queryForList(contains("WHERE i.ISSUE_ID=? AND o.SELLER_ID=? FOR UPDATE"),
+                eq("FOREIGN"), eq("S-1"))).thenReturn(List.of());
+        when(jdbc.queryForList(contains("WHERE i.ISSUE_ID=? AND o.SELLER_ID=? FOR UPDATE"),
+                eq("CLOSED"), eq("S-1"))).thenReturn(List.of(Map.of("STATUS", "CLOSED")));
+
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ApiException.class,
+                () -> service.respondToSellerIssue("S-1", "FOREIGN", "response", "seller@example.test")).getStatus());
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ApiException.class,
+                () -> service.respondToSellerIssue("S-1", "CLOSED", "response", "seller@example.test")).getStatus());
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ApiException.class,
+                () -> service.respondToSellerIssue("S-1", "CLOSED", "x".repeat(1001), "seller@example.test")).getStatus());
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+    @Test
     void sellerCannotReadOrMutateAnotherStoresPayment() {
         when(jdbc.queryForMap(contains("WHERE PAYMENT_ID=? AND SELLER_ID=? FOR UPDATE"), any(Object[].class)))
                 .thenThrow(new EmptyResultDataAccessException(1));
