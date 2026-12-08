@@ -37,6 +37,7 @@ test('billing outbox supports idempotency and retry state',()=>{
 const sellerPanel=read('../src/components/Seller/SellerBillingCompletionPanel.tsx');
 const adminPanel=read('../src/components/Admin/AdminSellerBillingControls.tsx');
 const proofController=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/AdminSellerBillingProofController.java');
+const proofService=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerBillingProofService.java');
 const sellerBillingUi=read('../src/components/Seller/SellerBillingWorkspace.tsx');
 const adminBillingUi=read('../src/components/Admin/AdminSellerBilling.tsx');
 
@@ -55,8 +56,11 @@ test('seller can only resubmit information when the review state requests it',()
 });
 test('admin proof endpoints require admin role and return no-store private content',()=>{
  assert.match(proofController,/ROLE_ADMIN/);
- assert.match(proofController,/SELLER_PREPAID_TOPUP_PROOFS/);
+ assert.match(proofController,/proofs\.listProofs\(topupId\)/);
+ assert.match(proofController,/proofs\.loadProof\(topupId, proofId\)/);
  assert.match(proofController,/CACHE_CONTROL/);
+ assert.match(proofService,/SELLER_PREPAID_TOPUP_PROOFS/);
+ assert.match(proofService,/FILE_BYTES/);
  assert.match(adminPanel,/\/proofs/);
  assert.match(adminPanel,/Download proof/);
 });
