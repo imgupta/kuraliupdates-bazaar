@@ -51,11 +51,19 @@ public class AdminOrderItemService {
                     || !(item.get("quantity") instanceof Number number)) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Each item needs itemId and quantity.");
             }
-            int quantity = number.intValue();
+            int quantity;
+            try {
+                quantity = new BigDecimal(number.toString()).intValueExact();
+            } catch (ArithmeticException | NumberFormatException ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity must be a whole number between 1 and 999.");
+            }
             if (quantity < 1 || quantity > 999) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity must be between 1 and 999.");
             }
-            quantities.put(String.valueOf(item.get("itemId")), quantity);
+            String itemId = String.valueOf(item.get("itemId"));
+            if (quantities.putIfAbsent(itemId, quantity) != null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Each order item can be supplied only once.");
+            }
         }
         if (quantities.size() != order.getItems().size()
                 || order.getItems().stream().anyMatch(item -> !quantities.containsKey(item.getItemId()))) {
