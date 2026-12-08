@@ -376,3 +376,12 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Preserved GET /sellers/me/purchase-invoices/{invoiceId}, sellerId-scoped header/OCR queries, line ordering, response fields and SALES_RECEIPT reviewMessage behavior. Existing controller helper delegates to this service for other purchase invoice workflows too.
 - Added focused tests for seller-scoped detail projection and receipt classification; registered in backend CI.
 - No OCR execution/retry, invoice mutation, inventory posting, schema/Flyway, frontend or deployment changes.
+
+
+### C2-040 — Seller purchase invoice line review and completion boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved manual line validation/insert, pending line review and price/discount/gross-margin projection, seller-scoped skip transition and complete-review state checks into SellerPurchaseInvoiceReviewService.
+- Preserved POST manual item, PUT line review, POST line skip and POST complete-review routes; seller identity resolution in controller; NEEDS_REVIEW invoice ownership; quantity/cost/name/unit bounds; MRP/selling-price constraints; HALF_UP discount calculation; pending/confirmed line requirements; and explicit separation between review completion and inventory publication.
+- Added focused tests for manual line creation, review pricing calculations, seller-scoped skip, valid completion and pending/empty line rejection; registered in backend CI.
+- Inventory posting remains unchanged in the controller pending separate review of product creation, stock quantity, idempotent item linking and final invoice state invariants.
+- No schema/Flyway, OCR, product pricing rules, inventory, frontend or deployment changes.
