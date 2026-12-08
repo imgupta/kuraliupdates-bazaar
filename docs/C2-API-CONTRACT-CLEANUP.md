@@ -402,3 +402,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Preserved POST /sellers/me/purchase-invoices and POST /sellers/me/purchase-invoices/{invoiceId}/retry-ocr, seller session/ownership resolution in controller, 5-MiB limit, accepted MIME types, magic-byte checks, malware scan behavior, duplicate bill conflict, old draft replacement semantics, OCR response messages and review state transitions.
 - Added focused tests for valid scanned/hashed invoice persistence and line parsing, old draft cleanup, invalid file/unapproved seller rejection and infected file rejection; registered in backend CI.
 - No malware provider, OCR provider, schema/Flyway, frontend or deployment configuration changes.
+
+
+### C2-043 — Seller application submission and document-gate boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved application state readiness checks, required owner/email/phone/shop validation, admin-vs-seller agreement semantics, clean document requirements, linked verified lead requirement, SUBMITTED transition, lead conversion update and audit insert into SellerApplicationSubmissionService.
+- Preserved both admin and applicant submit routes, token verification through SellerApplicationReadService for applicant path, seller agreement acceptance requirement, SHOP_FRONT_PHOTO/GST/FSSAI conditional clean-document gates, lead ID requirement for seller acceptance and existing response.
+- Added focused tests for admin submission and lead/audit side effects, seller-token submission, missing clean document/missing lead rejection and agreement bypass rejection; registered in backend CI.
+- No application token format, document upload/scan/verification behavior, schema/Flyway, seller creation or deployment changes.
