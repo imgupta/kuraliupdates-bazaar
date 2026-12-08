@@ -24,7 +24,6 @@ import java.util.*;
 @RestController
 @RequiredArgsConstructor
 public class SellerBillingCompletionController {
-    private static final int MAX_PROOF_BYTES=5*1024*1024;
     private final AuthService authService;
     private final SellerRepository sellers;
     private final JdbcTemplate jdbc;
@@ -190,13 +189,6 @@ public class SellerBillingCompletionController {
     }
     private BigDecimal amount(String sql,String id) { BigDecimal n=jdbc.queryForObject(sql,BigDecimal.class,id); return n==null?BigDecimal.ZERO:n; }
     private static boolean blank(String s) { return s==null||s.isBlank(); }
-    private static String nil(String s) { return blank(s)?null:s.trim(); }
-    private static String safeName(String s) { String v=s.replaceAll("[^A-Za-z0-9._-]","_"); return v.length()>180?v.substring(v.length()-180):v; }
-    private static boolean signature(byte[] b,String t) {
-        if("application/pdf".equals(t)) return b.length>5&&b[0]=='%'&&b[1]=='P'&&b[2]=='D'&&b[3]=='F'&&b[4]=='-';
-        if("image/png".equals(t)) return b.length>=8&&(b[0]&255)==137&&b[1]==80&&b[2]==78&&b[3]==71&&b[4]==13&&b[5]==10&&b[6]==26&&b[7]==10;
-        return b.length>=3&&(b[0]&255)==255&&(b[1]&255)==216&&(b[2]&255)==255;
-    }
     private static ApiException bad(String m) { return new ApiException(HttpStatus.BAD_REQUEST,m); }
     public record InstructionRequest(String method,String label,String payeeName,String upiId,String bankName,String maskedAccount,String ifsc,String text,Boolean active) {}
     public record ProofRequest(String fileName,String contentType,String contentBase64) {}
