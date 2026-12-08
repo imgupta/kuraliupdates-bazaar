@@ -14,6 +14,7 @@ const termsMigration=read('../backend-java-spring/src/main/resources/db/migratio
 const billingService=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerSubscriptionBillingService.java');
 const ledgerService=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerCommercialLedgerService.java');
 const admin=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/AdminSellerCommercialController.java');
+const commercialTermsService=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerCommercialTermsService.java');
 test('seller can open a purchase bill workflow from the portal',()=>{
  assert.match(portal,/SellerPurchaseInvoiceWorkspace/); assert.match(navigation,/id: 'purchase', label: 'Purchase bills'/);
 });
@@ -37,7 +38,7 @@ test('subscription billing and return reversals have idempotent Oracle ledger re
  assert.match(termsMigration,/UX_SELLER_TERMS_EFFECTIVE/); assert.match(ledgerService,/reverseCommission/); assert.match(billingService,/@Scheduled/);
 });
 test('admin can configure seller commission or subscription terms',()=>{
- assert.match(admin,/ROLE_ADMIN/); assert.match(admin,/COMMISSION/); assert.match(admin,/SUBSCRIPTION/); assert.match(admin,/HYBRID/); assert.match(admin,/subscription-invoices/);
+ assert.match(admin,/ROLE_ADMIN/); assert.match(admin,/commercialTerms\.updateTerms/); assert.match(commercialTermsService,/COMMISSION/); assert.match(commercialTermsService,/SUBSCRIPTION/); assert.match(commercialTermsService,/HYBRID/); assert.match(admin,/subscription-invoices/);
 });
 
 
