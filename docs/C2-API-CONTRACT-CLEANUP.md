@@ -7,7 +7,7 @@
 
 ## Scope
 
-Operation-level tracking for all 289 expanded method/path operations is maintained in [C2 Operation Contract Matrix](C2-OPERATION-CONTRACT-MATRIX.md). The matrix intentionally distinguishes a service-boundary extraction from full caller/security/contract/test/OpenAPI evidence.
+Operation-level tracking for all 289 expanded method/path operations is maintained in [C2 Operation Contract Matrix](C2-OPERATION-CONTRACT-MATRIX.md). The matrix intentionally distinguishes a service-boundary extraction from full caller/security/contract/test/OpenAPI evidence. The C1 inventory CI guard now verifies that the matrix has exactly the same 289 method/path/handler rows as the source-generated route manifest; this guards completeness and drift, not the truth of pending evidence cells.
 
 1. Consolidate duplicate or inconsistent API routes only after proving all UI, E2E, operational and external consumers.
 2. Reconcile request/response DTOs and frontend callers against controller serializers and validation.
