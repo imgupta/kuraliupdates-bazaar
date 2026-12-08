@@ -61,6 +61,59 @@ class SellerDirectPaymentServiceTest {
     }
 
     @Test
+    void buyerPaymentOptionsRequireAnApprovedOpenSellerAndReturnOnlyEnabledMethods() {
+        when(jdbc.queryForMap(contains("FROM SELLERS s"), any(Object[].class)))
+                .thenReturn(Map.of("codEnabled", 1, "upiEnabled", 1));
+
+        Map<String,Object> result = service.buyerPaymentOptions("seller-1");
+
+        assertEquals(true, result.get("codEnabled"));
+        assertEquals(true, result.get("upiEnabled"));
+        verify(jdbc).queryForMap(contains("s.STATUS='APPROVED' AND s.STORE_OPEN=1"), any(Object[].class));
+    }
+
+    @Test
+    void buyerGroupPaymentDirectoryUsesCheckoutGroupAndBuyerIdentity() {
+        when(jdbc.queryForList(contains("SELECT ORDER_ID FROM ORDER_SELLER_PAYMENTS WHERE CHECKOUT_GROUP_ID=? AND BUYER_USER_ID=?"),
+                any(Object[].class))).thenReturn(List.of());
+
+        assertTrue(service.buyerGroupPayments("group-1", "buyer-1").isEmpty());
+
+        verify(jdbc).queryForList(contains("CHECKOUT_GROUP_ID=? AND BUYER_USER_ID=?"), any(Object[].class));
+    }
+
+    @Test
+    void buyerOrderIssuesAreScopedToAuthenticatedBuyerUserId() {
+        when(jdbc.queryForList(contains("FROM ORDER_ISSUES i WHERE i.BUYER_USER_ID=?"), any(Object[].class)))
+                .thenReturn(List.of(Map.of("issueId", "issue-1")));
+
+        var result = service.buyerOrderIssues("buyer-1");
+
+        assertEquals(1, result.size());
+        verify(jdbc).queryForList(contains("WHERE i.BUYER_USER_ID=?"), any(Object[].class));
+    }
+
+    @Test
+    void buyerUtrSubmissionRejectsInvalidReferenceOrIdempotencyKeyBeforeDatabaseAccess() {
+        assertThrows(ApiException.class, () -> service.submitUtr("order-1", "buyer-1",
+                "buyer@example.test", "bad", "idem-12345678"));
+        assertThrows(ApiException.class, () -> service.submitUtr("order-1", "buyer-1",
+                "buyer@example.test", "ABC123456", "bad"));
+        verifyNoInteractions(jdbc);
+    }
+
+    @Test
+    void buyerIssueCreationRejectsUnsupportedTypeBeforeAnyWrite() {
+        when(jdbc.queryForList(contains("SELECT ORDER_ID,SELLER_ID FROM ORDERS WHERE ORDER_ID=? AND BUYER_USER_ID=?"),
+                any(Object[].class))).thenReturn(List.of(Map.of("ORDER_ID", "order-1", "SELLER_ID", "seller-1")));
+
+        assertThrows(ApiException.class, () -> service.createIssue("order-1", "buyer-1",
+                "buyer@example.test", "UNSUPPORTED", "Problem details"));
+
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+    @Test
     void createsSellerOwnedPaymentFromVerifiedActiveDestinationAndSnapshotsAmount() {
         when(jdbc.queryForMap(anyString(), any(Object[].class)))
                 .thenReturn(Map.of("UPI_ID", "store@okaxis", "PAYEE_NAME", "Kurali Store"));
