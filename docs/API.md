@@ -160,9 +160,11 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
   - Search/status filtering, SQL projection and bounded newest-first result read delegate to SellerApplicationDirectoryService.
 | POST | `/admin/seller-applications` | Admin create application |
 | GET | `/admin/seller-applications/{id}` | Admin application detail |
+  - Application JSON/status projection and hashed continuation-token validation delegate to SellerApplicationReadService; admin routes remain protected by `/admin/**`.
 | PUT | `/admin/seller-applications/{id}` | Admin update application |
 | PUT | `/seller-applications/{id}` | Applicant-token application update |
 | GET | `/seller-applications/{id}` | Applicant-token application read |
+  - The service validates the hashed, time-limited X-Seller-Application-Token using constant-time comparison and removes token metadata from the response.
 | GET | `/admin/seller-applications/{id}/documents` | Admin application documents |
 | GET | `/seller-applications/{id}/documents` | Applicant application documents |
 | POST | `/admin/seller-applications/{id}/submit` | Admin submit application |
