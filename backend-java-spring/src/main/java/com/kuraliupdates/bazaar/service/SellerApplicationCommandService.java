@@ -25,6 +25,7 @@ import java.util.UUID;
 public class SellerApplicationCommandService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper mapper;
+    private final SellerApplicationReadService applicationReadService;
 
     @Transactional
     public Map<String, Object> createOrResumeSelf(UserEntity user, Map<String, Object> body) {
