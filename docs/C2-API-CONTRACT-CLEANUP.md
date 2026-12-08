@@ -123,9 +123,16 @@
 - Added focused tests for bound invoice lookup and missing-invoice 404 behavior. Exact-head backend, frontend, browser E2E/read-only smoke, CodeQL, dependency, OWASP ZAP and Docker security checks passed.
 - PR #513 squash-merged at `2f57f9b73c70e43922b357f4f73fed8a597e18eb`.
 
-### C2-010 — Privacy and compliance service boundary (implementation in progress)
+### C2-010 — Privacy and compliance service boundary (merged; exact-head validation passed)
 
-- Move privacy notice metadata reads, notice acknowledgement persistence, privacy request creation/listing/status updates, compliance configuration reads/writes and security-audit inserts from `PrivacyComplianceController` into `PrivacyComplianceService`.
-- Keep authentication principal extraction and explicit administrator checks in the controller. Preserve all eight routes, public notice metadata access, user scoping, admin-only operations, request/response fields, validation messages/statuses, Oracle MERGE idempotency, due-date calculation and query ordering.
-- Make each write operation and its audit event transactional so persistence and audit do not diverge. Preserve the existing allowed request statuses and do not introduce a new status-transition policy.
-- Add focused service tests and include them in the backend regression workflow. No schema or migration changes.
+- Moved privacy notice metadata reads, notice acknowledgement persistence, privacy request creation/listing/status updates, compliance configuration reads/writes and security-audit inserts into `PrivacyComplianceService`.
+- Preserved all eight routes, public notice metadata access, user scoping, admin-only operations, request/response fields, validation, Oracle MERGE idempotency, due-date calculation and query ordering.
+- Kept principal extraction and admin authorization in the controller; made each write and its audit event transactional. No schema or migration changes.
+- Added focused service tests and the regression workflow entry. Exact-head backend, frontend, browser E2E/read-only smoke, CodeQL, dependency, OWASP ZAP and Docker security checks passed.
+- PR #514 squash-merged at `046e90ee36df0fef200034fe1dbe97e693d8c4b2`.
+
+### C2-011 — Return policy service boundary (implementation in progress)
+
+- Move return-policy listing, category/window validation, insert/update persistence and append-only policy event creation from `AdminController` into `ReturnPolicyService`.
+- Keep the exact root-administrator check in the controller and preserve both routes, response aliases, accepted category patterns, whole-number day validation, limits and error messages.
+- Keep policy mutation and its event record in one transaction. No schema, migration, frontend or deployment changes.
