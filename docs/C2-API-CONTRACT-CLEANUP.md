@@ -131,8 +131,16 @@
 - Added focused service tests and the regression workflow entry. Exact-head backend, frontend, browser E2E/read-only smoke, CodeQL, dependency, OWASP ZAP and Docker security checks passed.
 - PR #514 squash-merged at `046e90ee36df0fef200034fe1dbe97e693d8c4b2`.
 
-### C2-011 — Return policy service boundary (implementation in progress)
+### C2-011 — Return policy service boundary (merged; exact-head validation passed)
 
 - Move return-policy listing, category/window validation, insert/update persistence and append-only policy event creation from `AdminController` into `ReturnPolicyService`.
 - Keep the exact root-administrator check in the controller and preserve both routes, response aliases, accepted category patterns, whole-number day validation, limits and error messages.
 - Keep policy mutation and its event record in one transaction. No schema, migration, frontend or deployment changes.
+
+
+### C2-012 — Daily Help configuration service boundary (implementation in progress)
+
+- Move the administrator Daily Help turnaround-configuration JDBC read, numeric/range validation and update from `AdminController` into `DailyHelpConfigurationService`.
+- Preserve GET/PUT `/admin/daily-help/configuration`, the `turnaroundBufferMinutes` response key, null-value default of 15, accepted numeric range 0–120, exact whole-number conversion behavior and existing SQL setting key.
+- Keep the existing admin route security boundary and preserve the setting's use by Daily Help booking availability checks. Add focused service tests and the backend CI regression entry.
+- No schema/Flyway, frontend, booking lifecycle, provider or deployment changes.
