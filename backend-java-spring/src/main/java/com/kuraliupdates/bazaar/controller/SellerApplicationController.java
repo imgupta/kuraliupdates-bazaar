@@ -8,6 +8,7 @@ import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.service.SellerOnboardingLeadService;
 import com.kuraliupdates.bazaar.service.SellerApplicationDirectoryService;
 import com.kuraliupdates.bazaar.service.SellerApplicationReadService;
+import com.kuraliupdates.bazaar.service.SellerApplicationSubmissionService;
 import org.springframework.transaction.annotation.Transactional;
 import com.kuraliupdates.bazaar.entity.UserEntity;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +38,7 @@ public class SellerApplicationController {
     private final SellerOnboardingLeadService sellerLeads;
     private final SellerApplicationDirectoryService applicationDirectoryService;
     private final SellerApplicationReadService applicationReadService;
+    private final SellerApplicationSubmissionService applicationSubmissionService;
 
 
     /** Authenticated seller entry point for the shared CRM/self-service application. */
@@ -234,28 +236,8 @@ public class SellerApplicationController {
         return read(id,false);
     }
 
-    private Map<String,Object> submitApplication(String id,String actor,boolean sellerAccepted,String token) {
-        Map<String,Object> app = read(id,sellerAccepted, token);
-        if (!"IN_PROGRESS".equals(app.get("status")) && !"DRAFT".equals(app.get("status")))
-            throw new ApiException(HttpStatus.CONFLICT,"Application is not ready to submit");
-        Map<String,Object> details = (Map<String,Object>) app.get("details");
-        validate(details);
-        if (!sellerAccepted && !Boolean.TRUE.equals(details.get("agreementAccepted")))
-            throw new ApiException(HttpStatus.BAD_REQUEST,"Seller must personally accept the seller agreement before submission");
-        List<Map<String,Object>> docs = documentMetadata(id);
-        requireCleanDocument(docs,"SHOP_FRONT_PHOTO");
-        if (!text(details,"gstNumber").isBlank()) requireCleanDocument(docs,"GST_CERTIFICATE");
-        if (!text(details,"fssaiNumber").isBlank()) requireCleanDocument(docs,"FSSAI_CERTIFICATE");
-        String leadId = text(details,"leadId");
-        if (sellerAccepted && leadId.isBlank())
-            throw new ApiException(HttpStatus.FORBIDDEN,"A verified seller registration lead must be linked before submission");
-        jdbc.update("UPDATE SELLER_APPLICATIONS SET STATUS='SUBMITTED',UPDATED_AT=? WHERE APPLICATION_ID=?",LocalDateTime.now(),id);
-        if (!leadId.isBlank()) {
-            sellerLeads.markApplicationSubmitted(leadId,text(details,"email").toLowerCase(Locale.ROOT),
-                    text(details,"phone").replaceAll("\\D",""),id);
-        }
-        audit(id,actor,"APPLICATION_SUBMITTED","Submitted for admin review");
-        return Map.of("applicationId",id,"status","SUBMITTED");
+    private Map<String, Object> submitApplication(String id, String actor, boolean sellerAccepted, String token) {
+        return applicationSubmissionService.submit(id, actor, sellerAccepted, token);
     }
 
     private Map<String,Object> upload(String id,String type,MultipartFile file,String actor) throws IOException {
@@ -309,12 +291,6 @@ public class SellerApplicationController {
                 || !text(original,"phone").replaceAll("\\D","").equals(text(updated,"phone").replaceAll("\\D",""))) {
             throw new ApiException(HttpStatus.CONFLICT,"Verified email and mobile cannot be changed on a linked application. Restart contact verification for updated details.");
         }
-    }
-
-    private void requireCleanDocument(List<Map<String,Object>> docs,String type) {
-        Map<String,Object> latest = docs.stream().filter(d -> type.equals(d.get("documentType"))).findFirst().orElse(null);
-        if (latest == null || !("CLEAN".equals(latest.get("scanStatus")) || (!configEnabled("SELLER_REGISTRATION_DOC_MALWARE_SCAN_ENABLED", true) && "NOT_SCANNED".equals(latest.get("scanStatus")))))
-            throw new ApiException(HttpStatus.BAD_REQUEST,"A clean " + type + " document is required before submission");
     }
 
     private void requireVerifiedDocument(List<Map<String,Object>> docs,String type) {
