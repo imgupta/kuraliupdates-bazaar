@@ -47,7 +47,7 @@ class SellerBillingInstructionsServiceTest {
                 () -> service.save("CASH", "label", "payee", null, null, null, null, "text", true, "admin"));
         assertThrows(ApiException.class,
                 () -> service.save("UPI", "label", "payee", null, null, null, null, "text", true, "admin"));
-        assertThrows(ResponseStatusException.class,
+        assertThrows(ApiException.class,
                 () -> service.save("BANK_TRANSFER", "label", "payee", null, "bank", null, "IFSC", "text", true, "admin"));
 
         verifyNoInteractions(jdbc);
