@@ -244,3 +244,12 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Preserved PUT /admin/orders/{orderId}/items, root-admin authorization, accepted status set, exact existing item-set requirement, quantity range 1–999, TreeMap product lock ordering, stock sufficiency semantics, negotiated-price preference, HALF_UP rounding, total delta behavior, event text and customer-notice text.
 - Added focused tests for quantity/stock/total update, insufficient stock rejection before order mutation and rejection of fulfilled/unknown item sets. Registered the test in backend CI.
 - No schema/Flyway, frontend, payment-provider, financial snapshot or deployment changes.
+
+
+### C2-024 — Admin refund request and processing transaction boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved paid-order eligibility, order row locking, seller-return/adjustment/legacy-refund conflict checks, refund amount validation/caps, required product commission basis validation, immutable financial snapshot basis resolution (with pre-V67 fallback only when no snapshot exists), unknown prior-basis guard, cumulative basis/amount caps, refund insert, audit event and customer notice outbox into AdminOrderRefundService.requestRefund(...).
+- Moved provider-reference validation, order/refund scoped REQUESTED row lock, conditional REQUESTED-to-PROCESSED transition, stored commission basis lookup, seller commission ledger reversal, event and customer notice outbox into AdminOrderRefundService.markRefundProcessed(...).
+- Preserved existing routes, root-admin authorization in controller, SQL predicates, messages, rounding, status transition and one-transaction behavior. Ledger reversal still delegates to SellerCommercialLedgerService.reverseCommission using the stored product-only basis and refund ID as idempotency reference.
+- Existing focused AdminOrderRefundCommissionBasisTest cases now exercise the controller-to-service path and remain registered in backend CI.
+- No payment provider call, schema/Flyway, frontend, financial-history rewrite or deployment change.
