@@ -418,3 +418,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Preserved PATCH /admin/seller-applications/{id}/status, ROLE_ADMIN authorization in controller/security, allowed transitions, conflict/bad-request messages, SHOP_FRONT_PHOTO clean+verified requirement, conditional GST/FSSAI clean+verified requirements, onboarding lead conversion only on APPROVED and audit action naming.
 - Added focused tests for valid review transition/audit, complete document-gated approval and lead conversion, invalid transition/missing reason and missing required document; registered in backend CI.
 - No seller creation, token, document upload/scan, schema/Flyway, frontend or deployment changes.
+
+
+### C2-045 — Seller self-service application create/resume command boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved verified user detail projection, application field validation, seller-owned existing application lookup, editable-state resume gate, access-token generation/hash/30-day expiry, application create/update and audit persistence into SellerApplicationCommandService.
+- Preserved POST /seller-applications/self, active SELLER session enforcement in controller, server-authoritative owner/email/phone fields, DRAFT/IN_PROGRESS/ACTION_REQUIRED resume states, read-only conflict after submission, response access token semantics and audit action names.
+- Added focused tests for new application creation, ACTION_REQUIRED resume/token rotation, submitted application read-only behavior and invalid details; registered in backend CI.
+- No token format/TTL, contact verification, application workflow, schema/Flyway or deployment changes.
