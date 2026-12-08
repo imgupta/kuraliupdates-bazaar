@@ -286,6 +286,7 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
   - Seller resubmission and admin request-for-information state transitions delegate to SellerPrepaidTopupReviewService; seller ownership and ROLE_ADMIN checks remain in the controller.
 - POST `/sellers/me/purchase-invoices/{invoiceId}/... ` operations are in SellerBusinessController (see above).
 - Admin billing: GET `/admin/seller-billing/topups`; GET `/admin/seller-billing/topups/{topupId}/proofs` and `/.../{proofId}`; POST `/admin/seller-billing/topups/{topupId}/decision`, `/request-info`; POST `/admin/seller-billing/invoices/generate`; PUT `/admin/seller-billing/payment-instructions`; PUT `/admin/seller-billing/sellers/{sellerId}/platform-fee` (creates an inactive DRAFT; body includes model, value, effectiveFrom, changeReason, evidenceReference; `active` is ignored); POST `/admin/seller-billing/sellers/{sellerId}/adjustments`; POST `/admin/seller-billing/invoices/{invoiceId}/credit-notes` and `/admin/seller-billing/invoices/{invoiceId}/debit-notes`.
+  - Request-info/resubmission and prepaid adjustment state/ledger writes delegate to SellerPrepaidTopupReviewService and SellerPrepaidAdjustmentService; admin/seller session and ownership checks remain in the controller.
 
 **AdminSellerFinancialReconciliationController**
 - GET `/admin/seller-financial-reconciliation/sellers`
