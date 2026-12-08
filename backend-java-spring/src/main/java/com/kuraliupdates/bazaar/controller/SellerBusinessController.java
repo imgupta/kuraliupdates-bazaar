@@ -7,6 +7,7 @@ import com.kuraliupdates.bazaar.dto.product.ProductResponse;
 import com.kuraliupdates.bazaar.service.SellerService;
 import com.kuraliupdates.bazaar.service.SellerCommercialReadService;
 import com.kuraliupdates.bazaar.service.SellerPurchaseInvoiceDirectoryService;
+import com.kuraliupdates.bazaar.service.SellerPurchaseInvoiceReadService;
 import org.springframework.transaction.annotation.Transactional;
 import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.repository.SellerRepository;
@@ -45,6 +46,7 @@ public class SellerBusinessController {
     private final SellerService sellerService;
     private final SellerCommercialReadService commercialReadService;
     private final SellerPurchaseInvoiceDirectoryService purchaseInvoiceDirectoryService;
+    private final SellerPurchaseInvoiceReadService purchaseInvoiceReadService;
 
     @PostMapping(value="/sellers/me/purchase-invoices", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
     @Transactional
@@ -256,15 +258,10 @@ public class SellerBusinessController {
         if(!"SELLER".equalsIgnoreCase(authService.requireSessionRole(token))) throw new ApiException(HttpStatus.FORBIDDEN,"An active seller session is required");
         return sellers.findByUserId(user.getUserId()).orElseThrow(()->new ApiException(HttpStatus.FORBIDDEN,"Seller profile required"));
     }
-    private Map<String,Object> invoice(String id,String sellerId) {
-        Map<String,Object> header=jdbc.queryForMap("SELECT INVOICE_ID,FILE_NAME,CONTENT_TYPE,FILE_SIZE,OCR_STATUS,INVOICE_STATUS,CREATED_AT FROM SELLER_PURCHASE_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=?",id,sellerId);
-        header.put("items",jdbc.queryForList("SELECT ITEM_ID,LINE_NUMBER,EXTRACTED_NAME,EXTRACTED_QUANTITY,UNIT,PURCHASE_UNIT_COST,MRP,SELLER_PRICE,DISCOUNT_PERCENT,CONFIDENCE,REVIEW_STATUS FROM SELLER_PURCHASE_INVOICE_ITEMS WHERE INVOICE_ID=? ORDER BY LINE_NUMBER",id));
-        String extractedText = jdbc.queryForObject("SELECT OCR_TEXT FROM SELLER_PURCHASE_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=?", String.class, id, sellerId);
-        SellerInvoiceLineParser.ParseResult parsed = invoiceLineParser.parse(extractedText);
-        header.put("documentType", parsed.documentType());
-        if (parsed.documentType().equals("SALES_RECEIPT")) header.put("reviewMessage", "This appears to be a point-of-sale receipt, not a supplier purchase bill.");
-        return header;
+    private Map<String, Object> invoice(String id, String sellerId) {
+        return purchaseInvoiceReadService.invoice(id, sellerId);
     }
+
     private void insertDraftLines(String invoiceId,String text) {
         SellerInvoiceLineParser.ParseResult parsed = invoiceLineParser.parse(text);
         int line=0;
