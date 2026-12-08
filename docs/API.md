@@ -133,6 +133,8 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 | POST | `/sellers/me/discounts` | Create discount |
 | DELETE | `/sellers/me/discounts/{ruleId}` | Delete discount |
 
+Seller portal routes require a bearer seller session; sellerId is resolved from the active session and never accepted from request bodies. Product, order, discount and adjustment/refund queries are scoped to that seller. Buyer refund destinations remain encrypted and are revealed only by an explicit audited seller action. Seller refund start requires the current buyer destination version; seller-reported completion records a reference but does not call a payment gateway. Marking a refund failed requires explicit `confirmsNoTransfer=true` plus a reason. Seller cancellation after pickup remains seller-caused and opens the seller-direct refund workflow.
+
 **SellerBusinessController**
 | Verb | Path | Purpose |
 |---|---|---|
