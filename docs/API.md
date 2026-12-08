@@ -284,6 +284,11 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 - GET `/admin/mfa/status`
 - POST `/admin/mfa/enroll`, `/admin/mfa/confirm`, `/admin/mfa/verify`
 
+Admin MFA setup and step-up routes are available only to authenticated administrators (`/admin/**` requires ROLE_ADMIN). GET `/admin/mfa/status` reports whether TOTP is enabled and whether the current session has a valid step-up token; its optional correlation ID is restricted to safe characters and echoed in the response. POST `/admin/mfa/enroll` creates an encrypted, disabled TOTP factor and returns the one-time setup secret/otpauth URI. POST `/admin/mfa/confirm` verifies an unused TOTP counter, enables the factor, returns ten one-time recovery codes and sets a session-bound step-up cookie. POST `/admin/mfa/verify` accepts a TOTP or one-time recovery code and refreshes that cookie.
+
+The `__Host-ku_admin_stepup` cookie is HttpOnly, Secure, SameSite=Lax, Path=/ and valid for 10 minutes. TOTP secrets are encrypted with AES-GCM using a key derived from the server JWT secret; recovery codes and step-up/session tokens are stored as hashes. TOTP counters and recovery codes are consumed once. `AdminMfaFilter` exempts only the four MFA setup/status paths; every other `/admin/**` request requires a fresh step-up token bound to the current authenticated session and otherwise returns `ADMIN_MFA_REQUIRED` (403). The AdminMfaGate UI performs the same-origin requests and does not persist the setup secret or recovery codes.
+
+
 **AdminSellerCommercialController**
 - PUT `/admin/sellers/{sellerId}/commercial-terms`
 - POST `/admin/sellers/subscription-invoices/generate`
