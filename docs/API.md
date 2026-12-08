@@ -811,3 +811,18 @@ Seller search, seller-scoped order financial detail, and invoice notice outbox s
 The administrator-only **GET** `/admin/seller-financial-reconciliation/sellers/{sellerId}/orders` route retains its existing query contract: required `from` and `to` dates; optional `orderStatus`, `paymentStatus`, and `invoiceStatus`; `page` defaults to 0 and is limited to 0–10000; `size` defaults to 50 and is limited to 1–100. Date ranges are limited to six months. The response retains `items`, `total`, `page`, and `size`. The count and paginated row queries are parameterized, seller-scoped and read-only. Invoice filters support `NOT_INVOICED`, `ISSUED`, `PARTIALLY_PAID`, `PAID`, and `VOID`; other values return 400. The query remains snapshot-based and does not mutate or reconstruct financial records.
 
 The controller retains ADMIN authorization, date/page validation and HTTP binding; query construction and JDBC reads are delegated to `SellerFinancialReconciliationReadService`.
+
+
+## Privacy and compliance service boundary
+
+The privacy and compliance routes retain their existing paths and wire contracts:
+
+- **GET** `/privacy/notice-metadata` is public and returns `version`, `privacyContact`, `grievanceContact` and `publicationStatus`, using the existing defaults when configuration values are absent.
+- **POST** `/me/privacy/notice-acknowledgement` requires an authenticated user. Body: `version` (required) and `language` (optional; defaults to `en`; supported values `en`, `hi`, `pa`). The response retains `success`, `version` and `acknowledged`. The user/version/language MERGE remains idempotent.
+- **POST** `/me/privacy/requests` requires an authenticated user and returns 201. Body: `type` in `ACCESS`, `CORRECTION`, `ERASURE`, `WITHDRAW_CONSENT`, `GRIEVANCE`; optional `details` is limited to 2000 characters. New requests remain `OPEN`, due 30 days after creation, and the response retains `success`, `requestId`, `status`, `requestedAt`.
+- **GET** `/me/privacy/requests` requires an authenticated user and returns only that user's requests, newest first, with the existing request, status, timestamp and resolution fields.
+- **GET** `/admin/privacy/requests` requires ADMIN; `status` defaults to `OPEN` and supports `OPEN`, `IN_REVIEW`, `COMPLETED`, `REJECTED`.
+- **PUT** `/admin/privacy/requests/{id}` requires ADMIN. Status must be in the same set; closing as `COMPLETED` or `REJECTED` requires a nonblank `resolutionNote`; notes are limited to 2000 characters. Missing request remains 404. Existing status-update behavior is retained; no additional transition rules are imposed.
+- **GET/PUT** `/admin/compliance/requirements` require ADMIN. Updates retain the existing setting allow-list, nonblank/2000-character checks, boolean validation, minimum age 18–100 and rejection of enabling minor registration.
+
+`PrivacyComplianceService` owns JDBC operations and validation. The controller retains authentication principal extraction and administrator authorization. Notice acknowledgement, request creation, request status updates and compliance configuration updates now commit their audit event in the same transaction as the corresponding data change. No route, schema, migration or frontend caller changes are part of this service-boundary refactor.
