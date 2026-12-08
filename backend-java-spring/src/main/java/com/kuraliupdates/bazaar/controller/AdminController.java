@@ -64,6 +64,7 @@ public class AdminController {
     private final ReturnPolicyService returnPolicyService;
     private final DailyHelpConfigurationService dailyHelpConfigurationService;
     private final DeliveryConfigurationService deliveryConfigurationService;
+    private final AdminSellerLocationReviewService adminSellerLocationReviewService;
 
     @GetMapping("/buyers")
     @Operation(summary = "Get registered buyer accounts for the root admin")
@@ -557,68 +558,14 @@ public class AdminController {
     }
 
     @PostMapping("/sellers/{sellerId}/location")
-    @Transactional
     @Operation(summary = "Set and verify seller store coordinates")
     public ResponseEntity<Map<String, Object>> verifySellerLocation(
             @PathVariable String sellerId, @RequestBody Map<String, Object> payload) {
-        SellerEntity seller = sellerRepository.findById(sellerId)
-                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
-                        org.springframework.http.HttpStatus.NOT_FOUND, "Seller not found"));
-        Object latValue = payload.get("latitude");
-        Object lngValue = payload.get("longitude");
-        boolean verified = Boolean.TRUE.equals(payload.get("verified"));
-        if (latValue != null || lngValue != null) {
-            if (!(latValue instanceof Number) || !(lngValue instanceof Number)) {
-                throw new org.springframework.web.server.ResponseStatusException(
-                        org.springframework.http.HttpStatus.BAD_REQUEST, "Both numeric latitude and longitude are required");
-            }
-            double lat = ((Number) latValue).doubleValue();
-            double lng = ((Number) lngValue).doubleValue();
-            if (!Double.isFinite(lat) || !Double.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-                throw new org.springframework.web.server.ResponseStatusException(
-                        org.springframework.http.HttpStatus.BAD_REQUEST, "Coordinates are outside valid latitude/longitude ranges");
-            }
-            seller.setLatitude(BigDecimal.valueOf(lat));
-            seller.setLongitude(BigDecimal.valueOf(lng));
-        }
-        if (verified && (seller.getLatitude() == null || seller.getLongitude() == null)) {
-            throw new org.springframework.web.server.ResponseStatusException(
-                    org.springframework.http.HttpStatus.BAD_REQUEST, "Coordinates must be saved before verification");
-        }
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         Object principal = authentication == null ? null : authentication.getPrincipal();
         com.kuraliupdates.bazaar.entity.UserEntity actor =
                 principal instanceof com.kuraliupdates.bazaar.entity.UserEntity user ? user : null;
-        if (actor == null) {
-            throw new org.springframework.web.server.ResponseStatusException(
-                    org.springframework.http.HttpStatus.FORBIDDEN, "Authenticated admin identity is required");
-        }
-        String reason = String.valueOf(payload.getOrDefault("reason", "")).trim();
-        if (!verified && reason.isBlank()) {
-            throw new org.springframework.web.server.ResponseStatusException(
-                    org.springframework.http.HttpStatus.BAD_REQUEST, "A reason is required when rejecting a seller location");
-        }
-        if (reason.length() > 500) {
-            throw new org.springframework.web.server.ResponseStatusException(
-                    org.springframework.http.HttpStatus.BAD_REQUEST, "Review reason must be at most 500 characters");
-        }
-        boolean wasVerified = Boolean.TRUE.equals(seller.getLocationVerified());
-        seller.setLocationVerified(verified);
-        sellerRepository.save(seller);
-        jdbcTemplate.update("""
-                INSERT INTO ADMIN_ACCOUNT_AUDIT
-                  (AUDIT_ID, ACTOR_USER_ID, ACTOR_EMAIL, TARGET_USER_ID, TARGET_EMAIL,
-                   ACTION, PREVIOUS_STATUS, NEW_STATUS, REASON, OCCURRED_AT)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, UUID.randomUUID().toString(), actor.getUserId(), actor.getEmail(),
-                seller.getUserId(), seller.getEmail(),
-                verified ? "SELLER_LOCATION_APPROVED" : "SELLER_LOCATION_REJECTED",
-                wasVerified ? "VERIFIED" : "PENDING", verified ? "VERIFIED" : "REJECTED",
-                reason.isBlank() ? "Admin verified the seller's submitted store coordinates" : reason,
-                LocalDateTime.now());
-        return ResponseEntity.ok(Map.of("sellerId", sellerId, "latitude", seller.getLatitude() == null ? "" : seller.getLatitude(),
-                "longitude", seller.getLongitude() == null ? "" : seller.getLongitude(), "locationVerified", verified,
-                "reviewStatus", verified ? "APPROVED" : "REJECTED"));
+        return ResponseEntity.ok(adminSellerLocationReviewService.verifySellerLocation(sellerId, payload, actor));
     }
 
 
