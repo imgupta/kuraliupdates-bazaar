@@ -335,3 +335,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Added focused tests for invoice detail projection and missing/non-owned invoice behavior; registered SellerBillingInvoiceServiceTest in backend CI.
 - Removed direct JdbcTemplate dependency from SellerBillingController after confirming its remaining billing reads/writes are service delegates.
 - No schema/Flyway, financial ledger, payment provider, frontend or deployment changes.
+
+
+### C2-035 — Seller commercial terms and commission ledger read boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved effective seller commercial terms lookup/default projection and seller-scoped commission ledger history query into SellerCommercialReadService.
+- Preserved GET /sellers/me/commercial-terms and GET /sellers/me/commission-ledger, seller session ownership resolution in controller, effective-date cutoff using Asia/Kolkata date, latest effective rule ordering, awaiting-configuration default response and newest-first ledger ordering.
+- Added focused tests for unconfigured defaults, configured effective terms and seller-scoped commission ledger read; registered in backend CI.
+- No commercial pricing, commission accrual/reversal, ledger write, schema/Flyway, frontend or deployment changes.
