@@ -527,7 +527,13 @@ For every controller-bound DTO, include source path and all record fields. Map/J
 - E2eRunCleanupController: POST /e2e/cleanup/{runId} (X-E2E-Flow-Token header)
 These operations can provision or delete synthetic data. Never call them against an unverified database or non-staging environment. The outer /e2e/** security matcher is not the complete protection; controller checks fail closed.
 
-**Diagnostics:** AdminDiagnosticsController is mapped at /admin/diagnostics; its method mappings are not included in the current extracted route list. Inspect controller source before integration.
+**Diagnostics — AdminDiagnosticsController**
+
+| Verb | Path | Purpose |
+|---|---|---|
+| GET | `/admin/diagnostics` | Read-only database connectivity, current-admin account presence, allowlisted table counts and recent Flyway history |
+
+The response contains `checkedAt`, `database` (`status`, `schema`), `identityCheck.currentAdminAccountPresent`, `tableCounts`, `tableCountErrors`, `migrations` (`historyStatus`, `latest`, `v13Status`) and `readOnly`. Database/table/history failures are reported as degraded or per-section status rather than failing the entire response. The route remains under the existing `/admin/**` security boundary.
 
 ### Additional admin DTOs
 - AdminAnalyticsResponse: totalStores, approvedStores, totalProducts, totalOrders, totalGmv, totalBuyers, activeDeliveryAgents, categories (category, productCount, orderCount, revenue), localities (locality, sellerCount, productCount, orderCount).
