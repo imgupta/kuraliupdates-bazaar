@@ -7,6 +7,8 @@
 
 ## Scope
 
+Operation-level tracking for all 289 expanded method/path operations is maintained in [C2 Operation Contract Matrix](C2-OPERATION-CONTRACT-MATRIX.md). The matrix intentionally distinguishes a service-boundary extraction from full caller/security/contract/test/OpenAPI evidence.
+
 1. Consolidate duplicate or inconsistent API routes only after proving all UI, E2E, operational and external consumers.
 2. Reconcile request/response DTOs and frontend callers against controller serializers and validation.
 3. Align route-level authentication, role and resource-ownership checks without weakening existing controls.
