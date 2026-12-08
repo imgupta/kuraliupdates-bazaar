@@ -98,3 +98,17 @@
 - Preserve the existing GET route, ADMIN authorization, date-range validation, page/size bounds, response keys (`items`, `total`, `page`, `size`), ordering, filter semantics and parameterized SQL.
 - Preserve seller scoping across invoice joins and financial ledger/charge subqueries. This is read-only and does not reconstruct missing snapshots or mutate financial records.
 - Add service tests for parameter binding, date upper-bound behavior, pagination metadata, invoice filters and invalid filter rejection.
+
+### C2-007 — Paginated reconciliation orders read boundary (merged; exact-head validation passed)
+
+- Moved the paginated seller/order reconciliation count query and row query from `AdminSellerFinancialReconciliationController` into `SellerFinancialReconciliationReadService.orders(...)`.
+- Preserved route, ADMIN authorization, six-month date-range validation, page/size bounds, response keys, ordering, seller-scoped invoice joins and supported invoice status filters.
+- Added focused tests for parameter binding, pagination metadata, invoice filters and invalid filter rejection. Exact-head backend, frontend, browser E2E/read-only smoke, CodeQL, dependency, OWASP ZAP and Docker security checks passed before merge.
+
+### C2-008 — Reconciliation summary and issue read boundary (implementation in progress)
+
+- Move the seller-scoped reconciliation summary aggregate and bounded issue-list query into `SellerFinancialReconciliationReadService`.
+- Preserve summary aggregates, issue codes/descriptions, date/status filters, invoice-status semantics, ordering and 500-row issue cap.
+- Keep reads parameterized and read-only; preserve immutable snapshots and append-only ledger semantics.
+- Add focused service tests for summary aggregation, filter binding, issue classification/bounds and invalid invoice filters.
+- Invoice PDF seller lookup remains controller-owned for a later slice; invoice rendering/generation remains in `SellerBillingInvoiceService`.
