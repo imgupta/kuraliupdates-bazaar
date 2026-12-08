@@ -434,3 +434,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Preserved POST /admin/seller-applications, PUT /admin/seller-applications/{id}, PUT /seller-applications/{id}; ROLE_ADMIN checks remain in controller/security, applicant token remains checked by SellerApplicationReadService, verified email/mobile cannot be changed on linked applications, admin update clears agreement acceptance and ACTION_REQUIRED returns to IN_PROGRESS.
 - Added focused tests for admin draft/token creation, admin update/state reopening, applicant token update and verified-contact tamper rejection; registered under SellerApplicationCommandServiceTest in backend CI.
 - No contact verification, token format/TTL, application document, schema/Flyway or deployment changes.
+
+
+### C2-047 — Seller application document upload and metadata read boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved document type/MIME/size/signature validation, sanitized filename, quarantine BLOB insert, configurable malware scanning/fail-closed SCAN_FAILED state, scan status update, upload audit and document metadata projection into SellerApplicationReviewService.
+- Preserved admin and applicant document upload/list routes, ROLE_ADMIN check and applicant continuation-token plus post-submission editability checks in controller, allowed document types, PDF/JPEG/PNG and 5-MiB limit, magic-byte checks, quarantine/PENDING initial state, malware scan behavior and response fields.
+- Added focused tests for clean scan, scanner failure remaining unavailable, invalid type/signature rejection and metadata listing; registered in backend CI.
+- No document verification/rejection rules, storage provider, schema/Flyway, frontend or deployment changes.
