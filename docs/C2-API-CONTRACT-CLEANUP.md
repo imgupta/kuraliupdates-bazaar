@@ -167,3 +167,11 @@
 - Preserve the five existing route paths, response fields, HTTP status/body behavior, role projection and search semantics, contact uniqueness checks, root-admin/self-protection rules, status/reason constraints and audit action/field semantics.
 - Keep authentication principal extraction and HTTP response mapping in the controller. Keep account mutation, session invalidation and audit persistence transactional.
 - Add focused service tests and backend CI coverage; update the API reference. No session model, token format, C3 identity bridge, schema/Flyway, frontend or deployment changes.
+
+
+### C2-016 — Admin seller and delivery account operations service boundary (implementation in progress; included in consolidated PR #518)
+
+- Move seller/buyer/delivery list projections, seller profile validation/update/audit, seller document approval gates, seller rejection and delivery-agent approval/rejection from `AdminController` into `AdminSellerOperationsService`.
+- Preserve the existing route paths, response DTOs, root-admin requirement for seller profile edits, seller-document approval gates, status values and 404 behavior.
+- Keep seller profile persistence and its audit event transactional. Do not change seller onboarding, document verification, seller commercial terms, delivery dispatch/route lifecycle or financial behavior.
+- Add focused service tests and backend CI coverage; update API documentation.
