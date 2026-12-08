@@ -799,3 +799,8 @@ The seller document routes remain unchanged:
 - **POST** `/admin/sellers/{sellerId}/documents/{documentId}/verification` — administrator-only VERIFIED/REJECTED decision; requires a clean scan (or the explicit disabled-scanner exception); REJECTED requires a reason of 1–1000 characters.
 
 Uploads accept only the existing six document types, PDF/JPEG/PNG MIME types with matching file signatures, and files from 1 byte through 5 MiB. A clean scan returns 201; an indeterminate, failed or infected scan remains quarantined and returns 202. The service owns validation, persistence, scanner configuration, scan state transitions, seller-scoped repository reads and verification updates. The controller retains session/role checks and HTTP response construction. Existing route, payload and response contracts are preserved.
+
+
+### C2-006 implementation note — reconciliation read service
+
+Seller search, seller-scoped order financial detail, and invoice notice outbox status are implemented by `SellerFinancialReconciliationReadService`. The routes and response contracts above are unchanged. The order detail service enforces the seller/order pair in the snapshot lookup before loading financial component and ledger children. Invoice notice status remains explicitly non-delivery while no provider worker is configured.
