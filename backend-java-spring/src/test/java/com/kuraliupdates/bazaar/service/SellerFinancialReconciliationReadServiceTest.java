@@ -8,6 +8,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -18,6 +19,51 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class SellerFinancialReconciliationReadServiceTest {
     @Mock private JdbcTemplate jdbc;
+
+
+    @Test
+    void paginatedOrdersUseSellerScopedBoundFiltersAndReturnPageMetadata() {
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class))).thenReturn(3);
+        List<Map<String,Object>> rows = List.of(Map.of("ORDER_ID", "order-1"));
+        when(jdbc.queryForList(anyString(), any(Object[].class))).thenReturn(rows);
+
+        Map<String,Object> result = new SellerFinancialReconciliationReadService(jdbc).orders(
+            "seller-1", LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 7),
+            " accepted_by_seller ", " paid ", " issued ", 2, 25);
+
+        assertSame(rows, result.get("items"));
+        assertEquals(3, result.get("total"));
+        assertEquals(2, result.get("page"));
+        assertEquals(25, result.get("size"));
+        verify(jdbc).queryForObject(contains("WHERE O.SELLER_ID=? AND O.PLACED_AT>=? AND O.PLACED_AT<?"),
+            eq(Integer.class), eq(new Object[]{"seller-1", java.sql.Date.valueOf("2026-12-01"),
+                java.sql.Date.valueOf("2026-12-08"), "ACCEPTED_BY_SELLER", "PAID", "ISSUED"}));
+        verify(jdbc).queryForList(contains("OFFSET ? ROWS FETCH NEXT ? ROWS ONLY"),
+            eq(new Object[]{"seller-1", java.sql.Date.valueOf("2026-12-01"),
+                java.sql.Date.valueOf("2026-12-08"), "ACCEPTED_BY_SELLER", "PAID", "ISSUED", 50, 25}));
+    }
+
+    @Test
+    void notInvoicedFilterUsesScopedNotExistsWithoutExtraBind() {
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class))).thenReturn(0);
+        when(jdbc.queryForList(anyString(), any(Object[].class))).thenReturn(List.of());
+
+        new SellerFinancialReconciliationReadService(jdbc).orders(
+            "seller-1", LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 1),
+            null, null, "not_invoiced", 0, 50);
+
+        verify(jdbc).queryForObject(contains("NOT EXISTS"), eq(Integer.class),
+            eq(new Object[]{"seller-1", java.sql.Date.valueOf("2026-12-01"),
+                java.sql.Date.valueOf("2026-12-02")}));
+    }
+
+    @Test
+    void unsupportedInvoiceStatusFilterIsRejectedBeforeDatabaseRead() {
+        assertThrows(ApiException.class, () -> new SellerFinancialReconciliationReadService(jdbc).orders(
+            "seller-1", LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 1),
+            null, null, "UNKNOWN", 0, 50));
+        verifyNoInteractions(jdbc);
+    }
 
     @Test
     void sellerSearchUsesBoundParametersAndReturnsRows() {
