@@ -30,7 +30,7 @@ public class SellerOnboardingLeadService {
         if (rawEmail != null && rawEmail.length() > 254) throw new ApiException(HttpStatus.BAD_REQUEST, "Email address is too long");
         if (rawPhone != null && rawPhone.length() > 30) throw new ApiException(HttpStatus.BAD_REQUEST, "Phone number is too long");
         String name = clean(ownerName, 150);
-        String email = rawEmail == null ? "" : rawEmail.trim().toLowerCase();
+        String email = rawEmail == null ? "" : rawEmail.trim().toLowerCase(Locale.ROOT);
         String phone = rawPhone == null ? "" : rawPhone.replaceAll("\\D", "");
         if (phone.length() == 12 && phone.startsWith("91")) phone = phone.substring(2);
         validate(name, email, phone);
