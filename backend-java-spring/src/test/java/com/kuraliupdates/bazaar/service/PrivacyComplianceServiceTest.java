@@ -86,6 +86,8 @@ class PrivacyComplianceServiceTest {
 
     @Test
     void adminQueueValidatesStatusAndUsesOldestFirstReadProjection() {
+        when(jdbc.query(contains("WHERE STATUS=? ORDER BY REQUESTED_AT"),
+                any(org.springframework.jdbc.core.RowMapper.class), eq("OPEN"))).thenReturn(java.util.List.of());
         assertTrue(service.queue("open").isEmpty());
         verify(jdbc).query(contains("WHERE STATUS=? ORDER BY REQUESTED_AT"),
                 any(org.springframework.jdbc.core.RowMapper.class), eq("OPEN"));
