@@ -393,3 +393,12 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Preserved POST /sellers/me/purchase-invoices/{invoiceId}/post-to-inventory, seller profile ownership resolution in controller, confirmed-only/unlinked-only row selection, product request defaults/tags/category, token-based SellerService call, exactly-one-row link and final state transitions.
 - Added focused tests for successful product creation/link/completion, fractional stock rejection before product creation, no-lines/missing-token rejection and changed-line conflict preventing invoice completion; registered in backend CI.
 - All operations remain in one transaction; a failed product link or invoice completion rolls back the same database transaction. No schema/Flyway, OCR, price-rule, frontend or deployment changes.
+
+
+### C2-042 — Purchase invoice upload, malware scan, OCR and retry boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved seller approval check, 5-MiB MIME/signature validation, malware scanner configuration and result handling, SHA-256 hash, sanitized filename, OCR extraction, parser classification, prior NEEDS_REVIEW draft lock/replacement, invoice BLOB insert, initial line inserts and read-model response composition into SellerPurchaseInvoiceIngestionService.
+- Moved OCR retry seller ownership read, current NEEDS_REVIEW state guard, no-existing-line guard, OCR re-extraction, MANUAL_REVIEW/EXTRACTED state updates and draft-line inserts into the same service.
+- Preserved POST /sellers/me/purchase-invoices and POST /sellers/me/purchase-invoices/{invoiceId}/retry-ocr, seller session/ownership resolution in controller, 5-MiB limit, accepted MIME types, magic-byte checks, malware scan behavior, duplicate bill conflict, old draft replacement semantics, OCR response messages and review state transitions.
+- Added focused tests for valid scanned/hashed invoice persistence and line parsing, old draft cleanup, invalid file/unapproved seller rejection and infected file rejection; registered in backend CI.
+- No malware provider, OCR provider, schema/Flyway, frontend or deployment configuration changes.
