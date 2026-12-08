@@ -9,6 +9,7 @@ import com.kuraliupdates.bazaar.service.SellerBillingInvoiceService;
 import com.kuraliupdates.bazaar.service.AdminFinancialConfigurationService;
 import com.kuraliupdates.bazaar.service.SellerBillingSummaryService;
 import com.kuraliupdates.bazaar.service.SellerPrepaidTopupDirectoryService;
+import com.kuraliupdates.bazaar.service.SellerPrepaidTopupService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
@@ -36,6 +37,7 @@ public class SellerBillingController {
     private final com.kuraliupdates.bazaar.service.SellerCreditPolicyService sellerCreditPolicyService;
     private final SellerBillingSummaryService billingSummaryService;
     private final SellerPrepaidTopupDirectoryService topupDirectoryService;
+    private final SellerPrepaidTopupService topupService;
 
     @GetMapping("/sellers/me/billing")
     public Map<String, Object> sellerBilling(@RequestHeader(value = "Authorization", required = false) String authorization) {
@@ -45,27 +47,12 @@ public class SellerBillingController {
 
     @PostMapping("/sellers/me/prepaid-topups")
     @Transactional
-    public Map<String,Object> submitTopup(@RequestHeader(value="Authorization", required=false) String authorization,
-            @RequestBody TopupRequest request) {
-        SellerEntity seller=currentSeller(authorization);
-        if(request==null || request.amount()==null || request.amount().compareTo(new BigDecimal("1"))<0
-                || request.amount().compareTo(new BigDecimal("1000000"))>0
-                || request.method()==null || !Set.of("UPI","BANK_TRANSFER").contains(request.method().toUpperCase(Locale.ROOT))
-                || request.reference()==null || !request.reference().trim().matches("[A-Za-z0-9._/-]{6,100}"))
-            throw new ApiException(HttpStatus.BAD_REQUEST,"Enter an amount (₹1–₹10,00,000), payment method and valid UTR/transaction reference");
-        String id="topup-"+UUID.randomUUID();
-        try {
-            jdbc.update("""
-                INSERT INTO SELLER_PREPAID_TOPUPS
-                (TOPUP_ID,SELLER_ID,AMOUNT,PAYMENT_METHOD,PAYMENT_REFERENCE,STATUS,SELLER_NOTE,SUBMITTED_AT)
-                VALUES (?,?,?,?,?,'PENDING',?,?)
-                """,id,seller.getSellerId(),request.amount().setScale(2,java.math.RoundingMode.HALF_UP),
-                    request.method().toUpperCase(Locale.ROOT),request.reference().trim(),
-                    request.note()==null?null:request.note().trim(),LocalDateTime.now());
-        } catch(org.springframework.dao.DuplicateKeyException ex) {
-            throw new ApiException(HttpStatus.CONFLICT,"This transaction reference has already been submitted");
-        }
-        return Map.of("topupId",id,"status","PENDING","message","Top-up submitted for admin verification. It is not added to your prepaid balance until verified.");
+    public Map<String, Object> submitTopup(@RequestHeader(value = "Authorization", required = false) String authorization,
+                                           @RequestBody TopupRequest request) {
+        SellerEntity seller = currentSeller(authorization);
+        return topupService.submit(seller.getSellerId(), request == null ? null : request.amount(),
+                request == null ? null : request.method(), request == null ? null : request.reference(),
+                request == null ? null : request.note());
     }
 
     @GetMapping("/admin/seller-billing/topups")
@@ -77,40 +64,12 @@ public class SellerBillingController {
 
     @PostMapping("/admin/seller-billing/topups/{topupId}/decision")
     @Transactional
-    public Map<String,Object> decideTopup(@PathVariable String topupId,@RequestBody TopupDecision request,
-            Authentication authentication) {
+    public Map<String, Object> decideTopup(@PathVariable String topupId, @RequestBody TopupDecision request,
+                                           Authentication authentication) {
         requireAdmin(authentication);
-        if(request==null || request.decision()==null || !Set.of("VERIFY","REJECT").contains(request.decision().toUpperCase(Locale.ROOT)))
-            throw new ApiException(HttpStatus.BAD_REQUEST,"Choose VERIFY or REJECT");
-        Map<String,Object> row;
-        try { row=jdbc.queryForMap("SELECT TOPUP_ID,SELLER_ID,AMOUNT,STATUS FROM SELLER_PREPAID_TOPUPS WHERE TOPUP_ID=? FOR UPDATE",topupId); }
-        catch(org.springframework.dao.EmptyResultDataAccessException ex) { throw new ApiException(HttpStatus.NOT_FOUND,"Top-up not found"); }
-        if(!"PENDING".equals(String.valueOf(row.get("STATUS")))) throw new ApiException(HttpStatus.CONFLICT,"Only pending top-ups can be reviewed");
-        String decision=request.decision().toUpperCase(Locale.ROOT);
-        String note=request.note()==null?null:request.note().trim();
-        if("REJECT".equals(decision) && (note==null || note.isBlank()))
-            throw new ApiException(HttpStatus.BAD_REQUEST,"A rejection reason is required");
-        int changed=jdbc.update("""
-            UPDATE SELLER_PREPAID_TOPUPS SET STATUS=?,REVIEW_NOTE=?,REVIEWED_BY=?,REVIEWED_AT=?
-            WHERE TOPUP_ID=? AND STATUS='PENDING'
-            """,decision.equals("VERIFY")?"VERIFIED":"REJECTED",note,authentication.getName(),LocalDateTime.now(),topupId);
-        if(changed!=1) throw new ApiException(HttpStatus.CONFLICT,"Top-up was already reviewed");
-        if("VERIFY".equals(decision)) {
-            String reference="TOPUP:"+topupId;
-            jdbc.update("""
-                INSERT INTO SELLER_PREPAID_LEDGER
-                (ENTRY_ID,SELLER_ID,TOPUP_ID,ENTRY_TYPE,AMOUNT,REFERENCE_ID,DESCRIPTION,CREATED_AT,CREATED_BY)
-                VALUES (?,?,?,'CREDIT',?,?,?,?,?)
-                ""","pre-"+UUID.randomUUID(),row.get("SELLER_ID"),topupId,row.get("AMOUNT"),reference,
-                    "Admin-verified seller prepaid top-up "+topupId,LocalDateTime.now(),authentication.getName());
-            invoiceService.allocateSellerPrepaid(String.valueOf(row.get("SELLER_ID")));
-            sellerCreditPolicyService.recordTopupVerified(String.valueOf(row.get("SELLER_ID")), topupId);
-        }
-        return Map.of("topupId",topupId,"status",decision.equals("VERIFY")?"VERIFIED":"REJECTED",
-                "prepaidCredited",decision.equals("VERIFY"),"reviewNote",note==null?"":note);
+        return topupService.decide(topupId, request == null ? null : request.decision(),
+                request == null ? null : request.note(), authentication.getName());
     }
-
-
 
     @GetMapping("/sellers/me/billing/invoices")
     public List<Map<String,Object>> sellerInvoices(@RequestHeader(value="Authorization", required=false) String authorization) {
