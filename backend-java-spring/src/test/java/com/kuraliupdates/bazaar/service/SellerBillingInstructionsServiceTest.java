@@ -23,7 +23,7 @@ class SellerBillingInstructionsServiceTest {
     @Test
     void activeInstructionsReturnsOnlyActivePaymentInstructionsInRepositoryOrder() {
         List<Map<String, Object>> rows = List.of(Map.of("INSTRUCTION_ID", "ins-1", "PAYMENT_METHOD", "UPI"));
-        when(jdbc.queryForList(contains("WHERE ACTIVE=1"), any(Object[].class))).thenReturn(rows);
+        when(jdbc.queryForList(contains("WHERE ACTIVE=1"))).thenReturn(rows);
 
         assertEquals(rows, service.activeInstructions());
     }
