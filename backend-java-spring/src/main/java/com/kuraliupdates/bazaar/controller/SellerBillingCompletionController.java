@@ -5,6 +5,7 @@ import com.kuraliupdates.bazaar.entity.UserEntity;
 import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.repository.SellerRepository;
 import com.kuraliupdates.bazaar.service.AuthService;
+import com.kuraliupdates.bazaar.service.SellerBillingInstructionsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -24,34 +25,23 @@ public class SellerBillingCompletionController {
     private final AuthService authService;
     private final SellerRepository sellers;
     private final JdbcTemplate jdbc;
+    private final SellerBillingInstructionsService instructionsService;
 
     @GetMapping("/sellers/me/billing/payment-instructions")
     public List<Map<String,Object>> sellerInstructions(@RequestHeader(value="Authorization",required=false) String auth) {
         currentSeller(auth);
-        return jdbc.queryForList("SELECT INSTRUCTION_ID,PAYMENT_METHOD,DISPLAY_LABEL,PAYEE_NAME,UPI_ID,BANK_NAME,ACCOUNT_NUMBER_MASKED,IFSC,INSTRUCTION_TEXT FROM SELLER_BILLING_PAYMENT_INSTRUCTIONS WHERE ACTIVE=1 ORDER BY PAYMENT_METHOD");
+        return instructionsService.activeInstructions();
     }
 
     @PutMapping("/admin/seller-billing/payment-instructions")
     @Transactional
-    public Map<String,Object> saveInstructions(@RequestBody InstructionRequest r,Authentication actor) {
+    public Map<String, Object> saveInstructions(@RequestBody InstructionRequest request, Authentication actor) {
         requireAdmin(actor);
-        if(r==null || blank(r.method()) || !Set.of("UPI","BANK_TRANSFER").contains(r.method().toUpperCase(Locale.ROOT))
-                || blank(r.label()) || blank(r.payeeName()) || blank(r.text()))
-            throw bad("Payment method, label, payee and instructions are required");
-        String method=r.method().toUpperCase(Locale.ROOT);
-        if("UPI".equals(method)&&blank(r.upiId())) throw bad("Verified UPI ID is required");
-        if("BANK_TRANSFER".equals(method)&&(blank(r.bankName())||blank(r.maskedAccount())||blank(r.ifsc())))
-            throw bad("Bank name, masked account and IFSC are required");
-        jdbc.update("UPDATE SELLER_BILLING_PAYMENT_INSTRUCTIONS SET ACTIVE=0,UPDATED_BY=?,UPDATED_AT=? WHERE PAYMENT_METHOD=? AND ACTIVE=1",
-                actor.getName(),LocalDateTime.now(),method);
-        String id="ins-"+UUID.randomUUID();
-        jdbc.update("""
-            INSERT INTO SELLER_BILLING_PAYMENT_INSTRUCTIONS
-            (INSTRUCTION_ID,PAYMENT_METHOD,DISPLAY_LABEL,PAYEE_NAME,UPI_ID,BANK_NAME,ACCOUNT_NUMBER_MASKED,IFSC,INSTRUCTION_TEXT,ACTIVE,UPDATED_BY,UPDATED_AT)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
-            """,id,method,r.label().trim(),r.payeeName().trim(),nil(r.upiId()),nil(r.bankName()),nil(r.maskedAccount()),nil(r.ifsc()),
-                r.text().trim(),Boolean.TRUE.equals(r.active())?1:0,actor.getName(),LocalDateTime.now());
-        return Map.of("instructionId",id,"active",Boolean.TRUE.equals(r.active()));
+        return instructionsService.save(request == null ? null : request.method(),
+                request == null ? null : request.label(), request == null ? null : request.payeeName(),
+                request == null ? null : request.upiId(), request == null ? null : request.bankName(),
+                request == null ? null : request.maskedAccount(), request == null ? null : request.ifsc(),
+                request == null ? null : request.text(), request == null ? null : request.active(), actor.getName());
     }
 
     @PostMapping("/sellers/me/prepaid-topups/{topupId}/proof")
