@@ -1,11 +1,13 @@
 # C2 — API surface and contract cleanup
 
 **Workstream:** Initial-codebase cleanup C1–C4  
-**Branch:** `cleanup/c2-api-contract-service-boundaries`  
-**Base:** `main` at C1 merge commit `773345f2d81f01cd1de01842814b25662f24355a`  
+**Branch:** `cleanup/c2-admin-seller-location-review-service`  
+**Base:** `main` at PR #517 merge commit `3bd3f049fe980ec263bd1a00c86ed366697a41d8`  
 **Status:** In progress. This document records completed, testable slices; it does not mark C2 complete.
 
 ## Scope
+
+Operation-level tracking for all 289 expanded method/path operations is maintained in [C2 Operation Contract Matrix](C2-OPERATION-CONTRACT-MATRIX.md). The matrix intentionally distinguishes a service-boundary extraction from full caller/security/contract/test/OpenAPI evidence. The C1 inventory CI guard now verifies that the matrix has exactly the same 289 method/path/handler rows as the source-generated route manifest; this guards completeness and drift, not the truth of pending evidence cells.
 
 1. Consolidate duplicate or inconsistent API routes only after proving all UI, E2E, operational and external consumers.
 2. Reconcile request/response DTOs and frontend callers against controller serializers and validation.
@@ -146,9 +148,506 @@
 - No schema/Flyway, frontend, booking lifecycle, provider or deployment changes.
 - Added `DailyHelpConfigurationServiceTest` to focused backend CI. Exact-head frontend, backend, browser E2E/read-only staging smoke, CodeQL, dependency, OWASP ZAP and Docker security checks passed; PR #516 squash-merged at `7100fa394cdea66a8586b9d31c4cf61384a1727a`.
 
-### C2-013 — Admin delivery configuration service boundary (implementation in progress)
+### C2-013 — Admin delivery configuration service boundary (merged; exact-head validation passed)
 
-- Move the existing GET/PUT `/admin/delivery/configuration` SQL read, required-field and optional route-capacity validation, and transactional update from `AdminController` into the existing `DeliveryConfigurationService`.
-- Preserve every response alias, SQL column, numeric range, integer conversion, flag acceptance rule, optional-field fallback, ETA zero-to-null behavior and `maxDeliveryWindowGapMins` semantics. Keep the `/admin/**` security boundary and the current admin UI payload contract unchanged.
-- Keep runtime delivery/checkout/route consumers and their configuration read methods unchanged; this slice only moves the admin configuration read/write boundary. No schema/Flyway, frontend, payout snapshot, route lifecycle or deployment changes.
-- Add focused service tests, include them in backend CI and update the API reference.
+- Moved the existing GET/PUT `/admin/delivery/configuration` SQL read, required-field and optional route-capacity validation, and transactional update from `AdminController` into `DeliveryConfigurationService`.
+- Preserved every response alias, SQL column, numeric range, integer conversion, flag acceptance rule, optional-field fallback, ETA zero-to-null behavior and `maxDeliveryWindowGapMins` semantics. The `/admin/**` security boundary and current admin UI payload contract remain unchanged.
+- Kept runtime delivery/checkout/route consumers and their configuration read methods unchanged. No schema/Flyway, frontend, payout snapshot, route lifecycle or deployment changes.
+- Added focused service tests and backend CI coverage; exact-head frontend, backend, browser E2E/read-only staging smoke, CodeQL, dependency, OWASP ZAP and Docker security checks passed. PR #517 squash-merged at `3bd3f049fe980ec263bd1a00c86ed366697a41d8`.
+
+### C2-014 — Admin seller location review service boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Move seller lookup, coordinate validation/update, approval/rejection validation, seller persistence and the matching `ADMIN_ACCOUNT_AUDIT` insert from `AdminController` into `AdminSellerLocationReviewService`.
+- Preserve POST `/admin/sellers/{sellerId}/location`, the existing request and response fields, coordinate numeric/finite/range checks, approval coordinate requirement, rejection reason requirement/500-character limit, status codes and audit action/status/reason semantics.
+- Keep principal extraction and the `/admin/**` security boundary in the controller. Keep seller self-service address changes resetting `locationVerified=false` unchanged.
+- Preserve the existing AdminSellerManagement UI caller; add focused service tests, backend CI coverage and API/C2 documentation. No schema/Flyway, frontend, route, delivery, or deployment changes.
+
+
+### C2-015 — Admin account support operations service boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Move the account directory role projection, buyer contact/address validation and persistence, account status validation and session invalidation, session revocation, and account audit reads from `AdminController` into `AdminAccountManagementService`.
+- Preserve the five existing route paths, response fields, HTTP status/body behavior, role projection and search semantics, contact uniqueness checks, root-admin/self-protection rules, status/reason constraints and audit action/field semantics.
+- Keep authentication principal extraction and HTTP response mapping in the controller. Keep account mutation, session invalidation and audit persistence transactional.
+- Add focused service tests and backend CI coverage; update the API reference. No session model, token format, C3 identity bridge, schema/Flyway, frontend or deployment changes.
+
+
+### C2-016 — Admin seller and delivery account operations service boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Move seller/buyer/delivery list projections, seller profile validation/update/audit, seller document approval gates, seller rejection and delivery-agent approval/rejection from `AdminController` into `AdminSellerOperationsService`.
+- Preserve the existing route paths, response DTOs, root-admin requirement for seller profile edits, seller-document approval gates, status values and 404 behavior.
+- Keep seller profile persistence and its audit event transactional. Do not change seller onboarding, document verification, seller commercial terms, delivery dispatch/route lifecycle or financial behavior.
+- Add focused service tests and backend CI coverage; update API documentation.
+
+
+### C2-017 — Admin analytics read service boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Move demand/locality/category aggregation and top search-trend reads from `AdminController` into `AdminAnalyticsService`.
+- Preserve the two GET routes, response DTOs, current source tables, category/locality ordering, 30-day search window and top-20 limit.
+- Keep the operations read-only; do not change financial snapshots, order totals, seller/inventory state, search analytics retention or schema.
+- Add focused service tests, backend CI coverage and API documentation.
+
+
+### C2-018 — Daily Help admin helper directory read boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved the /admin/daily-help/helpers directory repository read and DailyHelpProfessionalResponse projection from AdminController into the read-only DailyHelpService.getAllProfessionalsForAdmin() method.
+- Preserved the route, response DTO and ordering behavior (findAll() repository order); the controller keeps its existing /admin/** security boundary and delegates only.
+- Added a focused service test verifying the repository-backed projection and updated the API reference.
+- Removed obsolete repository/JDBC dependencies and imports from AdminController after verifying they were no longer used by its remaining operations.
+- No schema/Flyway, frontend, booking lifecycle, OTP, professional verification/availability, payout or deployment changes.
+
+## Consolidated PR #518 current state
+
+- C2-014 through C2-018 are implemented in the single umbrella PR; exact-head validation remains pending after each new commit.
+- C2 completion is **not** achieved: the 289-operation caller/auth/ownership/validation/test/OpenAPI crosswalk, duplicate-route evidence, remaining controller-to-service extractions outside the completed slices, frontend DTO reconciliation and generated OpenAPI comparison are still open.
+- Do not merge until all completion criteria above are met and every required check passes on the final exact PR head.
+
+
+### C2-019 — Admin order read service boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved the admin order directory filtering/sorting/projection and read-only order event history, internal-note listing and refund listing from AdminOrderController into AdminOrderReadService.
+- Preserved all GET routes, root-administrator checks, search/status semantics, null-safe descending placement-time ordering, SQL projections, parameterized order scoping and not-found behavior.
+- Added focused service tests and registered AdminOrderReadServiceTest in the backend CI regression set.
+- Left order edits, checkout-group cancellation, inventory restoration, item quantity/financial recalculation, refund requests, refund processing, commission ledger reversal, audit and customer-notice writes unchanged in the controller. These mutations need a dedicated invariant-preserving extraction and are not claimed complete by this slice.
+- No schema/Flyway, frontend, payment-provider, financial snapshot, ledger or deployment changes.
+
+
+### C2-020 — Admin order internal-note write boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved internal support-note validation, note insert and matching ORDER_EVENT insert from AdminOrderController into transactional AdminOrderSupportService.addInternalNote(...).
+- Preserved POST /admin/orders/{orderId}/notes, root-admin authorization, 1–2000 character trimmed note validation, response fields, actor email, event type/details and shared timestamp.
+- Kept the note row and audit event in one transaction so partial writes cannot commit.
+- Added focused service tests for valid note/audit writes, blank/oversized rejection and missing-order behavior; registered the test in backend CI.
+- No schema/Flyway, frontend, customer-notice, refund, inventory or deployment changes.
+
+
+### C2-021 — Admin order buyer/contact detail update boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved order row locking, buyer name/phone/email and delivery address/locality normalization and validation, change detection, persistence, admin audit, order event and customer-notice outbox insert from AdminOrderController into AdminOrderSupportService.updateDetails(...).
+- Preserved PATCH /admin/orders/{orderId}, root-admin authorization, all field defaults/limits/normalization, existing error response text, no-op behavior (save without audit/outbox when values are unchanged), audit action, event type, outbox event/message and transaction boundary.
+- Added focused service tests for successful audited updates and invalid-phone rejection before persistence. The test is covered by the existing backend focused-regression CI command.
+- Checkout cancellation, inventory restoration, item quantity/financial recalculation and refund request/processing paths remain unextracted due to their stock-locking, immutable snapshot, refund-basis, append-only ledger and idempotency invariants.
+- No schema/Flyway, frontend, payment-provider, financial snapshot or deployment changes.
+
+
+### C2-022 — Admin checkout cancellation and stock restoration boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved checkout-group lookup/locking, requested-order membership verification, COD/unpaid/pre-fulfilment/rider/batch eligibility checks, inventory-item presence checks, product stock aggregation/locking/restoration, cancellation status updates, admin audit, order events, customer-notice outbox inserts and group save into AdminOrderFulfillmentService.cancel(...).
+- Preserved POST /admin/orders/{orderId}/cancel, root-admin authorization, optional reason/default, checkout-group atomicity, already-cancelled child handling, deterministic product lock order (TreeMap), Math.addExact overflow behavior, response projection and transaction boundary.
+- Added focused tests for multi-seller grouped stock restoration/audit writes, paid-order rejection before stock mutation and replayed cancellation not restoring stock twice. Registered the test in backend CI.
+- Item quantity/financial recalculation and refund request/processing remain unextracted; their stock and immutable financial snapshot/commission-ledger invariants require dedicated service tests before moving.
+- No schema/Flyway, frontend, payment-provider or deployment changes.
+
+
+### C2-023 — Admin order item quantity, stock and total update boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved order row locking, pre-fulfilment/rider/batch eligibility checks, request item-set/quantity validation, deterministic product stock locking and delta adjustment, negotiated/unit price total calculation, subtotal/order-total delta recalculation, order save, event insert and customer-notice outbox insert into AdminOrderItemService.updateItems(...).
+- Preserved PUT /admin/orders/{orderId}/items, root-admin authorization, accepted status set, exact existing item-set requirement, whole-number quantity range 1–999, duplicate item rejection, TreeMap product lock ordering, stock sufficiency semantics, negotiated-price preference, HALF_UP rounding, total delta behavior, event text and customer-notice text.
+- Added focused tests for quantity/stock/total update, insufficient stock rejection before order mutation, rejection of fractional and duplicate item quantities, and rejection of fulfilled/unknown item sets. Registered the test in backend CI.
+- No schema/Flyway, frontend, payment-provider, financial snapshot or deployment changes.
+
+
+### C2-024 — Admin refund request and processing transaction boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved paid-order eligibility, order row locking, seller-return/adjustment/legacy-refund conflict checks, refund amount validation/caps, required product commission basis validation, immutable financial snapshot basis resolution (with pre-V67 fallback only when no snapshot exists), unknown prior-basis guard, cumulative basis/amount caps, refund insert, audit event and customer notice outbox into AdminOrderRefundService.requestRefund(...).
+- Moved provider-reference validation, order/refund scoped REQUESTED row lock, conditional REQUESTED-to-PROCESSED transition, stored commission basis lookup, seller commission ledger reversal, event and customer notice outbox into AdminOrderRefundService.markRefundProcessed(...).
+- Preserved existing routes, root-admin authorization in controller, SQL predicates, messages, rounding, status transition and one-transaction behavior. Ledger reversal still delegates to SellerCommercialLedgerService.reverseCommission using the stored product-only basis and refund ID as idempotency reference.
+- Existing focused AdminOrderRefundCommissionBasisTest cases now exercise the controller-to-service path and remain registered in backend CI.
+- No payment provider call, schema/Flyway, frontend, financial-history rewrite or deployment change.
+
+
+### C2-025 — Seller billing payment instruction read/write boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved active payment instruction listing and admin replacement persistence into SellerBillingInstructionsService.
+- Preserved GET /sellers/me/billing/payment-instructions and PUT /admin/seller-billing/payment-instructions, seller session-role check and administrator authority check in the controller, supported UPI/BANK_TRANSFER methods, method-specific required fields, response shape, active-row deactivation before insert and transaction boundary.
+- Added focused service tests for active instruction reads, replacement persistence ordering/normalization and method-specific validation. Registered in backend CI.
+- No schema/Flyway, payment provider, credentials, frontend or deployment changes.
+
+
+### C2-026 — Search analytics validation, attribution, rate-limit and persistence boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved query normalization/length validation, verified-principal attribution, anonymous IP vs authenticated-user rate-limit key selection, rate-limit enforcement and SearchTrendEntity persistence into SearchAnalyticsService.
+- Preserved POST /analytics/search response semantics (400 for invalid query, 202 after recording), normalized/display query behavior, 255-character limits, anonymous 600/min and authenticated 300/min thresholds, and rejection of client-supplied userId attribution.
+- Added service tests for normalization, authenticated/anonymous attribution, rate limiting and invalid-input rejection; updated controller delegation tests and registered the service test in backend CI.
+- No schema/Flyway, frontend, rate-limit policy or deployment changes.
+
+
+### C2-027 — Seller billing summary read-model boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved seller billing summary aggregation into SellerBillingSummaryService, including prepaid credit/consumption/restoration, commission net, subscription amount, unbilled platform charges, invoice due, available credit, outstanding amount, recent order charges, top-ups, prepaid ledger, invoice projection and active platform-fee status.
+- Preserved seller ownership resolution in the controller, existing SQL predicates and ordering/limits, calculation/rounding semantics, invoice service integration, response keys and explicit notice that customer delivery fees are not seller charges.
+- Added a focused service projection test and registered it in backend CI.
+- No schema/Flyway, billing rule, financial ledger, payment provider, frontend or deployment changes.
+
+
+### C2-028 — Prepaid top-up request-information and seller-resubmission boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved admin request-for-information and seller resubmission validation/state-transition SQL into SellerPrepaidTopupReviewService.
+- Preserved POST /admin/seller-billing/topups/{topupId}/request-info and POST /sellers/me/prepaid-topups/{topupId}/resubmit, admin authority and seller-session ownership checks in the controller, trimmed required notes, allowed source states, pending top-up requirement, sellerId predicate and response fields.
+- Added service tests for valid transitions, seller scoping, blank-note rejection and invalid-state conflict; registered in backend CI.
+- No schema/Flyway, financial ledger, payment provider, frontend or deployment changes.
+
+
+### C2-029 — Seller prepaid adjustment ledger transaction boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved administrator prepaid credit/debit validation, seller row lock, credit/debit balance aggregation, negative-balance prevention, immutable prepaid ledger insert and matching billing adjustment record insert into SellerPrepaidAdjustmentService.
+- Preserved POST /admin/seller-billing/sellers/{sellerId}/adjustments, ROLE_ADMIN check in controller, CREDIT/DEBIT values, ₹1,000,000 maximum, HALF_UP scale-2 rounding, reason normalization, lock order, ledger reference/description, actor attribution and atomic dual inserts.
+- Added focused tests for ledger+adjustment creation, negative-balance rejection and invalid input rejection; registered in backend CI.
+- No schema/Flyway, existing ledger rewrite, payment provider, frontend or deployment changes.
+
+
+### C2-030 — Prepaid top-up payment-proof validation and storage boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved base64 decoding, 1-byte–5-MiB size bounds, PDF/JPEG/PNG MIME and magic-byte signature validation, seller-owned pending-top-up verification, safe filename normalization, SHA-256 hashing and proof BLOB insert into SellerPrepaidTopupProofService.
+- Preserved POST /sellers/me/prepaid-topups/{topupId}/proof, active seller session and seller identity resolution in controller, error statuses/messages, proof metadata response, stored hash and transaction boundary.
+- Added focused tests for valid PDF proof, sanitized filename/hash-bound insert, invalid signature/base64/oversize rejection and non-owned/non-pending top-up rejection. Registered in backend CI.
+- No storage-provider, schema/Flyway, frontend, payment-provider or deployment changes.
+
+
+### C2-031 — Seller billing credit-note issuance and prepaid restoration boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved credit-note validation, invoice owner resolution, seller-then-invoice row locking, deterministic SHA-256 idempotency key derivation, replay consistency checks, remaining invoice value cap, append-only credit-note insert, allocation restoration ordering, linked prepaid CREDIT ledger inserts, paid amount/status reconciliation and outstanding calculation into SellerBillingCreditNoteService.
+- Preserved POST /admin/seller-billing/invoices/{invoiceId}/credit-notes, ROLE_ADMIN check in controller, idempotency key scope (invoice + actor + key), 16–100 key length, 500-character reason limit, ₹1,000,000 amount cap, same-key replay/no-double-restoration behavior, immutable original invoice source and transaction boundary.
+- Existing SellerBillingCreditNoteTest now exercises the controller-to-service path for allocation restoration and idempotent replay; registered in backend CI.
+- No schema/Flyway, ledger rewriting, payment-provider, frontend or deployment changes.
+
+
+### C2-032 — Admin prepaid top-up directory read boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved admin top-up directory query and status filtering into SellerPrepaidTopupDirectoryService.
+- Preserved GET /admin/seller-billing/topups, ROLE_ADMIN authorization in controller, pending-first ordering when unfiltered, supported PENDING/VERIFIED/REJECTED filters, normalized status binding and response columns.
+- Added focused tests for unfiltered ordering, supported status binding and invalid status rejection; registered in backend CI.
+- No schema/Flyway, top-up decision state machine, payment proof, financial ledger or deployment changes.
+
+
+### C2-033 — Seller prepaid top-up submission and admin verification boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved seller top-up amount/method/reference validation, pending top-up insert and duplicate transaction-reference handling into SellerPrepaidTopupService.submit(...).
+- Moved admin decision validation, top-up row lock, pending-state guard, conditional status transition, verified prepaid ledger CREDIT insert, invoice prepaid allocation and credit-policy recording into SellerPrepaidTopupService.decide(...).
+- Preserved POST /sellers/me/prepaid-topups and POST /admin/seller-billing/topups/{topupId}/decision, seller identity and ROLE_ADMIN checks in controller, ₹1–₹10,00,000 range, UPI/BANK_TRANSFER methods, UTR regex, duplicate conflict, required rejection reason, exactly-one-row transition and verification side effects order.
+- Added service tests for pending submission/no early credit, duplicate reference conflict, verify ledger+allocation+credit policy and reject-without-credit. Registered in backend CI.
+- No schema/Flyway, payment-provider confirmation, financial ledger rewrite, frontend or deployment changes.
+
+
+### C2-034 — Seller invoice detail and outstanding projection boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved seller invoice detail line retrieval, empty-lines invoice existence/ownership check, invoice header projection and credit/debit-note-aware outstanding calculation into SellerBillingInvoiceService.sellerInvoiceDetail(...).
+- Preserved GET /sellers/me/billing/invoices/{invoiceId}, seller identity resolution in controller, sellerId-scoped SQL joins/lookup, 404 behavior, exact invoice and line response keys, and inclusion of issued credit/debit note totals without mutating original invoice source.
+- Added focused tests for invoice detail projection and missing/non-owned invoice behavior; registered SellerBillingInvoiceServiceTest in backend CI.
+- Removed direct JdbcTemplate dependency from SellerBillingController after confirming its remaining billing reads/writes are service delegates.
+- No schema/Flyway, financial ledger, payment provider, frontend or deployment changes.
+
+
+### C2-035 — Seller commercial terms and commission ledger read boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved effective seller commercial terms lookup/default projection and seller-scoped commission ledger history query into SellerCommercialReadService.
+- Preserved GET /sellers/me/commercial-terms and GET /sellers/me/commission-ledger, seller session ownership resolution in controller, effective-date cutoff using Asia/Kolkata date, latest effective rule ordering, awaiting-configuration default response and newest-first ledger ordering.
+- Added focused tests for unconfigured defaults, configured effective terms and seller-scoped commission ledger read; registered in backend CI.
+- No commercial pricing, commission accrual/reversal, ledger write, schema/Flyway, frontend or deployment changes.
+
+
+### C2-036 — Seller purchase invoice review directory boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved seller purchase invoice NEEDS_REVIEW directory query into SellerPurchaseInvoiceDirectoryService.
+- Preserved GET /sellers/me/purchase-invoices, authenticated seller ownership resolution in controller, sellerId predicate, NEEDS_REVIEW-only filter, newest-first order and single latest draft limit.
+- Added a focused service test for seller scoping and ordering; registered in backend CI.
+- No OCR behavior, purchase invoice mutation, inventory posting, schema/Flyway, frontend or deployment changes.
+
+
+### C2-037 — Admin seller application directory read boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved seller application directory search/status SQL, parameter binding, row projection and result limit into SellerApplicationDirectoryService.
+- Preserved GET /admin/seller-applications, existing security-filter enforcement, status normalization, case-insensitive owner/email/shop search, wildcard escaping for percent/underscore, response field names and 200-row newest-first cap.
+- Added focused tests for normalized filters, escaped search binding, result cap/order and unfiltered query shape; registered in backend CI.
+- No application state transitions, contact verification, seller application tokens, document handling, schema/Flyway or deployment changes.
+
+
+### C2-038 — Seller application detail read and continuation-token verification boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved seller application JSON/status/assignee/timestamp projection and continuation-token verification into SellerApplicationReadService.
+- Preserved admin and seller detail routes, not-found and invalid-token responses, SHA-256 token hash comparison via MessageDigest.isEqual, expiry check, tokenHash/tokenExpiresAt removal from returned data and applicationId projection.
+- Controller retains the same read helper signatures and all caller workflows; seller token remains hashed/time-limited and is never returned.
+- Added focused tests for admin projection/secret removal, valid/invalid token and expired/missing application; registered in backend CI.
+- No application token format, contact verification, application mutation, document lifecycle, schema/Flyway or deployment changes.
+
+
+### C2-039 — Seller purchase invoice detail and OCR classification read boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved seller-scoped purchase invoice header, ordered line-item projection, OCR text retrieval, parser classification and point-of-sale receipt review warning into SellerPurchaseInvoiceReadService.
+- Preserved GET /sellers/me/purchase-invoices/{invoiceId}, sellerId-scoped header/OCR queries, line ordering, response fields and SALES_RECEIPT reviewMessage behavior. Existing controller helper delegates to this service for other purchase invoice workflows too.
+- Added focused tests for seller-scoped detail projection and receipt classification; registered in backend CI.
+- No OCR execution/retry, invoice mutation, inventory posting, schema/Flyway, frontend or deployment changes.
+
+
+### C2-040 — Seller purchase invoice line review and completion boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved manual line validation/insert, pending line review and price/discount/gross-margin projection, seller-scoped skip transition and complete-review state checks into SellerPurchaseInvoiceReviewService.
+- Preserved POST manual item, PUT line review, POST line skip and POST complete-review routes; seller identity resolution in controller; NEEDS_REVIEW invoice ownership; quantity/cost/name/unit bounds; MRP/selling-price constraints; HALF_UP discount calculation; pending/confirmed line requirements; and explicit separation between review completion and inventory publication.
+- Added focused tests for manual line creation, review pricing calculations, seller-scoped skip, valid completion and pending/empty line rejection; registered in backend CI.
+- Inventory posting remains unchanged in the controller pending separate review of product creation, stock quantity, idempotent item linking and final invoice state invariants.
+- No schema/Flyway, OCR, product pricing rules, inventory, frontend or deployment changes.
+
+
+### C2-041 — Seller purchase invoice inventory posting transaction boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved draft ownership check, confirmed/unlinked line query, bearer-token validation, product category fallback, confirmed line data validation, whole-number stock validation, SellerService product creation, conditional item-to-product linking and final invoice confirmation into SellerPurchaseInvoiceInventoryService.
+- Preserved POST /sellers/me/purchase-invoices/{invoiceId}/post-to-inventory, seller profile ownership resolution in controller, confirmed-only/unlinked-only row selection, product request defaults/tags/category, token-based SellerService call, exactly-one-row link and final state transitions.
+- Added focused tests for successful product creation/link/completion, fractional stock rejection before product creation, no-lines/missing-token rejection and changed-line conflict preventing invoice completion; registered in backend CI.
+- All operations remain in one transaction; a failed product link or invoice completion rolls back the same database transaction. No schema/Flyway, OCR, price-rule, frontend or deployment changes.
+
+
+### C2-042 — Purchase invoice upload, malware scan, OCR and retry boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved seller approval check, 5-MiB MIME/signature validation, malware scanner configuration and result handling, SHA-256 hash, sanitized filename, OCR extraction, parser classification, prior NEEDS_REVIEW draft lock/replacement, invoice BLOB insert, initial line inserts and read-model response composition into SellerPurchaseInvoiceIngestionService.
+- Moved OCR retry seller ownership read, current NEEDS_REVIEW state guard, no-existing-line guard, OCR re-extraction, MANUAL_REVIEW/EXTRACTED state updates and draft-line inserts into the same service.
+- Preserved POST /sellers/me/purchase-invoices and POST /sellers/me/purchase-invoices/{invoiceId}/retry-ocr, seller session/ownership resolution in controller, 5-MiB limit, accepted MIME types, magic-byte checks, malware scan behavior, duplicate bill conflict, old draft replacement semantics, OCR response messages and review state transitions.
+- Added focused tests for valid scanned/hashed invoice persistence and line parsing, old draft cleanup, invalid file/unapproved seller rejection and infected file rejection; registered in backend CI.
+- No malware provider, OCR provider, schema/Flyway, frontend or deployment configuration changes.
+
+
+### C2-043 — Seller application submission and document-gate boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved application state readiness checks, required owner/email/phone/shop validation, admin-vs-seller agreement semantics, clean document requirements, linked verified lead requirement, SUBMITTED transition, lead conversion update and audit insert into SellerApplicationSubmissionService.
+- Preserved both admin and applicant submit routes, token verification through SellerApplicationReadService for applicant path, seller agreement acceptance requirement, SHOP_FRONT_PHOTO/GST/FSSAI conditional clean-document gates, lead ID requirement for seller acceptance and existing response.
+- Added focused tests for admin submission and lead/audit side effects, seller-token submission, missing clean document/missing lead rejection and agreement bypass rejection; registered in backend CI.
+- No application token format, document upload/scan/verification behavior, schema/Flyway, seller creation or deployment changes.
+
+
+### C2-044 — Admin seller application status transition and approval gates (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved allowed transition matrix, mandatory reason validation for ACTION_REQUIRED/REJECTED, application state read, conditional approval document requirements, status update, linked onboarding-lead conversion and audit insert into SellerApplicationStatusService.
+- Preserved PATCH /admin/seller-applications/{id}/status, ROLE_ADMIN authorization in controller/security, allowed transitions, conflict/bad-request messages, SHOP_FRONT_PHOTO clean+verified requirement, conditional GST/FSSAI clean+verified requirements, onboarding lead conversion only on APPROVED and audit action naming.
+- Added focused tests for valid review transition/audit, complete document-gated approval and lead conversion, invalid transition/missing reason and missing required document; registered in backend CI.
+- No seller creation, token, document upload/scan, schema/Flyway, frontend or deployment changes.
+
+
+### C2-045 — Seller self-service application create/resume command boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved verified user detail projection, application field validation, seller-owned existing application lookup, editable-state resume gate, access-token generation/hash/30-day expiry, application create/update and audit persistence into SellerApplicationCommandService.
+- Preserved POST /seller-applications/self, active SELLER session enforcement in controller, server-authoritative owner/email/phone fields, DRAFT/IN_PROGRESS/ACTION_REQUIRED resume states, read-only conflict after submission, response access token semantics and audit action names.
+- Added focused tests for new application creation, ACTION_REQUIRED resume/token rotation, submitted application read-only behavior and invalid details; registered in backend CI.
+- No token format/TTL, contact verification, application workflow, schema/Flyway or deployment changes.
+
+
+### C2-046 — Admin and applicant seller application create/update command boundaries (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved admin draft creation, one-time continuation-token issuance/hash/expiry, admin detail merge/update, applicant-token-authorized detail update, verified-contact immutability checks, validation, ACTION_REQUIRED reopening, audit writes and response projection into SellerApplicationCommandService.
+- Preserved POST /admin/seller-applications, PUT /admin/seller-applications/{id}, PUT /seller-applications/{id}; ROLE_ADMIN checks remain in controller/security, applicant token remains checked by SellerApplicationReadService, verified email/mobile cannot be changed on linked applications, admin update clears agreement acceptance and ACTION_REQUIRED returns to IN_PROGRESS.
+- Added focused tests for admin draft/token creation, admin update/state reopening, applicant token update and verified-contact tamper rejection; registered under SellerApplicationCommandServiceTest in backend CI.
+- No contact verification, token format/TTL, application document, schema/Flyway or deployment changes.
+
+
+### C2-047 — Seller application document upload and metadata read boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved document type/MIME/size/signature validation, sanitized filename, quarantine BLOB insert, configurable malware scanning/fail-closed SCAN_FAILED state, scan status update, upload audit and document metadata projection into SellerApplicationReviewService.
+- Preserved admin and applicant document upload/list routes, ROLE_ADMIN check and applicant continuation-token plus post-submission editability checks in controller, allowed document types, PDF/JPEG/PNG and 5-MiB limit, magic-byte checks, quarantine/PENDING initial state, malware scan behavior and response fields.
+- Added focused tests for clean scan, scanner failure remaining unavailable, invalid type/signature rejection and metadata listing; registered in backend CI.
+- No document verification/rejection rules, storage provider, schema/Flyway, frontend or deployment changes.
+### C2-048 — Admin Daily Help and return-policy operation contracts (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled all nine admin routes for Daily Help helper directory, verification, availability, turnaround configuration, service catalogue read/create/update and root-admin return-policy read/update to their actual adminApi, admin hooks, tabs/actions, service methods, request DTOs, authorization rules, focused tests and docs/API.md route/contract notes.
+- Preserved /admin/** ROLE_ADMIN security. Return-policy routes additionally retain the controller's root-administrator check and append-only KU_RETURN_POLICY_EVENTS audit writes. Helper verification revocation continues to force the helper offline; availability cannot be set to AVAILABLE until verification is active.
+- Hardened DailyHelpProfessionalAvailabilityRequest to accept only AVAILABLE/OFFLINE/UNAVAILABLE (case-insensitive, surrounding whitespace accepted; UNAVAILABLE is retained for the existing mobile provider caller) and locality up to the 150-character entity limit.
+- Hardened DailyHelpServiceAdminRequest against the actual entity column bounds: category 100, name 150, description 1000, pricing unit 20, price precision 10,2 with minimum 0.01, image URL 500 and active flag 0/1. Existing service normalization, generated IDs, timestamps, status semantics and response shape are unchanged.
+- Added focused backend tests for admin service directory projection, create/update/missing-service behavior and DTO validation boundaries. Existing helper verification/availability, Daily Help configuration and return-policy audit tests remain registered in backend CI. Existing tests/adminDailyHelp.test.ts covers the admin UI actions and state transitions.
+- No route changes, schema/Flyway changes, financial configuration changes, provider integrations or deployment changes. Dedicated browser E2E and generated OpenAPI parity remain explicit follow-up evidence gates.
+### C2-049 — Admin financial configuration request parsing and operation evidence (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved delivery-commission body parsing from AdminFinancialConfigurationController into AdminFinancialConfigurationService. The controller now retains only ROLE_ADMIN authorization and delegates the unchanged request map; missing/non-numeric rates keep a 400 response, and the service retains rate range/precision, mandatory reason/evidence, exactly-one-row update and append-only audit transaction.
+- Added focused service regressions for valid audited commission configuration and null/non-numeric rate rejection, plus controller authorization/delegation tests.
+- Reconciled all eight AdminFinancialConfigurationController operations to the actual AdminFinancialConfiguration UI, request DTOs, `/admin/**` ROLE_ADMIN plus controller authorization, server-derived actor, effective-date and field validation, inactive draft/approval invariants, backend tests and API documentation.
+- Added focused tax-rule and delivery-classification draft tests, including the persisted supplier-model constraint rejection. Existing tests continue to assert seller/KU tax profile, buyer fee, approval/rejection idempotency and all financial rules remain inactive.
+- No route, DTO wire shape, migration, tax activation, checkout, invoice, payment-provider or deployment changes. Dedicated browser E2E and generated OpenAPI parity remain evidence gates.
+### C2-050 — Admin diagnostics operation-level contract reconciliation (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled GET /admin/diagnostics to the adminApi caller, useAdminDiagnostics/adminDiagnosticsActions workflow, production-smoke operational consumer, SecurityConfig ROLE_ADMIN guard, controller principal-to-email projection, AdminDiagnosticsService, focused controller/service/security tests and docs/API.md response description.
+- Confirmed diagnostics are read-only and do not accept a caller-selected account or table name. Table counts are restricted to the service allowlist; individual table-count failures and database/Flyway-history failures degrade into explicit response status fields without aborting the full diagnostics projection.
+- No route, schema, Flyway, data mutation or deployment behavior changes. Dedicated browser E2E and generated OpenAPI parity remain evidence gates.
+### C2-051 — Admin MFA enrollment, recovery and step-up operation contracts (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled all four `/admin/mfa` operations to AdminMfaGate's direct same-origin fetch workflow, authenticated UserEntity/session credential binding, `/admin/**` ROLE_ADMIN security, AdminMfaFilter exemptions/enforcement, AdminMfaService cryptographic/persistence behavior, existing service/filter tests and new AdminMfaControllerTest coverage.
+- Added controller tests for status/correlation ID, missing principal, enrollment projection, one-time recovery-code response, secure HttpOnly step-up cookie attributes, current-session verification and missing-session rejection. Registered AdminMfaControllerTest, AdminMfaFilterTest and AdminMfaServiceTest in focused backend CI.
+- Documented TOTP one-use counter consumption, AES-GCM secret encryption, hashed recovery/step-up/session tokens, one-time recovery codes, 10-minute `__Host-ku_admin_stepup` cookie and 403 `ADMIN_MFA_REQUIRED` enforcement for every non-MFA `/admin/**` path.
+- No auth/session contract, cookie name/flags/TTL, role policy, factor storage schema, migration, provider or deployment changes. Dedicated browser E2E and generated OpenAPI parity remain evidence gates.
+### C2-052 — Admin seller commercial terms and subscription invoice operation contracts (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled PUT commercial terms, POST subscription invoice generation, GET subscription invoice directory and POST external payment recording to SellerCommercialTermsService/SellerSubscriptionBillingService, the scheduled monthly invoice worker, admin security/MFA step-up, authenticated actor attribution, seller/invoice scoping, service/controller tests and docs/API.md.
+- Added AdminSellerCommercialControllerTest for admin authorization, commercial-term delegation, month normalization, optional seller invoice scope and external-payment actor attribution. Added SellerSubscriptionBillingServiceTest coverage for all-seller and seller-filtered invoice reads. Registered controller/service tests in focused backend CI.
+- Documented that no active admin UI caller was located for these four operations; seller self-service commercial-term/subscription invoice reads remain distinct, and the seller billing UI's ordinary invoice-generation endpoint is not treated as a caller for subscription invoice generation.
+- Preserved external-payment-only semantics: method/reference validation, seller+invoice row lock, ISSUED-only state transition, append-only negative PAYMENT ledger entry, duplicate reference conflict and no transfer initiation. No routes, schema, payment provider, funds custody, or deployment behavior changed.
+- Dedicated admin browser E2E and generated OpenAPI parity remain evidence gates.
+### C2-053 — Admin seller financial reconciliation and invoice operation contracts (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled the nine seller financial reconciliation and commercial statement operations to AdminSellerFinancialReconciliation UI direct fetches, AdminSellerFinancialReconciliationController, SellerFinancialReconciliationReadService, SellerBillingInvoiceService, ROLE_ADMIN plus MFA step-up, seller/invoice scoping, date/pagination constraints, focused service tests and docs/API.md.
+- Added AdminSellerFinancialReconciliationControllerTest covering admin authorization, normalized seller search, oversized search rejection, seller-scoped order query and pagination/date validation, summary/issues/order-detail delegation, seller-period invoice preview/generation, seller-scoped PDF resolution/no-store headers and email-status projection.
+- Registered the controller, reconciliation read-service and invoice-service test suites in focused backend CI. Existing service tests cover bound filters, issue classification, cross-seller isolation, open-period rejection, preview non-mutation, idempotent invoice issuance, explicit no-email-worker status and invoice seller lookup.
+- Preserved commercial-statement-only behavior and NOT_ASSESSED tax; no tax inference, invoice-email delivery claim, payment-provider call, schema/migration, frontend API change or deployment change.
+- Dedicated browser E2E and generated OpenAPI parity remain evidence gates.
+### C2-054 — Admin seller billing debit-note and proof routes (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled POST invoice debit-note issuance and GET top-up proof metadata/download to AdminSellerBillingControls, AdminSellerBillingDebitNoteController/AdminSellerBillingProofController, SellerBillingDebitNoteService/SellerBillingProofService, ROLE_ADMIN plus MFA step-up, invoice/top-up/proof composite scoping, service tests and docs/API.md.
+- Added AdminSellerBillingDebitNoteControllerTest for authenticated admin attribution/delegation and non-admin rejection. Added AdminSellerBillingProofControllerTest for metadata listing, topupId+proofId scoping, attachment MIME/name, no-store headers and non-admin rejection.
+- Registered both controller tests and SellerBillingDebitNoteServiceTest/SellerBillingProofServiceTest in focused backend CI.
+- Preserved debit-note append-only and idempotent replay behavior without rewriting invoice totals. Proof listing remains metadata-only; proof bytes are returned only from the topup-scoped download route with Cache-Control no-store. No storage, schema, provider or deployment changes.
+- Dedicated browser E2E and generated OpenAPI parity remain evidence gates.
+### C2-055 — Admin seller onboarding CRM operation contracts (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled all eight seller-lead CRM routes to SellerOnboardingCRM direct fetches, AdminSellerOnboardingController, SellerOnboardingLeadService, `/admin/**` ROLE_ADMIN plus AdminMfaFilter step-up, server-derived admin actor, lead-scoped activity/notes, service state guards, focused tests and docs/API.md.
+- Extended AdminSellerOnboardingControllerTest to cover directory filters, assignee/summary/activity/note reads and authenticated-admin OTP resend. Added SellerOnboardingLeadServiceTest cases for terminal status transition rejection, blank note rejection and OTP resend only while contact verification remains pending.
+- Registered AdminSellerOnboardingControllerTest, AdminSellerOnboardingControllerSecurityTest and SellerOnboardingLeadServiceTest in focused backend CI.
+- Preserved active-admin-only assignee choices, bounded page size and activity history, explicit status transition graph, ISO local follow-up time, note/audit transaction, and actor attribution from the authenticated UserEntity (client-supplied actor is ignored). No OTP secret is returned in admin responses.
+- No route, schema, OTP provider, frontend wire contract or deployment changes. Dedicated browser E2E and generated OpenAPI parity remain evidence gates.
+### C2-056 — Admin seller payment destinations and complaint policy hardening (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled all ten AdminSellerPaymentController routes to AdminSellerPaymentReview/AdminComplaintsTab/adminApi callers, SellerDirectPaymentService methods, `/admin/**` ROLE_ADMIN plus fresh MFA step-up, actor attribution, seller/issue scope, service tests, UI validation and docs/API.md.
+- Added a shared controller authorization guard to list, issue-directory and COD-settings reads as defense in depth; all existing writes now use the same guard. Added explicit tests for role denial, route delegation and actor email.
+- Fixed unsafe request coercions: complaint threshold now requires an exact integer instead of `Number.intValue()` truncation; COD enabled and UPI active require explicit JSON Booleans instead of treating missing/invalid values as false; destination review requires explicit approve/activate Booleans and a nonblank <=500-character reason, and rejects rejected+active combinations.
+- Added SellerDirectPaymentServiceTest coverage for unsupported destination/issue filters, invalid complaint thresholds and missing COD seller. Added AdminSellerPaymentControllerTest coverage for admin read/write authorization, actor attribution, strict threshold/Boolean/review validation. Registered both suites in focused backend CI.
+- Preserved issue row locking, status transitions, audit records, complaint-suspension recalculation, verified-only UPI activation and existing COD/destination behavior. No payment flow, seller funds, schema, provider, route or deployment changes.
+- Dedicated browser E2E and generated OpenAPI parity remain evidence gates.
+### C2-057 — Admin seller financial report operation contract (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled GET `/admin/seller-financial-reports/summary` to AdminSellerFinancialReports UI date-range generation, AdminSellerFinancialReportsController, SellerFinancialReportService, `/admin/**` ROLE_ADMIN plus controller authentication check and MFA step-up, bounded date validation, report caveats, focused service/controller tests and docs/API.md.
+- Added AdminSellerFinancialReportsControllerTest for admin-only access, selected date range delegation and mapping service range errors to HTTP 400; registered controller and service tests in focused backend CI.
+- Preserved the service's maximum 12-month report range, separate GMV/KU revenue/cash/tax/unresolved-fee projections and explicit limitations; no unsupported tax inference, financial snapshot mutation, route, schema or deployment changes.
+- Dedicated browser E2E and generated OpenAPI parity remain evidence gates.
+### C2-058 — Auth, OTP, session, portal handoff and profile operation contracts (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled all 16 AuthController operations to authApi/secureApiFetch, AuthPageV2 and role-specific registration/profile/address callers, AuthService, BuyerAddressService, PortalHandoffService, SecurityConfig/CSRF/Origin/rate-limit/session filters, controller/service/repository tests, E2E login/handoff evidence and docs/API.md.
+- Added AuthControllerContractTest for OTP send response masking/expiry/cooldown, registration-check null-body 400, CSRF bootstrap, first-party OTP cookie/no-token behavior, non-first-party bearer compatibility, atomic refresh response, role/onboarding projections, current-user/profile update response and dual-cookie logout clearing. Registered auth controller/address/handoff/session/role tests in backend CI and local security suite.
+- Fixed a null registration-check body that previously could dereference a null map and return an uncontrolled 500; it now returns a deliberate 400 while preserving the existing identity/role validation path.
+- Preserved allowlisted first-party Origin behavior, HttpOnly/Secure/SameSite=Lax session cookie, 30-minute idle and immutable absolute session expiry, one-time hashed portal handoff, role/profile ownership, CSRF double-submit enforcement, address 404 cross-account isolation, and current bearer compatibility. C3 legacy profile linking and bearer-bridge removal are explicitly out of scope.
+- Added AuthServiceProfileUpdateTest for active-session ownership, persisted profile field updates, duplicate-phone conflict without save, expired-session rejection and all ProfileUpdateRequest field/phone validation bounds. Registered it in focused backend CI and local security suite. Dedicated browser E2E and generated OpenAPI parity remain evidence gates.
+### C2-059 — Buyer catalogue, checkout, order, tracking and refund-destination operation contracts (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled all ten BuyerController operations to buyerApi/buyerOrdersApi, ProductService, OrderService, DeliveryConfigurationService and SellerOrderAdjustmentService; recorded public-vs-BUYER-session security, stable buyer identity, order/batch ownership, DTO/idempotency/stock/OTP rules, focused tests, UI/E2E callers and docs/API.md.
+- Added buyer controller tests for configured/unconfigured delivery estimate, single-seller checkout buyer/run/idempotency propagation; expanded focused CI with BuyerControllerOrderAuthorizationTest, OrderBuyerAccessPolicyTest, OrderServiceTest and SellerOrderAdjustmentServiceTest.
+- Added DeliveryConfigurationServiceTest coverage that configured ETA is returned and unset ETA remains null at the service boundary (controller response retains its documented zero fallback). Added SellerOrderAdjustmentServiceTest coverage proving buyer adjustment cases require ownership of the order and only read batch/item rows for that buyer.
+- Preserved public approved-catalogue search, buyer session role rather than primary account role, atomic single/multi-seller stock reservation, checkout idempotency, group cancellation stock restoration, buyer pickup OTP and payment gate, stable-user order history/tracking, encrypted seller-executed refund destination and composite owner scoping.
+- No route, checkout/payment method, financial snapshot, schema, refund provider, seller payout or deployment changes. Dedicated buyer browser E2E and generated OpenAPI parity remain evidence gates.
+### C2-060 — Buyer seller-direct payment, UTR, refund and complaint operation contracts (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled all seven BuyerPaymentController operations to buyerPaymentsApi, SellerDirectPaymentService, authenticated BUYER session identity, order/group/buyer composite predicates, payment/UTR/refund state transitions, complaint audit/SLA behavior, focused tests and docs/API.md.
+- Added BuyerPaymentControllerTest for buyer-role enforcement, seller payment-option lookup, checkout-group/single payment owner propagation, UTR idempotency key and buyer email attribution, refund reason/identity, issue directory and 201 complaint creation. Added SellerDirectPaymentServiceTest for approved/open seller payment options, buyer composite-scoped payment view, checkout group scope, buyer issue directory, invalid UTR/idempotency rejection and invalid issue type rejection before writes.
+- Registered BuyerPaymentControllerTest and SellerDirectPaymentServiceTest in focused backend CI.
+- Preserved seller-direct UPI semantics: payment options require approved/open seller; buyer payment/group queries always scope to authenticated buyerUserId; UTR is a seller-review submission and never payment confirmation; UTR/idempotency are validated and audited; refunds require confirmed payment and conflict with active item-adjustment refunds; complaints are owner-scoped, audited and receive response/escalation deadlines.
+- No payment gateway, automatic transfer, raw financial credential exposure, schema, payment state reinterpretation or deployment changes. Dedicated browser E2E and generated OpenAPI parity remain evidence gates.
+### C2-061 — Daily Help public booking and professional operations contract reconciliation (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled all 20 DailyHelpController operations to dailyHelpApi/dailyHelpProviderApi, buyer/provider role sessions, phone-to-professional ownership, booking/batch assignment, slot/OTP/transition rules, DailyHelpService, controller/service tests, E2E order-daily-help lifecycle and module-boundary checks.
+- Added DailyHelpControllerTest coverage for public active service catalogue/availability and authenticated professional self-registration/profile-by-phone ownership. Added DailyHelpServiceTest coverage for active catalogue projection and retained database-aligned DTO bounds.
+- Preserved multi-profile account behavior: a BUYER-primary account may access a separate PROFESSIONAL profile only through the authenticated phone mapping and ROLE_PROFESSIONAL session. Buyer phone/name are taken from the authenticated session, not request-supplied identity. Provider booking/job/slot mutations are scoped to the phone-linked professional and the assigned professional on the booking.
+- Availability DTO accepts AVAILABLE/OFFLINE and the existing mobile-client UNAVAILABLE alias (case-insensitive/trimmed); locality remains <=150 characters. Slot duration, booking duration, quarter-hour increments, overlap, verified/available state, booking cancellation, one-time start OTP, replay idempotency, completion OTP/reasoned override and actor/time audit invariants remain unchanged.
+- Registered DailyHelpControllerTest with DailyHelpServiceTest/DailyHelpSchedulingServiceTest in focused backend CI. Matrix explicitly retains dedicated tests still needed for professional earnings projection, buyer booking list/latest read methods, plus dedicated browser E2E and generated OpenAPI parity.
+- No route, booking/payment model, service commission, OTP provider, schema, mobile wire shape or deployment changes.
+### C2-062 — Buyer/seller negotiation chat and notification operation contracts (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled all six NegotiationChatController operations to negotiationChatApi/useNegotiationChatState, authenticated BUYER/SELLER active-role headers, buyer email and approved-store participant scoping, NegotiationChatService, controller authorization/service tests, module-boundary and bargain-cart E2E coverage, and docs/API.md.
+- Registered NegotiationChatControllerAuthorizationTest in focused backend CI alongside NegotiationChatServiceTest.
+- Preserved the private draft-chat behavior: opening a chat does not create an offer, expiry or seller notification until the buyer explicitly sends an offer/message. Message text and offer validation remain in the service; offer responses are limited to supported state transitions. Notifications and mark-read mutations are scoped to authenticated recipient plus active role; foreign buyer/store chats and offers remain inaccessible.
+- No route, bargaining price, cart conversion, notification delivery, schema, payment, or deployment changes. Dedicated browser E2E and generated OpenAPI parity remain evidence gates.
+### C2-063 — Delivery agent portal, pickup/OTP and live tracking operation contracts (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled all 12 DeliveryController/DeliveryTrackingController operations to deliveryApi/trackingApi and the existing iOS tracking caller, DELIVERY session role, stable userId-to-agent profile ownership, row-locked single/group claim, pickup/OTP transitions, delivery payout idempotency, live-location policy, focused tests and docs/API.md.
+- Extended DeliveryControllerTest for current agent, availability, route and OTP resend/verification. Registered DeliveryControllerTest, DeliveryControllerRoleTest and DeliveryTrackingControllerSecurityTest in focused backend CI; DeliveryServiceTest and DeliveryTrackingServiceTest remain registered.
+- Preserved approved/active/available rider eligibility, no partial checkout-group claim, shared group OTP, seller pickup confirmation, persisted 60-second resend cooldown, no OTP returned to rider, one-time delivery payout, and active-job-only location updates with coordinate bounds.
+- Tracking remains owner/assignment scoped: buyer sees delivery OTP only at pickup/out-for-delivery stages; assigned rider never sees buyer OTP; seller and unrelated rider sessions cannot read buyer tracking; rider coordinates are hidden after completion.
+- No delivery workflow, payout amount, OTP provider, route, schema, mobile API or deployment changes. Dedicated delivery browser E2E and generated OpenAPI parity remain evidence gates.
+### C2-064 — Admin buyer/seller/delivery directory, account support, analytics and location operation contracts (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled the 20 remaining AdminController operations to their real adminApi.ts/AdminSellerManagement.tsx callers, `/admin/**` ROLE_ADMIN authorization, AdminMfaFilter session-bound step-up requirement, root-admin service guards, authenticated actor attribution, resource target, request/response shape, validation, transaction/audit behavior, focused tests and docs/API.md.
+- Added AdminControllerOperationContractTest for the seven directory/analytics reads, seller/delivery approval/rejection 404 mapping, actor propagation for seller/buyer/account/location commands, account audit and delivery configuration reads/writes. Added AdminControllerSecurityTest for anonymous/BUYER denial and ADMIN access to admin directory routes. Registered both in focused backend CI.
+- Expanded AdminSellerOperationsServiceTest for buyer/seller/delivery projections, shop-front and food-seller FSSAI approval gates, non-food seller approval, and delivery partner ACTIVE/REJECTED transitions. Existing AdminAccountManagementServiceTest, AdminAnalyticsServiceTest, AdminSellerLocationReviewServiceTest and DeliveryConfigurationServiceTest cover unique buyer contact validation, root/self-account protections, reason-gated status changes, session revocation, audit reads/writes, top-20 search trends, coordinate/rejection reason bounds and delivery configuration alias/range/transaction behavior.
+- Corrected the operation matrix to record the additional AdminMfaFilter step-up gate on all 20 AdminController operations; role-only tests are complemented by the existing AdminMfaFilterTest. Buyer profile and seller profile edits retain their extra root-admin `isAdmin=1` service checks.
+- No endpoint, DTO wire shape, authorization policy, schema/Flyway, seller compliance, account/session, delivery configuration, financial snapshot, provider or deployment behavior was intentionally changed. Dedicated browser E2E and generated OpenAPI parity remain explicit evidence gates.
+### C2-065 — E2E-only support and public health/readiness operation contracts (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled all seven E2E support routes and three HealthController route mappings to staging workflows, E2eRunTagging, E2eOtpCaptureService, E2eFixtureService, E2eRunCleanupService, rate-limit and portal-handoff services, public health consumers, security guards, focused tests and docs/API.md.
+- Added E2eAuthControllerTest for staging/strong-secret/allowlist token issuance and fail-closed cases; E2eFixtureControllerTest for run authorization, fixture preparation, expiry cleanup and rate-limit probe bucket cleanup; E2eRunCleanupControllerTest for run-token authorization and no-write-on-rejection; and HealthControllerRouteTest for public liveness/readiness path mappings. Registered these plus existing E2eOtpControllerTest in focused backend CI.
+- Preserved the intentionally public outer `/e2e/**` matcher while retaining per-controller guards: E2E auth requires staging, 32+ character flow token and allowlisted identity; fixture and cleanup routes require E2eRunTagging run authorization; OTP capture uses a separate staging-only token and allowlist, returns no OTP on readiness, and consumes latest OTP once within its 180-second TTL.
+- Documented that fixture preparation only uses existing approved/active/available profiles bound to the same configured staging identity; the expiry route deletes only expired handoffs; the rate-limit probe proves 429 enforcement and clears its synthetic bucket; destructive run cleanup preflights all tagged relationships and aborts before writes on unsafe data.
+- Corrected health API docs to match source: `/health/live` is datasource-free process liveness; `/health` and `/health/ready` share a 3-second datasource validity check and return 503/DEGRADED on failure without exposing SQL details. No separate Flyway readiness query is claimed.
+- No customer API, account provisioning, OTP delivery, fixture data policy, cleanup deletion scope, database schema, production health semantics or deployment configuration was changed. Existing E2E and production smoke workflows remain the external integration consumers.
+### C2-066 — Buyer and seller immutable order financial summary contracts (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled both OrderFinancialReadController routes to shared OrderFinancialBreakdown buyer/seller views, OrderFinancialReadService, buyer ROLE_BUYER principal ownership, seller bearer+ROLE_SELLER+stable-user seller-profile resolution, order party predicates, immutable snapshot/component and seller ledger reads, focused tests and docs/API.md.
+- Added OrderFinancialReadControllerTest for buyer role and identity propagation, seller bearer/session/profile resolution, wrong-role/missing-token/missing-profile rejection. Extended OrderFinancialReadServiceTest for seller-owned snapshot/component/commission and seller-charge projection plus cross-seller 404 isolation. Registered both tests in focused backend CI.
+- Preserved read-only snapshot semantics: neither buyer nor seller view recalculates historical price/tax/commission from current configuration. Buyer sees customer payable breakdown; seller sees seller-only commission/platform fee details and persisted seller charges, never buyer delivery fees.
+- No snapshot schema, calculation, financial ledger, tax configuration, refund, route or deployment changes. Dedicated browser E2E and generated OpenAPI parity remain evidence gates.
+### C2-067 — Privacy notice, data-rights request and compliance configuration operation contracts (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled all eight PrivacyComplianceController operations to the public notice bootstrap, authenticated self-service identity, IndiaComplianceSettings.tsx admin queue/config caller, `/admin/**` ROLE_ADMIN plus AdminMfaFilter step-up, request owner and admin actor, PrivacyComplianceService persistence/validation/audit behavior, focused tests and docs/API.md.
+- Added PrivacyComplianceControllerTest for public notice metadata, acknowledgement/create/list userId derived only from authenticated principal, missing/malformed session rejection, null/empty mutation-body 400 responses, admin-only queue/update/config access, authenticated actor attribution and root-admin flag behavior. Registered it alongside PrivacyComplianceServiceTest in focused backend CI.
+- Added explicit controller guards for null acknowledgement/request/admin-update bodies and empty compliance configuration maps so malformed JSON cannot cause a null dereference/500; service allow-list and validation remain authoritative.
+- Preserved idempotent notice acknowledgement and audit; ACCESS/CORRECTION/ERASURE/WITHDRAW_CONSENT/GRIEVANCE request types; <=2,000-character details; 30-day due date; own-request-only listing; OPEN/IN_REVIEW/COMPLETED/REJECTED admin queue; resolution note requirement for COMPLETED/REJECTED; and transactionally audited admin updates.
+- Documented the exact compliance configuration allow-list, boolean and minimum-age bounds, explicit rejection of enabling minor registration until parental-consent and child-data safeguards exist, and admin actor attribution. No userId/actorId is accepted from request bodies.
+- No privacy request lifecycle, audit schema, notice publication, compliance key, minor-registration policy, financial snapshot, payment or deployment behavior was changed. Dedicated browser E2E for end-user privacy rights remains pending; no direct self-service UI caller was located.
+### C2-068 — Seller application review audit, assignment and document operations (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled all four SellerApplicationReviewController routes to admin seller-application review consumers, `/admin/**` ROLE_ADMIN plus AdminMfaFilter step-up, application/document composite scoping, service validation, authenticated actor attribution, malware scan/download rules, focused tests and docs/API.md.
+- Added SellerApplicationReviewControllerTest for audit delegation, assignment and document-review actor propagation, malformed-principal denial, and attachment download headers. Expanded SellerApplicationReviewServiceTest for bounded newest-first audit, active-admin assignment and audit, clean-document verification and audit, clean-only download, and quarantined download rejection. Registered the controller test with existing service tests in focused backend CI.
+- Fixed a real audit-identity defect: controller previously used `Authentication.getName()` while SessionAuthenticationFilter stores `UserEntity` as the principal; that could serialize the principal's toString rather than a stable user ID. Assignment and review now require a `UserEntity` principal and pass `userId` to the service, returning 401 for malformed principal. No actor is accepted from request JSON.
+- Hardened document response caching: downloads now send `Cache-Control: no-store` in addition to attachment disposition and `X-Content-Type-Options: nosniff`. Service still requires application+document composite match and `SCAN_STATUS=CLEAN`; quarantined/failed files remain 409 and missing/foreign files remain 404.
+- Preserved review decisions VERIFIED/REJECTED, rejection reason <=1,000 characters, active-admin-only assignment, null/blank assignment clearing, 200-entry newest-first audit cap, transactional application audit, upload quarantine and malware scan flow. No file storage, MIME allow-list, document size, malware scanner, application lifecycle, database schema or deployment changes.
+### C2-069 — Buyer, seller and delivery return lifecycle operation contracts (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled all 12 SellerReturnController operations to buyerReturnsApi/sellerReturnsApi/deliveryReturnsApi, BUYER session identity, session-resolved seller profile, DELIVERY agent ownership, SellerReturnService locking/state machine, service/controller ownership tests, lifecycle E2E evidence and docs/API.md.
+- Fixed seller decision coercion: the `approve` field must now be an explicit true/false value. Missing or invalid input returns 400 instead of silently becoming `false` and unintentionally rejecting a buyer's return.
+- Added SellerReturnControllerTest for buyer request/eligibility/history identity, seller profile/decision/receipt/refund scope, delivery rider role and lifecycle delegation. Registered controller, service, ownership and refund-guard suites in focused backend CI.
+- Preserved delivered-order eligibility, category-specific return windows, remaining quantity after unavailable/previous returns, admin-refund and seller-refund conflict guards, seller row-lock ownership, accepted receipt quantity, seller refund state transitions, rider-before-return lock order, one-rider claim, pickup/handover references, audit events and replay guards.
+- No refund amount, payment provider, payout, return policy, schema, route or deployment changes. Dedicated buyer/seller/delivery browser E2E and generated OpenAPI parity remain evidence gates.
+### C2-070 — Seller billing invoice directory/PDF, monthly issuance and platform-fee proposal contracts (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled the four pending SellerBillingController operations to seller billing invoice history/PDF consumers and admin invoice generation/platform-fee proposal workflows, active SELLER bearer session/profile ownership, `/admin/**` ROLE_ADMIN plus AdminMfaFilter step-up, service validation, stable actor attribution, focused tests and docs/API.md.
+- Added SellerBillingControllerContractTest for seller invoice list owner resolution, non-SELLER denial before invoice reads, PDF attachment/no-store/nosniff headers, admin-only monthly generation, admin-only platform-fee draft delegation and top-up decision actor ID. Expanded SellerBillingInvoiceServiceTest for monthly issuance idempotency/open-month rejection and seller-scoped PDF rendering. Registered SellerBillingControllerContractTest and AdminFinancialConfigurationServiceTest in focused backend CI.
+- Fixed an audit actor identity defect across AdminFinancialConfigurationService: SessionAuthenticationFilter stores UserEntity as Authentication principal, so `Authentication.getName()` can be the entity's toString rather than stable userId. All financial configuration draft/decision/audit writes now require a UserEntity principal and persist userId; tests were updated and malformed principal fails before writes. SellerBillingController top-up decisions likewise use the authenticated UserEntity.userId.
+- Hardened seller invoice PDF response with a sanitized invoice identifier in Content-Disposition, `Cache-Control: no-store`, `application/pdf` and `X-Content-Type-Options: nosniff`; seller invoice list/detail/PDF queries remain scoped to the seller resolved from stable session userId.
+- Preserved invoice generation as closed-India-month-only, seller/period idempotent, row-locked, sourced only from unbilled commission/reversal/platform/delivery/rider-payout ledger rows. The email outbox remains PENDING and no invoice is represented as emailed. Platform-fee proposals require bounded FIXED/PERCENTAGE values, <=3 decimal places, change reason and evidence; they always remain unapproved/inactive DRAFT even if request `active=true`.
+- No invoice tax treatment, statutory invoice status, seller fee activation, historical snapshot, prepaid allocation, payment provider, database schema, financial ledger, delivery charge, or deployment behavior was changed.
+### C2-071 — Seller portal profile, inventory, orders, adjustments/refunds and discounts operation contracts (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled all 18 SellerController operations to sellerApi/SellerPortal, bearer session and token-resolved seller profile, SellerService and SellerOrderAdjustmentService, owner predicates, product/order/discount validation, idempotency and seller-executed refund transitions, focused controller/service tests and docs/API.md.
+- Extended SellerControllerAuthorizationTest to cover seller order adjustment listing, unavailable-item batch creation with idempotency key, explicit buyer refund-destination reveal, refund start/version check, seller-reported completion and reasoned no-transfer failure. Added malformed item-list 400 coverage. Registered controller authorization and adjustment service suites in focused backend CI.
+- Preserved seller ownership on product CRUD, store address/availability, orders and discounts; seller-only buyer refund destination reveal with audit; immutable buyer destination version guard; no gateway call; seller-reported refund completion; explicit `confirmsNoTransfer=true` before marking refund failed; and seller-caused full refund handling for cancellation after pickup.
+- No seller inventory model, price calculation, checkout, discount application, buyer financial snapshot, payment provider, schema, route or deployment changes. Dedicated seller browser E2E and generated OpenAPI parity remain evidence gates.
+### C2-072 — Seller subscription invoice history operation contract (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled `GET /sellers/me/subscription-invoices` to `sellerPurchaseInvoiceApi.subscriptionInvoices`, SellerBusinessController's active SELLER bearer-session guard, stable userId-to-sellerId resolution, SellerSubscriptionBillingService seller-scoped read query, focused tests, API docs and controller inventory.
+- Added SellerBusinessControllerContractTest for correct seller profile resolution, buyer-role rejection before seller repository/invoice access, and missing seller-profile rejection. Registered it in focused backend CI alongside SellerSubscriptionBillingServiceTest.
+- Preserved the route as a read-only invoice-history projection. It does not accept sellerId from the client, expose the all-seller admin directory, initiate payment or mark an invoice paid. UI fetch uses `cache: no-store`.
+- No subscription invoice issuance schedule, commercial terms, subscription pricing, payment recording, commission ledger, schema, or deployment behavior was changed. Dedicated browser E2E for the subscription invoice history route remains pending.
+### C2-073 — Seller credit policy assessment, admin controls and seller notice operations (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled all five SellerCreditPolicyController routes to the admin seller-credit policy/enforcement controls and seller notice UI, `/admin/**` ROLE_ADMIN plus AdminMfaFilter step-up, active SELLER bearer-session profile resolution, seller/notice ownership, policy validation, audit behavior, focused tests and docs/API.md.
+- Added SellerCreditPolicyControllerTest for seller assessment read/not-found mapping, admin policy and enforcement delegation, stable authenticated admin actor userId, buyer/malformed-principal denial, seller notice owner resolution and foreign notice read rejection. Expanded SellerCreditPolicyServiceTest for successful audited policy update, global enforcement change audit/no-auto-pause behavior, bounded owner notice list, seller-scoped idempotent mark-read, admin pause reason and global gate reason/evidence requirements. Registered both in focused backend CI.
+- Fixed the admin audit actor identity defect: policy and global enforcement controllers previously passed `Authentication.getName()` although SessionAuthenticationFilter stores UserEntity as principal. Updates now require a valid UserEntity principal and pass its stable userId to SellerCreditPolicyService; malformed principals return 401 before service writes.
+- Preserved PREPAID/POSTPAID, explicit postpaid approval, nonnegative INR amounts up to two decimals, due days 1–90, grace days 0–90, manual pause reason, mandatory change reason/evidence, OFF/WARN_ONLY/ENFORCE, WARN_ONLY notice-only behavior and ENFORCE only at PLACED → ACCEPTED_BY_SELLER. Global gate changes do not automatically pause sellers.
+- Seller notices remain sellerId-scoped, newest-first and capped at 100; mark-read uses NOTICE_ID+SELLER_ID, preserves first read timestamp and returns not-found for foreign notices. No automatic payment collection, seller account suspension, order interruption, schema or deployment behavior was changed.
+### C2-074 — Seller document upload, metadata, admin review, malware scan and download operation contracts (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled all six SellerDocumentController routes to seller onboarding document upload/status and admin seller-document review workflows, active SELLER bearer-session ownership, `/admin/**` ROLE_ADMIN plus AdminMfaFilter step-up, seller/document composite lookup, scan state gates, focused tests and docs/API.md.
+- Expanded SellerDocumentControllerTest for admin metadata list, clean attachment download, rescan and verification actor propagation, malformed principal denial, buyer/non-admin denial and missing bearer rejection. Registered it with SellerDocumentServiceTest and existing ClamAvMalwareScannerTest in focused backend CI.
+- Fixed admin document verification actor attribution: controller previously passed `Authentication.getName()` although SessionAuthenticationFilter stores UserEntity as principal. Verification now requires a UserEntity principal and persists stable userId. Admin download filename is sanitized again at the response boundary; response remains private/no-store and nosniff.
+- Preserved seller upload types, 5 MB limit, PDF/JPEG/PNG MIME and file signature checks, filename sanitization, default ClamAV quarantine/scan behavior, SCAN_FAILED/INFECTED non-downloadability, explicit NOT_SCANNED behavior only while scanning is disabled, seller metadata without binary bytes, composite seller/document lookup, clean-only download, and VERIFIED/REJECTED decisions with 1–1,000-character rejection reason.
+- No storage provider, malware scanner, upload size, file MIME allow-list, seller verification lifecycle, document schema, database migration, or deployment configuration was changed. Dedicated browser E2E for admin document review remains pending.
+### C2-075 — Public seller onboarding lead, contact OTP and callback operation contracts (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled all four SellerOnboardingLeadController operations to SellerRegistrationWizard/sellerOnboardingApi, SecurityConfig public-route allowlist, normalized contact identity, per-contact/per-lead rate limits, UUID reference validation, OTP channel configuration, lead state machine, consent/callback rules, focused tests and docs/API.md.
+- Extended SellerOnboardingLeadControllerTest for malformed UUIDs and missing OTP body/oversized lead fields failing before rate-limit/service access. Existing controller tests cover normalized contact and independent budgets (3/hour contact/email/phone, 3/hour OTP send, 10/15-minute verification, 2/day callback); SellerOnboardingLeadServiceTest covers verification channel/state transitions and callback replay/consent.
+- Changed email case folding in both controller and service to `Locale.ROOT`, avoiding locale-dependent email normalization while retaining trim and phone-digit/+91 normalization.
+- Preserved the intentionally public unauthenticated entry: it creates/updates a lead only, not an account or seller profile; reusing a lead does not overwrite applicant name before contact verification. OTP values are never returned; at least one enabled contact channel must actually verify; disabled channels are not counted as verified. Callback requires CONTACT_VERIFIED and explicit consent, is single-use and rate-limited.
+- No seller registration approval, account provisioning, OTP provider, channel configuration, callback scheduling, lead schema, or deployment behavior was changed.
+### C2-076 — Seller UPI destination, complaints, payment decisions and refund operations (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled all eight SellerPaymentController operations to `sellerPaymentsApi`, SellerService bearer-session resolution, active SELLER role, sellerId ownership, SellerDirectPaymentService state/ledger behavior, focused tests, portal workflows and docs/API.md.
+- Added SellerPaymentControllerTest for seller destination read/save, complaint list/summary/response, payment list/decision/refund delegation, resolved seller/email actor propagation and missing/invalid session rejection. Expanded SellerDirectPaymentServiceTest for seller-owned payment directory and expiry sweep, UTR decision/reason/expiry/audit, refund reference/state transitions, destination approval/validation/reset-to-pending, seller complaint list/summary/response owner scope and audit. Registered controller and service tests in focused backend CI.
+- Preserved seller UPI destination rules: only APPROVED seller can submit a valid normalized UPI ID/payee name; any changed destination resets to PENDING_VERIFICATION and inactive until separate admin verification/activation. Buyer UPI options remain unavailable until verified and active.
+- Preserved seller issue ownership through order sellerId; seller response is required <=1,000 characters, cannot be added to RESOLVED/CLOSED issue, moves issue to IN_REVIEW and appends an audit event. Complaint summary remains seller-scoped and exposes configurable suspension threshold/state.
+- Preserved seller payment list's distributed-safe expiry sweep and sellerId filter; decision locks paymentId+sellerId, only reviews submitted UTRs, requires rejection reason and returns 410 for expired submission. Seller refund state machine remains REQUESTED → INITIATED_BY_SELLER → COMPLETED_BY_SELLER with actual reference required; reject only from REQUESTED and mandatory seller-fault full refund after pickup cannot be rejected.
+- No payment gateway, auto-transfer, UTR auto-confirmation, refund completion without external reference, complaint suspension policy, payment schema, financial ledger, or deployment behavior was changed.
+### C2-077 — Seller registration draft read, save and delete operation contracts (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled all three SellerRegistrationDraftController routes to SellerRegistrationWizard/sellerApi, bearer-session user ownership, repository primary-key scope, draft size/step validation, recursive sensitive payload stripping, focused security/service tests and docs/API.md.
+- Extended SellerRegistrationDraftControllerSecurityTest for empty-body rejection; existing tests verify anonymous denial and that GET/PUT/DELETE always use authenticated userId even when request/query includes another userId. Expanded SellerRegistrationDraftServiceTest for nested-map/list stripping of OTP/token/password/secret/session/cookie/authorization and image/photo/file/base64/dataURL/binary/document payload keys, while retaining ordinary text fields; added the 100KB serialized JSON cap regression. Registered controller-security and service tests in focused backend CI.
+- Fixed a UI/service mismatch: backend accepts wizard steps 1–4 and rejects legacy step 5; SellerRegistrationWizard restore now also accepts only 1–4 rather than restoring an obsolete fifth step.
+- Draft endpoints remain available to any authenticated account role because buyers/admins may prepare a seller application; ownership is always the authenticated userId, not client input. Files are not persisted in drafts and must be re-selected; successful application submission deletes the draft.
+- No seller account creation, application approval, document upload, role promotion, draft schema, retention policy, or deployment behavior was changed.

@@ -19,22 +19,23 @@ public class AdminSellerPaymentController {
     private final SellerDirectPaymentService payments;
 
     @GetMapping
-    public ResponseEntity<List<Map<String,Object>>> list(@RequestParam(required=false) String status) {
+    public ResponseEntity<List<Map<String,Object>>> list(@RequestParam(required=false) String status, Authentication auth) {
+        requireAdmin(auth);
         return ResponseEntity.ok(payments.adminDestinations(status));
     }
 
     @GetMapping("/order-issues")
-    public ResponseEntity<List<Map<String,Object>>> orderIssues(@RequestParam(required=false) String status) {
+    public ResponseEntity<List<Map<String,Object>>> orderIssues(@RequestParam(required=false) String status, Authentication auth) {
+        requireAdmin(auth);
         return ResponseEntity.ok(payments.adminOrderIssues(status));
     }
 
     @PatchMapping("/order-issues/{issueId}")
     public ResponseEntity<Map<String,Object>> updateIssue(@PathVariable String issueId,
             @RequestBody Map<String,String> body, Authentication auth) {
-        if (auth == null || !(auth.getPrincipal() instanceof UserEntity admin)
-                || auth.getAuthorities().stream().map(GrantedAuthority::getAuthority).noneMatch(a -> "ROLE_ADMIN".equalsIgnoreCase(a)))
-            throw new ApiException(HttpStatus.FORBIDDEN, "An active admin session is required");
-        return ResponseEntity.ok(payments.updateIssueStatus(issueId, body == null ? null : body.get("status"), admin.getEmail()));
+        UserEntity admin = requireAdmin(auth);
+        if (body == null) throw new ApiException(HttpStatus.BAD_REQUEST, "Issue status is required");
+        return ResponseEntity.ok(payments.updateIssueStatus(issueId, body.get("status"), admin.getEmail()));
     }
 
     @GetMapping("/complaint-suspension-policy")
@@ -53,9 +54,28 @@ public class AdminSellerPaymentController {
     public ResponseEntity<Map<String,Object>> updateComplaintSuspensionPolicy(
             @RequestBody Map<String,Object> body, Authentication auth) {
         UserEntity admin = requireAdmin(auth);
-        Object raw = body == null ? null : body.get("threshold");
-        Integer threshold = raw instanceof Number number ? number.intValue() : null;
+        Integer threshold = requiredInteger(body, "threshold");
         return ResponseEntity.ok(payments.updateComplaintSuspensionPolicy(threshold, admin.getEmail()));
+    }
+
+    private boolean requiredBoolean(Map<String,Object> body, String field) {
+        Object value = body == null ? null : body.get(field);
+        if (!(value instanceof Boolean flag)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, field + " must be a Boolean");
+        }
+        return flag;
+    }
+
+    private Integer requiredInteger(Map<String,Object> body, String field) {
+        Object value = body == null ? null : body.get(field);
+        if (!(value instanceof Number number)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, field + " must be a whole number");
+        }
+        try {
+            return new java.math.BigDecimal(number.toString()).intValueExact();
+        } catch (ArithmeticException | NumberFormatException invalid) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, field + " must be a whole number");
+        }
     }
 
     private UserEntity requireAdmin(Authentication auth) {
@@ -67,39 +87,38 @@ public class AdminSellerPaymentController {
     }
 
     @GetMapping("/cod-settings")
-    public ResponseEntity<List<Map<String,Object>>> codSettings() {
+    public ResponseEntity<List<Map<String,Object>>> codSettings(Authentication auth) {
+        requireAdmin(auth);
         return ResponseEntity.ok(payments.codSettings());
     }
 
     @PutMapping("/{sellerId}/cod")
     public ResponseEntity<Map<String,Object>> updateCod(@PathVariable String sellerId,
             @RequestBody Map<String,Object> body, Authentication auth) {
-        if (auth == null || !(auth.getPrincipal() instanceof UserEntity admin)
-                || auth.getAuthorities().stream().map(GrantedAuthority::getAuthority).noneMatch(a -> "ROLE_ADMIN".equalsIgnoreCase(a)))
-            throw new ApiException(HttpStatus.FORBIDDEN, "An active admin session is required");
-        boolean enabled = body != null && Boolean.TRUE.equals(body.get("enabled"));
+        UserEntity admin = requireAdmin(auth);
+        boolean enabled = requiredBoolean(body, "enabled");
         return ResponseEntity.ok(payments.updateCodEnabled(sellerId, enabled, admin.getEmail()));
     }
 
     @PutMapping("/{sellerId}/activation")
     public ResponseEntity<Map<String,Object>> setActivation(@PathVariable String sellerId,
             @RequestBody Map<String,Object> body, Authentication auth) {
-        if (auth == null || !(auth.getPrincipal() instanceof UserEntity admin)
-                || auth.getAuthorities().stream().map(GrantedAuthority::getAuthority).noneMatch(a -> "ROLE_ADMIN".equalsIgnoreCase(a)))
-            throw new ApiException(HttpStatus.FORBIDDEN, "An active admin session is required");
-        boolean active = body != null && Boolean.TRUE.equals(body.get("active"));
+        UserEntity admin = requireAdmin(auth);
+        boolean active = requiredBoolean(body, "active");
         return ResponseEntity.ok(payments.setDestinationActive(sellerId, active, admin.getEmail()));
     }
 
     @PostMapping("/{sellerId}/review")
     public ResponseEntity<Map<String,Object>> review(@PathVariable String sellerId,
             @RequestBody Map<String,Object> body, Authentication auth) {
-        if (auth == null || !(auth.getPrincipal() instanceof UserEntity admin)
-                || auth.getAuthorities().stream().map(GrantedAuthority::getAuthority).noneMatch(a -> "ROLE_ADMIN".equalsIgnoreCase(a)))
-            throw new ApiException(HttpStatus.FORBIDDEN, "An active admin session is required");
-        boolean approve = body != null && Boolean.TRUE.equals(body.get("approve"));
-        boolean activate = body != null && Boolean.TRUE.equals(body.get("activate"));
-        String reason = body == null ? null : String.valueOf(body.getOrDefault("reason", ""));
-        return ResponseEntity.ok(payments.reviewDestination(sellerId, approve, activate, reason, admin.getEmail()));
+        UserEntity admin = requireAdmin(auth);
+        boolean approve = requiredBoolean(body, "approve");
+        boolean activate = requiredBoolean(body, "activate");
+        Object rawReason = body.get("reason");
+        if (!(rawReason instanceof String reason) || reason.isBlank() || reason.trim().length() > 500) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "A review reason of 1–500 characters is required");
+        }
+        if (!approve && activate) throw new ApiException(HttpStatus.BAD_REQUEST, "A rejected destination cannot be activated");
+        return ResponseEntity.ok(payments.reviewDestination(sellerId, approve, activate, reason.trim(), admin.getEmail()));
     }
 }

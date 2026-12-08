@@ -39,6 +39,7 @@ public class OrderFinancialReadService {
     }
 
     @Transactional(readOnly = true)
+    // Seller scope is derived by the controller from the active session and repeated in every snapshot/ledger query.
     public Map<String, Object> sellerSummary(String orderId, String sellerId) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
             SELECT S.SNAPSHOT_ID,S.ORDER_ID,S.SNAPSHOT_VERSION,S.CURRENCY_CODE,

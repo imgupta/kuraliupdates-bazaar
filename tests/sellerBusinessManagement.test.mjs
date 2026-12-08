@@ -7,6 +7,9 @@ const navigation=read('../src/components/Seller/SellerWorkspaceNavigation.tsx');
 const workspace=read('../src/components/Seller/SellerPurchaseInvoiceWorkspace.tsx');
 const api=read('../src/services/domains/sellerPurchaseInvoiceApi.ts');
 const controller=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/SellerBusinessController.java');
+const ingestion=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerPurchaseInvoiceIngestionService.java');
+const review=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerPurchaseInvoiceReviewService.java');
+const inventory=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerPurchaseInvoiceInventoryService.java');
 const ocr=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerInvoiceOcrService.java');
 const migration=read('../backend-java-spring/src/main/resources/db/migration/V54__seller_invoice_inventory_and_commercial_plans.sql');
 const billingMigration=read('../backend-java-spring/src/main/resources/db/migration/V55__seller_subscription_billing_and_ledger_reversals.sql');
@@ -24,11 +27,11 @@ test('invoice workspace requires seller review and selling price before posting 
  assert.match(workspace,/postError&&/); assert.match(workspace,/role="alert" aria-live="assertive"/); assert.match(workspace,/Adding products…/);
 });
 test('invoice backend validates seller session, file size/type/signature and deduplicates uploads',()=>{
- assert.match(controller,/requireSessionRole\(token\)/); assert.match(controller,/MAX_INVOICE_BYTES/); assert.match(controller,/validSignature/); assert.match(controller,/FILE_SHA256/); assert.match(controller,/DuplicateKeyException/); assert.match(controller,/malwareScanner\.scan/);
+ assert.match(controller,/requireSessionRole\(token\)/); assert.match(ingestion,/MAX_INVOICE_BYTES/); assert.match(ingestion,/validSignature/); assert.match(ingestion,/FILE_SHA256/); assert.match(ingestion,/DuplicateKeyException/); assert.match(ingestion,/malwareScanner\.scan/);
 });
 test('OCR remains a draft and requires explicit seller confirmation',()=>{
- assert.match(ocr,/DOCUMENT_TEXT_DETECTION/); assert.match(controller,/INVOICE_STATUS/); assert.match(controller,/REVIEW_STATUS='CONFIRMED'/); assert.match(controller,/sellerService\.addProduct/);
- assert.match(controller,/draftCount/); assert.match(controller,/productCategory/); assert.match(controller,/CREATED_PRODUCT_ID/);
+ assert.match(ocr,/DOCUMENT_TEXT_DETECTION/); assert.match(ingestion,/INVOICE_STATUS/); assert.match(review,/REVIEW_STATUS='CONFIRMED'/); assert.match(inventory,/sellerService\.addProduct/);
+ assert.match(inventory,/draftCount/); assert.match(inventory,/productCategory/); assert.match(inventory,/CREATED_PRODUCT_ID/);
 });
 test('Oracle schema stores private invoice files, review rows and seller commercial ledger',()=>{
  assert.match(migration,/CREATE TABLE SELLER_PURCHASE_INVOICES/); assert.match(migration,/FILE_DATA BLOB/); assert.match(migration,/CREATE TABLE SELLER_PURCHASE_INVOICE_ITEMS/); assert.match(migration,/CREATE TABLE SELLER_COMMERCIAL_TERMS/); assert.match(migration,/CREATE TABLE SELLER_COMMISSION_LEDGER/);

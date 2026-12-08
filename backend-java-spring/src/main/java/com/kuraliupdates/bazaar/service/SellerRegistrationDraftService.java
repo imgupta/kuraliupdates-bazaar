@@ -56,35 +56,50 @@ public class SellerRegistrationDraftService {
     }
 
 
+    private static final Set<String> SENSITIVE_DRAFT_KEYS = Set.of(
+            "shopfrontphoto", "gstcertificate", "fssaicertificate", "file", "files",
+            "documentdata", "documentbytes", "base64", "binarycontent");
+
     private Map<String, Object> sanitizeMap(Map<String, Object> input) {
         Map<String, Object> safe = new java.util.LinkedHashMap<>();
         input.forEach((key, value) -> {
-            String normalized = key == null ? "" : key.replaceAll("[^A-Za-z0-9]", "").toLowerCase(java.util.Locale.ROOT);
-            if (normalized.contains("otp") || normalized.contains("token")
-                    || Set.of("shopfrontphoto", "gstcertificate", "fssaicertificate", "file", "files",
-                    "documentdata", "documentbytes", "base64", "binarycontent").contains(normalized)) return;
-            if (value instanceof Map<?, ?> nested) {
-                Map<String, Object> child = new java.util.LinkedHashMap<>();
-                nested.forEach((childKey, childValue) -> {
-                    if (childKey instanceof String stringKey) child.put(stringKey, childValue);
-                });
-                safe.put(key, sanitizeMap(child));
-            } else if (value instanceof java.util.List<?> list) {
-                safe.put(key, list.stream().map(item -> {
-                    if (item instanceof Map<?, ?> nestedItem) {
-                        Map<String, Object> child = new java.util.LinkedHashMap<>();
-                        nestedItem.forEach((childKey, childValue) -> {
-                            if (childKey instanceof String stringKey) child.put(stringKey, childValue);
-                        });
-                        return sanitizeMap(child);
-                    }
-                    return item;
-                }).toList());
-            } else {
-                safe.put(key, value);
-            }
+            String normalized = normalizeKey(key);
+            if (!isSensitiveDraftKey(normalized)) safe.put(key, sanitizeValue(value));
         });
         return safe;
+    }
+
+    private Object sanitizeValue(Object value) {
+        if (value instanceof Map<?, ?> nested) {
+            Map<String, Object> child = new java.util.LinkedHashMap<>();
+            nested.forEach((childKey, childValue) -> {
+                if (childKey instanceof String key) {
+                    String normalized = normalizeKey(key);
+                    if (!isSensitiveDraftKey(normalized)) child.put(key, sanitizeValue(childValue));
+                }
+            });
+            return child;
+        }
+        if (value instanceof java.util.List<?> list) {
+            return list.stream().map(this::sanitizeValue).toList();
+        }
+        return value;
+    }
+
+    private String normalizeKey(String key) {
+        return key == null ? "" : key.replaceAll("[^A-Za-z0-9]", "").toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private boolean isSensitiveDraftKey(String normalized) {
+        if (normalized.isBlank() || SENSITIVE_DRAFT_KEYS.contains(normalized)) return true;
+        return normalized.contains("otp") || normalized.contains("token")
+                || normalized.contains("password") || normalized.contains("secret")
+                || normalized.contains("authorization") || normalized.contains("cookie")
+                || normalized.contains("session") || normalized.contains("credential")
+                || normalized.contains("base64") || normalized.contains("dataurl")
+                || normalized.contains("binary") || normalized.contains("documentdata")
+                || normalized.contains("documentbytes") || normalized.contains("file")
+                || normalized.contains("photo") || normalized.contains("image");
     }
 
     @Transactional

@@ -78,6 +78,68 @@ class SellerDocumentControllerTest {
         verifyNoInteractions(documents);
     }
 
+    private UsernamePasswordAuthenticationToken admin() {
+        UserEntity user = UserEntity.builder().userId("admin-1").email("admin@example.test")
+                .name("Admin").role("ADMIN").build();
+        return new UsernamePasswordAuthenticationToken(user, "session",
+                List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+    }
+
+    @Test
+    void adminCanListSellerDocumentMetadataWithoutExposingDocumentBytes() {
+        List<Map<String,Object>> metadata = List.of(Map.of("documentId", "doc-1", "scanStatus", "CLEAN"));
+        when(documents.metadata("seller-1")).thenReturn(metadata);
+
+        assertSame(metadata, controller.adminList("seller-1", admin()));
+
+        verify(documents).metadata("seller-1");
+    }
+
+    @Test
+    void adminDownloadRequiresCleanDocumentAndReturnsNoStoreNosniffAttachment() {
+        byte[] bytes = "%PDF-1.7".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        var document = com.kuraliupdates.bazaar.entity.SellerDocumentEntity.builder()
+                .documentId("doc-1").sellerId("seller-1").fileName("shop proof.pdf")
+                .contentType("application/pdf").documentData(bytes).scanStatus("CLEAN").build();
+        when(documents.findDocument("seller-1", "doc-1")).thenReturn(document);
+
+        var response = controller.download("seller-1", "doc-1", admin());
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertArrayEquals(bytes, response.getBody());
+        assertEquals("application/pdf", response.getHeaders().getContentType().toString());
+        assertTrue(response.getHeaders().getFirst("Content-Disposition").contains("attachment"));
+        assertTrue(response.getHeaders().getFirst("Content-Disposition").contains("shop_proof.pdf"));
+        assertEquals("no-store, private", response.getHeaders().getFirst("Cache-Control"));
+        assertEquals("nosniff", response.getHeaders().getFirst("X-Content-Type-Options"));
+        verify(documents).requireClean(document);
+    }
+
+    @Test
+    void adminCanRescanAndVerifyCleanDocumentUsingStableAdminUserId() {
+        Map<String,Object> scan = Map.of("success", true, "scanStatus", "CLEAN");
+        Map<String,Object> verified = Map.of("success", true, "verificationStatus", "VERIFIED");
+        when(documents.rescan("seller-1", "doc-1")).thenReturn(scan);
+        when(documents.verify("seller-1", "doc-1", "VERIFIED", null, "admin-1")).thenReturn(verified);
+
+        assertSame(scan, controller.rescan("seller-1", "doc-1", admin()));
+        assertSame(verified, controller.verify("seller-1", "doc-1", "VERIFIED", null, admin()));
+
+        verify(documents).rescan("seller-1", "doc-1");
+        verify(documents).verify("seller-1", "doc-1", "VERIFIED", null, "admin-1");
+    }
+
+    @Test
+    void verificationRejectsMalformedPrincipalBeforeServiceWrite() {
+        var malformed = new UsernamePasswordAuthenticationToken(
+                "admin-1", "session", List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+
+        assertEquals(HttpStatus.UNAUTHORIZED, assertThrows(ApiException.class,
+                () -> controller.verify("seller-1", "doc-1", "VERIFIED", null, malformed)).getStatus());
+
+        verifyNoInteractions(documents);
+    }
+
     @Test
     void missingBearerHeaderFailsBeforeSellerProfileLookup() {
         when(authService.requireUser(null)).thenThrow(new ApiException(HttpStatus.UNAUTHORIZED, "Session required"));

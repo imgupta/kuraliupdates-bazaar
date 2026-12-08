@@ -3,7 +3,7 @@ FROM maven:3.9.11-eclipse-temurin-25 AS builder
 WORKDIR /app
 COPY pom.xml .
 COPY src ./src
-RUN mvn clean package -DskipTests
+RUN mvn clean package -Dmaven.test.skip=true
 
 # Stage 2: Runtime
 FROM eclipse-temurin:25-jre-alpine

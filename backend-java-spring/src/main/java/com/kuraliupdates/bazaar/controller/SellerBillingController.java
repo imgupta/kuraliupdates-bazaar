@@ -7,20 +7,21 @@ import com.kuraliupdates.bazaar.repository.SellerRepository;
 import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.service.SellerBillingInvoiceService;
 import com.kuraliupdates.bazaar.service.AdminFinancialConfigurationService;
+import com.kuraliupdates.bazaar.service.SellerBillingSummaryService;
+import com.kuraliupdates.bazaar.service.SellerPrepaidTopupDirectoryService;
+import com.kuraliupdates.bazaar.service.SellerPrepaidTopupService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 @RestController
@@ -28,161 +29,44 @@ import java.util.*;
 public class SellerBillingController {
     private final AuthService authService;
     private final SellerRepository sellers;
-    private final JdbcTemplate jdbc;
     private final SellerBillingInvoiceService invoiceService;
     private final AdminFinancialConfigurationService financialConfiguration;
     private final com.kuraliupdates.bazaar.service.SellerCreditPolicyService sellerCreditPolicyService;
+    private final SellerBillingSummaryService billingSummaryService;
+    private final SellerPrepaidTopupDirectoryService topupDirectoryService;
+    private final SellerPrepaidTopupService topupService;
 
     @GetMapping("/sellers/me/billing")
-    public Map<String,Object> sellerBilling(@RequestHeader(value="Authorization", required=false) String authorization) {
-        SellerEntity seller=currentSeller(authorization);
-        String id=seller.getSellerId();
-        BigDecimal prepaidCreditTotal=amount("SELECT NVL(SUM(CASE WHEN ENTRY_TYPE='CREDIT' THEN AMOUNT ELSE 0 END),0) FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=?",id);
-        BigDecimal prepaidReceived=amount("""
-            SELECT NVL(SUM(L.AMOUNT),0) FROM SELLER_PREPAID_LEDGER L
-            JOIN SELLER_PREPAID_TOPUPS T ON T.TOPUP_ID=L.TOPUP_ID
-            WHERE L.SELLER_ID=? AND L.ENTRY_TYPE='CREDIT' AND T.STATUS='VERIFIED'
-            """,id);
-        BigDecimal prepaidRestored=amount("SELECT NVL(SUM(AMOUNT),0) FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=? AND ENTRY_TYPE='CREDIT' AND REFERENCE_ID LIKE 'CREDIT_NOTE:%'",id);
-        BigDecimal prepaidConsumed=amount("SELECT NVL(SUM(CASE WHEN ENTRY_TYPE='DEBIT' THEN AMOUNT ELSE 0 END),0) FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=?",id);
-        BigDecimal prepaid=prepaidCreditTotal.subtract(prepaidConsumed).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
-        BigDecimal commission=amount("SELECT NVL(SUM(AMOUNT),0) FROM SELLER_COMMISSION_LEDGER WHERE SELLER_ID=? AND ENTRY_TYPE IN ('COMMISSION','REVERSAL')",id);
-        BigDecimal subscription=amount("SELECT NVL(SUM(CASE WHEN STATUS='ISSUED' THEN AMOUNT ELSE 0 END),0) FROM SELLER_SUBSCRIPTION_INVOICES WHERE SELLER_ID=?",id);
-        BigDecimal platformLedger=amount("""
-            SELECT NVL(SUM(L.AMOUNT),0) FROM SELLER_COMMISSION_LEDGER L
-            WHERE L.SELLER_ID=? AND NOT EXISTS (
-              SELECT 1 FROM SELLER_BILLING_INVOICE_LINES X
-              WHERE X.SOURCE_ID=L.LEDGER_ID AND X.SOURCE_TYPE=CASE L.ENTRY_TYPE WHEN 'REVERSAL' THEN 'COMMISSION_REVERSAL' ELSE 'COMMISSION' END)
-            """,id);
-        BigDecimal platformFees=amount("""
-            SELECT NVL(SUM(C.AMOUNT),0) FROM SELLER_ORDER_CHARGES C
-            WHERE C.SELLER_ID=? AND NOT EXISTS (
-              SELECT 1 FROM SELLER_BILLING_INVOICE_LINES X WHERE X.SOURCE_TYPE='PLATFORM_FEE' AND X.SOURCE_ID=C.CHARGE_ID)
-            """,id);
-        BigDecimal invoiceDue=amount("""
-            SELECT NVL(SUM(I.TOTAL_AMOUNT-I.PAID_AMOUNT-NVL(CN.CREDIT_AMOUNT,0)
-                           +NVL(DN.DEBIT_AMOUNT,0)),0)
-            FROM SELLER_BILLING_INVOICES I
-            LEFT JOIN (SELECT INVOICE_ID,SUM(AMOUNT) CREDIT_AMOUNT FROM SELLER_BILLING_CREDIT_NOTES
-                       WHERE STATUS='ISSUED' GROUP BY INVOICE_ID) CN ON CN.INVOICE_ID=I.INVOICE_ID
-            LEFT JOIN (SELECT INVOICE_ID,SUM(AMOUNT) DEBIT_AMOUNT FROM SELLER_BILLING_DEBIT_NOTES
-                       WHERE STATUS='ISSUED' GROUP BY INVOICE_ID) DN ON DN.INVOICE_ID=I.INVOICE_ID
-            WHERE I.SELLER_ID=? AND I.STATUS IN ('ISSUED','PARTIALLY_PAID')
-            """,id);
-        BigDecimal grossDue=platformLedger.add(platformFees).add(subscription).add(invoiceDue).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
-        BigDecimal outstanding=grossDue.subtract(prepaid).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
-        BigDecimal available=prepaid.subtract(platformLedger.add(platformFees)).max(BigDecimal.ZERO).setScale(2,java.math.RoundingMode.HALF_UP);
-        List<Map<String,Object>> charges=jdbc.queryForList("""
-            SELECT L.LEDGER_ID,L.ORDER_ID,L.ENTRY_TYPE,L.BASIS_AMOUNT,L.RATE,L.AMOUNT,L.DESCRIPTION,L.CREATED_AT,
-                   O.SUBTOTAL,O.DELIVERY_FEE,O.TOTAL_AMOUNT,O.PAYMENT_STATUS
-            FROM SELLER_COMMISSION_LEDGER L LEFT JOIN ORDERS O ON O.ORDER_ID=L.ORDER_ID
-            WHERE L.SELLER_ID=? AND L.ORDER_ID IS NOT NULL AND L.ENTRY_TYPE IN ('COMMISSION','REVERSAL') ORDER BY L.CREATED_AT DESC FETCH FIRST 100 ROWS ONLY
-            """,id);
-        charges.addAll(jdbc.queryForList("""
-            SELECT CHARGE_ID AS LEDGER_ID,ORDER_ID,CHARGE_TYPE AS ENTRY_TYPE,BASIS_AMOUNT,
-                   CASE WHEN FEE_MODEL='PERCENTAGE' THEN RATE ELSE NULL END AS RATE,
-                   AMOUNT,DESCRIPTION,CREATED_AT
-            FROM SELLER_ORDER_CHARGES
-            WHERE SELLER_ID=? ORDER BY CREATED_AT DESC FETCH FIRST 100 ROWS ONLY
-            """,id));
-        List<Map<String,Object>> topups=jdbc.queryForList("""
-            SELECT TOPUP_ID,AMOUNT,PAYMENT_METHOD,PAYMENT_REFERENCE,STATUS,SELLER_NOTE,REVIEW_NOTE,SUBMITTED_AT,REVIEWED_AT
-            FROM SELLER_PREPAID_TOPUPS WHERE SELLER_ID=? ORDER BY SUBMITTED_AT DESC FETCH FIRST 30 ROWS ONLY
-            """,id);
-        List<Map<String,Object>> credits=jdbc.queryForList("""
-            SELECT ENTRY_ID,ENTRY_TYPE,AMOUNT,REFERENCE_ID,DESCRIPTION,CREATED_AT
-            FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=? ORDER BY CREATED_AT DESC FETCH FIRST 50 ROWS ONLY
-            """,id);
-        return Map.ofEntries(
-                Map.entry("sellerId",id),Map.entry("currency","INR"),Map.entry("prepaidBalance",prepaid),
-                Map.entry("prepaidReceived",prepaidReceived),Map.entry("prepaidCreditTotal",prepaidCreditTotal),Map.entry("prepaidRestored",prepaidRestored),Map.entry("prepaidConsumed",prepaidConsumed),
-                Map.entry("availableCredit",available),Map.entry("outstandingAmount",outstanding),
-                Map.entry("commissionNet",commission),Map.entry("subscriptionOutstanding",subscription),Map.entry("grossDue",grossDue),
-                Map.entry("orderCharges",charges),Map.entry("topups",topups),Map.entry("prepaidLedger",credits),Map.entry("invoices",invoiceService.sellerInvoices(id)),
-                Map.entry("platformFeeStatus",jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_PLATFORM_FEE_RULES WHERE SELLER_ID=? AND ACTIVE=1 AND EFFECTIVE_FROM<=?",Integer.class,id,java.sql.Date.valueOf(LocalDate.now(ZoneId.of("Asia/Kolkata"))))>0?"CONFIGURED":"NOT_CONFIGURED"),
-                Map.entry("notice","Delivery fees shown on customer orders are not seller charges. Only verified seller commercial ledger entries are included."));
+    public Map<String, Object> sellerBilling(@RequestHeader(value = "Authorization", required = false) String authorization) {
+        SellerEntity seller = currentSeller(authorization);
+        return billingSummaryService.sellerBilling(seller.getSellerId());
     }
 
     @PostMapping("/sellers/me/prepaid-topups")
     @Transactional
-    public Map<String,Object> submitTopup(@RequestHeader(value="Authorization", required=false) String authorization,
-            @RequestBody TopupRequest request) {
-        SellerEntity seller=currentSeller(authorization);
-        if(request==null || request.amount()==null || request.amount().compareTo(new BigDecimal("1"))<0
-                || request.amount().compareTo(new BigDecimal("1000000"))>0
-                || request.method()==null || !Set.of("UPI","BANK_TRANSFER").contains(request.method().toUpperCase(Locale.ROOT))
-                || request.reference()==null || !request.reference().trim().matches("[A-Za-z0-9._/-]{6,100}"))
-            throw new ApiException(HttpStatus.BAD_REQUEST,"Enter an amount (₹1–₹10,00,000), payment method and valid UTR/transaction reference");
-        String id="topup-"+UUID.randomUUID();
-        try {
-            jdbc.update("""
-                INSERT INTO SELLER_PREPAID_TOPUPS
-                (TOPUP_ID,SELLER_ID,AMOUNT,PAYMENT_METHOD,PAYMENT_REFERENCE,STATUS,SELLER_NOTE,SUBMITTED_AT)
-                VALUES (?,?,?,?,?,'PENDING',?,?)
-                """,id,seller.getSellerId(),request.amount().setScale(2,java.math.RoundingMode.HALF_UP),
-                    request.method().toUpperCase(Locale.ROOT),request.reference().trim(),
-                    request.note()==null?null:request.note().trim(),LocalDateTime.now());
-        } catch(org.springframework.dao.DuplicateKeyException ex) {
-            throw new ApiException(HttpStatus.CONFLICT,"This transaction reference has already been submitted");
-        }
-        return Map.of("topupId",id,"status","PENDING","message","Top-up submitted for admin verification. It is not added to your prepaid balance until verified.");
+    public Map<String, Object> submitTopup(@RequestHeader(value = "Authorization", required = false) String authorization,
+                                           @RequestBody TopupRequest request) {
+        SellerEntity seller = currentSeller(authorization);
+        return topupService.submit(seller.getSellerId(), request == null ? null : request.amount(),
+                request == null ? null : request.method(), request == null ? null : request.reference(),
+                request == null ? null : request.note());
     }
 
     @GetMapping("/admin/seller-billing/topups")
-    public List<Map<String,Object>> adminTopups(@RequestParam(required=false) String status, Authentication authentication) {
+    public List<Map<String, Object>> adminTopups(@RequestParam(required = false) String status,
+                                                 Authentication authentication) {
         requireAdmin(authentication);
-        if(status==null || status.isBlank()) return jdbc.queryForList("""
-            SELECT T.TOPUP_ID,T.SELLER_ID,S.STORE_NAME,T.AMOUNT,T.PAYMENT_METHOD,T.PAYMENT_REFERENCE,
-                   T.STATUS,T.SELLER_NOTE,T.REVIEW_NOTE,T.REVIEW_STATE,T.INFO_REQUEST_NOTE,T.SUBMITTED_AT
-            FROM SELLER_PREPAID_TOPUPS T JOIN SELLERS S ON S.SELLER_ID=T.SELLER_ID
-            ORDER BY CASE T.STATUS WHEN 'PENDING' THEN 0 ELSE 1 END,T.SUBMITTED_AT
-            """);
-        if(!Set.of("PENDING","VERIFIED","REJECTED").contains(status.toUpperCase(Locale.ROOT)))
-            throw new ApiException(HttpStatus.BAD_REQUEST,"Invalid top-up status");
-        return jdbc.queryForList("""
-            SELECT T.TOPUP_ID,T.SELLER_ID,S.STORE_NAME,T.AMOUNT,T.PAYMENT_METHOD,T.PAYMENT_REFERENCE,
-                   T.STATUS,T.SELLER_NOTE,T.REVIEW_NOTE,T.REVIEW_STATE,T.INFO_REQUEST_NOTE,T.SUBMITTED_AT
-            FROM SELLER_PREPAID_TOPUPS T JOIN SELLERS S ON S.SELLER_ID=T.SELLER_ID
-            WHERE T.STATUS=? ORDER BY T.SUBMITTED_AT
-            """,status.toUpperCase(Locale.ROOT));
+        return topupDirectoryService.list(status);
     }
 
     @PostMapping("/admin/seller-billing/topups/{topupId}/decision")
     @Transactional
-    public Map<String,Object> decideTopup(@PathVariable String topupId,@RequestBody TopupDecision request,
-            Authentication authentication) {
+    public Map<String, Object> decideTopup(@PathVariable String topupId, @RequestBody TopupDecision request,
+                                           Authentication authentication) {
         requireAdmin(authentication);
-        if(request==null || request.decision()==null || !Set.of("VERIFY","REJECT").contains(request.decision().toUpperCase(Locale.ROOT)))
-            throw new ApiException(HttpStatus.BAD_REQUEST,"Choose VERIFY or REJECT");
-        Map<String,Object> row;
-        try { row=jdbc.queryForMap("SELECT TOPUP_ID,SELLER_ID,AMOUNT,STATUS FROM SELLER_PREPAID_TOPUPS WHERE TOPUP_ID=? FOR UPDATE",topupId); }
-        catch(org.springframework.dao.EmptyResultDataAccessException ex) { throw new ApiException(HttpStatus.NOT_FOUND,"Top-up not found"); }
-        if(!"PENDING".equals(String.valueOf(row.get("STATUS")))) throw new ApiException(HttpStatus.CONFLICT,"Only pending top-ups can be reviewed");
-        String decision=request.decision().toUpperCase(Locale.ROOT);
-        String note=request.note()==null?null:request.note().trim();
-        if("REJECT".equals(decision) && (note==null || note.isBlank()))
-            throw new ApiException(HttpStatus.BAD_REQUEST,"A rejection reason is required");
-        int changed=jdbc.update("""
-            UPDATE SELLER_PREPAID_TOPUPS SET STATUS=?,REVIEW_NOTE=?,REVIEWED_BY=?,REVIEWED_AT=?
-            WHERE TOPUP_ID=? AND STATUS='PENDING'
-            """,decision.equals("VERIFY")?"VERIFIED":"REJECTED",note,authentication.getName(),LocalDateTime.now(),topupId);
-        if(changed!=1) throw new ApiException(HttpStatus.CONFLICT,"Top-up was already reviewed");
-        if("VERIFY".equals(decision)) {
-            String reference="TOPUP:"+topupId;
-            jdbc.update("""
-                INSERT INTO SELLER_PREPAID_LEDGER
-                (ENTRY_ID,SELLER_ID,TOPUP_ID,ENTRY_TYPE,AMOUNT,REFERENCE_ID,DESCRIPTION,CREATED_AT,CREATED_BY)
-                VALUES (?,?,?,'CREDIT',?,?,?,?,?)
-                ""","pre-"+UUID.randomUUID(),row.get("SELLER_ID"),topupId,row.get("AMOUNT"),reference,
-                    "Admin-verified seller prepaid top-up "+topupId,LocalDateTime.now(),authentication.getName());
-            invoiceService.allocateSellerPrepaid(String.valueOf(row.get("SELLER_ID")));
-            sellerCreditPolicyService.recordTopupVerified(String.valueOf(row.get("SELLER_ID")), topupId);
-        }
-        return Map.of("topupId",topupId,"status",decision.equals("VERIFY")?"VERIFIED":"REJECTED",
-                "prepaidCredited",decision.equals("VERIFY"),"reviewNote",note==null?"":note);
+        return topupService.decide(topupId, request == null ? null : request.decision(),
+                request == null ? null : request.note(), actorUserId(authentication));
     }
-
-
 
     @GetMapping("/sellers/me/billing/invoices")
     public List<Map<String,Object>> sellerInvoices(@RequestHeader(value="Authorization", required=false) String authorization) {
@@ -191,32 +75,11 @@ public class SellerBillingController {
     }
 
     @GetMapping("/sellers/me/billing/invoices/{invoiceId}")
-    public Map<String,Object> sellerInvoiceDetail(@RequestHeader(value="Authorization", required=false) String authorization,
-            @PathVariable String invoiceId) {
-        SellerEntity seller=currentSeller(authorization);
-        List<Map<String,Object>> lines=invoiceService.invoiceLines(invoiceId,seller.getSellerId());
-        if(lines.isEmpty()) {
-            Integer exists=jdbc.queryForObject("SELECT COUNT(*) FROM SELLER_BILLING_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=?",Integer.class,invoiceId,seller.getSellerId());
-            if(exists==null || exists==0) throw new ApiException(HttpStatus.NOT_FOUND,"Invoice not found");
-        }
-        Map<String,Object> invoice=jdbc.queryForMap("""
-            SELECT I.INVOICE_ID,I.PERIOD_START,I.PERIOD_END,I.SUBTOTAL,I.TAX_AMOUNT,I.TOTAL_AMOUNT,I.PAID_AMOUNT,
-                   I.DOCUMENT_TYPE,I.TAX_STATUS,I.STATUTORY_ENABLED,I.ISSUER_TYPE,
-                   NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
-                        WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0) CREDIT_NOTE_AMOUNT,
-                   NVL((SELECT SUM(DN.AMOUNT) FROM SELLER_BILLING_DEBIT_NOTES DN
-                        WHERE DN.INVOICE_ID=I.INVOICE_ID AND DN.STATUS='ISSUED'),0) DEBIT_NOTE_AMOUNT,
-                   GREATEST(0,(I.TOTAL_AMOUNT-I.PAID_AMOUNT
-                       -NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
-                             WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0)
-                       +NVL((SELECT SUM(DN.AMOUNT) FROM SELLER_BILLING_DEBIT_NOTES DN
-                             WHERE DN.INVOICE_ID=I.INVOICE_ID AND DN.STATUS='ISSUED'),0))) OUTSTANDING_AMOUNT,
-                   I.STATUS,I.DUE_DATE,I.ISSUED_AT
-            FROM SELLER_BILLING_INVOICES I WHERE I.INVOICE_ID=? AND I.SELLER_ID=?
-            """,invoiceId,seller.getSellerId());
-        return Map.of("invoice",invoice,"lines",lines);
+    public Map<String, Object> sellerInvoiceDetail(@RequestHeader(value = "Authorization", required = false) String authorization,
+                                                    @PathVariable String invoiceId) {
+        SellerEntity seller = currentSeller(authorization);
+        return invoiceService.sellerInvoiceDetail(invoiceId, seller.getSellerId());
     }
-
 
     @GetMapping("/sellers/me/billing/invoices/{invoiceId}/pdf")
     public ResponseEntity<byte[]> downloadInvoicePdf(@RequestHeader(value="Authorization", required=false) String authorization,
@@ -224,8 +87,14 @@ public class SellerBillingController {
         SellerEntity seller=currentSeller(authorization);
         try {
             byte[] pdf=invoiceService.renderInvoicePdf(invoiceId,seller.getSellerId());
-            return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
-                    .header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=kuraliupdates-"+invoiceId+".pdf")
+            String safeInvoiceId = invoiceId == null ? "invoice" : invoiceId.replaceAll("[^A-Za-z0-9._-]", "_");
+            return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+                    .contentType(MediaType.APPLICATION_PDF)
+                    .header(HttpHeaders.CONTENT_DISPOSITION,
+                            org.springframework.http.ContentDisposition.attachment()
+                                    .filename("kuraliupdates-" + safeInvoiceId + ".pdf", StandardCharsets.UTF_8)
+                                    .build().toString())
+                    .header("X-Content-Type-Options", "nosniff")
                     .body(pdf);
         } catch(IllegalArgumentException ex) {
             throw new ApiException(HttpStatus.NOT_FOUND,ex.getMessage());
@@ -250,10 +119,14 @@ public class SellerBillingController {
                 request.effectiveFrom(), request.changeReason(), request.evidenceReference(), authentication);
     }
 
-    private BigDecimal amount(String sql,String sellerId) {
-        BigDecimal value=jdbc.queryForObject(sql,BigDecimal.class,sellerId);
-        return value==null?BigDecimal.ZERO:value.setScale(2,java.math.RoundingMode.HALF_UP);
+    private String actorUserId(Authentication authentication) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof UserEntity user)
+                || user.getUserId() == null || user.getUserId().isBlank()) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Authenticated administrator session is required");
+        }
+        return user.getUserId();
     }
+
     private SellerEntity currentSeller(String authorization) {
         String token=authorization!=null && authorization.startsWith("Bearer ")?authorization.substring(7).trim():null;
         UserEntity user=authService.requireUser(token);

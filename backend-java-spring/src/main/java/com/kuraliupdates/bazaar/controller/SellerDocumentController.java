@@ -52,9 +52,11 @@ public class SellerDocumentController {
         admin(auth);
         SellerDocumentEntity document = documents.findDocument(sellerId, documentId);
         documents.requireClean(document);
+        String safeFileName = Optional.ofNullable(document.getFileName()).orElse("document")
+                .replaceAll("[^A-Za-z0-9._-]", "_");
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(document.getContentType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment().filename(document.getFileName()).build().toString())
+                        ContentDisposition.attachment().filename(safeFileName).build().toString())
                 .header(HttpHeaders.CACHE_CONTROL, "no-store, private")
                 .header("X-Content-Type-Options", "nosniff")
                 .body(document.getDocumentData());
@@ -72,7 +74,15 @@ public class SellerDocumentController {
                                      @RequestParam String status, @RequestParam(required = false) String reason,
                                      Authentication auth) {
         admin(auth);
-        return documents.verify(sellerId, documentId, status, reason, auth.getName());
+        return documents.verify(sellerId, documentId, status, reason, actorUserId(auth));
+    }
+
+    private String actorUserId(Authentication auth) {
+        if (auth == null || !(auth.getPrincipal() instanceof UserEntity user)
+                || user.getUserId() == null || user.getUserId().isBlank()) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Authenticated administrator session is required");
+        }
+        return user.getUserId();
     }
 
     private SellerEntity currentSeller(String authorization) {

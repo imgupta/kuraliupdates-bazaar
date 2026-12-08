@@ -128,6 +128,52 @@ class SellerOnboardingLeadServiceTest {
     }
 
     @Test
+    void adminUpdateRejectsTerminalLeadStatusTransitionBeforeMutation() throws Exception {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        OtpService otp = mock(OtpService.class);
+        SellerRegistrationOtpConfigService config = mock(SellerRegistrationOtpConfigService.class);
+        stubLead(jdbc, "APPLICATION_SUBMITTED");
+        SellerOnboardingLeadService service = new SellerOnboardingLeadService(jdbc, otp, config);
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> service.update("lead-1", "admin-1", null, "IN_PROGRESS", null, null));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatus());
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+    @Test
+    void adminNoteRejectsBlankContentBeforeAuditOrPersistence() throws Exception {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        OtpService otp = mock(OtpService.class);
+        SellerRegistrationOtpConfigService config = mock(SellerRegistrationOtpConfigService.class);
+        stubLead(jdbc, "CONTACT_VERIFIED");
+        SellerOnboardingLeadService service = new SellerOnboardingLeadService(jdbc, otp, config);
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> service.addNote("lead-1", "admin-1", "   ", "FOLLOW_UP", null));
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+    @Test
+    void adminOtpResendRejectsLeadsThatAreNoLongerAwaitingVerification() throws Exception {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        OtpService otp = mock(OtpService.class);
+        SellerRegistrationOtpConfigService config = mock(SellerRegistrationOtpConfigService.class);
+        stubLead(jdbc, "IN_PROGRESS");
+        SellerOnboardingLeadService service = new SellerOnboardingLeadService(jdbc, otp, config);
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> service.resendContactOtpsByAdmin("lead-1", "admin-1"));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatus());
+        verifyNoInteractions(otp);
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+    @Test
     void skippedOtpChannelsDoNotCountAsVerifiedContactWithoutOneActualVerification() {
         Map<String, Object> bothSkipped = Map.of(
                 "emailVerified", false, "phoneVerified", false,

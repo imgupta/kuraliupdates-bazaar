@@ -175,6 +175,7 @@ for (const name of expectedCounts.keys()) {
 const crosswalkSection = inventory
   .split('## 3A. Controller consumer, security and test crosswalk')[1]
   ?.split('## 3. API client modules')[0] || '';
+// A single canonical KEEP disposition ensures every controller row is counted; rationale belongs in the consumer/security/test/E2E cells.
 const crosswalkRows = [...crosswalkSection.matchAll(
   /^\| `([A-Za-z0-9]+Controller)` \| (\d+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| KEEP — no removal proposed without method-level negative proof \|$/gm,
 )].map(match => ({
@@ -297,6 +298,40 @@ for (let index = 0; index < routeOperations.length; index += 1) {
     break;
   }
 }
+
+const operationMatrixPath = path.join(root, 'docs/C2-OPERATION-CONTRACT-MATRIX.md');
+if (!fs.existsSync(operationMatrixPath)) {
+  fail('C2 operation contract matrix is missing.');
+} else {
+  const operationMatrix = fs.readFileSync(operationMatrixPath, 'utf8');
+  const matrixRows = operationMatrix.split('\n')
+    .filter(line => ['| GET |', '| POST |', '| PUT |', '| PATCH |', '| DELETE |']
+      .some(prefix => line.startsWith(prefix)))
+    .map(line => {
+      const columns = line.split('|').map(value => value.trim());
+      return {
+        method: columns[1],
+        path: columns[2]?.replaceAll('`', ''),
+        handler: columns[3]?.replaceAll('`', ''),
+      };
+    });
+  if (matrixRows.length !== routeOperations.length) {
+    fail('C2 operation matrix has ' + matrixRows.length +
+      ' rows but source expands to ' + routeOperations.length + ' operations.');
+  }
+  for (let index = 0; index < routeOperations.length; index += 1) {
+    const actual = routeOperations[index];
+    const matrix = matrixRows[index];
+    if (
+      matrix?.method !== actual.method ||
+      matrix?.path !== actual.path ||
+      matrix?.handler !== actual.controller + '.' + actual.methodName
+    ) {
+      fail('C2 operation matrix drift at row ' + (index + 1) + '.');
+      break;
+    }
+  }
+}
 const routeSummary = [
   '### Expanded controller route operations',
   '',
@@ -318,6 +353,7 @@ const crosswalkSummary = [
   '',
   '- Controllers reconciled: **' + crosswalkRows.length + '/' + controllers.size + '**',
   '- Route rows linked to controller crosswalk: **' + documentedRouteCrosswalk.length + '/' + routeOperations.length + '**',
+  '- C2 operation-level contract matrix rows reconciled: **' + routeOperations.length + '/' + routeOperations.length + '**',
   '- Expanded operations covered by controller-level crosswalk rows: **' +
     crosswalkRows.reduce((sum, row) => sum + row.operations, 0) + '/' + routeOperations.length + '**',
   '- Frontend domain API modules inventoried: **' + listedApiModules.length + '/' + actualApiModules.length + '**',

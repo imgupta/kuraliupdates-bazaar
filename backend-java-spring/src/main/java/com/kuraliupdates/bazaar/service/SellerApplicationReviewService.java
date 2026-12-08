@@ -14,6 +14,61 @@ import java.util.*;
 @RequiredArgsConstructor
 public class SellerApplicationReviewService {
     private final JdbcTemplate jdbc;
+    private final MalwareScanner scanner;
+    private static final long MAX_BYTES = 5L * 1024 * 1024;
+    private static final Set<String> TYPES = Set.of("GST_CERTIFICATE", "FSSAI_CERTIFICATE",
+            "SHOP_FRONT_PHOTO", "SHOP_INTERIOR_PHOTO", "TRADE_LICENSE", "UDYAM_CERTIFICATE");
+    private static final Set<String> MIMES = Set.of("application/pdf", "image/jpeg", "image/png");
+
+    @Transactional
+    public Map<String,Object> upload(String id, String type, String fileName, String contentType,
+                                     long fileSize, byte[] bytes, String actor) {
+        String normalized = type == null ? "" : type.trim().toUpperCase(Locale.ROOT);
+        String mime = Objects.toString(contentType, "").toLowerCase(Locale.ROOT);
+        if (!TYPES.contains(normalized)) throw new ApiException(HttpStatus.BAD_REQUEST,"Unsupported document type");
+        if (fileSize <= 0 || fileSize > MAX_BYTES || bytes == null || bytes.length == 0
+                || bytes.length > MAX_BYTES || !MIMES.contains(mime)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,"Upload a PDF, JPEG or PNG file up to 5 MB");
+        }
+        if (!signature(mime,bytes)) throw new ApiException(HttpStatus.BAD_REQUEST,"File signature does not match content type");
+        String docId="sappdoc-"+UUID.randomUUID();
+        String name=Objects.toString(fileName,"document").replaceAll("[^A-Za-z0-9._-]","_");
+        jdbc.update("INSERT INTO SELLER_APPLICATION_DOCUMENTS (DOCUMENT_ID,APPLICATION_ID,DOCUMENT_TYPE,FILE_NAME,CONTENT_TYPE,FILE_SIZE,DOCUMENT_DATA,SCAN_STATUS,VERIFICATION_STATUS,UPLOADED_BY,UPLOADED_AT) VALUES (?,?,?,?,?,?,?,'QUARANTINED','PENDING',?,?)",
+                docId,id,normalized,name,mime,(long)bytes.length,bytes,actor,LocalDateTime.now());
+        String scan="NOT_SCANNED";
+        if (configEnabled("SELLER_REGISTRATION_DOC_MALWARE_SCAN_ENABLED", true)) {
+            scan="SCAN_FAILED";
+            try { scan=scanner.scan(bytes)==MalwareScanner.ScanResult.CLEAN?"CLEAN":"INFECTED"; }
+            catch(RuntimeException ignored) { /* fail closed: document remains unavailable */ }
+        }
+        jdbc.update("UPDATE SELLER_APPLICATION_DOCUMENTS SET SCAN_STATUS=?,SCANNED_AT=? WHERE DOCUMENT_ID=?",
+                scan,"SCAN_FAILED".equals(scan)?null:LocalDateTime.now(),docId);
+        record(id,actor,"DOCUMENT_UPLOADED",normalized+":"+scan);
+        return Map.of("documentId",docId,"documentType",normalized,"scanStatus",scan,
+                "verificationStatus","PENDING","message","Documents are quarantined unless the malware scan succeeds");
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String,Object>> documents(String id) {
+        requireApplication(id);
+        return jdbc.query("SELECT DOCUMENT_ID,DOCUMENT_TYPE,FILE_NAME,FILE_SIZE,SCAN_STATUS,VERIFICATION_STATUS,REJECTION_REASON,UPLOADED_AT FROM SELLER_APPLICATION_DOCUMENTS WHERE APPLICATION_ID=? ORDER BY UPLOADED_AT DESC",
+                (rs,n)->Map.of("documentId",rs.getString(1),"documentType",rs.getString(2),"fileName",rs.getString(3),
+                        "fileSize",rs.getLong(4),"scanStatus",rs.getString(5),"verificationStatus",rs.getString(6),
+                        "rejectionReason",Objects.toString(rs.getString(7),""),"uploadedAt",rs.getTimestamp(8)),id);
+    }
+
+    private boolean configEnabled(String key, boolean fallback) {
+        try { return "true".equalsIgnoreCase(Objects.toString(jdbc.queryForObject(
+                "SELECT CONFIG_VALUE FROM KU_COMPLIANCE_CONFIG WHERE CONFIG_KEY=?", String.class, key),
+                Boolean.toString(fallback))); }
+        catch (org.springframework.dao.EmptyResultDataAccessException ex) { return fallback; }
+    }
+
+    private boolean signature(String mime,byte[] b) {
+        if("application/pdf".equals(mime)) return b.length>=4&&b[0]=='%'&&b[1]=='P'&&b[2]=='D'&&b[3]=='F';
+        if("image/png".equals(mime)) return b.length>=8&&(b[0]&255)==137&&b[1]==80&&b[2]==78&&b[3]==71;
+        return b.length>=3&&(b[0]&255)==255&&(b[1]&255)==216&&(b[2]&255)==255;
+    }
 
     @Transactional(readOnly = true)
     public List<Map<String,Object>> audit(String id) {

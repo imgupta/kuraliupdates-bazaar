@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
@@ -42,6 +44,43 @@ class DeliveryControllerTest {
         assertUnauthorized(() -> controller.verifyDeliveryOtp("ORD-1", Map.of("otp", "1234"), null));
 
         verifyNoInteractions(deliveryService);
+    }
+
+    @Test
+    void currentAgentAvailabilityAndRouteUseAuthenticatedDeliveryUser() {
+        UserEntity user = rider();
+        Authentication auth = deliveryAuthentication(user);
+        com.kuraliupdates.bazaar.entity.DeliveryAgentEntity agent =
+                mock(com.kuraliupdates.bazaar.entity.DeliveryAgentEntity.class);
+        when(deliveryService.currentAgent(user)).thenReturn(agent);
+        when(deliveryService.updateAvailability(user, true)).thenReturn(agent);
+        when(deliveryService.currentRoute(user)).thenReturn(Map.of("stops", List.of()));
+
+        assertEquals(agent, controller.currentAgent(auth).getBody());
+        assertEquals(agent, controller.updateAvailability(Map.of("available", true), auth).getBody());
+        assertTrue(((List<?>) controller.getCurrentRoute(auth).getBody().get("stops")).isEmpty());
+        assertThrows(ApiException.class, () -> controller.updateAvailability(Map.of(), auth));
+        verify(deliveryService).currentAgent(user);
+        verify(deliveryService).updateAvailability(user, true);
+        verify(deliveryService).currentRoute(user);
+    }
+
+    @Test
+    void deliveryOtpResendAndVerificationPassAuthenticatedUserAndNeverReturnOtpFromResend() {
+        UserEntity user = rider();
+        Authentication auth = deliveryAuthentication(user);
+        when(deliveryService.resendDeliveryOtp("ORD-1", user))
+                .thenReturn(Map.of("success", true, "message", "OTP sent"));
+        when(deliveryService.verifyDeliveryOtp("ORD-1", "0042", user))
+                .thenReturn(Map.of("success", true, "status", "DELIVERED"));
+
+        var resend = controller.resendDeliveryOtp("ORD-1", auth);
+        var verify = controller.verifyDeliveryOtp("ORD-1", Map.of("otp", "0042"), auth);
+
+        assertFalse(resend.getBody().containsKey("otp"));
+        assertEquals("DELIVERED", verify.getBody().get("status"));
+        verify(deliveryService).resendDeliveryOtp("ORD-1", user);
+        verify(deliveryService).verifyDeliveryOtp("ORD-1", "0042", user);
     }
 
     @Test

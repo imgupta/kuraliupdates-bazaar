@@ -67,6 +67,13 @@ Routes below are source mappings, not an authorization guarantee. The base path 
 | PUT | `/auth/me/addresses/{addressId}/default` | Set default address |
 | POST | `/auth/logout` | End session |
 
+Auth/session contract details: POST `/auth/send-otp` is public but rate-limited and uses persisted OTP resend controls; it accepts a nonblank identifier and LOGIN/REGISTER mode and returns a masked identifier with expiry/cooldown. POST `/auth/registration-check` validates email+10-digit phone and rejects identities belonging to different accounts or an already-owned requested role; a missing request body returns 400. POST `/auth/verify-otp` consumes the OTP and provisions/login-resolves the requested profile server-side. For allowlisted first-party browser Origins, successful verification returns a Secure, HttpOnly, SameSite=Lax session cookie (30-minute idle window) and never echoes the raw token in JSON; non-first-party staging clients retain the explicit bearer compatibility response.
+
+GET `/auth/csrf` bootstraps the Spring Security CSRF cookie; browser mutations require an allowlisted Origin and matching double-submit token. POST `/auth/refresh` atomically rotates the session token, resets the 30-minute idle expiry without extending absolute expiry, and returns the rotated credential only in the first-party cookie for allowlisted browser Origins. Portal handoff uses a 60-second high-entropy one-time code whose digest is stored; the target role must already be registered to the source account, and redemption revalidates the role and cannot outlive the source session. Role discovery and onboarding status are derived from the authenticated account's linked profiles.
+
+Profile/address operations are scoped to the user resolved from the active session. Profile DTO bounds remain name 150, phone 10 digits, locality 150, address 500, addressLine1 300, landmark 200, formattedAddress 500 and placeId 255. Address update/default routes return 404 for an address not owned by the session user. Logout revokes the bearer token hash when supplied and clears both the session and admin step-up cookies; legacy body-token fallback remains for the current client contract.
+
+
 ### Buyer
 
 **BuyerController**
@@ -126,45 +133,68 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 | POST | `/sellers/me/discounts` | Create discount |
 | DELETE | `/sellers/me/discounts/{ruleId}` | Delete discount |
 
+Seller portal routes require a bearer seller session; sellerId is resolved from the active session and never accepted from request bodies. Product, order, discount and adjustment/refund queries are scoped to that seller. Buyer refund destinations remain encrypted and are revealed only by an explicit audited seller action. Seller refund start requires the current buyer destination version; seller-reported completion records a reference but does not call a payment gateway. Marking a refund failed requires explicit `confirmsNoTransfer=true` plus a reason. Seller cancellation after pickup remains seller-caused and opens the seller-direct refund workflow.
+
 **SellerBusinessController**
 | Verb | Path | Purpose |
 |---|---|---|
 | GET | `/sellers/me/purchase-invoices` | List purchase invoices |
+  - The seller-owned latest NEEDS_REVIEW invoice directory query delegates to SellerPurchaseInvoiceDirectoryService.
 | POST | `/sellers/me/purchase-invoices/{invoiceId}/retry-ocr` | Retry OCR |
 | GET | `/sellers/me/purchase-invoices/{invoiceId}` | Read purchase invoice |
+  - Seller-scoped invoice header/items/OCR detail projection and receipt classification delegate to SellerPurchaseInvoiceReadService.
 | POST | `/sellers/me/purchase-invoices/{invoiceId}/items` | Add invoice item |
 | PUT | `/sellers/me/purchase-invoices/{invoiceId}/items/{itemId}` | Update invoice item |
 | POST | `/sellers/me/purchase-invoices/{invoiceId}/items/{itemId}/skip` | Skip invoice item |
+  - Manual item validation/insertion, line review/price projection, seller-scoped skip and completion-state checks delegate to SellerPurchaseInvoiceReviewService.
 | POST | `/sellers/me/purchase-invoices/{invoiceId}/post-to-inventory` | Post reviewed invoice to inventory |
+  - Confirmed line validation, seller product creation, conditional line-to-product linking and invoice completion delegate to SellerPurchaseInvoiceInventoryService within one transaction.
 | POST | `/sellers/me/purchase-invoices/{invoiceId}/complete-review` | Complete invoice review |
 | GET | `/sellers/me/commercial-terms` | Read seller commercial terms |
+  - Commercial terms and commission ledger read projections delegate to SellerCommercialReadService; seller session ownership remains in the controller.
 | GET | `/sellers/me/subscription-invoices` | List subscription invoices |
+  - Requires an active SELLER bearer session; the seller profile is resolved from the authenticated stable userId and the read service filters by that sellerId. The response includes period, amount, status, due date and external payment reference fields. This is a read-only invoice history; it does not initiate or mark a payment.
 | GET | `/sellers/me/commission-ledger` | Read seller commission ledger |
 
 **SellerDocumentController**
 | Verb | Path | Purpose |
 |---|---|---|
-| GET | `/sellers/me/documents` | Seller-owned document list |
-| GET | `/admin/sellers/{sellerId}/documents` | Admin document list |
-| GET | `/admin/sellers/{sellerId}/documents/{documentId}` | Admin document metadata/detail |
-| POST | `/admin/sellers/{sellerId}/documents/{documentId}/scan` | Trigger document scan |
-| POST | `/admin/sellers/{sellerId}/documents/{documentId}/verification` | Admin document verification |
+| POST | `/sellers/me/documents` | Seller multipart document upload |
+| GET | `/sellers/me/documents` | Seller-owned document metadata list |
+| GET | `/admin/sellers/{sellerId}/documents` | Admin document metadata list |
+| GET | `/admin/sellers/{sellerId}/documents/{documentId}` | Admin clean document attachment download |
+| POST | `/admin/sellers/{sellerId}/documents/{documentId}/scan` | Trigger document malware rescan |
+| POST | `/admin/sellers/{sellerId}/documents/{documentId}/verification` | Admin document verification/rejection |
+
+Seller upload and metadata routes require an active SELLER bearer session and resolve sellerId from the authenticated stable userId. Upload accepts only GST_CERTIFICATE/FSSAI_CERTIFICATE/SHOP_FRONT_PHOTO/SHOP_INTERIOR_PHOTO/TRADE_LICENSE/UDYAM_CERTIFICATE, files from 1 byte to 5 MB, PDF/JPEG/PNG MIME types with matching file signatures, and sanitized filenames. With malware scanning enabled (default), new files are quarantined until ClamAV returns CLEAN; scanner failure/indeterminate results remain quarantined. If the admin explicitly disables scanning, the service marks files NOT_SCANNED and allows access only while that configuration remains disabled. Seller metadata never includes binary document bytes.
+
+Admin document list/download/scan/verification require ROLE_ADMIN through `/admin/**` plus AdminMfaFilter step-up. Download requires a composite sellerId+documentId match and a CLEAN scan (or NOT_SCANNED while scanning is disabled); quarantined/failed/infected files return 423. Attachments use a sanitized filename, stored allowlisted MIME type, `Cache-Control: no-store, private` and `X-Content-Type-Options: nosniff`. Verification accepts VERIFIED/REJECTED; rejection requires a nonblank reason of 1–1,000 characters. The audit actor is the authenticated `UserEntity.userId`, never `Authentication.getName()` or request data.
 
 **SellerApplicationController**
 | Verb | Path | Purpose |
 |---|---|---|
 | POST | `/seller-applications/self` | Create self-service application |
+  - Verified seller identity projection, editable-application resume/create, access-token rotation/hash/expiry and audit write delegate to SellerApplicationCommandService; controller retains active SELLER session enforcement.
 | GET | `/admin/seller-applications` | Admin application list |
+  - Search/status filtering, SQL projection and bounded newest-first result read delegate to SellerApplicationDirectoryService.
 | POST | `/admin/seller-applications` | Admin create application |
 | GET | `/admin/seller-applications/{id}` | Admin application detail |
+  - Application JSON/status projection and hashed continuation-token validation delegate to SellerApplicationReadService; admin routes remain protected by `/admin/**`.
 | PUT | `/admin/seller-applications/{id}` | Admin update application |
 | PUT | `/seller-applications/{id}` | Applicant-token application update |
+  - Admin create/update and applicant-token update persistence, verified-contact immutability, state reopening and audit writes delegate to SellerApplicationCommandService.
 | GET | `/seller-applications/{id}` | Applicant-token application read |
+  - The service validates the hashed, time-limited X-Seller-Application-Token using constant-time comparison and removes token metadata from the response.
 | GET | `/admin/seller-applications/{id}/documents` | Admin application documents |
 | GET | `/seller-applications/{id}/documents` | Applicant application documents |
+| POST | `/admin/seller-applications/{id}/documents` | Admin upload application document |
+| POST | `/seller-applications/{id}/documents` | Applicant upload application document |
+  - Document upload (quarantine insert, malware scan state, audit) and metadata listing delegate to SellerApplicationReviewService; applicant token and post-submission editability checks remain in controller.
 | POST | `/admin/seller-applications/{id}/submit` | Admin submit application |
 | POST | `/seller-applications/{id}/submit` | Applicant submit application |
+  - Shared submission validation, clean document gates, seller agreement/verified lead requirement, state transition and audit write delegate to SellerApplicationSubmissionService.
 | PATCH | `/admin/seller-applications/{id}/status` | Admin status transition |
+  - Status transition matrix, required reason, clean/verified document approval gates, lead conversion and audit writes delegate to SellerApplicationStatusService; ROLE_ADMIN remains in controller/security.
 
 **SellerApplicationReviewController**
 - GET `/admin/seller-applications/{id}/audit`
@@ -172,17 +202,26 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 - PATCH `/admin/seller-applications/{id}/documents/{documentId}/review`
 - GET `/admin/seller-applications/{id}/documents/{documentId}/download`
 
+All four operations require ROLE_ADMIN through `/admin/**` and the existing AdminMfaFilter session-bound step-up. Assignment and document-review audit actors are resolved from the authenticated `UserEntity.userId` (not `Authentication.getName()` or request data). Audit reads require an existing application and return at most 200 newest-first entries. Assignment accepts an optional `assignedTo`; a nonblank value must identify an active administrator account, while null/blank clears the assignment. Document review accepts only VERIFIED or REJECTED; rejection requires a nonblank reason up to 1,000 characters, and verification is allowed only when the document malware scan status is CLEAN. Both operations write application audit events transactionally.
+
+Document download scopes by both application ID and document ID and is available only after the scan status is CLEAN; missing/foreign documents return 404 and quarantined/failed documents return 409. The response is an attachment with the stored MIME type, a sanitized filename, `X-Content-Type-Options: nosniff` and `Cache-Control: no-store`.
+
 **SellerOnboardingLeadController**
+- POST `/seller-registration/leads`
 - POST `/seller-registration/leads/{leadId}/send-contact-otps`
 - POST `/seller-registration/leads/{leadId}/verify-contact`
 - POST `/seller-registration/leads/{leadId}/callback`
+
+These four assisted seller-onboarding routes are intentionally public and explicitly allowlisted in SecurityConfig; they do not create an authenticated account or seller profile. Lead creation normalizes email with Locale.ROOT and phone to digits (removing an India 91 prefix), validates ownerName/email/phone lengths and applies independent 3/hour rate limits to combined contact, email and phone. Existing lead reuse does not overwrite applicant name before contact verification.
+
+Contact OTP send validates UUID leadId and is limited to 3/hour per lead; OTP values are never returned. Contact verification validates UUID/body and is limited to 10 attempts per lead per 15 minutes; at least one enabled channel must actually verify, disabled channels do not count as verified, and lead states cannot replay/backtrack after advancing. Callback requests validate UUID and are limited to 2/day per lead; service requires CONTACT_VERIFIED plus explicit consent, preferredTime <=120 characters, and only one callback request.
 
 **SellerRegistrationOtpConfigController**
 - GET `/admin/seller-registration/otp-settings`
 - GET `/admin/seller-registration/otp-settings/history`
 - PUT `/admin/seller-registration/otp-settings`
 
-**SellerServiceAreaController**: GET and PUT `/seller-service-area`. GET returns the configured service-area view; PUT is ADMIN-only and accepts `UpdateServiceAreaRequest(centerLatitude, centerLongitude, radiusKm, enabled)`. **SellerRegistrationDraftController**: GET, PUT and DELETE `/sellers/me/draft`; all operations resolve the user from the explicit bearer token. PUT accepts a non-empty JSON object and delegates the draft shape to `SellerRegistrationDraftService`; exact draft fields are service-defined.
+**SellerServiceAreaController**: GET and PUT `/seller-service-area`. GET returns the configured service-area view; PUT is ADMIN-only and accepts `UpdateServiceAreaRequest(centerLatitude, centerLongitude, radiusKm, enabled)`. **SellerRegistrationDraftController**: GET, PUT and DELETE `/sellers/me/draft`; all operations require an authenticated bearer session and derive userId from AuthService (no role restriction, because any authenticated account may prepare a seller application). PUT requires a nonempty JSON object, currentStep 1–4 and serialized safe JSON <=100,000 characters. The service recursively strips OTP/token/password/secret/session/cookie/authorization and file/image/photo/base64/dataURL/binary/document payload fields at every nested map/list depth. The wizard restores only steps 1–4 and uploaded files must be re-selected; drafts are deleted after successful application submission.
 
 ### Delivery and tracking
 
@@ -225,17 +264,27 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 - POST `/daily-help/bookings/{bookingId}/start`
 - POST `/daily-help/bookings/{bookingId}/complete`
 
+Daily Help public catalogue and slot availability reads do not require a session. Booking creation requires a BUYER session and the request phone must match the authenticated account; buyer name/phone are overwritten from that session. Buyer booking list/latest reads require the same session phone and BUYER authority. Professional registration and by-phone lookup require an authenticated account and bind the phone to that account. Every professional slot/job/availability/earnings operation requires ROLE_PROFESSIONAL and verifies the path professionalId against the phone-linked profile; booking mutations additionally verify the professional is assigned to the booking.
+
+Professional availability accepts AVAILABLE, OFFLINE and the legacy UNAVAILABLE alias (normalized to offline), preserving the existing mobile provider client. Buyer booking duration is 1–12 hours in quarter-hour increments; slots reject overlaps and insufficient remaining availability. Start OTP is one-use/replay-safe; completion requires customer OTP or a reasoned, audited override. Buyer cancellation is limited to the buyer's own future booking before service starts.
+
+
 ### Negotiation
 
 **NegotiationChatController**
+- GET `/negotiations`
+- POST `/negotiations`
 - GET `/negotiations/notifications`
 - POST `/negotiations/notifications/{notificationId}/read`
 - POST `/negotiations/{chatId}/messages`
 - POST `/negotiations/{chatId}/offers/{offerId}/respond`
 
+Negotiation chat operations require an authenticated BUYER or SELLER active session. Buyer lists and notifications are scoped to authenticated buyer email; seller lists and notifications are scoped to the authenticated approved store. Opening a chat requires BUYER role and a product resolving to an approved seller; it creates a private draft only, without offer, expiry or seller notification until the buyer sends a message/offer. Messages require text or an offer and are limited to 2000 characters. Offer responses accept only supported ACCEPT/REJECT/COUNTER transitions and verify chat, offer and participant ownership. Notification reads and mark-read writes are scoped to the authenticated recipient and active role.
+
 ### Admin order operations
 
 **AdminOrderController**
+- Read-only order directory, event history, internal-note listing and refund-list queries delegate to AdminOrderReadService. Internal-note creation and buyer/contact/address detail edits delegate to AdminOrderSupportService. Checkout-group cancellation/stock restoration delegate to AdminOrderFulfillmentService. Item quantity, inventory and total recalculation delegate to AdminOrderItemService. Refund request and processing, including snapshot-basis validation and commission-ledger reversal, delegate to transactional AdminOrderRefundService. Root-admin authorization remains in the controller.
 - PATCH `/admin/orders/{orderId}`
 - POST `/admin/orders/{orderId}/cancel`
 - PUT `/admin/orders/{orderId}/items`
@@ -255,6 +304,7 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 - GET `/admin/sellers/pending`; POST `/admin/sellers/{sellerId}/approve`, `/admin/sellers/{sellerId}/reject`
 - GET `/admin/delivery/pending`; POST `/admin/delivery/{agentId}/approve`, `/admin/delivery/{agentId}/reject`
 - GET `/admin/daily-help/helpers`; POST `/admin/daily-help/helpers/{professionalId}/verification`, `/admin/daily-help/helpers/{professionalId}/availability`
+  - The helpers directory read is delegated to DailyHelpService.getAllProfessionalsForAdmin(); the controller retains the existing /admin/** security boundary and response DTO.
 - GET/PUT `/admin/daily-help/configuration`
 - GET/PUT `/admin/returns/policies`
 - GET/POST `/admin/daily-help/services`; PUT `/admin/daily-help/services/{serviceId}`
@@ -263,9 +313,22 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
   - Admin GET returns the current `DELIVERY_CONFIGURATION` read model (delivery radius, batch capacity, route limits, customer charges, rider payouts, pickup/OTP/ETA flags, route-capacity controls and `updatedAt`). Admin PUT validates required numeric/boolean fields and optional route-capacity fields, persists the full configuration transactionally, and returns the same read model. Existing `/admin/**` role boundary and runtime delivery consumers are unchanged.
 - POST `/admin/sellers/{sellerId}/location`
 
+All AdminController routes above require ROLE_ADMIN through `SecurityConfig /admin/**` and a fresh session-bound admin step-up token through `AdminMfaFilter` (except the MFA bootstrap/status routes listed below). Admin seller profile editing and buyer contact editing additionally require the authenticated principal's root-admin `isAdmin=1` flag. The server derives the audit actor from the authenticated session; actor IDs/emails are never accepted from request bodies.
+
+Buyer/seller/delivery directories and analytics are read-only service projections. Seller approval requires a verified shop-front photo, plus a verified GST certificate when a GST number is supplied and an FSSAI certificate for food/grocery-related sellers; missing compliance evidence returns 409 without approval. Delivery partner approval/rejection changes only the partner status to ACTIVE/REJECTED. Seller profile edits validate required values and length/phone bounds and append an admin audit record.
+
+The account directory accepts an optional case-insensitive `search` over account identity and linked role names; it returns role/status metadata, not session credentials. Buyer profile PATCH validates buyer target role, name/email/10-digit phone/address bounds and email/phone uniqueness; it audits actual changes. Account status POST accepts ACTIVE/SUSPENDED/REVOKED, requires a reason for non-ACTIVE states, prevents self/protected-root-account changes, revokes sessions for suspended/revoked accounts and appends an audit event. Session-revoke POST deletes only the target account's sessions and records the actor/action; account-audit GET returns newest-first audit events and 404 for a missing target.
+
+Seller location POST accepts paired finite latitude/longitude within geographic bounds; verification requires coordinates, while rejection requires a nonblank reason up to 500 characters. The service persists the location decision and append-only actor audit in one transaction. Delivery configuration GET returns the current configuration projection; PUT validates required numeric/boolean fields and optional route-capacity settings before transactional persistence, preserving the existing runtime configuration contract.
+
 **AdminMfaController**
 - GET `/admin/mfa/status`
 - POST `/admin/mfa/enroll`, `/admin/mfa/confirm`, `/admin/mfa/verify`
+
+Admin MFA setup and step-up routes are available only to authenticated administrators (`/admin/**` requires ROLE_ADMIN). GET `/admin/mfa/status` reports whether TOTP is enabled and whether the current session has a valid step-up token; its optional correlation ID is restricted to safe characters and echoed in the response. POST `/admin/mfa/enroll` creates an encrypted, disabled TOTP factor and returns the one-time setup secret/otpauth URI. POST `/admin/mfa/confirm` verifies an unused TOTP counter, enables the factor, returns ten one-time recovery codes and sets a session-bound step-up cookie. POST `/admin/mfa/verify` accepts a TOTP or one-time recovery code and refreshes that cookie.
+
+The `__Host-ku_admin_stepup` cookie is HttpOnly, Secure, SameSite=Lax, Path=/ and valid for 10 minutes. TOTP secrets are encrypted with AES-GCM using a key derived from the server JWT secret; recovery codes and step-up/session tokens are stored as hashes. TOTP counters and recovery codes are consumed once. `AdminMfaFilter` exempts only the four MFA setup/status paths; every other `/admin/**` request requires a fresh step-up token bound to the current authenticated session and otherwise returns `ADMIN_MFA_REQUIRED` (403). The AdminMfaGate UI performs the same-origin requests and does not persist the setup secret or recovery codes.
+
 
 **AdminSellerCommercialController**
 - PUT `/admin/sellers/{sellerId}/commercial-terms`
@@ -273,14 +336,28 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 - GET `/admin/sellers/subscription-invoices`
 - POST `/admin/sellers/{sellerId}/subscription-invoices/{invoiceId}/record-payment`
 
+Admin seller commercial-term and subscription-invoice routes require ROLE_ADMIN and a fresh AdminMfaFilter step-up. PUT `/admin/sellers/{sellerId}/commercial-terms` accepts `pricingModel`, `commissionRate`, `monthlyFee` and optional `effectiveFrom`; the service validates COMMISSION/SUBSCRIPTION/HYBRID terms, verifies seller existence, defaults the effective date in Asia/Kolkata and persists an effective-dated Oracle MERGE. POST `/admin/sellers/subscription-invoices/generate` accepts optional `periodStart`, defaults to the current IST month and creates idempotent subscription invoices plus matching subscription ledger entries for approved sellers with eligible SUBSCRIPTION/HYBRID terms. GET `/admin/sellers/subscription-invoices` optionally filters by sellerId; without it the admin sees the full invoice directory.
+
+POST `/admin/sellers/{sellerId}/subscription-invoices/{invoiceId}/record-payment` records an externally received payment only; it does not initiate a transfer. It accepts method UPI/BANK_TRANSFER/CASH/OTHER and a 4–100 character external reference, locks the seller-scoped ISSUED invoice, appends a negative PAYMENT ledger entry and marks the invoice PAID. Duplicate payment references return 409. No active admin UI caller was located for these four admin routes; the admin endpoints are retained for explicit governed operations. Seller self-service commercial-term and subscription-invoice reads remain separate seller-owned routes.
+
+
 **SellerBillingController / SellerBillingCompletionController**
 - GET `/sellers/me/billing`; POST `/sellers/me/prepaid-topups`
+  - The seller billing summary projection (prepaid balances, charges, invoices, top-ups and outstanding values) delegates to SellerBillingSummaryService; seller session ownership is resolved in the controller.
 - GET `/sellers/me/billing/invoices`, `/sellers/me/billing/invoices/{invoiceId}`, `/sellers/me/billing/invoices/{invoiceId}/pdf`
+  - All three routes require an active SELLER bearer session and resolve sellerId from the authenticated stable userId; invoiceId access is scoped to that seller.
   - Invoice list/detail read models include `CREDIT_NOTE_AMOUNT`, `DEBIT_NOTE_AMOUNT` and `OUTSTANDING_AMOUNT`; the original statement total remains unchanged.
+  - PDF download renders only the seller-owned invoice and lines, labels the document a commercial statement (not a statutory GST/tax invoice), sanitizes the attachment filename, and sends `Cache-Control: no-store` plus `X-Content-Type-Options: nosniff`.
 - GET `/sellers/me/billing/payment-instructions`
+  - Active instruction reads and admin instruction replacement/deactivation writes delegate to SellerBillingInstructionsService; seller-session and ROLE_ADMIN checks remain in the controller, and the deactivate-then-insert sequence remains transactional.
 - POST `/sellers/me/prepaid-topups/{topupId}/proof`, `/sellers/me/prepaid-topups/{topupId}/resubmit`
+  - Payment-proof size/MIME/signature checks, SHA-256 calculation, pending-top-up seller ownership check and proof blob insert delegate to SellerPrepaidTopupProofService.
+  - Seller resubmission and admin request-for-information state transitions delegate to SellerPrepaidTopupReviewService; seller ownership and ROLE_ADMIN checks remain in the controller.
 - POST `/sellers/me/purchase-invoices/{invoiceId}/... ` operations are in SellerBusinessController (see above).
-- Admin billing: GET `/admin/seller-billing/topups`; GET `/admin/seller-billing/topups/{topupId}/proofs` and `/.../{proofId}`; POST `/admin/seller-billing/topups/{topupId}/decision`, `/request-info`; POST `/admin/seller-billing/invoices/generate`; PUT `/admin/seller-billing/payment-instructions`; PUT `/admin/seller-billing/sellers/{sellerId}/platform-fee` (creates an inactive DRAFT; body includes model, value, effectiveFrom, changeReason, evidenceReference; `active` is ignored); POST `/admin/seller-billing/sellers/{sellerId}/adjustments`; POST `/admin/seller-billing/invoices/{invoiceId}/credit-notes` and `/admin/seller-billing/invoices/{invoiceId}/debit-notes`.
+- Admin billing: GET `/admin/seller-billing/topups` (directory filtering/read projection delegate to SellerPrepaidTopupDirectoryService); POST `/admin/seller-billing/topups/{topupId}/decision` and seller POST `/sellers/me/prepaid-topups` (submission/verification, prepaid ledger credit, invoice allocation and credit-policy recording delegate to SellerPrepaidTopupService); GET `/admin/seller-billing/topups/{topupId}/proofs` and `/.../{proofId}`; POST `/admin/seller-billing/topups/{topupId}/decision`, `/request-info`; POST `/admin/seller-billing/invoices/generate`; PUT `/admin/seller-billing/payment-instructions`; PUT `/admin/seller-billing/sellers/{sellerId}/platform-fee` (creates an inactive DRAFT; body includes model, value, effectiveFrom, changeReason, evidenceReference; `active` is ignored); POST `/admin/seller-billing/sellers/{sellerId}/adjustments`; POST `/admin/seller-billing/invoices/{invoiceId}/credit-notes` and `/admin/seller-billing/invoices/{invoiceId}/debit-notes`.
+  - Admin billing generation and platform-fee proposal require ROLE_ADMIN plus the existing AdminMfaFilter step-up. Invoice generation accepts only the first day of a closed India-local month and is idempotent per seller/period; it includes unbilled commission, reversal, platform and delivery ledger sources, while the email outbox remains PENDING because no delivery provider is configured.
+  - Seller platform-fee proposals require FIXED/PERCENTAGE, bounded value/precision, change reason and evidence reference. They are always saved as unapproved/inactive DRAFT regardless of the request `active` field. Financial configuration audit actor and top-up decision actor are resolved from the authenticated `UserEntity.userId`, not `Authentication.getName()`.
+  - Request-info/resubmission and prepaid adjustment state/ledger writes delegate to SellerPrepaidTopupReviewService and SellerPrepaidAdjustmentService; admin/seller session and ownership checks remain in the controller.
 
 **AdminSellerFinancialReconciliationController**
 - GET `/admin/seller-financial-reconciliation/sellers`
@@ -295,12 +372,18 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 
 **AdminFinancialConfigurationController**
 - GET `/admin/financial-configuration`
+- POST `/admin/financial-configuration/delivery-commission`
 - POST `/admin/financial-configuration/seller-tax-profiles`
 - POST `/admin/financial-configuration/tax-rules`
 - POST `/admin/financial-configuration/buyer-platform-fee-rules`
 - POST `/admin/financial-configuration/ku-tax-profiles`
 - POST `/admin/financial-configuration/delivery-classifications`
 - POST `/admin/financial-configuration/{configurationType}/{configurationId}/decision`
+
+Financial configuration authoring routes require ROLE_ADMIN and retain a controller-level authorization check. The GET returns the bounded governance projections and explicit inactive-feature notice. POST draft routes accept the corresponding typed request DTOs and always create inactive/unapproved drafts with server-derived actor attribution and append-only audit records. Seller tax-profile drafts lock the target seller and reject overlapping effective dates; tax rules validate tax-component splits; buyer fee drafts currently support fixed/percentage models only; KU legal/tax profiles remain unverified drafts; delivery classification rejects the unsupported SELLER_SUPPLIED model. The decision route locks the target configuration row, accepts APPROVE/REJECT plus a reason and evidence reference, is idempotent for repeated decisions and never activates the rule.
+
+POST `/admin/financial-configuration/delivery-commission` accepts `rate`, `changeReason` and `evidenceReference`. The rate must be numeric, at least 0 and below 100, with no more than four decimal places; reason and evidence are mandatory. The request parsing, validation, singleton configuration update and financial audit insert are owned by `AdminFinancialConfigurationService` in one transaction. Existing order financial snapshots are not rewritten.
+
 
 **AdminSellerFinancialReportsController**
 - GET `/admin/seller-financial-reports/summary`
@@ -313,19 +396,29 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 - POST/GET `/me/privacy/requests`
 - GET/PUT `/admin/privacy/requests` and `/admin/compliance/requirements`
 
+Privacy notice metadata is public. Acknowledgement and data-rights request creation/history require an authenticated session and derive userId from the session principal; null acknowledgement/request bodies return 400. Admin privacy queue/update and compliance configuration require ROLE_ADMIN plus fresh AdminMfaFilter step-up and controller-side admin verification; actor userId comes from the session. Null admin update bodies and empty/null compliance-setting maps return 400. Request type, details length, due date, resolution note, compliance allow-list and minor-registration safeguards remain service validated and audited.
+
 **SearchAnalyticsController**
 - POST `/analytics/search`
+  - Query normalization, authenticated-principal attribution, IP/user rate limiting and persistence are delegated to SearchAnalyticsService; client-supplied userId is ignored.
 
 **HealthController**
-- GET `/health/live` (other health/readiness endpoints may be mapped by configuration or separate health mechanisms; verify source before use).
+- GET `/health/live`, `/health` and `/health/ready`.
 
 ### Health probes
 
-**HealthController** exposes GET `/health/live` (process liveness only; does not inspect the database) and GET `/health` plus `/health/ready` (migration/database readiness; returns 503 when migrations are not ready or DB connectivity is unavailable). The readiness response includes service, commit, timestamp, migration state, status and a redacted database state. It does not disclose database identity.
+**HealthController** exposes public GET `/health/live` (process liveness only; does not acquire a database connection) and GET `/health` plus `/health/ready` (database readiness; obtains a connection and calls `isValid(3)`). Liveness returns service/status/probe/timestamp. Readiness returns service/commit/timestamp/status/database and returns 503 with `DEGRADED`/`UNAVAILABLE` when connection acquisition or validation fails. SQL exception details, credentials and connection strings are not returned; the handler does not perform a separate Flyway migration-state query.
 
 ### Staging-only test support
 
-Controllers present in source include `E2eAuthController`, `E2eFixtureController`, `E2eOtpController` and `E2eRunCleanupController`. These are not customer API contracts. Their shared-token, environment, fixture isolation and cleanup safeguards must be checked before any use. Never invoke destructive E2E cleanup against an unverified database target.
+Controllers present in source include `E2eAuthController`, `E2eFixtureController`, `E2eOtpController` and `E2eRunCleanupController`. These are E2E-only support routes, not customer API contracts. Although the outer `/e2e/**` Spring Security matcher is `permitAll`, each controller enforces its own fail-closed guard.
+
+- `POST /e2e/auth/token`: requires `E2E_FLOW_AUTH_ENV=staging`, a configured 32+ character `X-E2E-Flow-Token` compared in constant time, and an identifier in `E2E_FLOW_AUTH_IDENTITIES`. Optional run IDs are validated by E2eRunTagging. The returned application session token is distinct from the shared flow secret and the response is no-store.
+- `POST /e2e/fixtures/prepare/{runId}`, `/portal-handoff-expiry-cleanup/{runId}` and `/rate-limit-probe/{runId}`: require E2eRunTagging staging/strong-secret/run-ID authorization. Fixture preparation only uses existing approved seller, active/available delivery and verified/available professional profiles linked to the same configured staging identity; it does not create accounts or promote roles. Expiry cleanup deletes expired handoffs only. The rate-limit probe confirms the second request is rejected and always clears its synthetic bucket.
+- `GET /e2e/otp/ready` and `/latest`: use the separate `E2E_OTP_CAPTURE_ENV=staging`, safely enabled OTP capture service, configured allowlist and 32+ character `X-E2E-OTP-Token`. The readiness endpoint returns no OTP. Latest consumes the captured OTP once and it expires after 180 seconds; responses are no-store.
+- `POST /e2e/cleanup/{runId}`: requires the flow-token run guard and only deletes records tagged to that run. The transactional cleanup service serializes cleanup, preflights orders/bookings/chats/products/services/slots/sellers and aborts before the first write if any tagged relationship is unsafe; it restores stock once and releases run-owned slots before deleting.
+
+These operations can create or delete synthetic data. Never invoke them against an unverified database or non-staging environment.
 
 ## Detailed request/response contracts: explicitly verified examples
 
@@ -379,23 +472,31 @@ The following examples are deliberately limited to endpoints whose method body h
 
 ### POST /admin/seller-billing/invoices/{invoiceId}/credit-notes
 
-**Auth:** ADMIN. The controller delegates to the completion service. Current documented command fields are `amount`, `reason`, `idempotencyKey`; key length 16–100. Reusing the same key and same command returns the existing credit note; reusing it with changed amount/reason is rejected. Prepaid restoration is append-only and idempotent. Exact response keys are service-defined.
+**Auth:** ADMIN. The controller enforces ROLE_ADMIN and delegates the idempotent, transactional credit-note operation to SellerBillingCreditNoteService. Current documented command fields are `amount`, `reason`, `idempotencyKey`; key length 16–100. Reusing the same key and same command returns the existing credit note; reusing it with changed amount/reason is rejected. Prepaid restoration is append-only and idempotent. Exact response keys are service-defined.
 
 ### POST /admin/orders/{orderId}/refunds
 
 **Auth:** ADMIN. Request requires `amount`, `reason`, `commissionRefundBasis`. The basis is product-only (excludes GST and delivery); send explicit zero for delivery/other-only refunds. Server rejects negative/missing basis, basis above refund amount, cumulative basis above captured commission basis and ambiguous historical refund basis. Refund workflows are mutually guarded against overlapping seller/admin refunds. V68 adds nullable historical basis; NULL means unknown, not zero. Provider settlement is not independently verified by this endpoint.
 
+### GET /privacy/notice-metadata
+
+**Auth:** public. Returns the configured notice `version`, `privacyContact`, `grievanceContact` and `publicationStatus`. Defaults are version `2026-11-16-v1`, contacts `NOT_CONFIGURED` and publication status `DRAFT_CONTACTS_REQUIRE_CONFIGURATION`.
+
 ### POST /me/privacy/notice-acknowledgement
 
-**Auth:** authenticated account. Body fields: required `version`, optional `language` (default `en`; accepted `en`, `hi`, `pa`). Response: `success`, `version`, `acknowledged`.
+**Auth:** authenticated account. The controller derives userId from the session. Body fields: required `version`, optional `language` (default `en`; accepted `en`, `hi`, `pa`). The service performs an idempotent MERGE keyed by user/version/language and writes a security audit event. Response: `success`, `version`, `acknowledged`.
 
-### POST /me/privacy/requests
+### POST /me/privacy/requests and GET /me/privacy/requests
 
-**Auth:** authenticated account. Body fields: required `type` in `ACCESS`, `CORRECTION`, `ERASURE`, `WITHDRAW_CONSENT`, `GRIEVANCE`; optional `details` max 2,000 chars. Response: `success`, `requestId`, `status=OPEN`, `requestedAt`. Due date is set to 30 days by the implementation. GET returns the current user's own requests.
+**Auth:** authenticated account. The controller derives userId from the session; callers cannot select another account. POST body fields: required `type` in `ACCESS`, `CORRECTION`, `ERASURE`, `WITHDRAW_CONSENT`, `GRIEVANCE`; optional `details` max 2,000 chars. Response is HTTP 201 with `success`, `requestId`, `status=OPEN`, `requestedAt`; due date is set to 30 days and creation is audited transactionally. GET returns only the current user's own requests, newest first.
 
-### PUT /admin/compliance/requirements
+### GET /admin/privacy/requests and PUT /admin/privacy/requests/{id}
 
-**Auth:** ADMIN. Body is a map of allowed configuration keys to nonblank string values. The allow-list and validation are in `PrivacyComplianceController`; unsupported keys, invalid booleans, invalid age and attempts to enable minor registration are rejected. Response: `success`, `settings`.
+**Auth:** ADMIN plus the existing admin step-up requirement. GET accepts optional `status` (default `OPEN`; allowed OPEN/IN_REVIEW/COMPLETED/REJECTED) and returns the oldest-first review queue. PUT body accepts `status` and optional `resolutionNote`; closing as COMPLETED or REJECTED requires a nonblank note (max 2,000 chars). Missing request returns 404. Updates and actor audit are transactional; actor userId is derived from the authenticated admin session.
+
+### GET/PUT /admin/compliance/requirements
+
+**Auth:** ADMIN plus the existing admin step-up requirement. GET returns the compliance configuration map. PUT accepts nonblank string values (max 2,000 chars) for the service allow-list: `SELLER_GST_REQUIRED`, `SELLER_FSSAI_REQUIRED_CATEGORIES`, `SELLER_GST_REQUIRED_CATEGORIES`, `MINIMUM_REGISTRATION_AGE`, `ALLOW_MINOR_REGISTRATION`, `PRIVACY_NOTICE_VERSION`, `PRIVACY_CONTACT_EMAIL`, `GRIEVANCE_CONTACT_EMAIL`, `SELLER_BILL_MALWARE_SCAN_ENABLED`, `SELLER_REGISTRATION_DOC_MALWARE_SCAN_ENABLED`. Boolean settings require true/false; minimum age is 18–100; enabling `ALLOW_MINOR_REGISTRATION=true` is rejected until parental-consent and child-data safeguards exist. Changes are audited transactionally and return `success`, `settings`.
 
 ## DTO coverage status
 
@@ -487,6 +588,9 @@ For every controller-bound DTO, include source path and all record fields. Map/J
 - GET /admin/seller-leads/{leadId}/notes
 - POST /admin/seller-leads/{leadId}/notes (Map keys note, outcome, followUpAt)
 
+All seller-lead CRM routes above require ROLE_ADMIN and a fresh AdminMfaFilter step-up. SellerOnboardingLeadService owns the lead queries, status transitions, OTP resend, notes and audit persistence. The directory clamps page to >=0 and size to 1–100; assignees are restricted to active admin users; activity combines bounded lead/application audit histories. Resend is allowed only while the lead remains STARTED. PATCH accepts assignedTo/status/followUpAt/outcome, validates the lead transition graph and active-admin assignee, parses ISO local date-time and records the authenticated admin userId as actor (any body actor is ignored). Notes are lead-scoped; note text is required and limited to 2000 characters, and note/audit writes share a transaction.
+
+
 **AdminSellerPaymentController** (base /admin/payment-destinations):
 - GET /admin/payment-destinations (optional status)
 - GET /admin/payment-destinations/order-issues (optional status)
@@ -499,14 +603,20 @@ For every controller-bound DTO, include source path and all record fields. Map/J
 - PUT /admin/payment-destinations/{sellerId}/activation (body active)
 - POST /admin/payment-destinations/{sellerId}/review (body approve, activate, reason)
 
-**SellerPaymentController** (base /sellers/me; seller resolved from explicit bearer token):
-- GET/PUT /sellers/me/payment-destination (PUT body upiId, payeeName)
-- GET /sellers/me/complaints
-- GET /sellers/me/complaints/summary
-- POST /sellers/me/complaints/{issueId}/response (body response)
-- GET /sellers/me/payments
-- POST /sellers/me/payments/{paymentId}/decision (body confirm, reason)
-- POST /sellers/me/payments/{paymentId}/refund (body action, reference, reason)
+**SellerPaymentController** (base /sellers/me; every route resolves the seller from an explicit Bearer token and active SELLER session):
+- GET/PUT `/sellers/me/payment-destination` (PUT body upiId, payeeName)
+- GET `/sellers/me/complaints`
+- GET `/sellers/me/complaints/summary`
+- POST `/sellers/me/complaints/{issueId}/response` (body response)
+- GET `/sellers/me/payments`
+- POST `/sellers/me/payments/{paymentId}/decision` (body confirm, reason)
+- POST `/sellers/me/payments/{paymentId}/refund` (body action, reference, reason)
+
+Seller UPI destination reads and writes are scoped to the seller profile resolved from the bearer session. Only APPROVED sellers can submit a UPI ID matching the service's UPI pattern and a payee name up to 150 characters. Submission always resets verification to PENDING_VERIFICATION and ACTIVE=false; an administrator must separately verify and activate it before buyers can pay that seller by UPI.
+
+Complaint list and summary are scoped through the seller's orders. Seller responses must be nonblank and <=1,000 characters; the issue must belong to the seller and not be RESOLVED/CLOSED. A response moves the complaint to IN_REVIEW and appends an audit row. Complaint summary exposes unresolved count, configured suspension threshold and seller suspension state.
+
+The seller payment list runs the distributed-safe pending-payment expiry sweep, then reads only rows for the resolved seller. Payment decisions lock by paymentId+sellerId and only accept AWAITING_SELLER_CONFIRMATION; rejection requires a reason, expired submissions return 410, confirmation updates the order to PAID, and late confirmation after delivery accrues commission. Refund actions lock the seller-owned payment and allow INITIATE only from REQUESTED, COMPLETE only from INITIATED_BY_SELLER with an actual reference (6–100 alphanumeric/hyphen characters), and REJECT only from REQUESTED. A seller-caused cancellation after rider pickup forces a full refund and cannot be rejected. The workflow never treats a UPI app return or a submitted UTR as payment confirmation and never marks an external refund complete without a reference.
 
 **SellerReturnController**
 - POST /buyers/orders/{orderId}/returns (buyer role; body itemId, quantity, reason)
@@ -520,6 +630,8 @@ For every controller-bound DTO, include source path and all record fields. Map/J
 - POST /delivery/returns/{returnId}/claim
 - POST /delivery/returns/{returnId}/pickup (body reference)
 - POST /delivery/returns/{returnId}/handover (body reference)
+
+Buyer return request/eligibility/history routes require an active BUYER session and derive buyer identity from the authenticated principal. Seller decision/receipt/refund/history routes require a bearer session resolved to the current seller profile and scope every return by sellerId. Seller `approve` must be an explicit Boolean; missing or invalid values return 400 rather than defaulting to rejection. Delivery return pickup routes require an active DELIVERY session, derive the rider profile from the principal and enforce assigned-rider ownership, status transitions and replay guards. Return windows, category policy, remaining quantity and refund conflict checks are service enforced and audited.
 
 **E2E-only controllers** (not customer APIs; staging configuration, allow-list, strong tokens and run-scoping are mandatory):
 - E2eAuthController: POST /e2e/auth/token (headers X-E2E-Flow-Token, X-E2E-Run-Id; body identifier, role)
@@ -643,8 +755,10 @@ The response contains `checkedAt`, `database` (`status`, `schema`), `identityChe
 | GET | `/admin/sellers/{sellerId}/documents`, `/{documentId}` | SellerDocumentController |
 | POST | `/admin/sellers/{sellerId}/documents/{documentId}/scan`, `/verification` | SellerDocumentController |
 | POST | `/sellers/me/purchase-invoices` | SellerBusinessController: invoice upload |
+  - Seller approval, MIME/signature/size validation, malware scan, SHA-256, prior draft replacement, OCR extraction and initial draft line persistence delegate to SellerPurchaseInvoiceIngestionService.
 | GET | `/sellers/me/purchase-invoices`, `/{invoiceId}` | SellerBusinessController |
 | POST | `/sellers/me/purchase-invoices/{invoiceId}/retry-ocr`, `/items`, `/items/{itemId}/skip`, `/post-to-inventory`, `/complete-review` | SellerBusinessController |
+  - OCR retry state/line inserts delegate to SellerPurchaseInvoiceIngestionService; item review and inventory posting delegate to dedicated purchase-invoice services.
 | PUT | `/sellers/me/purchase-invoices/{invoiceId}/items/{itemId}` | SellerBusinessController |
 | GET | `/sellers/me/commercial-terms`, `/subscription-invoices`, `/commission-ledger` | SellerBusinessController |
 | GET/PUT | `/sellers/me/payment-destination` | SellerPaymentController |
@@ -739,6 +853,10 @@ All seller credit routes are under the configured `/api/v1` prefix.
 The seller policy update body contains `billingMode`, `minimumPrepaidBalance`, `creditLimit`, `dueDays`, `graceDays`, `approvePostpaid`, `adminPaused`, `pauseReason`, `changeReason` and `evidenceReference`. POSTPAID is rejected unless the administrator explicitly sets `approvePostpaid=true`. All policy and global gate changes are appended to `SELLER_CREDIT_AUDIT`.
 
 New sellers and sellers without a policy row resolve to PREPAID, ₹0 minimum balance, ₹0 credit limit, 7 due days, 3 grace days and not manually paused. The global gate is seeded WARN_ONLY. WARN_ONLY records notices but does not block. ENFORCE can block only the PLACED → ACCEPTED_BY_SELLER transition; it does not interrupt accepted orders or automatically pause a seller. A manual administrator pause is separately audited and blocks only new acceptances.
+
+Admin policy assessment/update and global enforcement routes require ROLE_ADMIN through `/admin/**` plus the existing AdminMfaFilter session-bound step-up. Update actors are taken from the authenticated `UserEntity.userId`; malformed principals are rejected rather than recording `Authentication.getName()`. Policy changes require a change reason and evidence reference; money values are non-negative INR with at most two decimals, due days are 1–90 and grace days are 0–90. POSTPAID requires explicit approval, and manual pause requires a separate reason.
+
+Seller notice routes require an active SELLER bearer session and resolve sellerId from the authenticated stable userId. The list is newest-first and capped at 100. Mark-read uses a composite `NOTICE_ID + SELLER_ID` update, is idempotent, and returns 404 for a foreign or missing notice.
 
 Exposure:
 - PREPAID: `max(0, unbilled seller charges - verified prepaid balance)`.
@@ -843,3 +961,45 @@ The administrator configuration routes retain their existing contract:
 - The update changes only `DAILY_HELP_TURNAROUND_MINUTES` in `KU_COMPLIANCE_CONFIG`, then returns the same response shape as the GET route.
 
 `DailyHelpConfigurationService` owns the JDBC read, validation and update transaction. The controller retains route binding and the existing admin security boundary. The setting continues to be consumed by Daily Help booking availability checks; no booking lifecycle, provider, schema, migration or frontend contract is changed.
+
+
+## Admin Daily Help helper and service catalogue administration
+
+The admin helper directory and helper mutations remain under `/admin/**` and therefore require ROLE_ADMIN. The directory returns the existing professional response projection. Verification accepts the `verified` Boolean query parameter; revoking verification also forces the professional OFFLINE. Availability accepts AVAILABLE, OFFLINE or UNAVAILABLE (case-insensitive, surrounding whitespace allowed; UNAVAILABLE remains supported for the mobile provider client) and an optional locality of at most 150 characters; setting AVAILABLE requires the helper to be verified.
+
+The admin service catalogue routes remain GET/POST `/admin/daily-help/services` and PUT `/admin/daily-help/services/{serviceId}`. Requests retain category, name, description, pricingUnit, pricePerHour, minHours, imageUrl and active fields. Validation now matches DAILY_HELP_SERVICES storage bounds: category 100, name 150, description 1000, pricingUnit 20, pricePerHour >= 0.01 with precision 10,2, minHours >= 1, imageUrl 500 and active 0/1. The service continues to normalize category/name/description, uppercase pricingUnit, generate IDs and timestamps, and return the same DailyHelpServiceAdminResponse projection.
+
+DailyHelpService owns catalogue reads and mutations; the existing admin API hooks, dashboard refresh, helper/service tabs and action workflows remain the callers. No routes or schema were changed.
+
+
+Admin payment-destination and complaint-policy routes require ROLE_ADMIN and a fresh AdminMfaFilter step-up. Controller methods now also enforce an authenticated UserEntity with ROLE_ADMIN for list, issue, COD settings and every mutation. Payment destination status filters are PENDING_VERIFICATION/VERIFIED/REJECTED/ALL; order issue filters are OPEN/IN_REVIEW/RESOLVED/CLOSED/ALL. Issue status writes lock the issue, record the authenticated admin email, and refresh the seller complaint suspension state.
+
+COD and UPI activation writes require explicit JSON Booleans (`enabled` and `active` respectively); missing or string values return 400 rather than silently disabling a setting. UPI activation remains limited to VERIFIED destinations. Destination review requires explicit `approve` and `activate` Booleans plus a nonblank 1–500 character reason; a rejected destination cannot be activated. The complaint suspension threshold must be an exact whole number from 1 through 50; fractional numeric JSON values are rejected rather than truncated. Threshold changes lock the configuration, append an audit row and recalculate seller suspension state transactionally.
+
+
+## Admin seller location review
+
+The administrator-only **POST** `/admin/sellers/{sellerId}/location` route keeps its existing request and response contract. The request accepts optional numeric `latitude` and `longitude` together, Boolean `verified`, and optional `reason`. Coordinates must be finite and within latitude -90..90 and longitude -180..180; approving requires coordinates to exist. Rejection requires a nonblank reason, limited to 500 characters. The response retains `sellerId`, `latitude`, `longitude`, `locationVerified` and `reviewStatus`.
+
+`AdminSellerLocationReviewService` owns seller lookup, coordinate/reason validation, seller persistence and the matching `ADMIN_ACCOUNT_AUDIT` insert in one transaction. The controller retains request binding, principal extraction and the existing `/admin/**` security boundary. The existing admin UI caller and seller address-change re-verification behavior are unchanged.
+
+
+## Admin account directory and support operations
+
+The admin account routes retain their existing HTTP paths and response shapes: GET `/admin/accounts`, PATCH `/admin/buyers/{userId}`, POST `/admin/accounts/{userId}/status`, POST `/admin/accounts/{userId}/revoke-sessions`, and GET `/admin/accounts/{userId}/audit`. The directory preserves its existing role projection and case-insensitive substring filter. Buyer updates preserve buyer-role scoping, root-admin authorization, contact uniqueness checks, field limits, response messages/statuses and audit behavior. Account status changes preserve the existing status allow-list, self/root-admin protections, reason requirement, session invalidation and audit insert. Session revocation remains self-protected and audited; audit reads remain target-user scoped.
+
+`AdminAccountManagementService` owns the directory projection, validation, repository/JDBC operations, session invalidation and audit persistence. The controller retains HTTP binding, principal extraction and response status/body mapping. The account mutation and audit writes remain in one transaction. No session model, token format, auth bridge, schema or route contract is changed.
+
+
+## Admin seller and delivery account operations
+
+The administrator seller and delivery routes retain their existing paths and response DTOs: GET `/admin/buyers`, GET/PATCH `/admin/sellers`, GET `/admin/delivery`, GET `/admin/sellers/pending`, POST seller approve/reject, GET `/admin/delivery/pending`, and POST delivery-agent approve/reject. Seller approval still requires a verified shop-front photo, a verified GST certificate when a GST number is present, and a verified FSSAI certificate for the existing food-business category test. Rejection and delivery status changes preserve their prior status values and 404 behavior.
+
+`AdminSellerOperationsService` owns repository reads, seller profile validation and persistence, the seller-profile audit insert, seller document approval gates, and delivery-agent status persistence. The controller retains route binding, principal extraction and HTTP response construction. Seller profile updates and their audit event remain transactional. No onboarding route, document verification, commercial terms, financial snapshots, schema or deployment behavior is changed.
+
+
+## Admin demand and search analytics
+
+The existing administrator-only **GET** `/admin/analytics/demand-trends` and **GET** `/admin/analytics/search-trends` routes retain their response DTOs, category/locality ordering and top-20 search trend window. Demand analytics continues to aggregate the same seller, product, order, buyer and active-delivery-agent repository projections; search trends continue to cover the prior 30 days.
+
+`AdminAnalyticsService` owns the read-only repository orchestration and aggregation. The controller retains route binding and HTTP response construction. These endpoints remain read-only; no financial snapshot, order, seller, inventory or analytics retention behavior is changed.
