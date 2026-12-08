@@ -410,3 +410,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Preserved both admin and applicant submit routes, token verification through SellerApplicationReadService for applicant path, seller agreement acceptance requirement, SHOP_FRONT_PHOTO/GST/FSSAI conditional clean-document gates, lead ID requirement for seller acceptance and existing response.
 - Added focused tests for admin submission and lead/audit side effects, seller-token submission, missing clean document/missing lead rejection and agreement bypass rejection; registered in backend CI.
 - No application token format, document upload/scan/verification behavior, schema/Flyway, seller creation or deployment changes.
+
+
+### C2-044 — Admin seller application status transition and approval gates (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved allowed transition matrix, mandatory reason validation for ACTION_REQUIRED/REJECTED, application state read, conditional approval document requirements, status update, linked onboarding-lead conversion and audit insert into SellerApplicationStatusService.
+- Preserved PATCH /admin/seller-applications/{id}/status, ROLE_ADMIN authorization in controller/security, allowed transitions, conflict/bad-request messages, SHOP_FRONT_PHOTO clean+verified requirement, conditional GST/FSSAI clean+verified requirements, onboarding lead conversion only on APPROVED and audit action naming.
+- Added focused tests for valid review transition/audit, complete document-gated approval and lead conversion, invalid transition/missing reason and missing required document; registered in backend CI.
+- No seller creation, token, document upload/scan, schema/Flyway, frontend or deployment changes.
