@@ -146,6 +146,14 @@ public class SellerApplicationController {
         return applicationSubmissionService.submit(id, actor, sellerAccepted, token);
     }
 
+    private Map<String, Object> read(String id, boolean tokenRequired) {
+        return applicationReadService.read(id, tokenRequired, null);
+    }
+
+    private Map<String, Object> read(String id, boolean tokenRequired, String token) {
+        return applicationReadService.read(id, tokenRequired, token);
+    }
+
     private void requireAdmin(Authentication auth) { if(auth==null||auth.getAuthorities().stream().noneMatch(a->"ROLE_ADMIN".equals(a.getAuthority()))) throw new ApiException(HttpStatus.FORBIDDEN,"Administrator access required"); }
     private boolean signature(String mime,byte[] b) {
         if("application/pdf".equals(mime)) return b.length>=4&&b[0]=='%'&&b[1]=='P'&&b[2]=='D'&&b[3]=='F';
