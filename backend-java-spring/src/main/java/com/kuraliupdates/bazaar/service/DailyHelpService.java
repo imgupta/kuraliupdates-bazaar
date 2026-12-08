@@ -461,6 +461,13 @@ public class DailyHelpService {
     }
 
     @Transactional(readOnly = true)
+    public List<DailyHelpProfessionalResponse> getAllProfessionalsForAdmin() {
+        return professionalRepository.findAll().stream()
+                .map(DailyHelpProfessionalResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public DailyHelpProfessionalResponse getProfessionalByPhone(String phone) {
         return professionalRepository.findByPhone(phone.trim().replaceAll("\\D", ""))
                 .map(DailyHelpProfessionalResponse::from)
