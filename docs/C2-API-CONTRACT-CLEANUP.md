@@ -40,6 +40,14 @@
 - Added service tests for metadata-only listing, missing top-up, top-up/proof scoping and byte retrieval.
 - Added the service test to the focused Maven CI regression set and documented both endpoints in `docs/API.md`.
 
+### C2-003 — Admin diagnostics read boundary
+
+- Moved database/schema status, signed-in administrator account presence, allowlisted table counts and Flyway history reads into `AdminDiagnosticsService`.
+- Kept `GET /admin/diagnostics`, its dynamic response keys and the existing `/admin/**` security boundary unchanged.
+- Preserved best-effort degradation behavior: database and migration failures remain represented in response status fields, and individual table-count failures remain isolated.
+- Added focused service tests for healthy diagnostics, database/history degradation, and individual table-count failures.
+- Added the service test to the focused Maven CI regression set and documented the endpoint response in `docs/API.md`.
+
 ## C2 completion criteria
 
 - [ ] Every controller operation is joined to its frontend, E2E, operational and scheduled-job consumers.
