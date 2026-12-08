@@ -504,3 +504,9 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Added SellerDirectPaymentServiceTest coverage for unsupported destination/issue filters, invalid complaint thresholds and missing COD seller. Added AdminSellerPaymentControllerTest coverage for admin read/write authorization, actor attribution, strict threshold/Boolean/review validation. Registered both suites in focused backend CI.
 - Preserved issue row locking, status transitions, audit records, complaint-suspension recalculation, verified-only UPI activation and existing COD/destination behavior. No payment flow, seller funds, schema, provider, route or deployment changes.
 - Dedicated browser E2E and generated OpenAPI parity remain evidence gates.
+### C2-057 — Admin seller financial report operation contract (implemented in consolidated PR #518; exact-head validation pending)
+
+- Reconciled GET `/admin/seller-financial-reports/summary` to AdminSellerFinancialReports UI date-range generation, AdminSellerFinancialReportsController, SellerFinancialReportService, `/admin/**` ROLE_ADMIN plus controller authentication check and MFA step-up, bounded date validation, report caveats, focused service/controller tests and docs/API.md.
+- Added AdminSellerFinancialReportsControllerTest for admin-only access, selected date range delegation and mapping service range errors to HTTP 400; registered controller and service tests in focused backend CI.
+- Preserved the service's maximum 12-month report range, separate GMV/KU revenue/cash/tax/unresolved-fee projections and explicit limitations; no unsupported tax inference, financial snapshot mutation, route, schema or deployment changes.
+- Dedicated browser E2E and generated OpenAPI parity remain evidence gates.
