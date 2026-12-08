@@ -864,3 +864,10 @@ The admin account routes retain their existing HTTP paths and response shapes: G
 The administrator seller and delivery routes retain their existing paths and response DTOs: GET `/admin/buyers`, GET/PATCH `/admin/sellers`, GET `/admin/delivery`, GET `/admin/sellers/pending`, POST seller approve/reject, GET `/admin/delivery/pending`, and POST delivery-agent approve/reject. Seller approval still requires a verified shop-front photo, a verified GST certificate when a GST number is present, and a verified FSSAI certificate for the existing food-business category test. Rejection and delivery status changes preserve their prior status values and 404 behavior.
 
 `AdminSellerOperationsService` owns repository reads, seller profile validation and persistence, the seller-profile audit insert, seller document approval gates, and delivery-agent status persistence. The controller retains route binding, principal extraction and HTTP response construction. Seller profile updates and their audit event remain transactional. No onboarding route, document verification, commercial terms, financial snapshots, schema or deployment behavior is changed.
+
+
+## Admin demand and search analytics
+
+The existing administrator-only **GET** `/admin/analytics/demand-trends` and **GET** `/admin/analytics/search-trends` routes retain their response DTOs, category/locality ordering and top-20 search trend window. Demand analytics continues to aggregate the same seller, product, order, buyer and active-delivery-agent repository projections; search trends continue to cover the prior 30 days.
+
+`AdminAnalyticsService` owns the read-only repository orchestration and aggregation. The controller retains route binding and HTTP response construction. These endpoints remain read-only; no financial snapshot, order, seller, inventory or analytics retention behavior is changed.
