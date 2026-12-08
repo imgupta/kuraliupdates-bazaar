@@ -32,9 +32,9 @@ class SellerBillingSummaryServiceTest {
 
         assertEquals("seller-1", result.get("sellerId"));
         assertEquals("INR", result.get("currency"));
-        assertEquals(BigDecimal.ZERO, result.get("prepaidBalance"));
-        assertEquals(BigDecimal.ZERO, result.get("availableCredit"));
-        assertEquals(BigDecimal.ZERO, result.get("outstandingAmount"));
+        assertEquals(new BigDecimal("0.00"), result.get("prepaidBalance"));
+        assertEquals(new BigDecimal("0.00"), result.get("availableCredit"));
+        assertEquals(new BigDecimal("0.00"), result.get("outstandingAmount"));
         assertEquals("NOT_CONFIGURED", result.get("platformFeeStatus"));
         assertTrue(((List<?>) result.get("orderCharges")).isEmpty());
         assertTrue(((List<?>) result.get("topups")).isEmpty());
