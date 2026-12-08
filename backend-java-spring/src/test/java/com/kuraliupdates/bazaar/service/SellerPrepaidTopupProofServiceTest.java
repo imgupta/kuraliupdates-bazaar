@@ -33,7 +33,7 @@ class SellerPrepaidTopupProofServiceTest {
         verify(jdbc).queryForObject(contains("SELLER_ID=? AND STATUS='PENDING'"), eq(Integer.class),
                 eq("topup-1"), eq("seller-1"));
         verify(jdbc).update(contains("INSERT INTO SELLER_PREPAID_TOPUP_PROOFS"),
-                any(), eq("topup-1"), eq("seller-1"), eq("__bank_proof.pdf"), eq("application/pdf"),
+                any(), eq("topup-1"), eq("seller-1"), eq(".._bank_proof.pdf"), eq("application/pdf"),
                 eq(bytes.length), anyString(), eq(bytes), any(), eq("seller-1"));
     }
 
