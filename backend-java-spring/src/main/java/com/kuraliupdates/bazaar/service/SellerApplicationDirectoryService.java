@@ -49,7 +49,7 @@ public class SellerApplicationDirectoryService {
         }, args.toArray());
     }
 
-    private static String like(String value) {
-        return "%" + value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+    private static String like(String term) {
+        return term.isBlank() ? "%" : "%" + term.replace("%", "\\%").replace("_", "\\_") + "%";
     }
 }
