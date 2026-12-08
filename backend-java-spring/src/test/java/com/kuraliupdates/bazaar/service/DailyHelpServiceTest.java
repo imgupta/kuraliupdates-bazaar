@@ -1,6 +1,7 @@
 package com.kuraliupdates.bazaar.service;
 
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpBookingRequest;
+import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpProfessionalResponse;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpStartRequest;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpCompleteRequest;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpSlotRequest;
@@ -28,6 +29,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Optional;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -49,6 +51,18 @@ class DailyHelpServiceTest {
         dailyHelpService = new DailyHelpService(serviceRepository, professionalRepository, bookingRepository,
                 slotRepository, jdbcTemplate, schedulingService);
         lenient().when(jdbcTemplate.queryForObject(anyString(), eq(Integer.class), any(Object[].class))).thenReturn(15);
+    }
+
+    @Test
+    void adminProfessionalDirectoryUsesServiceReadBoundary() {
+        DailyHelpProfessionalEntity helper = professional();
+        when(professionalRepository.findAll()).thenReturn(List.of(helper));
+
+        List<DailyHelpProfessionalResponse> result = dailyHelpService.getAllProfessionalsForAdmin();
+
+        assertEquals(1, result.size());
+        assertEquals("DHP-1", result.get(0).professionalId());
+        verify(professionalRepository).findAll();
     }
 
     @Test
