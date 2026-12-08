@@ -603,14 +603,20 @@ All seller-lead CRM routes above require ROLE_ADMIN and a fresh AdminMfaFilter s
 - PUT /admin/payment-destinations/{sellerId}/activation (body active)
 - POST /admin/payment-destinations/{sellerId}/review (body approve, activate, reason)
 
-**SellerPaymentController** (base /sellers/me; seller resolved from explicit bearer token):
-- GET/PUT /sellers/me/payment-destination (PUT body upiId, payeeName)
-- GET /sellers/me/complaints
-- GET /sellers/me/complaints/summary
-- POST /sellers/me/complaints/{issueId}/response (body response)
-- GET /sellers/me/payments
-- POST /sellers/me/payments/{paymentId}/decision (body confirm, reason)
-- POST /sellers/me/payments/{paymentId}/refund (body action, reference, reason)
+**SellerPaymentController** (base /sellers/me; every route resolves the seller from an explicit Bearer token and active SELLER session):
+- GET/PUT `/sellers/me/payment-destination` (PUT body upiId, payeeName)
+- GET `/sellers/me/complaints`
+- GET `/sellers/me/complaints/summary`
+- POST `/sellers/me/complaints/{issueId}/response` (body response)
+- GET `/sellers/me/payments`
+- POST `/sellers/me/payments/{paymentId}/decision` (body confirm, reason)
+- POST `/sellers/me/payments/{paymentId}/refund` (body action, reference, reason)
+
+Seller UPI destination reads and writes are scoped to the seller profile resolved from the bearer session. Only APPROVED sellers can submit a UPI ID matching the service's UPI pattern and a payee name up to 150 characters. Submission always resets verification to PENDING_VERIFICATION and ACTIVE=false; an administrator must separately verify and activate it before buyers can pay that seller by UPI.
+
+Complaint list and summary are scoped through the seller's orders. Seller responses must be nonblank and <=1,000 characters; the issue must belong to the seller and not be RESOLVED/CLOSED. A response moves the complaint to IN_REVIEW and appends an audit row. Complaint summary exposes unresolved count, configured suspension threshold and seller suspension state.
+
+The seller payment list runs the distributed-safe pending-payment expiry sweep, then reads only rows for the resolved seller. Payment decisions lock by paymentId+sellerId and only accept AWAITING_SELLER_CONFIRMATION; rejection requires a reason, expired submissions return 410, confirmation updates the order to PAID, and late confirmation after delivery accrues commission. Refund actions lock the seller-owned payment and allow INITIATE only from REQUESTED, COMPLETE only from INITIATED_BY_SELLER with an actual reference (6–100 alphanumeric/hyphen characters), and REJECT only from REQUESTED. A seller-caused cancellation after rider pickup forces a full refund and cannot be rejected. The workflow never treats a UPI app return or a submitted UTR as payment confirmation and never marks an external refund complete without a reference.
 
 **SellerReturnController**
 - POST /buyers/orders/{orderId}/returns (buyer role; body itemId, quantity, reason)
