@@ -773,3 +773,15 @@ The controller delegates validation and persistence to `SellerCommercialTermsSer
 - **GET** `/admin/seller-billing/topups/{topupId}/proofs` — administrator-only metadata listing for uploaded payment proofs. The top-up must exist; file bytes are not returned by this endpoint.
 - **GET** `/admin/seller-billing/topups/{topupId}/proofs/{proofId}` — administrator-only download. The proof is scoped to both the requested top-up and proof ID. Responses use the stored media type, a sanitized attachment filename, and `Cache-Control: no-store`.
 - Persistence reads and stored-file extraction are owned by `SellerBillingProofService`; the controller retains the explicit `ROLE_ADMIN` check and HTTP response construction. Existing paths and response behavior are preserved.
+
+
+## Admin seller application review
+
+The administrator-only seller application review routes remain under `/admin/seller-applications`:
+
+- **GET** `/{id}/audit` — verifies the application exists and returns its latest 200 audit events.
+- **PATCH** `/{id}/assignment` — accepts `assignedTo` (active administrator user ID or null/blank to clear); invalid/inactive administrators receive 400.
+- **PATCH** `/{id}/documents/{documentId}/review` — accepts `decision` (`VERIFIED` or `REJECTED`) and optional `reason`; rejection requires a nonblank reason of at most 1000 characters. Verification is allowed only after a CLEAN malware scan. Document lookup and update are scoped to both application and document IDs.
+- **GET** `/{id}/documents/{documentId}/download` — returns the stored file only when its malware scan status is CLEAN; quarantined files return 409. The response retains attachment filename, media type and `X-Content-Type-Options: nosniff`.
+
+Persistence and business validation are owned by `SellerApplicationReviewService`; assignment/document review and their audit records are transactional. The existing admin security boundary and wire contracts are unchanged.

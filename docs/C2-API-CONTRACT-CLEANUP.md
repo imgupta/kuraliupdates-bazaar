@@ -48,6 +48,14 @@
 - Added focused service tests for healthy diagnostics, database/history degradation, and individual table-count failures.
 - Added the service test to the focused Maven CI regression set and documented the endpoint response in `docs/API.md`.
 
+### C2-004 — Seller application review service boundary (implemented; validation pending)
+
+- Moved audit reads, administrator assignment validation and persistence, document review validation and persistence, audit writes, and quarantined-document download reads into `SellerApplicationReviewService`.
+- Preserved the four existing admin routes, request/response fields, active-admin assignment requirement, application/document scoping, clean-scan verification/download gate, rejection reason validation and download headers.
+- Made assignment and document-review changes transactional so the data update and audit event commit or roll back together.
+- Added focused service tests for inactive administrator assignment, quarantined-document verification, missing rejection reason and document/application scoping.
+- Added the service test to the focused Maven CI regression set.
+
 ## C2 completion criteria
 
 - [ ] Every controller operation is joined to its frontend, E2E, operational and scheduled-job consumers.
