@@ -53,6 +53,7 @@ public class SellerBillingSummaryService {
             """, sellerId);
         BigDecimal grossDue = platformLedger.add(platformFees).add(subscription).add(invoiceDue)
                 .max(BigDecimal.ZERO).setScale(2, java.math.RoundingMode.HALF_UP);
+        // Keep all monetary projections at currency scale, including zero balances.
         BigDecimal outstanding = grossDue.subtract(prepaid).max(BigDecimal.ZERO).setScale(2, java.math.RoundingMode.HALF_UP);
         BigDecimal available = prepaid.subtract(platformLedger.add(platformFees))
                 .max(BigDecimal.ZERO).setScale(2, java.math.RoundingMode.HALF_UP);
