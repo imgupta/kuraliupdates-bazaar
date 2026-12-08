@@ -62,7 +62,7 @@ class DailyHelpControllerTest {
         when(dailyHelpService.getProfessionalByPhone("9876500000")).thenReturn(registered);
 
         var registration = new com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpProfessionalRegistrationRequest(
-                "Helper", "9876500000", "Kurali", "CLEANING", null, null);
+                "Helper", "9876500000", "Kurali", "Ward 1");
         assertEquals("DHP-OWN", controller.registerProfessional(registration, authentication).getBody().professionalId());
         assertEquals("DHP-OWN", controller.professionalByPhone("9876500000", authentication).getBody().professionalId());
 
