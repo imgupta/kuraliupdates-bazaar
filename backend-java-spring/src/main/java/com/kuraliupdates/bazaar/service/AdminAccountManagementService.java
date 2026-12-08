@@ -79,7 +79,7 @@ public class AdminAccountManagementService {
         String address = request.getOrDefault("address", "").trim();
         String formattedAddress = request.getOrDefault("formattedAddress", "").trim();
         if (name.isBlank() || name.length() > 150) return result(400, "Name is required and must be at most 150 characters.");
-        if (!email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) return result(400, "Enter a valid email address.");
+        if (!validEmail(email)) return result(400, "Enter a valid email address.");
         if (!phone.matches("^\\d{10}$")) return result(400, "Enter a valid 10-digit mobile number.");
         if (locality.length() > 150 || address.length() > 500 || formattedAddress.length() > 500)
             return result(400, "Address details exceed the allowed length.");
@@ -193,4 +193,14 @@ public class AdminAccountManagementService {
     private static OperationResult<Map<String, Object>> result(int status, String message) {
         return new OperationResult<>(status, Map.of("message", message));
     }
+
+    private static boolean validEmail(String email) {
+        if (email == null || email.isBlank() || email.length() > 254) return false;
+        int at = email.indexOf('@');
+        return at > 0 && at == email.lastIndexOf('@') && at < email.length() - 3
+                && email.indexOf('.', at + 2) > at + 1
+                && email.charAt(email.length() - 1) != '.'
+                && email.chars().noneMatch(Character::isWhitespace);
+    }
+
 }
