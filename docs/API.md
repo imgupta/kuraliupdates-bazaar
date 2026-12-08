@@ -381,15 +381,22 @@ POST `/admin/financial-configuration/delivery-commission` accepts `rate`, `chang
   - Query normalization, authenticated-principal attribution, IP/user rate limiting and persistence are delegated to SearchAnalyticsService; client-supplied userId is ignored.
 
 **HealthController**
-- GET `/health/live` (other health/readiness endpoints may be mapped by configuration or separate health mechanisms; verify source before use).
+- GET `/health/live`, `/health` and `/health/ready`.
 
 ### Health probes
 
-**HealthController** exposes GET `/health/live` (process liveness only; does not inspect the database) and GET `/health` plus `/health/ready` (migration/database readiness; returns 503 when migrations are not ready or DB connectivity is unavailable). The readiness response includes service, commit, timestamp, migration state, status and a redacted database state. It does not disclose database identity.
+**HealthController** exposes public GET `/health/live` (process liveness only; does not acquire a database connection) and GET `/health` plus `/health/ready` (database readiness; obtains a connection and calls `isValid(3)`). Liveness returns service/status/probe/timestamp. Readiness returns service/commit/timestamp/status/database and returns 503 with `DEGRADED`/`UNAVAILABLE` when connection acquisition or validation fails. SQL exception details, credentials and connection strings are not returned; the handler does not perform a separate Flyway migration-state query.
 
 ### Staging-only test support
 
-Controllers present in source include `E2eAuthController`, `E2eFixtureController`, `E2eOtpController` and `E2eRunCleanupController`. These are not customer API contracts. Their shared-token, environment, fixture isolation and cleanup safeguards must be checked before any use. Never invoke destructive E2E cleanup against an unverified database target.
+Controllers present in source include `E2eAuthController`, `E2eFixtureController`, `E2eOtpController` and `E2eRunCleanupController`. These are E2E-only support routes, not customer API contracts. Although the outer `/e2e/**` Spring Security matcher is `permitAll`, each controller enforces its own fail-closed guard.
+
+- `POST /e2e/auth/token`: requires `E2E_FLOW_AUTH_ENV=staging`, a configured 32+ character `X-E2E-Flow-Token` compared in constant time, and an identifier in `E2E_FLOW_AUTH_IDENTITIES`. Optional run IDs are validated by E2eRunTagging. The returned application session token is distinct from the shared flow secret and the response is no-store.
+- `POST /e2e/fixtures/prepare/{runId}`, `/portal-handoff-expiry-cleanup/{runId}` and `/rate-limit-probe/{runId}`: require E2eRunTagging staging/strong-secret/run-ID authorization. Fixture preparation only uses existing approved seller, active/available delivery and verified/available professional profiles linked to the same configured staging identity; it does not create accounts or promote roles. Expiry cleanup deletes expired handoffs only. The rate-limit probe confirms the second request is rejected and always clears its synthetic bucket.
+- `GET /e2e/otp/ready` and `/latest`: use the separate `E2E_OTP_CAPTURE_ENV=staging`, safely enabled OTP capture service, configured allowlist and 32+ character `X-E2E-OTP-Token`. The readiness endpoint returns no OTP. Latest consumes the captured OTP once and it expires after 180 seconds; responses are no-store.
+- `POST /e2e/cleanup/{runId}`: requires the flow-token run guard and only deletes records tagged to that run. The transactional cleanup service serializes cleanup, preflights orders/bookings/chats/products/services/slots/sellers and aborts before the first write if any tagged relationship is unsafe; it restores stock once and releases run-owned slots before deleting.
+
+These operations can create or delete synthetic data. Never invoke them against an unverified database or non-staging environment.
 
 ## Detailed request/response contracts: explicitly verified examples
 
