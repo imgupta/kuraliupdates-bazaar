@@ -94,6 +94,21 @@ class PrivacyComplianceControllerTest {
     }
 
     @Test
+    void privacyMutationRoutesRejectNullOrEmptyBodiesWithBadRequest() {
+        var user = auth("buyer-1", "BUYER", 0);
+        var admin = auth("admin-1", "ADMIN", 0);
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> controller.acknowledge(null, user)).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> controller.createRequest(null, user)).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> controller.update("privacy-1", null, admin)).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> controller.configure(Map.of(), admin)).getStatusCode());
+        verifyNoInteractions(privacy);
+    }
+
+    @Test
     void rootAdminFlagAlsoAllowsAdminComplianceOperations() {
         var root = auth("root-1", "BUYER", 1);
         when(privacy.config()).thenReturn(Map.of("PRIVACY_NOTICE_VERSION", "v1"));
