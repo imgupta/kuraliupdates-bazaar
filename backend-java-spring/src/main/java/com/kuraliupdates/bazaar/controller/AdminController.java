@@ -24,6 +24,7 @@ import com.kuraliupdates.bazaar.service.ReturnPolicyService;
 import com.kuraliupdates.bazaar.service.DailyHelpConfigurationService;
 import com.kuraliupdates.bazaar.service.DeliveryConfigurationService;
 import com.kuraliupdates.bazaar.service.AdminSellerLocationReviewService;
+import com.kuraliupdates.bazaar.service.AdminAccountManagementService;
 import com.kuraliupdates.bazaar.repository.DailyHelpProfessionalRepository;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpProfessionalResponse;
 import org.springframework.data.domain.PageRequest;
@@ -66,6 +67,7 @@ public class AdminController {
     private final DailyHelpConfigurationService dailyHelpConfigurationService;
     private final DeliveryConfigurationService deliveryConfigurationService;
     private final AdminSellerLocationReviewService adminSellerLocationReviewService;
+    private final AdminAccountManagementService adminAccountManagementService;
 
     @GetMapping("/buyers")
     @Operation(summary = "Get registered buyer accounts for the root admin")
@@ -360,190 +362,49 @@ public class AdminController {
      * invalidates its existing sessions immediately.
      */
     @GetMapping("/accounts")
-    @Transactional(readOnly = true)
     public ResponseEntity<List<Map<String, Object>>> getAccountDirectory(
             @RequestParam(required = false) String search) {
-        String term = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
-        List<Map<String, Object>> result = new ArrayList<>();
-        for (var user : userRepository.findAllByOrderByCreatedAtDesc()) {
-            List<String> roles = new ArrayList<>();
-            roles.add("BUYER");
-            if (sellerRepository.findByEmailIgnoreCase(user.getEmail()).isPresent()) roles.add("SELLER");
-            if (deliveryAgentRepository.findByEmail(user.getEmail()).isPresent()) roles.add("DELIVERY");
-            if (dailyHelpProfessionalRepository.findByPhone(user.getPhone()).isPresent()) roles.add("DAILY_HELP");
-            if ("ADMIN".equalsIgnoreCase(user.getRole()) || Integer.valueOf(1).equals(user.getIsAdmin())) roles.add("ADMIN");
-            String haystack = String.join(" ", String.valueOf(user.getUserId()), String.valueOf(user.getName()),
-                    String.valueOf(user.getEmail()), String.valueOf(user.getPhone()), String.join(" ", roles)).toLowerCase(Locale.ROOT);
-            if (!term.isEmpty() && !haystack.contains(term)) continue;
-            Map<String, Object> row = new LinkedHashMap<>();
-            row.put("userId", user.getUserId());
-            row.put("name", user.getName());
-            row.put("email", user.getEmail());
-            row.put("phone", user.getPhone());
-            row.put("locality", user.getLocality());
-            row.put("roles", roles);
-            row.put("accountStatus", user.getAccountStatus() == null ? "ACTIVE" : user.getAccountStatus());
-            row.put("statusReason", user.getAccountStatusReason());
-            row.put("statusUpdatedAt", user.getAccountStatusUpdatedAt());
-            row.put("createdAt", user.getCreatedAt());
-            row.put("lastLogin", user.getLastLogin());
-            result.add(row);
-        }
-        return ResponseEntity.ok(result);
+        return ResponseEntity.ok(adminAccountManagementService.getAccountDirectory(search));
     }
 
     @PatchMapping("/buyers/{userId}")
-    @Transactional
     @Operation(summary = "Update buyer contact and address details from the admin console")
     public ResponseEntity<Map<String, Object>> updateBuyerDetails(
             @PathVariable String userId, @RequestBody Map<String, String> request) {
-        var target = userRepository.findById(userId).orElse(null);
-        if (target == null || !"BUYER".equalsIgnoreCase(target.getRole())) return ResponseEntity.notFound().build();
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         Object principal = authentication == null ? null : authentication.getPrincipal();
         com.kuraliupdates.bazaar.entity.UserEntity actor =
                 principal instanceof com.kuraliupdates.bazaar.entity.UserEntity u ? u : null;
-        if (actor == null || (actor.getIsAdmin() == null || actor.getIsAdmin() != 1)) {
-            return ResponseEntity.status(403).body(Map.of("message", "Root administrator access is required."));
-        }
-        String name = request.getOrDefault("name", "").trim();
-        String email = request.getOrDefault("email", "").trim().toLowerCase(Locale.ROOT);
-        String phone = request.getOrDefault("phone", "").replaceAll("\\D", "");
-        String locality = request.getOrDefault("locality", "").trim();
-        String address = request.getOrDefault("address", "").trim();
-        String formattedAddress = request.getOrDefault("formattedAddress", "").trim();
-        if (name.isBlank() || name.length() > 150) return ResponseEntity.badRequest().body(Map.of("message", "Name is required and must be at most 150 characters."));
-        if (!email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) return ResponseEntity.badRequest().body(Map.of("message", "Enter a valid email address."));
-        if (!phone.matches("^\\d{10}$")) return ResponseEntity.badRequest().body(Map.of("message", "Enter a valid 10-digit mobile number."));
-        if (locality.length() > 150 || address.length() > 500 || formattedAddress.length() > 500)
-            return ResponseEntity.badRequest().body(Map.of("message", "Address details exceed the allowed length."));
-        var emailOwner = userRepository.findByEmail(email).orElse(null);
-        if (emailOwner != null && !emailOwner.getUserId().equals(userId))
-            return ResponseEntity.status(409).body(Map.of("message", "This email address is already used by another account."));
-        var phoneOwner = userRepository.findByPhone(phone).orElse(null);
-        if (phoneOwner != null && !phoneOwner.getUserId().equals(userId))
-            return ResponseEntity.status(409).body(Map.of("message", "This mobile number is already used by another account."));
-        String previousStatus = target.getAccountStatus() == null ? "ACTIVE" : target.getAccountStatus();
-        List<String> changed = new ArrayList<>();
-        if (!java.util.Objects.equals(target.getName(), name)) { target.setName(name); changed.add("name"); }
-        if (!java.util.Objects.equals(target.getEmail(), email)) { target.setEmail(email); changed.add("email"); }
-        if (!java.util.Objects.equals(target.getPhone(), phone)) { target.setPhone(phone); changed.add("phone"); }
-        if (!java.util.Objects.equals(target.getLocality(), locality)) { target.setLocality(locality); changed.add("locality"); }
-        if (!java.util.Objects.equals(target.getAddress(), address)) { target.setAddress(address); changed.add("address"); }
-        if (!java.util.Objects.equals(target.getFormattedAddress(), formattedAddress)) { target.setFormattedAddress(formattedAddress); changed.add("formattedAddress"); }
-        userRepository.save(target);
-        if (!changed.isEmpty()) {
-            jdbcTemplate.update("""
-                    INSERT INTO ADMIN_ACCOUNT_AUDIT
-                      (AUDIT_ID, ACTOR_USER_ID, ACTOR_EMAIL, TARGET_USER_ID, TARGET_EMAIL,
-                       ACTION, PREVIOUS_STATUS, NEW_STATUS, REASON, OCCURRED_AT)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, UUID.randomUUID().toString(), actor.getUserId(), actor.getEmail(),
-                    target.getUserId(), target.getEmail(), "BUYER_PROFILE_UPDATE", previousStatus,
-                    previousStatus, "Updated fields: " + String.join(", ", changed), LocalDateTime.now());
-        }
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("userId", target.getUserId()); result.put("name", target.getName());
-        result.put("email", target.getEmail()); result.put("phone", target.getPhone());
-        result.put("locality", target.getLocality()); result.put("address", target.getAddress());
-        result.put("formattedAddress", target.getFormattedAddress());
-        return ResponseEntity.ok(result);
+        var result = adminAccountManagementService.updateBuyerDetails(userId, request, actor);
+        return ResponseEntity.status(result.status()).body(result.body());
     }
 
     @PostMapping("/accounts/{userId}/status")
-    @Transactional
     public ResponseEntity<Map<String, Object>> updateAccountStatus(
             @PathVariable String userId, @RequestBody Map<String, String> request) {
-        var target = userRepository.findById(userId).orElse(null);
-        if (target == null) return ResponseEntity.notFound().build();
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         Object principal = authentication == null ? null : authentication.getPrincipal();
         com.kuraliupdates.bazaar.entity.UserEntity actor =
                 principal instanceof com.kuraliupdates.bazaar.entity.UserEntity u ? u : null;
-        if (actor == null) return ResponseEntity.status(403).body(Map.of("message", "Authenticated admin identity is required."));
-        if (actor.getUserId().equals(target.getUserId())) {
-            return ResponseEntity.badRequest().body(Map.of("message", "You cannot suspend, revoke, or modify your own admin account."));
-        }
-        Set<String> rootAdmins = Set.of("shubham.gupta180296@gmail.com", "sg7508359237@gmail.com", "admin@kuraliupdates.com");
-        if (target.getEmail() != null && rootAdmins.contains(target.getEmail().trim().toLowerCase(Locale.ROOT))) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Root administrator accounts are protected from account-status changes."));
-        }
-        String newStatus = request.getOrDefault("status", "").trim().toUpperCase(Locale.ROOT);
-        String reason = request.getOrDefault("reason", "").trim();
-        if (!Set.of("ACTIVE", "SUSPENDED", "REVOKED").contains(newStatus)) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Status must be ACTIVE, SUSPENDED, or REVOKED."));
-        }
-        if (!"ACTIVE".equals(newStatus) && reason.isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("message", "A reason is required for suspension or revocation."));
-        }
-        String previous = target.getAccountStatus() == null ? "ACTIVE" : target.getAccountStatus().toUpperCase(Locale.ROOT);
-        target.setAccountStatus(newStatus);
-        target.setAccountStatusReason(reason.isBlank() ? null : reason);
-        target.setAccountStatusUpdatedAt(LocalDateTime.now());
-        target.setAccountSuspendedUntil(null);
-        userRepository.save(target);
-        if (!"ACTIVE".equals(newStatus)) {
-            // Immediate invalidation: all existing bearer tokens stop working.
-            var sessions = jdbcTemplate.update("DELETE FROM USER_SESSIONS WHERE USER_ID = ?", target.getUserId());
-        }
-        jdbcTemplate.update("""
-                INSERT INTO ADMIN_ACCOUNT_AUDIT
-                  (AUDIT_ID, ACTOR_USER_ID, ACTOR_EMAIL, TARGET_USER_ID, TARGET_EMAIL,
-                   ACTION, PREVIOUS_STATUS, NEW_STATUS, REASON, OCCURRED_AT)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, UUID.randomUUID().toString(), actor.getUserId(), actor.getEmail(),
-                target.getUserId(), target.getEmail(), "ACCOUNT_STATUS", previous, newStatus,
-                reason.isBlank() ? null : reason, LocalDateTime.now());
-        Map<String, Object> response = new LinkedHashMap<>();
-        response.put("userId", target.getUserId());
-        response.put("accountStatus", newStatus);
-        response.put("statusReason", target.getAccountStatusReason());
-        response.put("statusUpdatedAt", target.getAccountStatusUpdatedAt());
-        response.put("sessionsRevoked", !"ACTIVE".equals(newStatus));
-        return ResponseEntity.ok(response);
+        var result = adminAccountManagementService.updateAccountStatus(userId, request, actor);
+        return ResponseEntity.status(result.status()).body(result.body());
     }
 
     @PostMapping("/accounts/{userId}/revoke-sessions")
-    @Transactional
     public ResponseEntity<Map<String, Object>> revokeAccountSessions(@PathVariable String userId) {
-        var target = userRepository.findById(userId).orElse(null);
-        if (target == null) return ResponseEntity.notFound().build();
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         Object principal = authentication == null ? null : authentication.getPrincipal();
         com.kuraliupdates.bazaar.entity.UserEntity actor =
                 principal instanceof com.kuraliupdates.bazaar.entity.UserEntity u ? u : null;
-        if (actor == null) return ResponseEntity.status(403).body(Map.of("message", "Authenticated admin identity is required."));
-        if (actor.getUserId().equals(target.getUserId())) {
-            return ResponseEntity.badRequest().body(Map.of("message", "You cannot revoke your own admin session."));
-        }
-        int deleted = jdbcTemplate.update("DELETE FROM USER_SESSIONS WHERE USER_ID = ?", target.getUserId());
-        jdbcTemplate.update("""
-                INSERT INTO ADMIN_ACCOUNT_AUDIT
-                  (AUDIT_ID, ACTOR_USER_ID, ACTOR_EMAIL, TARGET_USER_ID, TARGET_EMAIL,
-                   ACTION, PREVIOUS_STATUS, NEW_STATUS, REASON, OCCURRED_AT)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, UUID.randomUUID().toString(), actor.getUserId(), actor.getEmail(),
-                target.getUserId(), target.getEmail(), "REVOKE_SESSIONS",
-                target.getAccountStatus(), target.getAccountStatus(), "Admin revoked active sessions", LocalDateTime.now());
-        return ResponseEntity.ok(Map.of("userId", userId, "sessionsRevoked", deleted));
+        var result = adminAccountManagementService.revokeAccountSessions(userId, actor);
+        return ResponseEntity.status(result.status()).body(result.body());
     }
 
     @GetMapping("/accounts/{userId}/audit")
-    @Transactional(readOnly = true)
     public ResponseEntity<List<Map<String, Object>>> getAccountAudit(@PathVariable String userId) {
-        if (!userRepository.existsById(userId)) return ResponseEntity.notFound().build();
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList("""
-                SELECT AUDIT_ID AS "auditId", ACTOR_USER_ID AS "actorUserId",
-                       ACTOR_EMAIL AS "actorEmail", TARGET_USER_ID AS "targetUserId",
-                       TARGET_EMAIL AS "targetEmail", ACTION AS "action",
-                       PREVIOUS_STATUS AS "previousStatus", NEW_STATUS AS "newStatus",
-                       REASON AS "reason", OCCURRED_AT AS "occurredAt"
-                  FROM ADMIN_ACCOUNT_AUDIT WHERE TARGET_USER_ID = ?
-                 ORDER BY OCCURRED_AT DESC
-                """, userId);
-        return ResponseEntity.ok(rows);
+        var result = adminAccountManagementService.getAccountAudit(userId);
+        return ResponseEntity.status(result.status()).body(result.body());
     }
-
 
     @GetMapping("/delivery/configuration")
     @Operation(summary = "Read multi-seller delivery configuration")
