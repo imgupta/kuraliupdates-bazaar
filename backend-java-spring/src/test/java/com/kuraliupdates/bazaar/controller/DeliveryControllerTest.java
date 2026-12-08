@@ -46,8 +46,8 @@ class DeliveryControllerTest {
 
     @Test
     void currentAgentAvailabilityAndRouteUseAuthenticatedDeliveryUser() {
-        UserEntity user = user("rider@example.test");
-        Authentication auth = authentication(user);
+        UserEntity user = rider();
+        Authentication auth = deliveryAuthentication(user);
         com.kuraliupdates.bazaar.entity.DeliveryAgentEntity agent =
                 mock(com.kuraliupdates.bazaar.entity.DeliveryAgentEntity.class);
         when(deliveryService.currentAgent(user)).thenReturn(agent);
@@ -65,8 +65,8 @@ class DeliveryControllerTest {
 
     @Test
     void deliveryOtpResendAndVerificationPassAuthenticatedUserAndNeverReturnOtpFromResend() {
-        UserEntity user = user("rider@example.test");
-        Authentication auth = authentication(user);
+        UserEntity user = rider();
+        Authentication auth = deliveryAuthentication(user);
         when(deliveryService.resendDeliveryOtp("ORD-1", user))
                 .thenReturn(Map.of("success", true, "message", "OTP sent"));
         when(deliveryService.verifyDeliveryOtp("ORD-1", "0042", user))
