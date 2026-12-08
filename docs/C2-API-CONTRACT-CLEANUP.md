@@ -326,3 +326,12 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Preserved POST /sellers/me/prepaid-topups and POST /admin/seller-billing/topups/{topupId}/decision, seller identity and ROLE_ADMIN checks in controller, ₹1–₹10,00,000 range, UPI/BANK_TRANSFER methods, UTR regex, duplicate conflict, required rejection reason, exactly-one-row transition and verification side effects order.
 - Added service tests for pending submission/no early credit, duplicate reference conflict, verify ledger+allocation+credit policy and reject-without-credit. Registered in backend CI.
 - No schema/Flyway, payment-provider confirmation, financial ledger rewrite, frontend or deployment changes.
+
+
+### C2-034 — Seller invoice detail and outstanding projection boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved seller invoice detail line retrieval, empty-lines invoice existence/ownership check, invoice header projection and credit/debit-note-aware outstanding calculation into SellerBillingInvoiceService.sellerInvoiceDetail(...).
+- Preserved GET /sellers/me/billing/invoices/{invoiceId}, seller identity resolution in controller, sellerId-scoped SQL joins/lookup, 404 behavior, exact invoice and line response keys, and inclusion of issued credit/debit note totals without mutating original invoice source.
+- Added focused tests for invoice detail projection and missing/non-owned invoice behavior; registered SellerBillingInvoiceServiceTest in backend CI.
+- Removed direct JdbcTemplate dependency from SellerBillingController after confirming its remaining billing reads/writes are service delegates.
+- No schema/Flyway, financial ledger, payment provider, frontend or deployment changes.
