@@ -261,3 +261,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Preserved GET /sellers/me/billing/payment-instructions and PUT /admin/seller-billing/payment-instructions, seller session-role check and administrator authority check in the controller, supported UPI/BANK_TRANSFER methods, method-specific required fields, response shape, active-row deactivation before insert and transaction boundary.
 - Added focused service tests for active instruction reads, replacement persistence ordering/normalization and method-specific validation. Registered in backend CI.
 - No schema/Flyway, payment provider, credentials, frontend or deployment changes.
+
+
+### C2-026 — Search analytics validation, attribution, rate-limit and persistence boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved query normalization/length validation, verified-principal attribution, anonymous IP vs authenticated-user rate-limit key selection, rate-limit enforcement and SearchTrendEntity persistence into SearchAnalyticsService.
+- Preserved POST /analytics/search response semantics (400 for invalid query, 202 after recording), normalized/display query behavior, 255-character limits, anonymous 600/min and authenticated 300/min thresholds, and rejection of client-supplied userId attribution.
+- Added service tests for normalization, authenticated/anonymous attribution, rate limiting and invalid-input rejection; updated controller delegation tests and registered the service test in backend CI.
+- No schema/Flyway, frontend, rate-limit policy or deployment changes.
