@@ -351,3 +351,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Preserved GET /sellers/me/purchase-invoices, authenticated seller ownership resolution in controller, sellerId predicate, NEEDS_REVIEW-only filter, newest-first order and single latest draft limit.
 - Added a focused service test for seller scoping and ordering; registered in backend CI.
 - No OCR behavior, purchase invoice mutation, inventory posting, schema/Flyway, frontend or deployment changes.
+
+
+### C2-037 — Admin seller application directory read boundary (implemented in consolidated PR #518; exact-head validation pending)
+
+- Moved seller application directory search/status SQL, parameter binding, row projection and result limit into SellerApplicationDirectoryService.
+- Preserved GET /admin/seller-applications, existing security-filter enforcement, status normalization, case-insensitive owner/email/shop search, wildcard escaping for percent/underscore, response field names and 200-row newest-first cap.
+- Added focused tests for normalized filters, escaped search binding, result cap/order and unfiltered query shape; registered in backend CI.
+- No application state transitions, contact verification, seller application tokens, document handling, schema/Flyway or deployment changes.
