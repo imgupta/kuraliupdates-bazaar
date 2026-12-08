@@ -283,6 +283,7 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 - GET `/sellers/me/billing/payment-instructions`
   - Active instruction reads and admin instruction replacement/deactivation writes delegate to SellerBillingInstructionsService; seller-session and ROLE_ADMIN checks remain in the controller, and the deactivate-then-insert sequence remains transactional.
 - POST `/sellers/me/prepaid-topups/{topupId}/proof`, `/sellers/me/prepaid-topups/{topupId}/resubmit`
+  - Seller resubmission and admin request-for-information state transitions delegate to SellerPrepaidTopupReviewService; seller ownership and ROLE_ADMIN checks remain in the controller.
 - POST `/sellers/me/purchase-invoices/{invoiceId}/... ` operations are in SellerBusinessController (see above).
 - Admin billing: GET `/admin/seller-billing/topups`; GET `/admin/seller-billing/topups/{topupId}/proofs` and `/.../{proofId}`; POST `/admin/seller-billing/topups/{topupId}/decision`, `/request-info`; POST `/admin/seller-billing/invoices/generate`; PUT `/admin/seller-billing/payment-instructions`; PUT `/admin/seller-billing/sellers/{sellerId}/platform-fee` (creates an inactive DRAFT; body includes model, value, effectiveFrom, changeReason, evidenceReference; `active` is ignored); POST `/admin/seller-billing/sellers/{sellerId}/adjustments`; POST `/admin/seller-billing/invoices/{invoiceId}/credit-notes` and `/admin/seller-billing/invoices/{invoiceId}/debit-notes`.
 
