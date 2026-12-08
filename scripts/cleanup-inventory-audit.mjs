@@ -175,6 +175,7 @@ for (const name of expectedCounts.keys()) {
 const crosswalkSection = inventory
   .split('## 3A. Controller consumer, security and test crosswalk')[1]
   ?.split('## 3. API client modules')[0] || '';
+// A single canonical KEEP disposition ensures every controller row is counted; rationale belongs in the consumer/security/test/E2E cells.
 const crosswalkRows = [...crosswalkSection.matchAll(
   /^\| `([A-Za-z0-9]+Controller)` \| (\d+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| KEEP — no removal proposed without method-level negative proof \|$/gm,
 )].map(match => ({
