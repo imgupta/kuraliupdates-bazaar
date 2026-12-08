@@ -140,7 +140,7 @@ class SellerBillingInvoiceServiceTest {
         invoice.put("STATUS", "ISSUED");
         invoice.put("DUE_DATE", "2026-11-07");
         invoice.put("ISSUED_AT", "2026-11-01T10:00:00");
-        when(jdbc.queryForMap(contains("FROM SELLER_BILLING_INVOICES I JOIN SELLERS"), any(Object[].class))
+        when(jdbc.queryForMap(contains("FROM SELLER_BILLING_INVOICES I JOIN SELLERS"), any(Object[].class)))
                 .thenReturn(invoice);
         when(jdbc.queryForList(anyString(), any(Object[].class))).thenReturn(List.of());
 
