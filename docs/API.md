@@ -899,6 +899,11 @@ The admin service catalogue routes remain GET/POST `/admin/daily-help/services` 
 DailyHelpService owns catalogue reads and mutations; the existing admin API hooks, dashboard refresh, helper/service tabs and action workflows remain the callers. No routes or schema were changed.
 
 
+Admin payment-destination and complaint-policy routes require ROLE_ADMIN and a fresh AdminMfaFilter step-up. Controller methods now also enforce an authenticated UserEntity with ROLE_ADMIN for list, issue, COD settings and every mutation. Payment destination status filters are PENDING_VERIFICATION/VERIFIED/REJECTED/ALL; order issue filters are OPEN/IN_REVIEW/RESOLVED/CLOSED/ALL. Issue status writes lock the issue, record the authenticated admin email, and refresh the seller complaint suspension state.
+
+COD and UPI activation writes require explicit JSON Booleans (`enabled` and `active` respectively); missing or string values return 400 rather than silently disabling a setting. UPI activation remains limited to VERIFIED destinations. Destination review requires explicit `approve` and `activate` Booleans plus a nonblank 1–500 character reason; a rejected destination cannot be activated. The complaint suspension threshold must be an exact whole number from 1 through 50; fractional numeric JSON values are rejected rather than truncated. Threshold changes lock the configuration, append an audit row and recalculate seller suspension state transactionally.
+
+
 ## Admin seller location review
 
 The administrator-only **POST** `/admin/sellers/{sellerId}/location` route keeps its existing request and response contract. The request accepts optional numeric `latitude` and `longitude` together, Boolean `verified`, and optional `reason`. Coordinates must be finite and within latitude -90..90 and longitude -180..180; approving requires coordinates to exist. Rejection requires a nonblank reason, limited to 500 characters. The response retains `sellerId`, `latitude`, `longitude`, `locationVerified` and `reviewStatus`.
