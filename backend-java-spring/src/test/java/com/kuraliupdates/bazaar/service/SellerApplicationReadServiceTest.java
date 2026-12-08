@@ -34,7 +34,7 @@ class SellerApplicationReadServiceTest {
     }
 
     @Test
-    void adminReadReturnsApplicationProjectionWithoutTokenSecrets() {
+    void adminReadReturnsApplicationProjectionWithoutTokenSecrets() throws Exception {
         Map<String, Object> row = new java.util.LinkedHashMap<>();
         row.put("details", Map.of("shopName", "Kurali Store"));
         row.put("status", "IN_REVIEW");
