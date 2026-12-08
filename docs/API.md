@@ -221,7 +221,7 @@ Contact OTP send validates UUID leadId and is limited to 3/hour per lead; OTP va
 - GET `/admin/seller-registration/otp-settings/history`
 - PUT `/admin/seller-registration/otp-settings`
 
-**SellerServiceAreaController**: GET and PUT `/seller-service-area`. GET returns the configured service-area view; PUT is ADMIN-only and accepts `UpdateServiceAreaRequest(centerLatitude, centerLongitude, radiusKm, enabled)`. **SellerRegistrationDraftController**: GET, PUT and DELETE `/sellers/me/draft`; all operations resolve the user from the explicit bearer token. PUT accepts a non-empty JSON object and delegates the draft shape to `SellerRegistrationDraftService`; exact draft fields are service-defined.
+**SellerServiceAreaController**: GET and PUT `/seller-service-area`. GET returns the configured service-area view; PUT is ADMIN-only and accepts `UpdateServiceAreaRequest(centerLatitude, centerLongitude, radiusKm, enabled)`. **SellerRegistrationDraftController**: GET, PUT and DELETE `/sellers/me/draft`; all operations require an authenticated bearer session and derive userId from AuthService (no role restriction, because any authenticated account may prepare a seller application). PUT requires a nonempty JSON object, currentStep 1–4 and serialized safe JSON <=100,000 characters. The service recursively strips OTP/token/password/secret/session/cookie/authorization and file/image/photo/base64/dataURL/binary/document payload fields at every nested map/list depth. The wizard restores only steps 1–4 and uploaded files must be re-selected; drafts are deleted after successful application submission.
 
 ### Delivery and tracking
 
