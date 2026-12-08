@@ -69,7 +69,7 @@ class AdminMfaControllerTest {
                 new AdminMfaController.CodeRequest("123456"));
 
         assertEquals(List.of("AAAA-BBBB", "CCCC-DDDD"), response.getBody().get("recoveryCodes"));
-        assertEquals("true", response.getBody().get("success"));
+        assertEquals(Boolean.TRUE, response.getBody().get("success"));
         String cookie = response.getHeaders().getFirst(HttpHeaders.SET_COOKIE);
         assertNotNull(cookie);
         assertTrue(cookie.contains(AdminMfaController.STEP_UP_COOKIE + "=step-up-token"));
