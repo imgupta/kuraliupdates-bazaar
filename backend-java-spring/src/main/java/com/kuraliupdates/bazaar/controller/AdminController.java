@@ -26,6 +26,7 @@ import com.kuraliupdates.bazaar.service.DeliveryConfigurationService;
 import com.kuraliupdates.bazaar.service.AdminSellerLocationReviewService;
 import com.kuraliupdates.bazaar.service.AdminAccountManagementService;
 import com.kuraliupdates.bazaar.service.AdminSellerOperationsService;
+import com.kuraliupdates.bazaar.service.AdminAnalyticsService;
 import com.kuraliupdates.bazaar.repository.DailyHelpProfessionalRepository;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpProfessionalResponse;
 import org.springframework.data.domain.PageRequest;
@@ -70,6 +71,7 @@ public class AdminController {
     private final AdminSellerLocationReviewService adminSellerLocationReviewService;
     private final AdminAccountManagementService adminAccountManagementService;
     private final AdminSellerOperationsService adminSellerOperationsService;
+    private final AdminAnalyticsService adminAnalyticsService;
 
     @GetMapping("/buyers")
     @Operation(summary = "Get registered buyer accounts for the root admin")
@@ -102,63 +104,14 @@ public class AdminController {
 
     @GetMapping("/analytics/demand-trends")
     @Operation(summary = "Get admin analytics derived from current database records")
-    @Transactional(readOnly = true)
     public ResponseEntity<AdminAnalyticsResponse> getDemandAnalytics() {
-        List<SellerEntity> sellers = sellerRepository.findAll();
-        List<OrderEntity> orders = orderRepository.findAll();
-        Map<String, Long> productCounts = new HashMap<>();
-        productRepository.findAll().forEach(p -> productCounts.merge(p.getCategory(), 1L, Long::sum));
-
-        Map<String, Long> orderCounts = new HashMap<>();
-        Map<String, BigDecimal> revenue = new HashMap<>();
-        Map<String, Long> localitySellers = new HashMap<>();
-        Map<String, Long> localityProducts = new HashMap<>();
-        Map<String, Long> localityOrders = new HashMap<>();
-
-        sellers.forEach(s -> localitySellers.merge(s.getLocality(), 1L, Long::sum));
-        productRepository.findAll().forEach(p -> localityProducts.merge(p.getSeller().getLocality(), 1L, Long::sum));
-        BigDecimal totalGmv = BigDecimal.ZERO;
-        for (OrderEntity order : orders) {
-            String category = order.getSeller().getCategory();
-            orderCounts.merge(category, 1L, Long::sum);
-            BigDecimal amount = order.getTotalAmount() == null ? BigDecimal.ZERO : order.getTotalAmount();
-            revenue.merge(category, amount, BigDecimal::add);
-            totalGmv = totalGmv.add(amount);
-            localityOrders.merge(order.getDeliveryLocality(), 1L, Long::sum);
-        }
-
-        List<AdminAnalyticsResponse.CategoryMetric> categories = productCounts.entrySet().stream()
-                .map(e -> new AdminAnalyticsResponse.CategoryMetric(e.getKey(), e.getValue(),
-                        orderCounts.getOrDefault(e.getKey(), 0L), revenue.getOrDefault(e.getKey(), BigDecimal.ZERO)))
-                .sorted((a, b) -> Long.compare(b.productCount(), a.productCount()))
-                .toList();
-        List<AdminAnalyticsResponse.LocalityMetric> localities = localitySellers.keySet().stream()
-                .map(l -> new AdminAnalyticsResponse.LocalityMetric(l, localitySellers.getOrDefault(l, 0L),
-                        localityProducts.getOrDefault(l, 0L), localityOrders.getOrDefault(l, 0L)))
-                .sorted((a, b) -> Long.compare(b.productCount(), a.productCount()))
-                .toList();
-
-        return ResponseEntity.ok(new AdminAnalyticsResponse(
-                sellers.size(),
-                sellers.stream().filter(s -> "APPROVED".equalsIgnoreCase(s.getStatus())).count(),
-                productRepository.count(),
-                orders.size(),
-                totalGmv,
-                userRepository.findByRoleIgnoreCaseOrderByCreatedAtDesc("BUYER").size(),
-                deliveryAgentRepository.findByStatus("ACTIVE").size(),
-                categories,
-                localities));
+        return ResponseEntity.ok(adminAnalyticsService.getDemandAnalytics());
     }
 
     @GetMapping("/analytics/search-trends")
     @Operation(summary = "Get top database-backed buyer search trends")
     public ResponseEntity<List<AdminSearchTrendResponse>> getSearchTrends() {
-        LocalDateTime since = LocalDateTime.now().minusDays(30);
-        List<AdminSearchTrendResponse> trends = searchTrendRepository.findTopSearchesSince(since, PageRequest.of(0, 20))
-                .stream()
-                .map(metric -> new AdminSearchTrendResponse(metric.getQuery(), metric.getSearchCount()))
-                .toList();
-        return ResponseEntity.ok(trends);
+        return ResponseEntity.ok(adminAnalyticsService.getSearchTrends());
     }
 
     @GetMapping("/sellers/pending")
