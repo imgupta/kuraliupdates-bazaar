@@ -194,6 +194,10 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 - PATCH `/admin/seller-applications/{id}/documents/{documentId}/review`
 - GET `/admin/seller-applications/{id}/documents/{documentId}/download`
 
+All four operations require ROLE_ADMIN through `/admin/**` and the existing AdminMfaFilter session-bound step-up. Assignment and document-review audit actors are resolved from the authenticated `UserEntity.userId` (not `Authentication.getName()` or request data). Audit reads require an existing application and return at most 200 newest-first entries. Assignment accepts an optional `assignedTo`; a nonblank value must identify an active administrator account, while null/blank clears the assignment. Document review accepts only VERIFIED or REJECTED; rejection requires a nonblank reason up to 1,000 characters, and verification is allowed only when the document malware scan status is CLEAN. Both operations write application audit events transactionally.
+
+Document download scopes by both application ID and document ID and is available only after the scan status is CLEAN; missing/foreign documents return 404 and quarantined/failed documents return 409. The response is an attachment with the stored MIME type, a sanitized filename, `X-Content-Type-Options: nosniff` and `Cache-Control: no-store`.
+
 **SellerOnboardingLeadController**
 - POST `/seller-registration/leads/{leadId}/send-contact-otps`
 - POST `/seller-registration/leads/{leadId}/verify-contact`
