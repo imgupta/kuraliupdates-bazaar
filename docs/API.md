@@ -138,6 +138,7 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 | POST | `/sellers/me/purchase-invoices/{invoiceId}/post-to-inventory` | Post reviewed invoice to inventory |
 | POST | `/sellers/me/purchase-invoices/{invoiceId}/complete-review` | Complete invoice review |
 | GET | `/sellers/me/commercial-terms` | Read seller commercial terms |
+  - Commercial terms and commission ledger read projections delegate to SellerCommercialReadService; seller session ownership remains in the controller.
 | GET | `/sellers/me/subscription-invoices` | List subscription invoices |
 | GET | `/sellers/me/commission-ledger` | Read seller commission ledger |
 
