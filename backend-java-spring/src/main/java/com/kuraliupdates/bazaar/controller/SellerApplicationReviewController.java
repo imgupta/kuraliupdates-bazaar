@@ -1,6 +1,8 @@
 package com.kuraliupdates.bazaar.controller;
 
 import com.kuraliupdates.bazaar.service.SellerApplicationReviewService;
+import com.kuraliupdates.bazaar.entity.UserEntity;
+import com.kuraliupdates.bazaar.exception.ApiException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
@@ -22,7 +24,7 @@ public class SellerApplicationReviewController {
 
     @PatchMapping("/{id}/assignment")
     public Map<String,Object> assign(@PathVariable String id, @RequestBody Map<String,String> body, Authentication auth) {
-        return service.assign(id, body == null ? null : body.get("assignedTo"), auth.getName());
+        return service.assign(id, body == null ? null : body.get("assignedTo"), actorId(auth));
     }
 
     @PatchMapping("/{id}/documents/{documentId}/review")
@@ -30,7 +32,15 @@ public class SellerApplicationReviewController {
                                               @RequestBody Map<String,String> body, Authentication auth) {
         return service.reviewDocument(id, documentId,
                 body == null ? null : body.get("decision"),
-                body == null ? null : body.get("reason"), auth.getName());
+                body == null ? null : body.get("reason"), actorId(auth));
+    }
+
+    private String actorId(Authentication authentication) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof UserEntity user)
+                || user.getUserId() == null || user.getUserId().isBlank()) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Authenticated administrator session is required");
+        }
+        return user.getUserId();
     }
 
     @GetMapping("/{id}/documents/{documentId}/download")
@@ -39,7 +49,7 @@ public class SellerApplicationReviewController {
         MediaType type;
         try { type = MediaType.parseMediaType(Objects.toString(file.get("type"),MediaType.APPLICATION_OCTET_STREAM_VALUE)); }
         catch (Exception ignored) { type = MediaType.APPLICATION_OCTET_STREAM; }
-        return ResponseEntity.ok().contentType(type)
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(type)
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
                         .filename((String)file.get("name"), StandardCharsets.UTF_8).build().toString())
                 .header("X-Content-Type-Options","nosniff")
