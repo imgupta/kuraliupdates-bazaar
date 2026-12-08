@@ -236,7 +236,7 @@ The buyer summary requires an authenticated principal with `ROLE_BUYER` and pass
 ### Admin order operations
 
 **AdminOrderController**
-- Read-only order directory, event history, internal-note listing and refund-list queries delegate to AdminOrderReadService. Internal-note creation and buyer/contact/address detail edits delegate to transactional AdminOrderSupportService. Checkout-group cancellation/stock restoration delegate to AdminOrderFulfillmentService. Item quantity, inventory and total recalculation delegate to transactional AdminOrderItemService. Root-admin authorization remains in the controller. Refund request/processing remain in the controller pending invariant-preserving extraction.
+- Read-only order directory, event history, internal-note listing and refund-list queries delegate to AdminOrderReadService. Internal-note creation and buyer/contact/address detail edits delegate to AdminOrderSupportService. Checkout-group cancellation/stock restoration delegate to AdminOrderFulfillmentService. Item quantity, inventory and total recalculation delegate to AdminOrderItemService. Refund request and processing, including snapshot-basis validation and commission-ledger reversal, delegate to transactional AdminOrderRefundService. Root-admin authorization remains in the controller.
 - PATCH `/admin/orders/{orderId}`
 - POST `/admin/orders/{orderId}/cancel`
 - PUT `/admin/orders/{orderId}/items`
