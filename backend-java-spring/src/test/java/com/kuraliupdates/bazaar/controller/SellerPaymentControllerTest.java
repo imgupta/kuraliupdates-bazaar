@@ -111,7 +111,9 @@ class SellerPaymentControllerTest {
 
         doThrow(new ApiException(HttpStatus.UNAUTHORIZED, "Unauthorized"))
                 .when(sellerService).getCurrentSeller("bad-token");
-        assertThrows(ResponseStatusException.class, () -> controller.payments("Bearer bad-token"));
+        ApiException invalidSession = assertThrows(ApiException.class,
+                () -> controller.payments("Bearer bad-token"));
+        assertEquals(HttpStatus.UNAUTHORIZED, invalidSession.getStatus());
 
         verifyNoInteractions(payments);
     }
