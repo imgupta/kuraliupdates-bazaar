@@ -32,7 +32,7 @@ class SellerRegistrationOtpConfigServiceTest {
         when(jdbc.queryForObject(eq(GET_SQL), any(RowMapper.class))).thenReturn(previous, updated);
         Map<String,Object> result = service.update(true, true, "admin-1");
         assertEquals(true, result.get("emailOtpEnabled"));
-        verify(jdbc).update(startsWith("INSERT INTO SELLER_REGISTRATION_OTP_CONFIG_AUDIT"), any(), any(), any(), any(), any(), any());
+        verify(jdbc).update(startsWith("INSERT INTO SELLER_REGISTRATION_OTP_CONFIG_AUDIT"), any(), any(), any(), any(), any(), any(), any());
         verify(jdbc).update(startsWith("UPDATE SELLER_REGISTRATION_OTP_CONFIG"), any(), any(), any(), any());
     }
 
