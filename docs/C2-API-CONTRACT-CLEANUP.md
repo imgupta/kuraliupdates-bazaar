@@ -738,3 +738,10 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Replaced `any[]`/`any | null` return contracts for admin buyer/seller/delivery directories, pending queues and analytics with explicit DTO types in `adminApi`.
 - Kept the backend response fields, endpoint paths, HTTP methods, fallback behavior and wire payloads unchanged. No new tests were added.
 - Remaining: other `any`-based operations in `adminApi` and other domain clients still require source-backed DTO reconciliation; this slice does not claim the entire frontend API is fully typed.
+
+### C2-088 — Keep admin order transactions at service boundaries (implemented; verification pending)
+
+- Removed redundant controller-level `@Transactional` and `@Transactional(readOnly = true)` wrappers from `AdminOrderController`.
+- Confirmed the five delegated use-case services (`AdminOrderReadService`, `AdminOrderSupportService`, `AdminOrderFulfillmentService`, `AdminOrderItemService`, `AdminOrderRefundService`) declare their own read/write transaction boundaries.
+- Kept route mappings, root-admin guard, actor propagation, request/response payloads and service transaction semantics unchanged. No new tests were added.
+- Source-reviewed all 41 controller classes represented in the operation matrix: none retains a `JdbcTemplate`/`NamedParameterJdbcTemplate` dependency or inline SQL statement; `AdminOrderController` was the remaining controller with transaction annotations and now delegates transaction ownership to its services.
