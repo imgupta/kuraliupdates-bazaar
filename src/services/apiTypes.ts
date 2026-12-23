@@ -400,3 +400,68 @@ export interface AdminDeliveryConfigurationRequest {
   addOrdersAfterRouteStartEnabled?: number | boolean;
   maxDeliveryWindowGapMins?: number | null;
 }
+
+export interface AdminOrderIssueResponse {
+  issueId: string;
+  orderId: string;
+  buyerEmail: string | null;
+  issueType: string;
+  description: string | null;
+  status: 'OPEN' | 'IN_REVIEW' | 'RESOLVED' | 'CLOSED';
+  priority: string | null;
+  firstResponseDueAt: string | null;
+  escalationDueAt: string | null;
+  escalatedAt: string | null;
+  sellerResponse: string | null;
+  sellerRespondedAt: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  sellerId: string;
+}
+
+export interface AdminComplaintSuspensionPolicyResponse {
+  threshold: number;
+  updatedBy: string | null;
+  updatedAt: string | null;
+  suspendedSellerCount: number;
+  unresolvedComplaintCount: number;
+}
+
+export interface AdminComplaintSuspensionPolicyHistoryEntry {
+  auditId: string;
+  previousThreshold: number;
+  newThreshold: number;
+  changedBy: string | null;
+  changedAt: string | null;
+}
+
+export interface AdminSellerDocumentMetadata {
+  documentId: string;
+  documentType: string;
+  fileName: string;
+  contentType: string;
+  fileSize: number;
+  verificationStatus: string;
+  scanStatus: string;
+  scanResult: string | null;
+  scannedAt: string | null;
+  uploadedAt: string | null;
+  verifiedAt: string | null;
+  rejectionReason: string | null;
+}
+
+export interface AdminSellerDocumentScanResponse {
+  success: boolean;
+  scanStatus: string;
+  message: string;
+}
+
+export interface AdminSellerDocumentVerificationResponse {
+  success: boolean;
+  verificationStatus: 'VERIFIED' | 'REJECTED';
+}
+
+export interface AdminOrderIssueStatusResponse {
+  issueId: string;
+  status: 'OPEN' | 'IN_REVIEW' | 'RESOLVED' | 'CLOSED';
+}
