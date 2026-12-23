@@ -21,7 +21,7 @@ public class SellerOnboardingLeadController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Map<String,Object> start(@RequestBody Map<String,String> body) {
+    public Map<String,Object> start(@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller owner contact details for registration lead", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerRegistrationLeadStart.class))) @RequestBody Map<String,String> body) {
         String rawEmail = body == null ? null : body.get("email");
         String rawPhone = body == null ? null : body.get("phone");
         String ownerName = body == null ? null : body.get("ownerName");
@@ -45,7 +45,7 @@ public class SellerOnboardingLeadController {
     }
 
     @PostMapping("/{leadId}/verify-contact")
-    public Map<String,Object> verifyContact(@PathVariable String leadId, @RequestBody Map<String,String> body) {
+    public Map<String,Object> verifyContact(@PathVariable String leadId, @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Email and phone OTP verification values", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerRegistrationContactOtpVerification.class))) @RequestBody Map<String,String> body) {
         validateLeadId(leadId);
         if (body == null) throw new ApiException(HttpStatus.BAD_REQUEST, "Contact OTP values are required");
         rateLimit.requireAllowed("seller-lead-verify", leadId, 10, Duration.ofMinutes(15));
@@ -53,7 +53,7 @@ public class SellerOnboardingLeadController {
     }
 
     @PostMapping("/{leadId}/callback")
-    public Map<String,Object> callback(@PathVariable String leadId, @RequestBody Map<String,Object> body) {
+    public Map<String,Object> callback(@PathVariable String leadId, @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Callback consent and preferred time", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerRegistrationCallbackRequest.class))) @RequestBody Map<String,Object> body) {
         validateLeadId(leadId);
         rateLimit.requireAllowed("seller-lead-callback", leadId, 2, Duration.ofDays(1));
         return leads.requestCallback(leadId, body != null && Boolean.TRUE.equals(body.get("consent")),
