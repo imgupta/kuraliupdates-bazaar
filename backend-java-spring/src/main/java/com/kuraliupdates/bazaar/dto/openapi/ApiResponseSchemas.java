@@ -26,137 +26,137 @@ public final class ApiResponseSchemas {
 
     @Schema(name = "AdminAccountStatusResult", description = "Result of an account status change.")
     public static class AdminAccountStatusResult {
-        public String userId;
-        public String accountStatus;
-        public String statusReason;
-        public LocalDateTime statusUpdatedAt;
-        public Boolean sessionsRevoked;
+        @Schema(description = "User identifier") public String userId;
+        @Schema(description = "Updated account status") public String accountStatus;
+        @Schema(description = "Reason for the current account status") public String statusReason;
+        @Schema(description = "Status update timestamp") public LocalDateTime statusUpdatedAt;
+        @Schema(description = "Whether existing sessions were revoked") public Boolean sessionsRevoked;
     }
 
     @Schema(name = "AdminAccountAuditEntry", description = "Audited account-management event.")
     public static class AdminAccountAuditEntry {
-        public String auditId;
-        public String actorUserId;
-        public String actorEmail;
-        public String targetUserId;
-        public String targetEmail;
-        public String action;
-        public String previousStatus;
-        public String newStatus;
-        public String reason;
-        public LocalDateTime occurredAt;
+        @Schema(description = "Audit event identifier") public String auditId;
+        @Schema(description = "Administrator user identifier") public String actorUserId;
+        @Schema(description = "Administrator email") public String actorEmail;
+        @Schema(description = "Target account identifier") public String targetUserId;
+        @Schema(description = "Target account email") public String targetEmail;
+        @Schema(description = "Audited action") public String action;
+        @Schema(description = "Status before the action") public String previousStatus;
+        @Schema(description = "Status after the action") public String newStatus;
+        @Schema(description = "Audit reason/details") public String reason;
+        @Schema(description = "Audit event timestamp") public LocalDateTime occurredAt;
     }
 
     @Schema(name = "AdminSellerLocationReviewResult", description = "Persisted seller coordinates and location-review state.")
     public static class AdminSellerLocationReviewResult {
-        public String sellerId;
-        public Object latitude;
-        public Object longitude;
-        public Boolean locationVerified;
-        public String reviewStatus;
+        @Schema(description = "Seller identifier") public String sellerId;
+        @Schema(description = "Persisted latitude; empty string when no coordinate is stored") public Object latitude;
+        @Schema(description = "Persisted longitude; empty string when no coordinate is stored") public Object longitude;
+        @Schema(description = "Whether seller location is verified") public Boolean locationVerified;
+        @Schema(description = "APPROVED or REJECTED") public String reviewStatus;
     }
 
     @Schema(name = "AdminDeliveryConfigurationView", description = "Current admin delivery radius, batching, pricing, payout and route settings.")
     public static class AdminDeliveryConfigurationView {
-        public BigDecimal nearbyRadiusKm;
-        public Integer maxSellersPerBatch;
-        public BigDecimal maxRouteKm;
-        public BigDecimal customerBaseFee;
-        public BigDecimal customerPerKmFee;
-        public BigDecimal riderBasePayout;
-        public BigDecimal riderPerKmPayout;
-        public Integer maxWaitMinutes;
-        public Integer batchEnabled;
-        public Integer flexibleFallback;
-        public Integer storePickupEnabled;
-        public Integer otpResendTimeoutSeconds;
-        public Integer estimatedDeliveryMins;
-        public Integer maxActiveOrders;
-        public Integer maxPickupStops;
-        public BigDecimal maxRouteDetourKm;
-        public Integer multiOrderBatchingEnabled;
-        public Integer independentCheckoutBatchingEnabled;
-        public Integer addOrdersAfterRouteStartEnabled;
-        public Integer maxDeliveryWindowGapMins;
-        public LocalDateTime updatedAt;
+        @Schema(description = "Configured nearby seller radius in kilometres") public BigDecimal nearbyRadiusKm;
+        @Schema(description = "Maximum sellers in one batch") public Integer maxSellersPerBatch;
+        @Schema(description = "Maximum route length in kilometres") public BigDecimal maxRouteKm;
+        @Schema(description = "Customer base delivery fee") public BigDecimal customerBaseFee;
+        @Schema(description = "Customer per-kilometre fee") public BigDecimal customerPerKmFee;
+        @Schema(description = "Rider base payout") public BigDecimal riderBasePayout;
+        @Schema(description = "Rider per-kilometre payout") public BigDecimal riderPerKmPayout;
+        @Schema(description = "Maximum rider wait in minutes") public Integer maxWaitMinutes;
+        @Schema(description = "Numeric 0/1 delivery batching flag") public Integer batchEnabled;
+        @Schema(description = "Numeric 0/1 flexible fallback flag") public Integer flexibleFallback;
+        @Schema(description = "Numeric 0/1 store-pickup flag") public Integer storePickupEnabled;
+        @Schema(description = "OTP resend timeout in seconds") public Integer otpResendTimeoutSeconds;
+        @Schema(description = "Estimated delivery minutes; null when no ETA is configured") public Integer estimatedDeliveryMins;
+        @Schema(description = "Maximum active rider orders") public Integer maxActiveOrders;
+        @Schema(description = "Maximum pickup stops") public Integer maxPickupStops;
+        @Schema(description = "Maximum route detour in kilometres") public BigDecimal maxRouteDetourKm;
+        @Schema(description = "Numeric 0/1 multi-order batching flag") public Integer multiOrderBatchingEnabled;
+        @Schema(description = "Numeric 0/1 independent-checkout batching flag") public Integer independentCheckoutBatchingEnabled;
+        @Schema(description = "Numeric 0/1 add-orders-after-start flag") public Integer addOrdersAfterRouteStartEnabled;
+        @Schema(description = "Maximum delivery-window gap in minutes") public Integer maxDeliveryWindowGapMins;
+        @Schema(description = "Last configuration update timestamp") public LocalDateTime updatedAt;
     }
 
     @Schema(name = "DailyHelpConfigurationView", description = "Current Daily Help turnaround buffer.")
     public static class DailyHelpConfigurationView {
-        public Integer turnaroundBufferMinutes;
+        @Schema(description = "Daily Help turnaround buffer in whole minutes") public Integer turnaroundBufferMinutes;
     }
 
     @Schema(name = "AdminOrderInternalNoteResult", description = "Created internal order support note.")
     public static class AdminOrderInternalNoteResult {
-        public String noteId;
-        public String note;
-        public String createdBy;
-        public LocalDateTime createdAt;
+        @Schema(description = "Created note identifier") public String noteId;
+        @Schema(description = "Internal support note text") public String note;
+        @Schema(description = "Administrator email") public String createdBy;
+        @Schema(description = "Note creation timestamp") public LocalDateTime createdAt;
     }
 
     @Schema(name = "PrivacyNoticeMetadata", description = "Published privacy notice version and contact metadata.")
     public static class PrivacyNoticeMetadata {
-        public String version;
-        public String privacyContact;
-        public String grievanceContact;
-        public String publicationStatus;
+        @Schema(description = "Published privacy notice version") public String version;
+        @Schema(description = "Privacy contact email or NOT_CONFIGURED") public String privacyContact;
+        @Schema(description = "Grievance contact email or NOT_CONFIGURED") public String grievanceContact;
+        @Schema(description = "Current notice publication/configuration status") public String publicationStatus;
     }
 
     @Schema(name = "PrivacyRequestView", description = "Privacy request visible to the authenticated data principal.")
     public static class PrivacyRequestView {
-        public String requestId;
-        public String type;
-        public String status;
-        public LocalDateTime requestedAt;
-        public LocalDateTime dueAt;
-        public LocalDateTime resolvedAt;
-        public String resolutionNote;
+        @Schema(description = "Privacy request identifier") public String requestId;
+        @Schema(description = "ACCESS, CORRECTION, ERASURE, WITHDRAW_CONSENT or GRIEVANCE") public String type;
+        @Schema(description = "OPEN, IN_REVIEW, COMPLETED or REJECTED") public String status;
+        @Schema(description = "Request creation timestamp") public LocalDateTime requestedAt;
+        @Schema(description = "Thirty-day response due timestamp") public LocalDateTime dueAt;
+        @Schema(description = "Resolution timestamp, if resolved") public LocalDateTime resolvedAt;
+        @Schema(description = "Resolution note") public String resolutionNote;
     }
 
     @Schema(name = "PrivacyRequestQueueItem", description = "Admin queue projection for a privacy request.")
     public static class PrivacyRequestQueueItem {
-        public String requestId;
-        public String userId;
-        public String type;
-        public String details;
-        public String status;
-        public LocalDateTime requestedAt;
-        public LocalDateTime dueAt;
+        @Schema(description = "Privacy request identifier") public String requestId;
+        @Schema(description = "Requesting user identifier") public String userId;
+        @Schema(description = "Privacy request type") public String type;
+        @Schema(description = "User-submitted request details") public String details;
+        @Schema(description = "Current request status") public String status;
+        @Schema(description = "Request creation timestamp") public LocalDateTime requestedAt;
+        @Schema(description = "Response due timestamp") public LocalDateTime dueAt;
     }
 
     @Schema(name = "PrivacyRequestMutationResult", description = "Acknowledgement or state-transition result for a privacy request.")
     public static class PrivacyRequestMutationResult {
-        public Boolean success;
-        public String requestId;
-        public String status;
-        public String requestedAt;
-        public String version;
-        public Boolean acknowledged;
+        @Schema(description = "Whether the request operation succeeded") public Boolean success;
+        @Schema(description = "Privacy request identifier when applicable") public String requestId;
+        @Schema(description = "Current request status when applicable") public String status;
+        @Schema(description = "Request creation timestamp when applicable") public String requestedAt;
+        @Schema(description = "Privacy notice version when acknowledging") public String version;
+        @Schema(description = "Whether the privacy notice was acknowledged") public Boolean acknowledged;
     }
 
     @Schema(name = "SellerRegistrationOtpSettingsView", description = "Current seller registration OTP channel settings and audit metadata.")
     public static class SellerRegistrationOtpSettingsView {
-        public Boolean emailOtpEnabled;
-        public Boolean mobileOtpEnabled;
-        public String updatedBy;
-        public LocalDateTime updatedAt;
+        @Schema(description = "Whether email OTP verification is enabled") public Boolean emailOtpEnabled;
+        @Schema(description = "Whether mobile OTP verification is enabled") public Boolean mobileOtpEnabled;
+        @Schema(description = "Administrator identifier who last changed the settings") public String updatedBy;
+        @Schema(description = "Last settings update timestamp") public LocalDateTime updatedAt;
     }
 
     @Schema(name = "BuyerProfileUpdateResult", description = "Buyer profile fields returned after root-admin update.")
     public static class BuyerProfileUpdateResult {
-        public String userId;
-        public String name;
-        public String email;
-        public String phone;
-        public String locality;
-        public String address;
-        public String formattedAddress;
+        @Schema(description = "Buyer user identifier") public String userId;
+        @Schema(description = "Buyer display name") public String name;
+        @Schema(description = "Buyer email") public String email;
+        @Schema(description = "Buyer mobile number") public String phone;
+        @Schema(description = "Buyer locality") public String locality;
+        @Schema(description = "Buyer postal address") public String address;
+        @Schema(description = "Buyer formatted address") public String formattedAddress;
     }
 
     @Schema(name = "SellerRegistrationOtpPublicRequirements", description = "Public registration OTP channel requirements.")
     public static class SellerRegistrationOtpPublicRequirements {
-        public Boolean emailOtpRequired;
-        public Boolean mobileOtpRequired;
+        @Schema(description = "Whether public seller registration requires email OTP") public Boolean emailOtpRequired;
+        @Schema(description = "Whether public seller registration requires mobile OTP") public Boolean mobileOtpRequired;
     }
 
 }
