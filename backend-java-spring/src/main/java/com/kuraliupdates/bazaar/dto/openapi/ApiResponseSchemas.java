@@ -66,17 +66,17 @@ public final class ApiResponseSchemas {
         public BigDecimal riderBasePayout;
         public BigDecimal riderPerKmPayout;
         public Integer maxWaitMinutes;
-        public Boolean batchEnabled;
-        public Boolean flexibleFallback;
-        public Boolean storePickupEnabled;
+        public Integer batchEnabled;
+        public Integer flexibleFallback;
+        public Integer storePickupEnabled;
         public Integer otpResendTimeoutSeconds;
         public Integer estimatedDeliveryMins;
         public Integer maxActiveOrders;
         public Integer maxPickupStops;
         public BigDecimal maxRouteDetourKm;
-        public Boolean multiOrderBatchingEnabled;
-        public Boolean independentCheckoutBatchingEnabled;
-        public Boolean addOrdersAfterRouteStartEnabled;
+        public Integer multiOrderBatchingEnabled;
+        public Integer independentCheckoutBatchingEnabled;
+        public Integer addOrdersAfterRouteStartEnabled;
         public Integer maxDeliveryWindowGapMins;
         public LocalDateTime updatedAt;
     }
