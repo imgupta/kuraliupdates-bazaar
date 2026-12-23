@@ -822,3 +822,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Updated API and operation-matrix descriptions to match the state machine. No schema, financial ledger, product pricing, seller ownership or test-case changes.
 - This source-level correction has not been validated by a local build or workflow in this session; do not mark it as runtime-verified.
 
+### C2-099 — Serialize seller invoice mutations and enforce current approval at stock posting (implemented; CI verification pending)
+
+- Seller upload now locks and rechecks the SELLERS row before replacing/inserting the seller's unposted invoice, serializing concurrent first uploads as well as replacements.
+- OCR retry now locks the seller-owned invoice row before checking state/lines and inserting extracted rows, preventing concurrent retries from duplicating draft lines.
+- Manual line addition, line review, skip and complete-review lock the seller-owned invoice header and require NEEDS_REVIEW. Review updates retain the PENDING conditional transition and verify exactly one row changed.
+- Inventory publication locks the invoice header before selecting confirmed/unlinked rows, rechecks the seller's current APPROVED status, and conditionally links only the expected invoice's still-confirmed/unlinked line. The shared header lock serializes posting against review/skip/completion and prevents duplicate product creation from concurrent post requests.
+- No new test cases, schema/migration changes, external provider changes, or deployed-environment changes.
+
