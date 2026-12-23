@@ -56,6 +56,7 @@ public class SellerOnboardingLeadController {
     }
 
     @PostMapping("/{leadId}/callback")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller registration callback acknowledgement", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerRegistrationCallbackResult.class)))
     public Map<String,Object> callback(@PathVariable String leadId, @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Callback consent and preferred time", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerRegistrationCallbackRequest.class))) @RequestBody Map<String,Object> body) {
         validateLeadId(leadId);
         rateLimit.requireAllowed("seller-lead-callback", leadId, 2, Duration.ofDays(1));
