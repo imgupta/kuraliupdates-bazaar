@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 /** Source-derived response projections for endpoints that retain Map-based service results. */
 public final class ApiResponseSchemas {
@@ -300,95 +301,95 @@ public final class ApiResponseSchemas {
 
     @Schema(name = "SellerApplicationCommandResult", description = "Result of creating or resuming a seller application.")
     public static class SellerApplicationCommandResult {
-        public String applicationId;
-        public String status;
-        public String sellerAccessToken;
-        public String message;
+        @Schema(description = "Seller application identifier") public String applicationId;
+        @Schema(description = "Current application status") public String status;
+        @Schema(description = "One-time-readable continuation token; only its hash is stored") public String sellerAccessToken;
+        @Schema(description = "Optional creation guidance") public String message;
     }
 
     @Schema(name = "SellerApplicationView", description = "Seller application details and current review state. Details retains application-specific form properties.")
     public static class SellerApplicationView {
-        public String applicationId;
-        public Map<String, Object> details;
-        public String status;
-        public String statusReason;
-        public String assignedTo;
-        public LocalDateTime updatedAt;
+        @Schema(description = "Seller application identifier") public String applicationId;
+        @Schema(description = "Application-specific seller form properties") public Map<String, Object> details;
+        @Schema(description = "Current application status") public String status;
+        @Schema(description = "Admin status reason") public String statusReason;
+        @Schema(description = "Assigned administrator identifier") public String assignedTo;
+        @Schema(description = "Last application update timestamp") public LocalDateTime updatedAt;
     }
 
     @Schema(name = "SellerApplicationDirectoryItem", description = "Admin seller application queue row.")
     public static class SellerApplicationDirectoryItem {
-        public String applicationId;
-        public String ownerName;
-        public String email;
-        public String phone;
-        public String shopName;
-        public String status;
-        public String assignedTo;
-        public LocalDateTime updatedAt;
+        @Schema(description = "Seller application identifier") public String applicationId;
+        @Schema(description = "Applicant owner name") public String ownerName;
+        @Schema(description = "Applicant email") public String email;
+        @Schema(description = "Applicant phone") public String phone;
+        @Schema(description = "Store name") public String shopName;
+        @Schema(description = "Current application status") public String status;
+        @Schema(description = "Assigned administrator identifier") public String assignedTo;
+        @Schema(description = "Last application update timestamp") public LocalDateTime updatedAt;
     }
 
     @Schema(name = "SellerApplicationDocumentUploadResult", description = "Quarantined seller application document upload result.")
     public static class SellerApplicationDocumentUploadResult {
-        public String documentId;
-        public String documentType;
-        public String scanStatus;
-        public String verificationStatus;
-        public String message;
+        @Schema(description = "Uploaded document identifier") public String documentId;
+        @Schema(description = "Seller application document type") public String documentType;
+        @Schema(description = "Malware scan state") public String scanStatus;
+        @Schema(description = "Admin verification state") public String verificationStatus;
+        @Schema(description = "Upload/quarantine status notice") public String message;
     }
 
     @Schema(name = "SellerApplicationDocumentView", description = "Seller application document metadata; binary content is never included in this list projection.")
     public static class SellerApplicationDocumentView {
-        public String documentId;
-        public String documentType;
-        public String fileName;
-        public Long fileSize;
-        public String scanStatus;
-        public String verificationStatus;
-        public String rejectionReason;
-        public LocalDateTime uploadedAt;
+        @Schema(description = "Document identifier") public String documentId;
+        @Schema(description = "Document category") public String documentType;
+        @Schema(description = "Sanitized uploaded file name") public String fileName;
+        @Schema(description = "File size in bytes") public Long fileSize;
+        @Schema(description = "Malware scan state") public String scanStatus;
+        @Schema(description = "Admin verification state") public String verificationStatus;
+        @Schema(description = "Admin rejection reason, if rejected") public String rejectionReason;
+        @Schema(description = "Upload timestamp") public LocalDateTime uploadedAt;
     }
 
     @Schema(name = "SellerApplicationAssignmentResult", description = "Updated application administrator assignment.")
     public static class SellerApplicationAssignmentResult {
-        public String applicationId;
-        public String assignedTo;
+        @Schema(description = "Seller application identifier") public String applicationId;
+        @Schema(description = "Assigned administrator identifier; null when cleared") public String assignedTo;
     }
 
     @Schema(name = "SellerApplicationDocumentReviewResult", description = "Updated seller application document verification state.")
     public static class SellerApplicationDocumentReviewResult {
-        public String documentId;
-        public String verificationStatus;
-        public String rejectionReason;
+        @Schema(description = "Document identifier") public String documentId;
+        @Schema(description = "VERIFIED or REJECTED") public String verificationStatus;
+        @Schema(description = "Reason supplied when rejected") public String rejectionReason;
     }
 
     @Schema(name = "SellerRegistrationLeadStartResult", description = "Public seller registration lead creation result.")
     public static class SellerRegistrationLeadStartResult {
-        public Boolean success;
-        public String leadId;
-        public String status;
+        @Schema(description = "Whether the lead was started") public Boolean success;
+        @Schema(description = "Seller registration lead identifier") public String leadId;
+        @Schema(description = "Initial lead status") public String status;
     }
 
     @Schema(name = "SellerRegistrationOtpChallenge", description = "Contact verification channels and timing for seller registration.")
     public static class SellerRegistrationOtpChallenge {
-        public Boolean success;
-        public Boolean emailOtpRequired;
-        public Boolean mobileOtpRequired;
-        public Integer expiresInSeconds;
-        public Integer resendAfterSeconds;
+        @Schema(description = "Whether OTP challenge was created") public Boolean success;
+        @Schema(description = "Whether email verification is required") public Boolean emailOtpRequired;
+        @Schema(description = "Whether mobile verification is required") public Boolean mobileOtpRequired;
+        @Schema(description = "OTP validity period in seconds") public Integer expiresInSeconds;
+        @Schema(description = "Minimum resend delay in seconds") public Integer resendAfterSeconds;
     }
 
     @Schema(name = "SellerRegistrationLeadVerificationResult", description = "Contact verification completion result.")
     public static class SellerRegistrationLeadVerificationResult {
-        public Boolean success;
-        public String leadId;
-        public String status;
+        @Schema(description = "Whether contact verification succeeded") public Boolean success;
+        @Schema(description = "Seller registration lead identifier") public String leadId;
+        @Schema(description = "Updated lead status") public String status;
     }
 
     @Schema(name = "SellerRegistrationCallbackResult", description = "Callback request acknowledgement.")
     public static class SellerRegistrationCallbackResult {
-        public Boolean success;
-        public String message;
+        @Schema(description = "Whether callback consent was accepted") public Boolean success;
+        @Schema(description = "Callback acknowledgement") public String message;
     }
 
 }
