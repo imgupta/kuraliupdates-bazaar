@@ -24,14 +24,17 @@ public class SellerApplicationStatusService {
     @Transactional
     @SuppressWarnings("unchecked")
     public Map<String, Object> changeStatus(String id, String statusValue, String reasonValue, String actor) {
-        String next = statusValue == null ? "" : statusValue.toUpperCase(Locale.ROOT);
+        String next = statusValue == null ? "" : statusValue.trim().toUpperCase(Locale.ROOT);
         if (!Set.of("UNDER_REVIEW", "ACTION_REQUIRED", "APPROVED", "REJECTED").contains(next)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Unsupported application status");
         }
-        String reason = reasonValue;
+        String reason = reasonValue == null ? null : reasonValue.trim();
         if (("ACTION_REQUIRED".equals(next) || "REJECTED".equals(next))
                 && (reason == null || reason.isBlank())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "A reason is required for this status");
+        }
+        if (reason != null && reason.length() > 1000) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Status reason must be 1000 characters or fewer");
         }
         List<String> lockedStatuses = jdbc.queryForList(
                 "SELECT STATUS FROM SELLER_APPLICATIONS WHERE APPLICATION_ID=? FOR UPDATE",
