@@ -25,12 +25,11 @@ class SellerBillingControllerContractTest {
     private final SellerRepository sellers = mock(SellerRepository.class);
     private final SellerBillingInvoiceService invoices = mock(SellerBillingInvoiceService.class);
     private final AdminFinancialConfigurationService financial = mock(AdminFinancialConfigurationService.class);
-    private final SellerCreditPolicyService creditPolicy = mock(SellerCreditPolicyService.class);
     private final SellerBillingSummaryService billingSummary = mock(SellerBillingSummaryService.class);
     private final SellerPrepaidTopupDirectoryService topupDirectory = mock(SellerPrepaidTopupDirectoryService.class);
     private final SellerPrepaidTopupService topups = mock(SellerPrepaidTopupService.class);
     private final SellerBillingController controller = new SellerBillingController(authService, sellers, invoices,
-            financial, creditPolicy, billingSummary, topupDirectory, topups);
+            financial, billingSummary, topupDirectory, topups);
 
     private final UserEntity sellerUser = UserEntity.builder().userId("user-1")
             .email("seller@example.test").name("Seller").role("SELLER").build();
