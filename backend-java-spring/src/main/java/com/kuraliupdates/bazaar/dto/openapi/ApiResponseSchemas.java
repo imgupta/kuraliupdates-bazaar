@@ -50,8 +50,8 @@ public final class ApiResponseSchemas {
     @Schema(name = "AdminSellerLocationReviewResult", description = "Persisted seller coordinates and location-review state.")
     public static class AdminSellerLocationReviewResult {
         public String sellerId;
-        public BigDecimal latitude;
-        public BigDecimal longitude;
+        public Object latitude;
+        public Object longitude;
         public Boolean locationVerified;
         public String reviewStatus;
     }
@@ -152,4 +152,11 @@ public final class ApiResponseSchemas {
         public String address;
         public String formattedAddress;
     }
+
+    @Schema(name = "SellerRegistrationOtpPublicRequirements", description = "Public registration OTP channel requirements.")
+    public static class SellerRegistrationOtpPublicRequirements {
+        public Boolean emailOtpRequired;
+        public Boolean mobileOtpRequired;
+    }
+
 }
