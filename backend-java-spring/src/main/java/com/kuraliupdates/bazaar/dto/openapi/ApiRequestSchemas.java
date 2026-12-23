@@ -139,4 +139,107 @@ public final class ApiRequestSchemas {
         @Schema(description = "Reason required for a rejected document", example = "The document image is unreadable")
         public String reason;
     }
+
+    @Schema(name = "BuyerUtrSubmission", description = "Buyer-submitted UPI transfer reference for an order.")
+    public static class BuyerUtrSubmission {
+        @Schema(description = "Bank/UPI transaction reference", requiredMode = Schema.RequiredMode.REQUIRED, example = "UTR202612240001")
+        public String utrReference;
+        @Schema(description = "Client-generated idempotency key", requiredMode = Schema.RequiredMode.REQUIRED, example = "payment-utr-order-123-1")
+        public String idempotencyKey;
+    }
+
+    @Schema(name = "BuyerPaymentRefundRequest", description = "Buyer request for a payment refund.")
+    public static class BuyerPaymentRefundRequest {
+        @Schema(description = "Reason for requesting a refund", requiredMode = Schema.RequiredMode.REQUIRED, example = "Payment was debited but order was cancelled")
+        public String reason;
+    }
+
+    @Schema(name = "BuyerOrderIssueRequest", description = "Buyer report of an order/payment issue.")
+    public static class BuyerOrderIssueRequest {
+        @Schema(description = "Issue category", requiredMode = Schema.RequiredMode.REQUIRED, example = "PAYMENT_NOT_REFLECTED")
+        public String issueType;
+        @Schema(description = "Description of the issue", requiredMode = Schema.RequiredMode.REQUIRED, example = "UPI payment was debited but the order still shows awaiting payment")
+        public String description;
+    }
+
+    @Schema(name = "DeliveryAvailabilityUpdate", description = "Delivery partner availability flag.")
+    public static class DeliveryAvailabilityUpdate {
+        @Schema(description = "Whether the authenticated delivery partner is available for jobs", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
+        public Boolean available;
+    }
+
+    @Schema(name = "DeliveryOtpVerification", description = "Four-digit delivery handover OTP.")
+    public static class DeliveryOtpVerification {
+        @Schema(description = "Four numeric digits supplied by the customer", requiredMode = Schema.RequiredMode.REQUIRED, example = "1234", pattern = "^[0-9]{4}$")
+        public String otp;
+    }
+
+    @Schema(name = "SellerStoreAvailabilityUpdate", description = "Open/closed state for the authenticated seller store.")
+    public static class SellerStoreAvailabilityUpdate {
+        @Schema(description = "Whether the seller store is open for orders", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
+        public Boolean open;
+    }
+
+    @Schema(name = "SellerUnavailableOrderItem", description = "One order item and unavailable quantity.")
+    public static class SellerUnavailableOrderItem {
+        @Schema(description = "Order item identifier", requiredMode = Schema.RequiredMode.REQUIRED, example = "item-123")
+        public String itemId;
+        @Schema(description = "Positive unavailable quantity", requiredMode = Schema.RequiredMode.REQUIRED, example = "1", minimum = "1")
+        public Integer unavailableQuantity;
+    }
+
+    @Schema(name = "SellerUnavailableItemsRequest", description = "Unavailable item selection for an accepted seller order.")
+    public static class SellerUnavailableItemsRequest {
+        @Schema(description = "One or more unavailable order items", requiredMode = Schema.RequiredMode.REQUIRED)
+        public java.util.List<SellerUnavailableOrderItem> items;
+        @Schema(description = "Reason for unavailable items", requiredMode = Schema.RequiredMode.REQUIRED, example = "Supplier could not fulfil the selected quantity")
+        public String reason;
+    }
+
+    @Schema(name = "SellerRefundStartRequest", description = "Version of the buyer refund destination last revealed to the seller.")
+    public static class SellerRefundStartRequest {
+        @Schema(description = "Destination version returned by the audited reveal endpoint", requiredMode = Schema.RequiredMode.REQUIRED, example = "v1-20261224")
+        public String destinationVersion;
+    }
+
+    @Schema(name = "SellerRefundCompletionRequest", description = "External transfer reference for a seller-executed refund.")
+    public static class SellerRefundCompletionRequest {
+        @Schema(description = "Bank/UPI transfer reference", requiredMode = Schema.RequiredMode.REQUIRED, example = "UTR202612240001")
+        public String reference;
+    }
+
+    @Schema(name = "SellerRefundFailureRequest", description = "Seller confirmation that an external refund did not transfer.")
+    public static class SellerRefundFailureRequest {
+        @Schema(description = "Must be true only after confirming that no transfer occurred", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
+        public Boolean confirmsNoTransfer;
+        @Schema(description = "Reason the external transfer failed", example = "Bank rejected the transfer")
+        public String reason;
+    }
+
+    @Schema(name = "SellerRegistrationLeadStart", description = "Contact details for a seller-registration lead.")
+    public static class SellerRegistrationLeadStart {
+        @Schema(description = "Owner name, maximum 150 characters", example = "Aman Singh", maxLength = 150)
+        public String ownerName;
+        @Schema(description = "Email address, maximum 254 characters", example = "owner@example.in", maxLength = 254)
+        public String email;
+        @Schema(description = "Phone number; up to 30 submitted characters before normalization", example = "9876543210", maxLength = 30)
+        public String phone;
+    }
+
+    @Schema(name = "SellerRegistrationContactOtpVerification", description = "Email and phone OTPs sent for seller registration lead verification.")
+    public static class SellerRegistrationContactOtpVerification {
+        @Schema(description = "Email OTP", requiredMode = Schema.RequiredMode.REQUIRED, example = "123456")
+        public String emailOtp;
+        @Schema(description = "Phone OTP", requiredMode = Schema.RequiredMode.REQUIRED, example = "654321")
+        public String phoneOtp;
+    }
+
+    @Schema(name = "SellerRegistrationCallbackRequest", description = "Callback consent and preferred contact time.")
+    public static class SellerRegistrationCallbackRequest {
+        @Schema(description = "Explicit consent to receive a callback", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
+        public Boolean consent;
+        @Schema(description = "Preferred callback time", example = "Weekday afternoon")
+        public String preferredTime;
+    }
+
 }
