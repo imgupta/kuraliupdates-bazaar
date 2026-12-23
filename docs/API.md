@@ -183,6 +183,7 @@ Admin document list/download/scan/verification require ROLE_ADMIN through `/admi
 | PUT | `/admin/seller-applications/{id}` | Admin update application |
 | PUT | `/seller-applications/{id}` | Applicant-token application update |
   - Admin create/update and applicant-token update persistence, verified-contact immutability, state reopening and audit writes delegate to SellerApplicationCommandService.
+  - Admin create, update, upload, submit and status-transition audit actors are taken from the authenticated `UserEntity.userId`; malformed ADMIN principals are rejected rather than persisting `Authentication.getName()`.
 | GET | `/seller-applications/{id}` | Applicant-token application read |
   - The service validates the hashed, time-limited X-Seller-Application-Token using constant-time comparison and removes token metadata from the response.
 | GET | `/admin/seller-applications/{id}/documents` | Admin application documents |
@@ -361,6 +362,7 @@ POST `/admin/sellers/{sellerId}/subscription-invoices/{invoiceId}/record-payment
   - Admin billing generation and platform-fee proposal require ROLE_ADMIN plus the existing AdminMfaFilter step-up. Invoice generation accepts only the first day of a closed India-local month and is idempotent per seller/period; it includes unbilled commission, reversal, platform and delivery ledger sources, while the email outbox remains PENDING because no delivery provider is configured.
   - Seller platform-fee proposals require FIXED/PERCENTAGE, bounded value/precision, change reason and evidence reference. They are always saved as unapproved/inactive DRAFT regardless of the request `active` field. Financial configuration audit actor and top-up decision actor are resolved from the authenticated `UserEntity.userId`, not `Authentication.getName()`.
   - Request-info/resubmission and prepaid adjustment state/ledger writes delegate to SellerPrepaidTopupReviewService and SellerPrepaidAdjustmentService; admin/seller session and ownership checks remain in the controller.
+  - Payment-instruction, request-info, adjustment and credit-note audit actors are resolved from the authenticated `UserEntity.userId`; malformed ADMIN principals are rejected before the service is called.
 
 **AdminSellerFinancialReconciliationController**
 - GET `/admin/seller-financial-reconciliation/sellers`
