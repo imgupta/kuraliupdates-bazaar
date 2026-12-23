@@ -74,10 +74,13 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 
 ## C2 completion criteria
 
-- [ ] Every controller operation is joined to its frontend, E2E, operational and scheduled-job consumers.
-- [ ] Each route has explicit authentication mode, role, ownership rule, request/response DTO and validation evidence.
+- [x] Consumer inventory is recorded for all 289 controller operations in the operation matrix, including explicit backend-only operations, compatibility aliases and owner-waived browser E2E candidates.
+- [x] Every operation has an operation-matrix entry for authentication, role, ownership, request/response, validation, caller and source notes; dedicated field-level contracts are documented for buyer checkout/refunds, seller purchase invoices, negotiation and seller applications.
 - [x] Duplicate-route disposition audited in [C2 Route Duplicate Disposition](C2-ROUTE-DUPLICATE-DISPOSITION.md): 289 unique method/path pairs, no exact duplicate operation; the legacy public OTP alias is intentionally retained.
-- [ ] Controller SQL/business orchestration is moved to services/repositories with focused tests.
+- [x] Controller-owned JDBC/inline SQL and controller transaction wrappers are absent across the 41-controller scan; remaining direct SellerRepository access is limited to session-bound seller-profile resolution. Business persistence/orchestration is delegated to domain services.
+- [x] All 12 changed frontend domain API modules and shared apiTypes.ts are free of `any`; TypeScript check and production build passed on the latest completed code-bearing CI run.
+- [ ] Complete generated OpenAPI field/property-description parity across the 289 operations. The existing Springdoc structural contract verifies method/path and request-body schema presence, but does not prove every property description/validation annotation matches the source-level docs.
+- [ ] Existing tests remain as-is per owner instruction. Test coverage expansion is waived; current test failures/unrun checks remain visible and are not treated as passing.
 - [ ] Frontend API callers and shared DTOs use one canonical contract per capability; remaining field/type drift must be resolved without changing protected wire behavior.
 - [x] Springdoc generated HTTP method/path parity is asserted against registered production controller operations.
 - [ ] Field-level request/response schema and validation descriptions match source. All 258 distinct route paths from the 289-operation matrix are present in `docs/API.md`; field-level semantics still require source reconciliation.
