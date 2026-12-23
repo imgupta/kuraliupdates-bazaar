@@ -745,3 +745,10 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Confirmed the five delegated use-case services (`AdminOrderReadService`, `AdminOrderSupportService`, `AdminOrderFulfillmentService`, `AdminOrderItemService`, `AdminOrderRefundService`) declare their own read/write transaction boundaries.
 - Kept route mappings, root-admin guard, actor propagation, request/response payloads and service transaction semantics unchanged. No new tests were added.
 - Source-reviewed all 41 controller classes represented in the operation matrix: none retains a `JdbcTemplate`/`NamedParameterJdbcTemplate` dependency or inline SQL statement; `AdminOrderController` was the remaining controller with transaction annotations and now delegates transaction ownership to its services.
+
+### C2-089 — Type admin order API operations (implemented; frontend verification pending)
+
+- Added shared TypeScript contracts for the backend `OrderResponse` projection, order items, order history, internal notes and refund projections/results.
+- Replaced the corresponding admin order API `any` return types for order listing, detail updates, cancellation, item updates, history, notes and refund operations.
+- Kept endpoint paths, HTTP methods, request payloads, response field names and backend behavior unchanged. No test cases were added.
+- Remaining `any` return contracts in `adminApi` (complaints/payment destinations, seller documents, diagnostics, financial configuration and other support operations) remain for subsequent source-backed reconciliation.
