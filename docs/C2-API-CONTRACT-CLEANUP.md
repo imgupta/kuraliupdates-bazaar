@@ -773,3 +773,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Made the seller purchase-invoice response reader generic and replaced untyped parsed error payload handling with `unknown` plus safe narrowing. The module no longer uses `any` in its response parser or API signatures.
 - Kept existing endpoint paths, HTTP methods, payloads, uppercase JDBC projection keys, camel-case action responses and error messages unchanged.
 - No test cases were added. The seller purchase-invoice workspace still uses a local generic row adapter; migrating that UI state to these DTOs is separate from the API boundary work.
+
+
+### C2-093 — Type seller profile, registration, inventory, order-adjustment and discount API operations (implemented; frontend verification pending)
+
+- Added source-aligned shared TypeScript contracts for the seller profile projection, product request/response, seller discount request/response, seller registration draft and save result, seller onboarding status, seller document upload result, seller unavailable-item adjustment case/item, and decrypted refund-destination reveal.
+- Replaced sellerApi any return types, any arrays and Record<string, any> request signatures with explicit contracts across profile/address/availability, registration draft, document upload/list, product CRUD, seller order list/status, unavailable-item adjustment/refund lifecycle, and seller discounts.
+- Reused shared admin order and seller-document projections where the backend serializes the same OrderResponse and seller document metadata shape. Draft payloads remain Record<string, unknown> because the server intentionally stores a sanitized extensible draft object; this is not widened to any.
+- Kept every URL, HTTP method, request body, auth header, fallback and backend behavior unchanged. No test cases were added. Frontend typecheck/build on the exact final PR head remains the validation gate.
