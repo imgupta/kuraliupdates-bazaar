@@ -29,12 +29,14 @@ public class SellerBillingCompletionController {
     private final SellerBillingCreditNoteService creditNoteService;
 
     @GetMapping("/sellers/me/billing/payment-instructions")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Active seller payment instructions with masked bank account details", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerBillingPaymentInstructionView.class))))
     public List<Map<String,Object>> sellerInstructions(@RequestHeader(value="Authorization",required=false) String auth) {
         currentSeller(auth);
         return instructionsService.activeInstructions();
     }
 
     @PutMapping("/admin/seller-billing/payment-instructions")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Saved seller payment instruction", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerBillingPaymentInstructionSaveResult.class)))
     public Map<String, Object> saveInstructions(@RequestBody InstructionRequest request, Authentication actor) {
         UserEntity admin = requireAdmin(actor);
         return instructionsService.save(request == null ? null : request.method(),
@@ -45,6 +47,7 @@ public class SellerBillingCompletionController {
     }
 
     @PostMapping("/sellers/me/prepaid-topups/{topupId}/proof")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Uploaded top-up payment proof metadata", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerPrepaidTopupProofResult.class)))
     public Map<String, Object> uploadProof(@RequestHeader(value = "Authorization", required = false) String auth,
                                            @PathVariable String topupId, @RequestBody ProofRequest request) {
         SellerEntity seller = currentSeller(auth);
@@ -54,6 +57,7 @@ public class SellerBillingCompletionController {
     }
 
     @PostMapping("/admin/seller-billing/topups/{topupId}/request-info")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Top-up clarification request state", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerPrepaidTopupReviewStateResult.class)))
     public Map<String, Object> requestInfo(@PathVariable String topupId, @RequestBody NoteRequest request,
                                            Authentication actor) {
         UserEntity admin = requireAdmin(actor);
@@ -61,6 +65,7 @@ public class SellerBillingCompletionController {
     }
 
     @PostMapping("/sellers/me/prepaid-topups/{topupId}/resubmit")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller top-up clarification resubmission state", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerPrepaidTopupReviewStateResult.class)))
     public Map<String, Object> resubmit(@RequestHeader(value = "Authorization", required = false) String auth,
                                         @PathVariable String topupId, @RequestBody NoteRequest request) {
         SellerEntity seller = currentSeller(auth);
@@ -68,6 +73,7 @@ public class SellerBillingCompletionController {
     }
 
     @PostMapping("/admin/seller-billing/sellers/{sellerId}/adjustments")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Admin prepaid credit/debit adjustment", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerPrepaidAdjustmentResult.class)))
     public Map<String, Object> adjustment(@PathVariable String sellerId, @RequestBody AdjustmentRequest request,
                                           Authentication actor) {
         UserEntity admin = requireAdmin(actor);
@@ -76,6 +82,7 @@ public class SellerBillingCompletionController {
     }
 
     @PostMapping("/admin/seller-billing/invoices/{invoiceId}/credit-notes")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Issued credit note and prepaid restoration result", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerBillingCreditNoteResult.class)))
     public Map<String, Object> creditNote(@PathVariable String invoiceId,
                                           @RequestBody CreditNoteRequest request, Authentication actor) {
         UserEntity admin = requireAdmin(actor);
