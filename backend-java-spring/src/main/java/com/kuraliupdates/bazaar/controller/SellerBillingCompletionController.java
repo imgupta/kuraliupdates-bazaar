@@ -13,7 +13,6 @@ import com.kuraliupdates.bazaar.service.SellerBillingCreditNoteService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.util.*;
@@ -36,7 +35,6 @@ public class SellerBillingCompletionController {
     }
 
     @PutMapping("/admin/seller-billing/payment-instructions")
-    @Transactional
     public Map<String, Object> saveInstructions(@RequestBody InstructionRequest request, Authentication actor) {
         UserEntity admin = requireAdmin(actor);
         return instructionsService.save(request == null ? null : request.method(),
@@ -47,7 +45,6 @@ public class SellerBillingCompletionController {
     }
 
     @PostMapping("/sellers/me/prepaid-topups/{topupId}/proof")
-    @Transactional
     public Map<String, Object> uploadProof(@RequestHeader(value = "Authorization", required = false) String auth,
                                            @PathVariable String topupId, @RequestBody ProofRequest request) {
         SellerEntity seller = currentSeller(auth);
@@ -71,7 +68,6 @@ public class SellerBillingCompletionController {
     }
 
     @PostMapping("/admin/seller-billing/sellers/{sellerId}/adjustments")
-    @Transactional
     public Map<String, Object> adjustment(@PathVariable String sellerId, @RequestBody AdjustmentRequest request,
                                           Authentication actor) {
         UserEntity admin = requireAdmin(actor);
@@ -80,7 +76,6 @@ public class SellerBillingCompletionController {
     }
 
     @PostMapping("/admin/seller-billing/invoices/{invoiceId}/credit-notes")
-    @Transactional
     public Map<String, Object> creditNote(@PathVariable String invoiceId,
                                           @RequestBody CreditNoteRequest request, Authentication actor) {
         UserEntity admin = requireAdmin(actor);
