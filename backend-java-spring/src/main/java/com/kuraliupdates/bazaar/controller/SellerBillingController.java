@@ -35,12 +35,14 @@ public class SellerBillingController {
     private final SellerPrepaidTopupService topupService;
 
     @GetMapping("/sellers/me/billing")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller prepaid balance, charges, ledger, top-ups and invoices", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerBillingSummaryView.class)))
     public Map<String, Object> sellerBilling(@RequestHeader(value = "Authorization", required = false) String authorization) {
         SellerEntity seller = currentSeller(authorization);
         return billingSummaryService.sellerBilling(seller.getSellerId());
     }
 
     @PostMapping("/sellers/me/prepaid-topups")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Submitted prepaid top-up; no balance is credited until admin verification", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerPrepaidTopupSubmitResult.class)))
     public Map<String, Object> submitTopup(@RequestHeader(value = "Authorization", required = false) String authorization,
                                            @RequestBody TopupRequest request) {
         SellerEntity seller = currentSeller(authorization);
@@ -50,6 +52,7 @@ public class SellerBillingController {
     }
 
     @GetMapping("/admin/seller-billing/topups")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Admin prepaid top-up review queue", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerPrepaidTopupView.class))))
     public List<Map<String, Object>> adminTopups(@RequestParam(required = false) String status,
                                                  Authentication authentication) {
         requireAdmin(authentication);
@@ -57,6 +60,7 @@ public class SellerBillingController {
     }
 
     @PostMapping("/admin/seller-billing/topups/{topupId}/decision")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Top-up decision and prepaid credit result", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerPrepaidTopupDecisionResult.class)))
     public Map<String, Object> decideTopup(@PathVariable String topupId, @RequestBody TopupDecision request,
                                            Authentication authentication) {
         requireAdmin(authentication);
@@ -65,12 +69,14 @@ public class SellerBillingController {
     }
 
     @GetMapping("/sellers/me/billing/invoices")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller commercial statement invoice summaries", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerBillingInvoiceSummaryView.class))))
     public List<Map<String,Object>> sellerInvoices(@RequestHeader(value="Authorization", required=false) String authorization) {
         SellerEntity seller=currentSeller(authorization);
         return invoiceService.sellerInvoices(seller.getSellerId());
     }
 
     @GetMapping("/sellers/me/billing/invoices/{invoiceId}")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller commercial statement header and source lines", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerBillingInvoiceDetailView.class)))
     public Map<String, Object> sellerInvoiceDetail(@RequestHeader(value = "Authorization", required = false) String authorization,
                                                     @PathVariable String invoiceId) {
         SellerEntity seller = currentSeller(authorization);
@@ -98,6 +104,7 @@ public class SellerBillingController {
     }
 
     @PostMapping("/admin/seller-billing/invoices/generate")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Monthly invoice generation counts and identifiers", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerBillingInvoiceGenerationResult.class)))
     public Map<String,Object> generateInvoices(@RequestParam LocalDate periodStart,Authentication authentication) {
         requireAdmin(authentication);
         try { return invoiceService.generateMonthly(periodStart); }
@@ -105,6 +112,7 @@ public class SellerBillingController {
     }
 
     @PutMapping("/admin/seller-billing/sellers/{sellerId}/platform-fee")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Created inactive seller platform-fee draft", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerPlatformFeeDraftResult.class)))
     public Map<String,Object> configurePlatformFee(@PathVariable String sellerId,
             @RequestBody PlatformFeeRequest request, Authentication authentication) {
         requireAdmin(authentication);
