@@ -908,3 +908,9 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Admin status changes lock the application and conditionally update from the locked prior state. Assignment and document review/upload now serialize on the application/document rows; seller uploads recheck editable status under lock.
 - Expanded API docs with applicant capability-token, document scan, status transition, admin review and concurrency contracts. No schema changes or test-case edits.
 
+### C2-112 — Harden seller application submission and status payload validation (implemented; verification pending)
+
+- Seller agreement submission now returns a controlled 400 for a missing/null body instead of a null dereference.
+- Admin status values are trimmed and normalized; optional reasons are trimmed, ACTION_REQUIRED/REJECTED still require nonblank text, and all supplied reasons are bounded to 1,000 characters.
+- Updated the API reference. No schema or test-case changes.
+
