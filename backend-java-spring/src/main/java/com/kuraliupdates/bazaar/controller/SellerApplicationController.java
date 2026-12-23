@@ -125,7 +125,7 @@ public class SellerApplicationController {
              @RequestHeader("X-Seller-Application-Token") String token,
              @RequestBody Map<String,Object> body) {
         read(id,true,token);
-        if (!Boolean.TRUE.equals(body.get("agreementAccepted")))
+        if (body == null || !Boolean.TRUE.equals(body.get("agreementAccepted")))
             throw new ApiException(HttpStatus.BAD_REQUEST,"Seller must personally accept the seller agreement");
         return submitApplication(id,"SELLER",true,token);
     }
