@@ -735,3 +735,135 @@ export interface SellerOrderRefundDestinationRevealResponse {
   destinationVersion: string;
   [field: string]: string | null;
 }
+
+
+export interface AddressResponse {
+  addressId: string;
+  label: string | null;
+  addressLine1: string;
+  landmark: string | null;
+  formattedAddress: string | null;
+  placeId: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  isDefault: number | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface AddressRequest {
+  label?: string | null;
+  addressLine1: string;
+  landmark?: string | null;
+  formattedAddress?: string | null;
+  placeId?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  isDefault?: boolean | null;
+}
+
+export interface UserResponse {
+  userId: string;
+  email: string;
+  phone: string;
+  name: string;
+  role: string;
+  locality: string | null;
+  address: string | null;
+  addressLine1: string | null;
+  landmark: string | null;
+  formattedAddress: string | null;
+  placeId: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  isVerified: number;
+  isAdmin: number;
+  avatarUrl: string | null;
+  addresses: AddressResponse[];
+}
+
+export interface ProfileUpdateRequest {
+  name?: string | null;
+  phone?: string | null;
+  locality?: string | null;
+  address?: string | null;
+  addressLine1?: string | null;
+  landmark?: string | null;
+  formattedAddress?: string | null;
+  placeId?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+}
+
+export interface AuthProfileUpdateResponse {
+  success: boolean;
+  user?: UserResponse;
+  addresses?: AddressResponse[];
+  message?: string;
+}
+
+export interface BuyerOrderItemAdjustmentItem {
+  itemId: string;
+  productId: string;
+  title: string;
+  unavailableQuantity: number;
+  itemValueRemoved: number;
+}
+
+export interface BuyerOrderItemAdjustment {
+  batchId: string;
+  orderId: string;
+  status: string;
+  paymentMethod: string;
+  itemValueRemoved: number;
+  deliveryFeeRefund: number;
+  refundAmount: number;
+  adjustedTotalAmount: number;
+  destinationMasked: string | null;
+  refundReference: string | null;
+  reason: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  items: BuyerOrderItemAdjustmentItem[];
+}
+
+export type BuyerRefundDestinationRequest =
+  | { type: 'UPI'; upiId: string }
+  | { type: 'GPAY'; mobileNumber: string }
+  | { type: 'BANK'; accountHolderName: string; accountNumber: string; ifsc: string };
+
+export interface BuyerOrderPlacementResponse {
+  order: AdminOrderResponse;
+  deliveryOtp: string | null;
+}
+
+export interface BuyerMultiSellerOrderPlacementResponse {
+  checkoutGroupId: string;
+  orders: BuyerOrderPlacementResponse[];
+}
+
+export type BuyerCheckoutResponse = BuyerOrderPlacementResponse | BuyerMultiSellerOrderPlacementResponse;
+
+export interface DeliveryOrderTrackingResponse {
+  success: boolean;
+  orderId: string;
+  status: string;
+  buyerLatitude: number | null;
+  buyerLongitude: number | null;
+  buyerAddress: string | null;
+  buyerLocality: string | null;
+  sellerName: string | null;
+  sellerAddress: string | null;
+  sellerLocality: string | null;
+  sellerLatitude: number | null;
+  sellerLongitude: number | null;
+  deliveryOtp?: string;
+  agentId?: string;
+  agentName?: string;
+  agentVehicleType?: string;
+  agentVehicleNumber?: string;
+  agentPhone?: string;
+  agentLatitude?: number | null;
+  agentLongitude?: number | null;
+  agentLocationUpdatedAt?: string | null;
+}
