@@ -1,5 +1,6 @@
 package com.kuraliupdates.bazaar.controller;
 
+import com.kuraliupdates.bazaar.entity.UserEntity;
 import com.kuraliupdates.bazaar.repository.SellerRepository;
 import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.service.SellerBillingCreditNoteService;
@@ -37,7 +38,7 @@ class SellerBillingCreditNoteTest {
     private void admin() {
         when(actor.isAuthenticated()).thenReturn(true);
         doReturn(List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))).when(actor).getAuthorities();
-        when(actor.getName()).thenReturn("admin-1");
+        when(actor.getPrincipal()).thenReturn(UserEntity.builder().userId("admin-1").email("admin@example.test").role("ADMIN").build());
     }
 
     private void invoiceRows() {
