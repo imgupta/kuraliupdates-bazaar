@@ -677,3 +677,8 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Kept all HTTP mappings, bearer-session seller resolution, payloads, response mapping, transaction semantics and use-case service implementations unchanged. The transaction now starts at the use-case method rather than wrapping the HTTP adapter.
 - No schema, Flyway, financial ledger, inventory calculation, OCR provider, payment, deployment or staging data changes.
 - Existing controller delegation tests and the transactional service implementations remain the regression evidence; exact-head backend/frontend/E2E/security checks are rerun after this change.
+### C2-082 — Remove remaining seller controller persistence wiring and duplicate transaction boundary (implemented; exact-head validation pending)
+
+- Removed unused `SellerRepository` and `ProductRepository` constructor dependencies from `SellerController`; all seller inventory, profile, order, adjustment and discount operations already delegate to `SellerService` or `SellerOrderAdjustmentService`.
+- Removed the redundant controller-level read-only transaction from `GET /sellers/me/orders`; `SellerService.getOrders` already owns the read-only transaction.
+- No route, DTO, authentication, seller ownership, inventory, order lifecycle, pricing, financial ledger or deployment behavior changed. This is constructor/dependency cleanup only.
