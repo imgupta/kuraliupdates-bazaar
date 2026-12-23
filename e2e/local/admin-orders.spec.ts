@@ -128,7 +128,7 @@ test("admin order list filters by customer and status in the browser", async ({ 
   await expect(page.getByText("LOCAL-PAID-ORDER")).toBeVisible();
   await expect(page.getByText("LOCAL-COD-ORDER")).toHaveCount(0);
   await page.getByPlaceholder(/Search order ID, customer/).fill("");
-  await page.locator("select").filter({ has: page.locator('option[value="PLACED"]') }).selectOption("PLACED");
+  await page.locator("select").selectOption("PLACED");
   await expect(page.getByText("LOCAL-COD-ORDER")).toBeVisible();
 });
 
@@ -185,9 +185,15 @@ test("item quantity edit, history and internal notes use the expected admin orde
   page.once("dialog", dialog => dialog.accept());
   await card.getByRole("button", { name: "View change history" }).click();
 
-  page.once("dialog", dialog => dialog.accept("Private test note"));
-  page.once("dialog", dialog => dialog.accept());
+  let noteDialogCount = 0;
+  const noteDialogHandler = (dialog: import("@playwright/test").Dialog) => {
+    noteDialogCount++;
+    void dialog.accept(noteDialogCount === 1 ? "Private test note" : "");
+  };
+  page.on("dialog", noteDialogHandler);
   await card.getByRole("button", { name: "Internal notes" }).click();
+  page.off("dialog", noteDialogHandler);
+
 
   expect(calls.some(call => call.method === "PUT" && call.path.endsWith("/items") && call.body?.items?.[0]?.quantity === 3)).toBe(true);
   expect(calls.some(call => call.method === "GET" && call.path.endsWith("/history"))).toBe(true);
