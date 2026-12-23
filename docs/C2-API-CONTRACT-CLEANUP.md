@@ -65,7 +65,8 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - [ ] Duplicate route candidates are consolidated only where behavior and callers are proven equivalent.
 - [ ] Controller SQL/business orchestration is moved to services/repositories with focused tests.
 - [ ] Frontend API callers and shared DTOs use one canonical contract per capability.
-- [ ] `docs/API.md` and generated OpenAPI match source; no undocumented or stale routes remain.
+- [x] Springdoc generated HTTP method/path parity is asserted against registered production controller operations.
+- [ ] Request/response schema, validation descriptions and `docs/API.md` prose match source; no undocumented or stale routes remain.
 - [ ] Exact-head frontend, backend, security, E2E and documentation CI gates pass.
 
 ## Current limitations
@@ -687,3 +688,10 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Removed redundant controller-level `@Transactional` wrappers from the DeliveryController read and command handlers. `DeliveryService` already owns read-only transactions for current agent, dispatchable jobs, active route and assigned jobs, and write transactions for availability, claims, grouped claims and pickup confirmation.
 - Preserved all delivery route mappings, authenticated DELIVERY principal checks, agent identity/ownership validation, route locking, rider-before-order lock order, pickup transitions, response DTOs and service transaction semantics.
 - No delivery workflow, OTP, route planning, payout, schema, API payload or deployment behavior changed.
+### C2-081 — Runtime Springdoc route parity against registered controller mappings (implemented; focused and full backend verification passed)
+
+- Added `SpringdocOpenApiContractTest`, which starts the Spring Boot application with an isolated H2 test datasource, disables Flyway for the test context, enables Springdoc only in the test, and authenticates the documentation request as an ADMIN user.
+- The test reads the actual generated `/v3/api-docs` document and compares every generated HTTP method/path pair with Spring MVC's registered production `@RestController` mappings. It fails for either a missing registered operation or an undocumented generated operation; it does not maintain a duplicate hand-written route list.
+- Registered the test in the focused Maven regression selector. The focused regressions and full backend verification completed successfully on commit `80ae6cc0cd496339bfec4c7131476b0139a44fb6`.
+- Updated all 289 operation rows in `C2-OPERATION-CONTRACT-MATRIX.md` to distinguish proven generated route parity from the still-open request/response schema and description review. No hosted API-doc exposure, production setting, route, DTO, auth policy, schema, Flyway migration or deployment configuration was changed.
+- Remaining: per-operation request/response schema and `docs/API.md` prose reconciliation, plus 96 dedicated browser E2E flows identified in the operation matrix. These are not marked complete by route parity.
