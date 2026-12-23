@@ -1123,3 +1123,9 @@ The typed authentication and address request records also now carry field-level 
 - Added 11 named response schemas for seller application command/read/directory projections, quarantined document upload/list/review results, and seller registration lead start/OTP/verification/callback acknowledgements.
 - Bound them to 19 seller application, document-review and public registration-lead operations. The application read schema exposes only application details/status/assignment/update time; continuation-token hashes and expiry internals remain excluded. Document list projections expose metadata only, not binary document bytes.
 - Corrected the public lead-start response annotation to HTTP 201 and documented the callback response separately. No runtime response payloads changed.
+
+
+### C2-121 — Admin refund and financial commission response contracts
+
+- Added source-derived response models for admin order refund requests/processing and delivery commission configuration, and bound them to the three corresponding Map-returning operations.
+- The refund response distinguishes the requested amount, product commission-refund basis, state and external transaction reference; the commission response documents its configured rate and the notice that existing order snapshots remain unchanged.
