@@ -857,3 +857,9 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - The prior focused backend run compiled production sources and then reported failures in existing invoice/location service tests. No test files were edited or expanded per owner direction. The failures include mocks that do not stub the newly introduced row-lock queries and a location-validation assertion whose expected error precedence was restored by validating coordinate pairs before the explicit decision field.
 - Do not represent the focused test suite as passing. The next run will separately report production compilation and the existing test outcome.
 
+### C2-104 — Close controller persistence/service-boundary source scan (implemented; CI/source verification recorded)
+
+- Rechecked the 41 controller classes represented by the operation matrix for controller-owned `JdbcTemplate`/`NamedParameterJdbcTemplate`, inline SQL and controller-level transaction annotations. No controller-owned JDBC SQL or inline SQL was found; AdminOrderController was the only controller with transaction wrappers and those were removed in C2-088.
+- Reviewed the remaining direct `SellerRepository` dependencies in SellerBillingCompletionController, SellerBillingController, SellerBusinessController, SellerCreditPolicyController and SellerDocumentController. They are used only to resolve the seller profile from the authenticated user/session; billing, credit, invoice, product, document and policy operations delegate to their domain services. This keeps caller identity/ownership resolution at the HTTP boundary without leaving business persistence there.
+- The remaining controller responsibilities are HTTP binding, authenticated-principal/session extraction, role/step-up checks, actor propagation, and response mapping. No schema, route or financial-ledger changes.
+
