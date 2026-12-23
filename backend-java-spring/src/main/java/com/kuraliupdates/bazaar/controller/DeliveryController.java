@@ -14,7 +14,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
@@ -41,21 +40,18 @@ public class DeliveryController {
     }
 
     @GetMapping("/jobs/available")
-    @Transactional(readOnly = true)
     public ResponseEntity<List<AvailableDeliveryJobResponse>> getAvailableJobs(Authentication authentication) {
         UserEntity user = requireUser(authentication);
         return ResponseEntity.ok(deliveryService.availableJobs(user).stream().map(AvailableDeliveryJobResponse::from).toList());
     }
 
     @GetMapping("/route")
-    @Transactional(readOnly = true)
     @Operation(summary = "Get the authenticated rider's persisted active route and ordered stops")
     public ResponseEntity<Map<String, Object>> getCurrentRoute(Authentication authentication) {
         return ResponseEntity.ok(deliveryService.currentRoute(requireUser(authentication)));
     }
 
     @GetMapping("/jobs/mine")
-    @Transactional(readOnly = true)
     @Operation(summary = "Get active deliveries assigned to the authenticated delivery partner")
     public ResponseEntity<List<DeliveryJobResponse>> getMyAssignedJobs(Authentication authentication) {
         UserEntity user = requireUser(authentication);
@@ -63,7 +59,6 @@ public class DeliveryController {
     }
 
     @PostMapping("/jobs/{orderId}/claim")
-    @Transactional
     public ResponseEntity<DeliveryJobResponse> claimJob(
             @PathVariable String orderId,
             @RequestParam String agentId,
@@ -73,7 +68,6 @@ public class DeliveryController {
     }
 
     @PostMapping("/jobs/checkout/{checkoutGroupId}/claim")
-    @Transactional
     @Operation(summary = "Atomically claim every ready seller order in a route-feasible combined checkout")
     public ResponseEntity<List<DeliveryJobResponse>> claimCheckoutGroup(
             @PathVariable String checkoutGroupId,
@@ -85,7 +79,6 @@ public class DeliveryController {
     }
 
     @PostMapping("/jobs/{orderId}/confirm-pickup")
-    @Transactional
     @Operation(summary = "Confirm collection at one seller pickup stop")
     public ResponseEntity<DeliveryJobResponse> confirmSellerPickup(
             @PathVariable String orderId, Authentication authentication) {
