@@ -297,4 +297,98 @@ public final class ApiResponseSchemas {
         @Schema(description = "Pickup proof reference") public String pickupReference;
     }
 
+
+    @Schema(name = "SellerApplicationCommandResult", description = "Result of creating or resuming a seller application.")
+    public static class SellerApplicationCommandResult {
+        public String applicationId;
+        public String status;
+        public String sellerAccessToken;
+        public String message;
+    }
+
+    @Schema(name = "SellerApplicationView", description = "Seller application details and current review state. Details retains application-specific form properties.")
+    public static class SellerApplicationView {
+        public String applicationId;
+        public Map<String, Object> details;
+        public String status;
+        public String statusReason;
+        public String assignedTo;
+        public LocalDateTime updatedAt;
+    }
+
+    @Schema(name = "SellerApplicationDirectoryItem", description = "Admin seller application queue row.")
+    public static class SellerApplicationDirectoryItem {
+        public String applicationId;
+        public String ownerName;
+        public String email;
+        public String phone;
+        public String shopName;
+        public String status;
+        public String assignedTo;
+        public LocalDateTime updatedAt;
+    }
+
+    @Schema(name = "SellerApplicationDocumentUploadResult", description = "Quarantined seller application document upload result.")
+    public static class SellerApplicationDocumentUploadResult {
+        public String documentId;
+        public String documentType;
+        public String scanStatus;
+        public String verificationStatus;
+        public String message;
+    }
+
+    @Schema(name = "SellerApplicationDocumentView", description = "Seller application document metadata; binary content is never included in this list projection.")
+    public static class SellerApplicationDocumentView {
+        public String documentId;
+        public String documentType;
+        public String fileName;
+        public Long fileSize;
+        public String scanStatus;
+        public String verificationStatus;
+        public String rejectionReason;
+        public LocalDateTime uploadedAt;
+    }
+
+    @Schema(name = "SellerApplicationAssignmentResult", description = "Updated application administrator assignment.")
+    public static class SellerApplicationAssignmentResult {
+        public String applicationId;
+        public String assignedTo;
+    }
+
+    @Schema(name = "SellerApplicationDocumentReviewResult", description = "Updated seller application document verification state.")
+    public static class SellerApplicationDocumentReviewResult {
+        public String documentId;
+        public String verificationStatus;
+        public String rejectionReason;
+    }
+
+    @Schema(name = "SellerRegistrationLeadStartResult", description = "Public seller registration lead creation result.")
+    public static class SellerRegistrationLeadStartResult {
+        public Boolean success;
+        public String leadId;
+        public String status;
+    }
+
+    @Schema(name = "SellerRegistrationOtpChallenge", description = "Contact verification channels and timing for seller registration.")
+    public static class SellerRegistrationOtpChallenge {
+        public Boolean success;
+        public Boolean emailOtpRequired;
+        public Boolean mobileOtpRequired;
+        public Integer expiresInSeconds;
+        public Integer resendAfterSeconds;
+    }
+
+    @Schema(name = "SellerRegistrationLeadVerificationResult", description = "Contact verification completion result.")
+    public static class SellerRegistrationLeadVerificationResult {
+        public Boolean success;
+        public String leadId;
+        public String status;
+    }
+
+    @Schema(name = "SellerRegistrationCallbackResult", description = "Callback request acknowledgement.")
+    public static class SellerRegistrationCallbackResult {
+        public Boolean success;
+        public String message;
+    }
+
 }
