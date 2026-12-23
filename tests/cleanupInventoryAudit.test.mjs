@@ -43,11 +43,13 @@ test('persisted route manifest is complete and unique', () => {
 
 test('C2 operation matrix has no unresolved ownership, DTO, validation or backend-test evidence markers', () => {
   const matrix = readFileSync('docs/C2-OPERATION-CONTRACT-MATRIX.md', 'utf8');
-  const lines = matrix.split('\\n');
+  const lines = matrix.split(String.fromCharCode(10));
   const header = lines.find(line => line.startsWith('| Method |'));
   assert.ok(header, 'C2 operation matrix header must exist');
   const columns = header.split('|').map(value => value.trim());
-  const rows = lines.filter(line => /^\\| (GET|POST|PUT|PATCH|DELETE) \\|/.test(line));
+  const isRouteRow = (line) => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
+    .some(method => line.startsWith('| ' + method + ' |'));
+  const rows = lines.filter(isRouteRow);
   assert.equal(rows.length, 289);
   for (const name of ['Resource ownership', 'Request/response contract', 'Validation evidence', 'Backend test evidence']) {
     const index = columns.indexOf(name);
@@ -61,7 +63,9 @@ test('all ten admin order operations have isolated local browser evidence', () =
   const matrix = readFileSync('docs/C2-OPERATION-CONTRACT-MATRIX.md', 'utf8');
   const browserTest = 'e2e/local/admin-orders.spec.ts';
   assert.ok(existsSync(browserTest), 'local admin order browser suite must exist');
-  const rows = matrix.split('\\n').filter(line => /^\\| (GET|POST|PUT|PATCH|DELETE) \\|/.test(line)
+  const isRouteRow = (line) => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
+    .some(method => line.startsWith('| ' + method + ' |'));
+  const rows = matrix.split(String.fromCharCode(10)).filter(line => isRouteRow(line)
     && line.includes('AdminOrderController.'));
   assert.equal(rows.length, 10);
   for (const row of rows) {
