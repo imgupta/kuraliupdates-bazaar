@@ -103,6 +103,7 @@ public class SellerController {
 
     @GetMapping("/me/order-adjustments")
     @Operation(summary = "List this seller's unavailable-item adjustments and seller-executed refunds")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller unavailable-item adjustment and refund history; destination details remain masked", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerOrderAdjustmentBatchView.class))))
     public ResponseEntity<List<java.util.Map<String,Object>>> getMyOrderAdjustments(
             @RequestHeader(value = "Authorization", required = false) String authorization) {
         return ResponseEntity.ok(orderAdjustmentService.sellerCases(bearerToken(authorization)));
@@ -110,6 +111,7 @@ public class SellerController {
 
     @PostMapping("/me/orders/{orderId}/unavailable-items")
     @Operation(summary = "Mark one or more order item quantities unavailable after seller acceptance")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Created unavailable-item adjustment batch", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerOrderAdjustmentBatchView.class)))
     public ResponseEntity<java.util.Map<String,Object>> markOrderItemsUnavailable(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String orderId,
@@ -129,6 +131,7 @@ public class SellerController {
 
     @PostMapping("/me/order-adjustments/{batchId}/refund/destination")
     @Operation(summary = "Reveal buyer refund destination after an explicit seller action; access is audited")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Audited buyer refund destination reveal; includes the submitted destination details", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerRefundDestinationRevealView.class)))
     public ResponseEntity<java.util.Map<String,Object>> revealOrderRefundDestination(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String batchId) {
@@ -136,6 +139,7 @@ public class SellerController {
     }
 
     @PostMapping("/me/order-adjustments/{batchId}/refund/start")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller refund moved to transfer-pending state", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerOrderAdjustmentBatchView.class)))
     public ResponseEntity<java.util.Map<String,Object>> startExternalOrderRefund(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String batchId,
@@ -145,6 +149,7 @@ public class SellerController {
     }
 
     @PostMapping("/me/order-adjustments/{batchId}/refund/complete")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller refund completion recorded with external reference", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerOrderAdjustmentBatchView.class)))
     public ResponseEntity<java.util.Map<String,Object>> completeExternalOrderRefund(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String batchId,
@@ -154,6 +159,7 @@ public class SellerController {
     }
 
     @PostMapping("/me/order-adjustments/{batchId}/refund/failed")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller refund failure recorded after confirmation that no transfer occurred", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerOrderAdjustmentBatchView.class)))
     public ResponseEntity<java.util.Map<String,Object>> failExternalOrderRefund(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String batchId,
