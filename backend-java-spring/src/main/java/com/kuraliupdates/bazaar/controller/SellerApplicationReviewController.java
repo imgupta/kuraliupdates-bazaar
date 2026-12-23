@@ -23,7 +23,7 @@ public class SellerApplicationReviewController {
     }
 
     @PatchMapping("/{id}/assignment")
-    public Map<String,Object> assign(@PathVariable String id, @RequestBody Map<String,String> body, Authentication auth) {
+    public Map<String,Object> assign(@PathVariable String id, @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Application assignment to an active admin user", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerApplicationAssignment.class))) @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Admin document verification decision and optional rejection reason", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerApplicationDocumentReview.class))) @RequestBody Map<String,String> body, Authentication auth) {
         return service.assign(id, body == null ? null : body.get("assignedTo"), actorId(auth));
     }
 
