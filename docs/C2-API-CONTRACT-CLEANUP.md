@@ -960,3 +960,10 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 
 - Added field-level OpenAPI descriptions/examples to OTP send/verify, profile update, saved-address and seller shop-address request records, retaining the existing bean-validation constraints and runtime request types.
 - No tests, routes, request deserialization, validation behavior, persistence or deployment settings changed.
+
+
+### C2-118 — Bind source-backed Map response projections (implemented; latest CI pending)
+
+- Added 14 named response projection schemas and bound them to 19 Map/list response operations across admin account/configuration/location review, admin order notes, privacy notice/requests and seller registration OTP settings.
+- Derived property names from service map construction and SQL aliases. Kept the public OTP requirement projection separate from the admin settings projection, and modeled nullable seller coordinates to reflect the actual empty-string response when no coordinate is stored.
+- No response payloads or runtime behavior changed; these are OpenAPI response annotations only. Remaining generic Map/list responses across the full 289-operation matrix still need source-backed response schema reconciliation.
