@@ -944,3 +944,13 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - The local mocked browser-contract suite also failed; test cases remain untouched per owner direction. These failures are not production compile failures and are not reported as passing.
 - No unresolved inline PR review threads remain. The two historical CodeQL regex findings are resolved/outdated and the current security scan is successful.
 - The remaining non-test limitation is generated OpenAPI property/description parity across all 289 operations. The operation matrix and API reference document the source-backed route contracts, but a complete generated property-level comparison is not claimed complete. Dynamic-map request bodies still need explicit schema modeling before generated OpenAPI can express every field accurately.
+
+
+### C2-116 — Bind explicit OpenAPI request schemas to legacy map-bound operations (implemented; latest CI not yet available)
+
+- Added 54 named schema models in `backend-java-spring/src/main/java/com/kuraliupdates/bazaar/dto/openapi/ApiRequestSchemas.java` and bound them to 55 map-based request operations across admin, buyer, seller, delivery, authentication, privacy, seller onboarding/review, seller returns and financial configuration controllers.
+- The schemas describe source-verified request keys, requiredness, examples and applicable limits/enums, including refund destinations, order adjustment/refund commands, seller application continuation/status, privacy requests, delivery OTP, admin delivery configuration and registration OTP settings.
+- Corrected dynamic privacy configuration to an object with string-valued additional properties and seller application form to a schema with the four required identity fields plus application-specific additional properties.
+- Added field descriptions/examples to existing Daily Help service/availability and seller product/discount request DTOs.
+- No controller runtime binding, service behavior, database schema, route, tests or deployment configuration changed.
+- This is request-schema coverage for the explicitly bound operations, not a claim of complete 289-operation OpenAPI parity. Generic Map/list response projections and response property/error descriptions remain open for source-backed reconciliation. The latest workflow status must be checked before claiming compile or generated-document verification.
