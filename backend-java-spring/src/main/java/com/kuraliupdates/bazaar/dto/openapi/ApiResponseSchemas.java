@@ -413,45 +413,45 @@ public final class ApiResponseSchemas {
 
     @Schema(name = "SellerOrderAdjustmentItemView", description = "Unavailable order item and value removed from the order.")
     public static class SellerOrderAdjustmentItemView {
-        public String itemId;
-        public String productId;
-        public String title;
-        public Integer unavailableQuantity;
-        public BigDecimal itemValueRemoved;
+        @Schema(description = "Order item identifier") public String itemId;
+        @Schema(description = "Product identifier") public String productId;
+        @Schema(description = "Product title") public String title;
+        @Schema(description = "Quantity marked unavailable by the seller") public Integer unavailableQuantity;
+        @Schema(description = "Value removed from the payable order total") public BigDecimal itemValueRemoved;
     }
 
     @Schema(name = "SellerOrderAdjustmentBatchView", description = "Seller view of an unavailable-item adjustment and external refund lifecycle. Full buyer destination details are excluded from this projection.")
     public static class SellerOrderAdjustmentBatchView {
-        public String batchId;
-        public String orderId;
-        public String buyerUserId;
-        public String status;
-        public String paymentMethod;
-        public BigDecimal itemValueRemoved;
-        public BigDecimal deliveryFeeRefund;
-        public BigDecimal refundAmount;
-        public BigDecimal adjustedTotalAmount;
-        public String destinationType;
-        public String destinationMasked;
-        public String destinationVersion;
-        public String refundReference;
-        public String reason;
-        public LocalDateTime createdAt;
-        public LocalDateTime updatedAt;
-        public List<SellerOrderAdjustmentItemView> items;
+        @Schema(description = "Adjustment batch identifier") public String batchId;
+        @Schema(description = "Order identifier") public String orderId;
+        @Schema(description = "Buyer account identifier") public String buyerUserId;
+        @Schema(description = "Adjustment/refund lifecycle status") public String status;
+        @Schema(description = "Original order payment method") public String paymentMethod;
+        @Schema(description = "Value removed for unavailable items") public BigDecimal itemValueRemoved;
+        @Schema(description = "Delivery fee refund amount") public BigDecimal deliveryFeeRefund;
+        @Schema(description = "Total external refund amount") public BigDecimal refundAmount;
+        @Schema(description = "Adjusted order total after item removal") public BigDecimal adjustedTotalAmount;
+        @Schema(description = "UPI, GPAY or BANK destination type") public String destinationType;
+        @Schema(description = "Masked buyer refund destination") public String destinationMasked;
+        @Schema(description = "Version of the buyer destination last revealed to the seller") public String destinationVersion;
+        @Schema(description = "External refund transfer reference") public String refundReference;
+        @Schema(description = "Seller unavailable-item reason") public String reason;
+        @Schema(description = "Adjustment creation timestamp") public LocalDateTime createdAt;
+        @Schema(description = "Last adjustment update timestamp") public LocalDateTime updatedAt;
+        @Schema(description = "Unavailable order items and removed values") public List<SellerOrderAdjustmentItemView> items;
     }
 
     @Schema(name = "SellerRefundDestinationRevealView", description = "Sensitive buyer refund destination returned only after an authenticated seller explicitly opens the audited reveal endpoint.")
     public static class SellerRefundDestinationRevealView {
-        public String type;
-        public String masked;
-        public LocalDateTime updatedAt;
-        public String destinationVersion;
-        public String upiId;
-        public String mobileNumber;
-        public String accountHolderName;
-        public String accountNumber;
-        public String ifsc;
+        @Schema(description = "Refund destination type: UPI, GPAY or BANK") public String type;
+        @Schema(description = "Masked refund destination") public String masked;
+        @Schema(description = "Buyer destination update timestamp") public LocalDateTime updatedAt;
+        @Schema(description = "Version required to start the external refund") public String destinationVersion;
+        @Schema(description = "Decrypted UPI ID when type is UPI") public String upiId;
+        @Schema(description = "Decrypted mobile number when type is GPAY") public String mobileNumber;
+        @Schema(description = "Decrypted bank account holder when type is BANK") public String accountHolderName;
+        @Schema(description = "Decrypted bank account number when type is BANK") public String accountNumber;
+        @Schema(description = "Decrypted IFSC when type is BANK") public String ifsc;
     }
 
 }
