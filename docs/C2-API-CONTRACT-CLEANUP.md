@@ -894,3 +894,9 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Removed the previous generic “field-level schema semantics and description parity remain open” placeholder from all operation rows. The matrix now identifies where the route-family source notes live.
 - This is a documentation cross-reference pass, not a claim that every generated OpenAPI property description has been reconciled. Generated OpenAPI field-description parity remains a distinct open verification task.
 
+### C2-110 — Document negotiation chat request and lifecycle contracts (implemented; verification pending)
+
+- Added field-level request and response documentation for chat open, message/offer, offer response, unread notifications and notification-read routes.
+- Documented active-role authorization, buyer/seller participant scoping, approved seller resolution, offer price precision/range, 24-hour offer window, row-lock serialization and checkout revalidation of accepted offers.
+- Clarified that the legacy `startingOfferPrice` request property is accepted but does not create an offer during chat open. No runtime behavior or test cases changed.
+
