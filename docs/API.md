@@ -688,7 +688,7 @@ The response contains `checkedAt`, `database` (`status`, `schema`), `identityChe
 
 ---
 
-## Source refresh and endpoint coverage (6 December 2026)
+## Source refresh and endpoint coverage (24 December 2026)
 
 **Verified source baseline:** `main` `54f1759003ffefe81627e7da8193e73dbf3d4d7c`. The existing route inventory above is retained; this refresh records the additional/current domain endpoints and implementation boundaries found in the controller tree. Paths below are application-relative; prepend `/api/v1` where the runtime context path is enabled. Exact DTO fields, security matcher, validation and response shape must be read from the linked controller/service/DTO; this index intentionally does not invent JSON schemas.
 
