@@ -76,18 +76,18 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 
 - [ ] Every controller operation is joined to its frontend, E2E, operational and scheduled-job consumers.
 - [ ] Each route has explicit authentication mode, role, ownership rule, request/response DTO and validation evidence.
-- [ ] Duplicate route candidates are consolidated only where behavior and callers are proven equivalent.
+- [x] Duplicate-route disposition audited in [C2 Route Duplicate Disposition](C2-ROUTE-DUPLICATE-DISPOSITION.md): 289 unique method/path pairs, no exact duplicate operation; the legacy public OTP alias is intentionally retained.
 - [ ] Controller SQL/business orchestration is moved to services/repositories with focused tests.
-- [ ] Frontend API callers and shared DTOs use one canonical contract per capability.
+- [ ] Frontend API callers and shared DTOs use one canonical contract per capability; remaining field/type drift must be resolved without changing protected wire behavior.
 - [x] Springdoc generated HTTP method/path parity is asserted against registered production controller operations.
-- [ ] Request/response schema, validation descriptions and `docs/API.md` prose match source; no undocumented or stale routes remain.
+- [ ] Field-level request/response schema and validation descriptions match source. All 258 distinct route paths from the 289-operation matrix are present in `docs/API.md`; field-level semantics still require source reconciliation.
 - [ ] Non-test correctness gates: exact-head source review, frontend/backend build, security scans, API/OpenAPI and documentation alignment. Any unrun or failing workflow remains explicitly reported; test-case expansion is owner-waived.
 
 ## Current limitations
 
 - The C1 inventory is a source annotation manifest and controller-level crosswalk, not a runtime route registry or method-level authorization proof.
 - All 289 source method/path operations now have matrix rows and the 41-controller consumer/security/test crosswalk is maintained separately. The matrix still marks generated OpenAPI parity and a number of dedicated browser E2E flows as pending; populated source/test references are not a claim of runtime route registration or browser verification.
-- Canonical frontend DTO/API consolidation, field-level request/response schema reconciliation, and duplicate-route disposition remain non-test work items. The purchase-invoice inventory posting extraction is implemented in `SellerPurchaseInvoiceInventoryService` (C2-041); the earlier C2-040 note that it remained in the controller is superseded by C2-041.
+- Canonical frontend DTO/API consolidation and field-level request/response schema reconciliation remain non-test work items. Duplicate-route disposition is complete and recorded in `C2-ROUTE-DUPLICATE-DISPOSITION.md`. The purchase-invoice inventory posting extraction is implemented in `SellerPurchaseInvoiceInventoryService` (C2-041); the earlier C2-040 note that it remained in the controller is superseded by C2-041.
 - The C2-001 change intentionally does not claim that the broader C2 criteria are complete.
 
 
