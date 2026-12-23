@@ -59,12 +59,6 @@ public class SellerPurchaseInvoiceIngestionService {
                         "Purchase bill upload is temporarily unavailable because malware scanning is not configured or reachable");
             }
         }
-        List<String> sellerStatuses = jdbc.queryForList(
-                "SELECT STATUS FROM SELLERS WHERE SELLER_ID=? FOR UPDATE",
-                String.class, seller.getSellerId());
-        if (sellerStatuses.isEmpty() || !"APPROVED".equalsIgnoreCase(sellerStatuses.get(0))) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Your shop must be approved before adding inventory");
-        }
         String hash = sha256(bytes);
         String invoiceId = "inv-" + UUID.randomUUID();
         String name = Optional.ofNullable(fileName).orElse("purchase-bill")
@@ -73,6 +67,12 @@ public class SellerPurchaseInvoiceIngestionService {
         SellerInvoiceLineParser.ParseResult parsed = parser.parse(extracted);
         String ocrStatus = parsed.lines().isEmpty() ? "MANUAL_REVIEW" : "EXTRACTED";
         try {
+        List<String> sellerStatuses = jdbc.queryForList(
+                "SELECT STATUS FROM SELLERS WHERE SELLER_ID=? FOR UPDATE",
+                String.class, seller.getSellerId());
+        if (sellerStatuses.isEmpty() || !"APPROVED".equalsIgnoreCase(sellerStatuses.get(0))) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Your shop must be approved before adding inventory");
+        }
             List<String> previousDrafts = jdbc.queryForList(
                     "SELECT INVOICE_ID FROM SELLER_PURCHASE_INVOICES WHERE SELLER_ID=? AND INVOICE_STATUS='NEEDS_REVIEW' FOR UPDATE",
                     String.class, seller.getSellerId());
