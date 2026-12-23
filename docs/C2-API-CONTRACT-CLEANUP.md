@@ -799,3 +799,18 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Typed live delivery tracking and negotiation chat/message/offer projections; removed the remaining explicit any response signatures from those domain clients.
 - Narrowed catalog health and delivery API error payloads from unknown without changing URLs, HTTP methods, payloads, status handling, fallbacks or business behavior.
 - Source scan of all 18 files under src/services/domains now finds no explicit any return signatures, Record<string, any> request contracts, any[] response signatures or as any casts. No new test cases were added; frontend typecheck/build on the exact final PR head remains pending.
+
+### C2-096 — Remove generic row reflection from seller purchase invoice workspace (implemented; frontend verification pending)
+
+- Replaced the workspace's union-plus-`Record<string, unknown>` field accessor with direct access to the exact uppercase JDBC projection properties and the explicitly camel-case `documentType`/`reviewMessage` fields defined by the shared invoice DTOs.
+- This removes runtime key fallback/reflection and makes invoice list, detail, item, commission-ledger and subscription-invoice rendering compile-time checked against their declared wire contracts.
+- Preserved the backend's serialized field names, screen behavior, seller ownership, review workflow, and inventory-posting safeguards. No endpoint or payload behavior changed.
+
+### C2-097 — Complete seller purchase-invoice request DTO and source-level contract reconciliation (implemented; frontend verification pending)
+
+- Added reusable `SellerPurchaseInvoiceManualItemRequest` and `SellerPurchaseInvoiceReviewRequest` DTOs and reused them in the seller purchase invoice API client instead of inline anonymous request shapes.
+- Added client-side validation matching the backend's manual-line name/quantity/cost bounds and review-line positive quantity/MRP/selling-price rules, including the selling-price-not-above-MRP rule. Server validation remains authoritative.
+- Expanded `docs/API.md` with source-verified request/response fields, route-specific validation, seller ownership, OCR/manual-review behavior, draft replacement, transaction boundaries, idempotency/conflict guidance, and the distinction between complete-review and inventory posting.
+- Corrected the operation matrix: all nine purchase-invoice browser E2E candidates are explicitly owner-waived and remain uncovered; the backend-only `complete-review` route has no current frontend caller (the earlier caller reference was inaccurate).
+- No test cases were added. Exact-head frontend build/typecheck and workflow evidence remain pending; no test or skipped check is represented as passing.
+
