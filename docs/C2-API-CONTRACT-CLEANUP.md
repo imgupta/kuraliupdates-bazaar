@@ -900,3 +900,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Documented active-role authorization, buyer/seller participant scoping, approved seller resolution, offer price precision/range, 24-hour offer window, row-lock serialization and checkout revalidation of accepted offers.
 - Clarified that the legacy `startingOfferPrice` request property is accepted but does not create an offer during chat open. No runtime behavior or test cases changed.
 
+### C2-111 — Serialize seller application continuation and review state transitions (implemented; verification pending)
+
+- Self-service create/resume now locks the authenticated user row so concurrent first submissions cannot create duplicate applications for one seller account.
+- Applicant edits validate the continuation token before locking, then revalidate under the application row lock; only DRAFT, IN_PROGRESS and ACTION_REQUIRED are editable. The update is additionally conditional on those states and checks exactly one row changed.
+- Seller submission validates the token before locking, rechecks state under the lock, and conditionally transitions only DRAFT/IN_PROGRESS to SUBMITTED.
+- Admin status changes lock the application and conditionally update from the locked prior state. Assignment and document review/upload now serialize on the application/document rows; seller uploads recheck editable status under lock.
+- Expanded API docs with applicant capability-token, document scan, status transition, admin review and concurrency contracts. No schema changes or test-case edits.
+
