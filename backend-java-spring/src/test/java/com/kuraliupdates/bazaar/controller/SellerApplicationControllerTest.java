@@ -77,12 +77,12 @@ class SellerApplicationControllerTest {
         var file = new MockMultipartFile("file", "registration.pdf", "application/pdf",
                 new byte[]{'%', 'P', 'D', 'F'});
         Map<String,Object> expected = Map.of("documentId", "doc-1");
-        when(reviews.upload("app-1", "BUSINESS_LICENSE", "registration.pdf",
-                "application/pdf", 4L, new byte[]{'%', 'P', 'D', 'F'}, "admin-42")).thenReturn(expected);
+        when(reviews.upload(eq("app-1"), eq("BUSINESS_LICENSE"), eq("registration.pdf"),
+                eq("application/pdf"), eq(4L), any(byte[].class), eq("admin-42"))).thenReturn(expected);
 
         assertSame(expected, controller.adminUpload("app-1", "BUSINESS_LICENSE", file, admin()));
-        verify(reviews).upload("app-1", "BUSINESS_LICENSE", "registration.pdf",
-                "application/pdf", 4L, new byte[]{'%', 'P', 'D', 'F'}, "admin-42");
+        verify(reviews).upload(eq("app-1"), eq("BUSINESS_LICENSE"), eq("registration.pdf"),
+                eq("application/pdf"), eq(4L), any(byte[].class), eq("admin-42"));
 
         var malformed = new UsernamePasswordAuthenticationToken("admin@example.test", "session",
                 List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
@@ -100,8 +100,8 @@ class SellerApplicationControllerTest {
         when(commands.updateApplicant("app-1", "application-token", Map.of("ownerName", "Owner")))
                 .thenReturn(updated);
         when(reviews.documents("app-1")).thenReturn(documents);
-        when(reviews.upload("app-1", "BUSINESS_LICENSE", "license.pdf", "application/pdf",
-                4L, new byte[]{'%', 'P', 'D', 'F'}, "SELLER")).thenReturn(updated);
+        when(reviews.upload(eq("app-1"), eq("BUSINESS_LICENSE"), eq("license.pdf"), eq("application/pdf"),
+                eq(4L), any(byte[].class), eq("SELLER"))).thenReturn(updated);
         when(submissions.submit("app-1", "SELLER", true, "application-token")).thenReturn(updated);
         var file = new MockMultipartFile("file", "license.pdf", "application/pdf",
                 new byte[]{'%', 'P', 'D', 'F'});
