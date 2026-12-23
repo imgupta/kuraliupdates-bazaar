@@ -54,7 +54,7 @@ class SpringdocOpenApiContractTest {
 
         JsonNode paths = objectMapper.readTree(document).path("paths");
         Set<String> generated = new TreeSet<>();
-        paths.propertyNames().forEachRemaining(pathName -> paths.path(pathName).fieldNames()
+        paths.propertyNames().forEach(pathName -> paths.path(pathName).fieldNames()
                 .forEachRemaining(method -> generated.add(method.toUpperCase() + " " + pathName)));
 
         Set<String> registered = new TreeSet<>();
