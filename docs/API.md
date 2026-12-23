@@ -1116,3 +1116,10 @@ The typed authentication and address request records also now carry field-level 
 - Added nine named response schemas for buyer seller-direct payment state/options, buyer order issues, buyer return eligibility/history, seller return cases and delivery return pickup jobs.
 - Bound these schemas to 19 buyer-payment and return lifecycle operations. Field names were copied from the service's `buyerView` projection and the return/payment SQL aliases; response types distinguish buyer history, seller review and delivery-partner views rather than exposing one overly broad response object.
 - These source-derived response models do not alter the runtime projections. Other generic response maps across the full operation matrix remain to be reconciled.
+
+
+### C2-120 — Seller application and registration lead response contracts
+
+- Added 11 named response schemas for seller application command/read/directory projections, quarantined document upload/list/review results, and seller registration lead start/OTP/verification/callback acknowledgements.
+- Bound them to 19 seller application, document-review and public registration-lead operations. The application read schema exposes only application details/status/assignment/update time; continuation-token hashes and expiry internals remain excluded. Document list projections expose metadata only, not binary document bytes.
+- Corrected the public lead-start response annotation to HTTP 201 and documented the callback response separately. No runtime response payloads changed.
