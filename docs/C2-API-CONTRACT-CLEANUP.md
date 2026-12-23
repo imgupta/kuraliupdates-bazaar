@@ -752,3 +752,10 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Replaced the corresponding admin order API `any` return types for order listing, detail updates, cancellation, item updates, history, notes and refund operations.
 - Kept endpoint paths, HTTP methods, request payloads, response field names and backend behavior unchanged. No test cases were added.
 - Remaining `any` return contracts in `adminApi` (complaints/payment destinations, seller documents, diagnostics, financial configuration and other support operations) remain for subsequent source-backed reconciliation.
+
+### C2-090 — Type admin diagnostics and account directory API contracts (implemented; frontend verification pending)
+
+- Added shared TypeScript types for the read-only diagnostics response (database/identity/table-count/Flyway sections) and the unified admin account directory projection.
+- Replaced the `any` return types for `getAdminDiagnostics` and `getAdminAccounts` with those explicit contracts.
+- No endpoint, payload, authorization or backend behavior changed; no test cases were added.
+- `adminApi` still has 16 `any` return signatures. They are limited to the remaining complaint/payment-destination, seller-document, buyer/account mutation/audit, demand analytics, delivery configuration and seller-location methods and require further source-backed DTO alignment.
