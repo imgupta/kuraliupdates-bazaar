@@ -163,8 +163,8 @@ jobs:
           cache: maven
       - name: Audit Flyway and runtime schema ownership references
         run: node scripts/audit-schema-ownership.mjs --check
-      # Compile production code before the focused regression suite. A fixture/mock
-      # failure must not hide whether the changed Java sources compile.
+      # Compile production code before test suites. Fixture failures must not hide
+      # production Java/TypeScript build results.
       - name: Compile backend production sources
         working-directory: backend-java-spring
         run: mvn --batch-mode --no-transfer-progress -DskipTests compile
