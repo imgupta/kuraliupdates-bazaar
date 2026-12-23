@@ -8,7 +8,6 @@ import com.kuraliupdates.bazaar.service.SellerPurchaseInvoiceReadService;
 import com.kuraliupdates.bazaar.service.SellerPurchaseInvoiceReviewService;
 import com.kuraliupdates.bazaar.service.SellerPurchaseInvoiceInventoryService;
 import com.kuraliupdates.bazaar.service.SellerPurchaseInvoiceIngestionService;
-import org.springframework.transaction.annotation.Transactional;
 import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.repository.SellerRepository;
 import com.kuraliupdates.bazaar.service.AuthService;
@@ -36,7 +35,6 @@ public class SellerBusinessController {
     private final SellerPurchaseInvoiceIngestionService purchaseInvoiceIngestionService;
 
     @PostMapping(value = "/sellers/me/purchase-invoices", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Transactional
     public ResponseEntity<Map<String, Object>> uploadInvoice(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam("file") MultipartFile file) throws IOException {
@@ -53,7 +51,6 @@ public class SellerBusinessController {
     }
 
     @PostMapping("/sellers/me/purchase-invoices/{invoiceId}/retry-ocr")
-    @Transactional
     public Map<String, Object> retryInvoiceOcr(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String invoiceId) {
@@ -95,7 +92,6 @@ public class SellerBusinessController {
     }
 
     @PostMapping("/sellers/me/purchase-invoices/{invoiceId}/post-to-inventory")
-    @Transactional
     public Map<String, Object> postToInventory(@RequestHeader(value = "Authorization", required = false) String authorization,
                                                @PathVariable String invoiceId) {
         SellerEntity seller = currentSeller(authorization);
