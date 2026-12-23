@@ -160,9 +160,4 @@ public class SellerApplicationController {
         }
         return user;
     }
-    private boolean signature(String mime,byte[] b) {
-        if("application/pdf".equals(mime)) return b.length>=4&&b[0]=='%'&&b[1]=='P'&&b[2]=='D'&&b[3]=='F';
-        if("image/png".equals(mime)) return b.length>=8&&(b[0]&255)==137&&b[1]==80&&b[2]==78&&b[3]==71;
-        return b.length>=3&&(b[0]&255)==255&&(b[1]&255)==216&&(b[2]&255)==255;
-    }
 }
