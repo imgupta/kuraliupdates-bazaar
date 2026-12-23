@@ -9,11 +9,13 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -65,16 +67,38 @@ class SpringdocOpenApiContractTest {
         });
 
         Set<String> registered = new TreeSet<>();
+        Set<String> missingSuccessResponses = new TreeSet<>();
+        Set<String> missingRequestBodySchemas = new TreeSet<>();
         handlerMapping.getHandlerMethods().forEach((mapping, handler) -> {
             if (!isProductionController(handler)) return;
             Set<String> patterns = mapping.getPatternValues();
             Set<String> methods = new LinkedHashSet<>();
             mapping.getMethodsCondition().getMethods().forEach(method -> methods.add(method.name()));
             if (methods.isEmpty()) return;
+            boolean requestBodyRequired = java.util.Arrays.stream(handler.getMethodParameters())
+                    .anyMatch(parameter -> parameter.hasParameterAnnotation(RequestBody.class));
             for (String pattern : patterns) {
                 for (String method : methods) {
-                    if (Set.of("GET", "POST", "PUT", "PATCH", "DELETE").contains(method)) {
-                        registered.add(method + " " + pattern);
+                    if (!Set.of("GET", "POST", "PUT", "PATCH", "DELETE").contains(method)) continue;
+                    String operationKey = method + " " + pattern;
+                    registered.add(operationKey);
+                    Object pathItemValue = paths.get(pattern);
+                    if (!(pathItemValue instanceof Map<?, ?> pathItem)) continue;
+                    Object operationValue = pathItem.get(method.toLowerCase(Locale.ROOT));
+                    if (!(operationValue instanceof Map<?, ?> operation)) continue;
+
+                    Object responseValue = operation.get("responses");
+                    boolean hasSuccessResponse = responseValue instanceof Map<?, ?> responses
+                            && responses.keySet().stream().anyMatch(code -> code.toString().matches("2\\d\\d"));
+                    if (!hasSuccessResponse) missingSuccessResponses.add(operationKey);
+
+                    if (requestBodyRequired) {
+                        Object bodyValue = operation.get("requestBody");
+                        boolean hasBodySchema = bodyValue instanceof Map<?, ?> requestBody
+                                && requestBody.get("content") instanceof Map<?, ?> content
+                                && content.values().stream().anyMatch(mediaValue ->
+                                        mediaValue instanceof Map<?, ?> media && media.containsKey("schema"));
+                        if (!hasBodySchema) missingRequestBodySchemas.add(operationKey);
                     }
                 }
             }
@@ -87,6 +111,8 @@ class SpringdocOpenApiContractTest {
 
         assertTrue(missing.isEmpty(), () -> "Springdoc is missing registered controller operations: " + missing);
         assertTrue(undocumented.isEmpty(), () -> "Springdoc contains operations without a production controller mapping: " + undocumented);
+        assertTrue(missingSuccessResponses.isEmpty(), () -> "Springdoc operations lack a 2xx response declaration: " + missingSuccessResponses);
+        assertTrue(missingRequestBodySchemas.isEmpty(), () -> "Springdoc operations with @RequestBody lack a generated request schema: " + missingRequestBodySchemas);
     }
 
     private boolean isProductionController(HandlerMethod handler) {
