@@ -11,7 +11,6 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.method.HandlerMethod;
-import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import java.util.LinkedHashSet;
@@ -55,8 +54,8 @@ class SpringdocOpenApiContractTest {
 
         JsonNode paths = objectMapper.readTree(document).path("paths");
         Set<String> generated = new TreeSet<>();
-        paths.fields().forEachRemaining(path -> path.getValue().fieldNames()
-                .forEachRemaining(method -> generated.add(method.toUpperCase() + " " + path.getKey())));
+        paths.propertyNames().forEachRemaining(pathName -> paths.path(pathName).fieldNames()
+                .forEachRemaining(method -> generated.add(method.toUpperCase() + " " + pathName)));
 
         Set<String> registered = new TreeSet<>();
         handlerMapping.getHandlerMethods().forEach((mapping, handler) -> {
