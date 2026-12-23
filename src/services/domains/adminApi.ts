@@ -1,3 +1,4 @@
+import type { AdminAccountAuditEntry, AdminAccountSessionRevocationResponse, AdminAccountStatusResponse, AdminBuyerUpdateResponse, AdminSellerLocationReviewResponse } from '../apiTypes';
 import type { AdminAccountDirectoryEntry, AdminDiagnosticsResponse } from '../apiTypes';
 import type { AdminOrderHistoryEntry, AdminOrderNote, AdminOrderNoteCreated, AdminOrderRefund, AdminOrderRefundResult, AdminOrderResponse } from '../apiTypes';
 import type { AdminAnalyticsResponse, AdminBuyerResponse, AdminDeliveryAgentResponse, AdminSearchTrendResponse, AdminSellerResponse } from '../apiTypes';
@@ -260,7 +261,7 @@ export const adminApi = {
       }
     },
 
-  async updateAdminBuyer(userId: string, payload: { name: string; email: string; phone: string; locality: string; address: string; formattedAddress: string }): Promise<any> {
+  async updateAdminBuyer(userId: string, payload: { name: string; email: string; phone: string; locality: string; address: string; formattedAddress: string }): Promise<AdminBuyerUpdateResponse> {
     const res = await fetch(`${API_BASE_URL}/admin/buyers/${encodeURIComponent(userId)}`, {
       method: 'PATCH',
       headers: { ...adminAuthHeaders(), 'Content-Type': 'application/json' },
@@ -364,7 +365,7 @@ export const adminApi = {
         return false;
       }
     },
-  async getDemandAnalytics(): Promise<any> {
+  async getDemandAnalytics(): Promise<AdminAnalyticsResponse> {
       try {
         const res = await fetch(`${API_BASE_URL}/admin/analytics/demand-trends`, {
           headers: adminAuthHeaders(),
@@ -392,7 +393,7 @@ export const adminApi = {
     return Array.isArray(data) ? data : [];
   },
 
-  async updateAdminAccountStatus(userId: string, status: 'ACTIVE' | 'SUSPENDED' | 'REVOKED', reason: string): Promise<any> {
+  async updateAdminAccountStatus(userId: string, status: 'ACTIVE' | 'SUSPENDED' | 'REVOKED', reason: string): Promise<AdminAccountStatusResponse> {
     const res = await fetch(`${API_BASE_URL}/admin/accounts/${encodeURIComponent(userId)}/status`, {
       method: 'POST',
       headers: { ...adminAuthHeaders(), 'Content-Type': 'application/json' },
@@ -403,7 +404,7 @@ export const adminApi = {
     return data;
   },
 
-  async revokeAdminAccountSessions(userId: string): Promise<any> {
+  async revokeAdminAccountSessions(userId: string): Promise<AdminAccountSessionRevocationResponse> {
     const res = await fetch(`${API_BASE_URL}/admin/accounts/${encodeURIComponent(userId)}/revoke-sessions`, {
       method: 'POST',
       headers: adminAuthHeaders(),
@@ -413,7 +414,7 @@ export const adminApi = {
     return data;
   },
 
-  async getAdminAccountAudit(userId: string): Promise<any[]> {
+  async getAdminAccountAudit(userId: string): Promise<AdminAccountAuditEntry[]> {
     const res = await fetch(`${API_BASE_URL}/admin/accounts/${encodeURIComponent(userId)}/audit`, {
       headers: adminAuthHeaders(),
       cache: 'no-store',
@@ -441,7 +442,7 @@ export const adminApi = {
     return data;
   },
 
-  async verifySellerLocation(sellerId: string, latitude: number, longitude: number, verified: boolean, reason = ''): Promise<any> {
+  async verifySellerLocation(sellerId: string, latitude: number, longitude: number, verified: boolean, reason = ''): Promise<AdminSellerLocationReviewResponse> {
     const res = await fetch(`${API_BASE_URL}/admin/sellers/${encodeURIComponent(sellerId)}/location`, {
       method: 'POST',
       headers: { ...adminAuthHeaders(), 'Content-Type': 'application/json' },
