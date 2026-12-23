@@ -41,19 +41,19 @@ public class AdminOrderController {
     }
 
     @PatchMapping("/{orderId}")
-    public OrderResponse updateDetails(@PathVariable String orderId, @RequestBody Map<String, String> body) {
+    public OrderResponse updateDetails(@PathVariable String orderId, @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Editable buyer contact and delivery address fields", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AdminOrderDetailsUpdate.class))) @RequestBody Map<String, String> body) {
         UserEntity actor = requireRootAdmin();
         return adminOrderSupportService.updateDetails(orderId, body, actor);
     }
 
     @PostMapping("/{orderId}/cancel")
-    public OrderResponse cancel(@PathVariable String orderId, @RequestBody(required = false) Map<String, String> body) {
+    public OrderResponse cancel(@PathVariable String orderId, @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Optional administrator cancellation reason", required = false, content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AdminOrderCancellation.class))) @RequestBody(required = false) Map<String, String> body) {
         UserEntity actor = requireRootAdmin();
         return adminOrderFulfillmentService.cancel(orderId, body, actor);
     }
 
     @PutMapping("/{orderId}/items")
-    public OrderResponse updateItems(@PathVariable String orderId, @RequestBody Map<String, Object> body) {
+    public OrderResponse updateItems(@PathVariable String orderId, @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Whole-number quantity update for every existing order item", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AdminOrderItemsUpdate.class))) @RequestBody Map<String, Object> body) {
         UserEntity actor = requireRootAdmin();
         return adminOrderItemService.updateItems(orderId, body, actor);
     }
@@ -71,7 +71,7 @@ public class AdminOrderController {
     }
 
     @PostMapping("/{orderId}/notes")
-    public Map<String,Object> addNote(@PathVariable String orderId,@RequestBody Map<String,String> body) {
+    public Map<String,Object> addNote(@PathVariable String orderId,@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Internal support note, 1–2,000 characters", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AdminOrderInternalNote.class))) @RequestBody Map<String,String> body) {
         UserEntity actor = requireRootAdmin();
         return adminOrderSupportService.addInternalNote(orderId, body, actor);
     }
@@ -84,7 +84,7 @@ public class AdminOrderController {
 
     @PostMapping("/{orderId}/refunds")
     public Map<String, Object> requestRefund(@PathVariable String orderId,
-                                             @RequestBody Map<String, String> body) {
+                                             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Refund amount, product commission basis and reason", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AdminOrderRefundRequest.class))) @RequestBody Map<String, String> body) {
         UserEntity actor = requireRootAdmin();
         return adminOrderRefundService.requestRefund(orderId, body, actor);
     }
@@ -92,7 +92,7 @@ public class AdminOrderController {
     @PostMapping("/{orderId}/refunds/{refundId}/processed")
     public Map<String, Object> markRefundProcessed(@PathVariable String orderId,
                                                     @PathVariable String refundId,
-                                                    @RequestBody Map<String, String> body) {
+                                                    @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Payment-provider transaction reference confirming refund processing", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AdminOrderRefundProcessed.class))) @RequestBody Map<String, String> body) {
         UserEntity actor = requireRootAdmin();
         return adminOrderRefundService.markRefundProcessed(orderId, refundId, body, actor);
     }
