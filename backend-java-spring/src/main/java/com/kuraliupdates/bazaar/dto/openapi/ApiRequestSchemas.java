@@ -368,4 +368,131 @@ public final class ApiRequestSchemas {
     }
 
 
+
+    @Schema(name = "AdminOrderDetailsUpdate", description = "Editable buyer contact and delivery address fields for an order.")
+    public static class AdminOrderDetailsUpdate {
+        @Schema(description = "Buyer name, maximum 150 characters", example = "Aman Singh", maxLength = 150)
+        public String buyerName;
+        @Schema(description = "Ten-digit buyer mobile number", example = "9876543210")
+        public String buyerPhone;
+        @Schema(description = "Buyer email, if supplied", example = "buyer@example.in", maxLength = 254)
+        public String buyerEmail;
+        @Schema(description = "Delivery address, maximum 500 characters", example = "House 12, Main Market", maxLength = 500)
+        public String deliveryAddress;
+        @Schema(description = "Delivery locality, maximum 150 characters", example = "Kurali", maxLength = 150)
+        public String deliveryLocality;
+    }
+
+    @Schema(name = "AdminOrderCancellation", description = "Optional reason recorded when an administrator cancels an eligible order.")
+    public static class AdminOrderCancellation {
+        @Schema(description = "Cancellation reason", maxLength = 500, example = "Customer requested cancellation")
+        public String reason;
+    }
+
+    @Schema(name = "AdminOrderItemQuantity", description = "Quantity update for one existing order item.")
+    public static class AdminOrderItemQuantity {
+        @Schema(description = "Existing order item identifier", requiredMode = Schema.RequiredMode.REQUIRED, example = "item-123")
+        public String itemId;
+        @Schema(description = "Whole-number quantity from 1 to 999", requiredMode = Schema.RequiredMode.REQUIRED, minimum = "1", maximum = "999", example = "2")
+        public Integer quantity;
+    }
+
+    @Schema(name = "AdminOrderItemsUpdate", description = "Complete quantity set for all existing order items; item IDs must be unique.")
+    public static class AdminOrderItemsUpdate {
+        @Schema(description = "One quantity entry for each existing order item", requiredMode = Schema.RequiredMode.REQUIRED)
+        public java.util.List<AdminOrderItemQuantity> items;
+    }
+
+    @Schema(name = "AdminOrderInternalNote", description = "Internal support note; not a buyer-visible message.")
+    public static class AdminOrderInternalNote {
+        @Schema(description = "Internal note text, 1–2,000 characters", requiredMode = Schema.RequiredMode.REQUIRED, minLength = 1, maxLength = 2000, example = "Customer confirmed delivery address by phone")
+        public String note;
+    }
+
+    @Schema(name = "AdminOrderRefundRequest", description = "Administrator refund request against a paid order.")
+    public static class AdminOrderRefundRequest {
+        @Schema(description = "Positive refund amount not exceeding the remaining refundable total", requiredMode = Schema.RequiredMode.REQUIRED, minimum = "0.01", example = "250.00")
+        public BigDecimal amount;
+        @Schema(description = "Product commission refund basis excluding GST and delivery; zero for delivery/other-only refunds", requiredMode = Schema.RequiredMode.REQUIRED, minimum = "0", example = "200.00")
+        public BigDecimal commissionRefundBasis;
+        @Schema(description = "Refund reason, maximum 500 characters", maxLength = 500, example = "Customer order cancellation")
+        public String reason;
+    }
+
+    @Schema(name = "AdminOrderRefundProcessed", description = "Payment-provider reference confirming an external refund transfer.")
+    public static class AdminOrderRefundProcessed {
+        @Schema(description = "Transaction reference, 1–150 characters", requiredMode = Schema.RequiredMode.REQUIRED, minLength = 1, maxLength = 150, example = "UTR202612240001")
+        public String transactionReference;
+    }
+
+    @Schema(name = "PrivacyNoticeAcknowledgement", description = "Acknowledgement of the published privacy notice.")
+    public static class PrivacyNoticeAcknowledgement {
+        @Schema(description = "Privacy notice version", requiredMode = Schema.RequiredMode.REQUIRED, example = "2026-11-16-v1")
+        public String version;
+        @Schema(description = "Language code: en, hi or pa", example = "en", allowableValues = {"en", "hi", "pa"})
+        public String language;
+    }
+
+    @Schema(name = "PrivacyRequestCreate", description = "Data principal privacy request.")
+    public static class PrivacyRequestCreate {
+        @Schema(description = "ACCESS, CORRECTION, ERASURE, WITHDRAW_CONSENT or GRIEVANCE", requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = {"ACCESS", "CORRECTION", "ERASURE", "WITHDRAW_CONSENT", "GRIEVANCE"}, example = "ACCESS")
+        public String type;
+        @Schema(description = "Request details, maximum 2,000 characters", maxLength = 2000)
+        public String details;
+    }
+
+    @Schema(name = "PrivacyRequestUpdate", description = "Admin resolution state and evidence note for a privacy request.")
+    public static class PrivacyRequestUpdate {
+        @Schema(description = "OPEN, IN_REVIEW, COMPLETED or REJECTED", requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = {"OPEN", "IN_REVIEW", "COMPLETED", "REJECTED"}, example = "COMPLETED")
+        public String status;
+        @Schema(description = "Resolution note; required when completing or rejecting; maximum 2,000 characters", maxLength = 2000, example = "Identity verified and requested data export delivered")
+        public String resolutionNote;
+    }
+
+    @Schema(name = "PrivacyComplianceConfigurationUpdate", description = "One or more approved privacy/compliance settings. Keys are restricted to the documented configuration allowlist.")
+    public static class PrivacyComplianceConfigurationUpdate {
+        @Schema(description = "SELLER_GST_REQUIRED, SELLER_FSSAI_REQUIRED_CATEGORIES, SELLER_GST_REQUIRED_CATEGORIES, MINIMUM_REGISTRATION_AGE, ALLOW_MINOR_REGISTRATION, PRIVACY_NOTICE_VERSION, PRIVACY_CONTACT_EMAIL, GRIEVANCE_CONTACT_EMAIL, SELLER_BILL_MALWARE_SCAN_ENABLED or SELLER_REGISTRATION_DOC_MALWARE_SCAN_ENABLED", requiredMode = Schema.RequiredMode.REQUIRED, example = "SELLER_GST_REQUIRED")
+        public String settingKey;
+        @Schema(description = "Configuration value; boolean settings accept true/false, minimum age accepts 18–100, all values max 2,000 characters", requiredMode = Schema.RequiredMode.REQUIRED, maxLength = 2000, example = "true")
+        public String settingValue;
+    }
+
+    @Schema(name = "AuthRegistrationCheck", description = "Contact identity and requested role for registration eligibility check.")
+    public static class AuthRegistrationCheck {
+        @Schema(description = "Email address", example = "buyer@example.in")
+        public String email;
+        @Schema(description = "Mobile number", example = "9876543210")
+        public String phone;
+        @Schema(description = "Requested role", allowableValues = {"BUYER", "SELLER", "DELIVERY", "DAILY_HELP"}, example = "SELLER")
+        public String role;
+    }
+
+    @Schema(name = "AuthPortalHandoffCreate", description = "Target registered role for a one-time portal handoff.")
+    public static class AuthPortalHandoffCreate {
+        @Schema(description = "A role already registered on the authenticated account", requiredMode = Schema.RequiredMode.REQUIRED, example = "SELLER")
+        public String role;
+    }
+
+    @Schema(name = "AuthPortalHandoffRedeem", description = "One-time portal handoff code.")
+    public static class AuthPortalHandoffRedeem {
+        @Schema(description = "Short-lived single-use handoff code", requiredMode = Schema.RequiredMode.REQUIRED, example = "one-time-code")
+        public String code;
+    }
+
+    @Schema(name = "AuthLogout", description = "Optional legacy bearer token for non-cookie clients; browser sessions should use the HttpOnly session cookie.")
+    public static class AuthLogout {
+        @Schema(description = "Legacy bearer token; optional when session cookie is present")
+        public String token;
+    }
+
+    @Schema(name = "AdminDeliveryCommissionUpdate", description = "Delivery commission proposal with audit reason and evidence.")
+    public static class AdminDeliveryCommissionUpdate {
+        @Schema(description = "Commission percentage, >=0 and <100 with at most four decimal places", requiredMode = Schema.RequiredMode.REQUIRED, minimum = "0", exclusiveMaximum = true, maximum = "100", example = "5.0000")
+        public BigDecimal rate;
+        @Schema(description = "Nonblank change reason", requiredMode = Schema.RequiredMode.REQUIRED, example = "Updated commercial agreement")
+        public String changeReason;
+        @Schema(description = "Evidence reference for the commercial approval", requiredMode = Schema.RequiredMode.REQUIRED, example = "AGREEMENT-2026-12")
+        public String evidenceReference;
+    }
+
 }
