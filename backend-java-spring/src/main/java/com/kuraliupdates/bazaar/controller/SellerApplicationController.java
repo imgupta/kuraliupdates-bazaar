@@ -8,7 +8,6 @@ import com.kuraliupdates.bazaar.service.SellerApplicationSubmissionService;
 import com.kuraliupdates.bazaar.service.SellerApplicationStatusService;
 import com.kuraliupdates.bazaar.service.SellerApplicationCommandService;
 import com.kuraliupdates.bazaar.service.SellerApplicationReviewService;
-import org.springframework.transaction.annotation.Transactional;
 import com.kuraliupdates.bazaar.entity.UserEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.*;
@@ -116,14 +115,12 @@ public class SellerApplicationController {
 
 
     @PostMapping("/admin/seller-applications/{id}/submit")
-    @Transactional
     public Map<String,Object> submit(@PathVariable String id,Authentication auth) {
         UserEntity admin = requireAdmin(auth);
         return submitApplication(id,admin.getUserId(),false,null);
     }
 
     @PostMapping("/seller-applications/{id}/submit")
-    @Transactional
     public Map<String,Object> sellerSubmit(@PathVariable String id,
              @RequestHeader("X-Seller-Application-Token") String token,
              @RequestBody Map<String,Object> body) {
@@ -134,7 +131,6 @@ public class SellerApplicationController {
     }
 
     @PatchMapping("/admin/seller-applications/{id}/status")
-    @Transactional
     public Map<String, Object> status(@PathVariable String id, @RequestBody Map<String, String> body,
                                       Authentication auth) {
         UserEntity admin = requireAdmin(auth);
