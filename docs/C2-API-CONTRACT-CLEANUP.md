@@ -974,3 +974,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Added nine source-derived response models for buyer payment options/state, order issues, return eligibility/history, seller return cases and delivery return pickup jobs.
 - Bound the models to 19 buyer-payment and return lifecycle operations. Field names and projection distinctions were derived from service maps and SQL aliases; buyer, seller and delivery response views remain separate.
 - No runtime response maps, business logic, route or test cases changed. Full 289-operation response parity remains open for the remaining generic Map/list projections.
+
+
+### C2-120 — Bind seller application and registration lead response schemas (implemented; latest CI pending)
+
+- Added 11 source-derived response models and bound them to 19 seller application, document-review and registration-lead operations.
+- Application read responses document details/status/reason/assignment/update time only; continuation-token hashes and expiry internals are excluded. Document listing is metadata-only and never exposes binary document data. Upload, document review, assignment and lead OTP/callback response keys were verified against service maps.
+- Corrected lead-start response documentation to HTTP 201 and documented callback acknowledgement. No runtime payloads, test cases or deployment settings changed.
+- Remaining response projection reconciliation is still open across the full 289-operation matrix.
