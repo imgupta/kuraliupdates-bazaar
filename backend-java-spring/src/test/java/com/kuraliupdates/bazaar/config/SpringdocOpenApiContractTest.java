@@ -33,6 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.driver-class-name=org.h2.Driver",
         "spring.datasource.username=sa",
         "spring.datasource.password=",
+        "spring.datasource.hikari.connection-init-sql=",
         "spring.flyway.enabled=false",
         "spring.jpa.hibernate.ddl-auto=none",
         "springdoc.api-docs.enabled=true",
