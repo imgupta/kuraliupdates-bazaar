@@ -106,6 +106,7 @@ public class SellerApplicationCommandService {
     @Transactional
     @SuppressWarnings("unchecked")
     public Map<String, Object> updateApplicant(String id, String token, Map<String, Object> body) {
+        applicationReadService.read(id, true, token);
         List<String> statuses = lockApplication(id);
         Map<String, Object> current = applicationReadService.read(id, true, token);
         if (!Set.of("DRAFT", "IN_PROGRESS", "ACTION_REQUIRED").contains(statuses.get(0))) {
