@@ -38,7 +38,7 @@ public class SellerBillingCompletionController {
     @PutMapping("/admin/seller-billing/payment-instructions")
     @Transactional
     public Map<String, Object> saveInstructions(@RequestBody InstructionRequest request, Authentication actor) {
-        requireAdmin(actor);
+        UserEntity admin = requireAdmin(actor);
         return instructionsService.save(request == null ? null : request.method(),
                 request == null ? null : request.label(), request == null ? null : request.payeeName(),
                 request == null ? null : request.upiId(), request == null ? null : request.bankName(),
@@ -59,7 +59,7 @@ public class SellerBillingCompletionController {
     @PostMapping("/admin/seller-billing/topups/{topupId}/request-info")
     public Map<String, Object> requestInfo(@PathVariable String topupId, @RequestBody NoteRequest request,
                                            Authentication actor) {
-        requireAdmin(actor);
+        UserEntity admin = requireAdmin(actor);
         return topupReviewService.requestInfo(topupId, request == null ? null : request.note(), admin.getUserId());
     }
 
@@ -74,7 +74,7 @@ public class SellerBillingCompletionController {
     @Transactional
     public Map<String, Object> adjustment(@PathVariable String sellerId, @RequestBody AdjustmentRequest request,
                                           Authentication actor) {
-        requireAdmin(actor);
+        UserEntity admin = requireAdmin(actor);
         return prepaidAdjustmentService.create(sellerId, request == null ? null : request.direction(),
                 request == null ? null : request.amount(), request == null ? null : request.reason(), admin.getUserId());
     }
@@ -83,7 +83,7 @@ public class SellerBillingCompletionController {
     @Transactional
     public Map<String, Object> creditNote(@PathVariable String invoiceId,
                                           @RequestBody CreditNoteRequest request, Authentication actor) {
-        requireAdmin(actor);
+        UserEntity admin = requireAdmin(actor);
         return creditNoteService.issue(invoiceId, request == null ? null : request.amount(),
                 request == null ? null : request.reason(),
                 request == null ? null : request.idempotencyKey(), admin.getUserId());
