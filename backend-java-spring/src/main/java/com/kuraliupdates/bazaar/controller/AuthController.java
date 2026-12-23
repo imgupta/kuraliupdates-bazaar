@@ -109,7 +109,7 @@ public class AuthController {
     @PostMapping("/portal-handoff")
     public ResponseEntity<Map<String, Object>> createPortalHandoff(
             @RequestHeader(value = "Authorization", required = false) String authorization,
-            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Target registered role for portal handoff", required = false, content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AuthPortalHandoffCreate.class))) @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Optional legacy bearer token; browser clients use the HttpOnly session cookie", required = false, content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AuthLogout.class))) @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Optional legacy bearer token; browser clients use the HttpOnly session cookie", required = false, content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AuthLogout.class))) @RequestBody(required = false) Map<String, String> body) {
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Target registered role for portal handoff", required = false, content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AuthPortalHandoffCreate.class))) @RequestBody(required = false) Map<String, String> body) {
         String token = bearerToken(authorization);
         if (token == null) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Authentication is required to switch profiles");
@@ -241,7 +241,7 @@ public class AuthController {
     @PostMapping("/logout")
     public ResponseEntity<Map<String, Object>> logout(
             @RequestHeader(value = "Authorization", required = false) String authorization,
-            @RequestBody(required = false) Map<String, String> body) {
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Optional legacy bearer token; browser clients use the HttpOnly session cookie", required = false, content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AuthLogout.class))) @RequestBody(required = false) Map<String, String> body) {
         String token = bearerToken(authorization);
         if (token == null && body != null) token = body.get("token");
         authService.logout(token);
