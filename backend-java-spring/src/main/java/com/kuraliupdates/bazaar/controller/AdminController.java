@@ -162,12 +162,14 @@ public class AdminController {
 
     @GetMapping("/daily-help/configuration")
     @Operation(summary = "Read Daily Help booking configuration")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Current Daily Help configuration", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.DailyHelpConfigurationView.class)))
     public ResponseEntity<Map<String, Object>> getDailyHelpConfiguration() {
         return ResponseEntity.ok(dailyHelpConfigurationService.getConfiguration());
     }
 
     @PutMapping("/daily-help/configuration")
     @Operation(summary = "Update Daily Help booking configuration")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Updated Daily Help configuration", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.DailyHelpConfigurationView.class)))
     public ResponseEntity<Map<String, Object>> updateDailyHelpConfiguration(
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Daily Help turnaround buffer in minutes", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.DailyHelpTurnaroundConfigurationUpdate.class))) @RequestBody Map<String, Object> payload) {
         return ResponseEntity.ok(dailyHelpConfigurationService.updateConfiguration(payload));
@@ -229,6 +231,7 @@ public class AdminController {
      * invalidates its existing sessions immediately.
      */
     @GetMapping("/accounts")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Unified account directory", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminAccountDirectoryItem.class))))
     public ResponseEntity<List<Map<String, Object>>> getAccountDirectory(
             @RequestParam(required = false) String search) {
         return ResponseEntity.ok(adminAccountManagementService.getAccountDirectory(search));
@@ -236,6 +239,7 @@ public class AdminController {
 
     @PatchMapping("/buyers/{userId}")
     @Operation(summary = "Update buyer contact and address details from the admin console")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Updated buyer profile", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.BuyerProfileUpdateResult.class)))
     public ResponseEntity<Map<String, Object>> updateBuyerDetails(
             @PathVariable String userId, @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Buyer profile contact and address fields", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AdminBuyerProfilePatch.class))) @RequestBody Map<String, String> request) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -247,6 +251,7 @@ public class AdminController {
     }
 
     @PostMapping("/accounts/{userId}/status")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Updated account status and session-revocation result", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminAccountStatusResult.class)))
     public ResponseEntity<Map<String, Object>> updateAccountStatus(
             @PathVariable String userId, @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Account status and required suspension/revocation reason", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AdminAccountStatusUpdate.class))) @RequestBody Map<String, String> request) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -268,6 +273,7 @@ public class AdminController {
     }
 
     @GetMapping("/accounts/{userId}/audit")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Account audit history", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminAccountAuditEntry.class))))
     public ResponseEntity<List<Map<String, Object>>> getAccountAudit(@PathVariable String userId) {
         var result = adminAccountManagementService.getAccountAudit(userId);
         return ResponseEntity.status(result.status()).body(result.body());
@@ -275,12 +281,14 @@ public class AdminController {
 
     @GetMapping("/delivery/configuration")
     @Operation(summary = "Read multi-seller delivery configuration")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Current delivery configuration", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminDeliveryConfigurationView.class)))
     public ResponseEntity<Map<String, Object>> getDeliveryConfiguration() {
         return ResponseEntity.ok(deliveryConfigurationService.getAdminConfiguration());
     }
 
     @PutMapping("/delivery/configuration")
     @Operation(summary = "Update multi-seller delivery configuration")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Updated delivery configuration", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminDeliveryConfigurationView.class)))
     public ResponseEntity<Map<String, Object>> updateDeliveryConfiguration(
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Delivery radius, batching, pricing, payout, OTP and route configuration", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AdminDeliveryConfigurationUpdate.class))) @RequestBody Map<String, Object> payload) {
         return ResponseEntity.ok(deliveryConfigurationService.updateAdminConfiguration(payload));
@@ -288,6 +296,7 @@ public class AdminController {
 
     @PostMapping("/sellers/{sellerId}/location")
     @Operation(summary = "Set and verify seller store coordinates")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Persisted seller-location review result", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminSellerLocationReviewResult.class)))
     public ResponseEntity<Map<String, Object>> verifySellerLocation(
             @PathVariable String sellerId,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Explicit seller-location verification decision and optional coordinate pair", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AdminSellerLocationReview.class)))
