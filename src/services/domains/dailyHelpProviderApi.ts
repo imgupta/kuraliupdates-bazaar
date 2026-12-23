@@ -1,9 +1,10 @@
-import type { DailyHelpBooking, DailyHelpProfessional, DailyHelpProfessionalEarnings } from '../../types';
+import type { DailyHelpBooking, DailyHelpProfessional, DailyHelpProfessionalEarnings, DailyHelpSlot } from '../../types';
+import type { DailyHelpProfessionalRegistrationRequest, DailyHelpProfessionalSlotRequest } from '../apiTypes';
 import { API_BASE_URL } from '../http/apiConfig';
 
 /** Domain-owned API operations; endpoint and fallback behavior retained from the legacy client. */
 export const dailyHelpProviderApi = {
-  async getDailyHelpProfessionalSlots(professionalId: string, date: string): Promise<any[]> {
+  async getDailyHelpProfessionalSlots(professionalId: string, date: string): Promise<DailyHelpSlot[]> {
       try {
         const token = localStorage.getItem('kurali_auth_token');
         const res = await fetch(`${API_BASE_URL}/daily-help/professionals/${encodeURIComponent(professionalId)}/slots?date=${encodeURIComponent(date)}`, {
@@ -17,20 +18,20 @@ export const dailyHelpProviderApi = {
       }
     },
 
-  async createDailyHelpProfessionalSlot(professionalId: string, slotDate: string, startTime: string, endTime: string): Promise<any | null> {
+  async createDailyHelpProfessionalSlot(professionalId: string, slotDate: string, startTime: string, endTime: string): Promise<DailyHelpSlot | null> {
       try {
         const token = localStorage.getItem('kurali_auth_token');
         const res = await fetch(`${API_BASE_URL}/daily-help/professionals/${encodeURIComponent(professionalId)}/slots`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-          body: JSON.stringify({ slotDate, startTime, endTime }),
+          body: JSON.stringify({ slotDate, startTime, endTime } satisfies DailyHelpProfessionalSlotRequest),
         });
         const data = await res.json().catch(() => null);
         if (!res.ok) throw new Error(data?.message || data?.error || `HTTP ${res.status}`);
         return data;
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.warn('Backend createDailyHelpProfessionalSlot failed:', err);
-        throw new Error(err?.message || 'Unable to add availability slot');
+        throw new Error(err instanceof Error ? err.message : 'Unable to add availability slot');
       }
     },
 
@@ -44,13 +45,13 @@ export const dailyHelpProviderApi = {
         const data = await res.json().catch(() => null);
         if (!res.ok) throw new Error(data?.message || data?.error || `HTTP ${res.status}`);
         return data;
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.warn('Backend cancelDailyHelpProfessionalSlot failed:', err);
-        throw new Error(err?.message || 'Unable to remove availability slot');
+        throw new Error(err instanceof Error ? err.message : 'Unable to remove availability slot');
       }
     },
 
-  async registerDailyHelpProfessional(payload: { name: string; phone: string; locality: string; wardNumber: string }): Promise<DailyHelpProfessional | null> {
+  async registerDailyHelpProfessional(payload: DailyHelpProfessionalRegistrationRequest): Promise<DailyHelpProfessional | null> {
       const token = localStorage.getItem('kurali_auth_token');
       if (!token) throw new Error('Your session has expired. Sign in again before creating a Daily Help profile.');
       const res = await fetch(`${API_BASE_URL}/daily-help/professionals/register`, {
