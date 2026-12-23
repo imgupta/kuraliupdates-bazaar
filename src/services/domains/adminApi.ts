@@ -1,3 +1,4 @@
+import type { AdminDailyHelpConfigurationResponse, AdminDailyHelpProfessionalResponse, AdminDailyHelpServiceRequest, AdminDailyHelpServiceResponse, AdminReturnPolicyResponse, SellerServiceAreaResponse } from '../apiTypes';
 import { API_BASE_URL, adminAuthHeaders } from '../http/apiConfig';
 
 /** Domain-owned API operations; endpoint and fallback behavior retained from the legacy client. */
@@ -70,7 +71,7 @@ export const adminApi = {
     if (!res.ok) throw new Error(data?.message || `Unable to update document verification (HTTP ${res.status})`);
     return data;
   },
-  async getSellerServiceArea(): Promise<any> {
+  async getSellerServiceArea(): Promise<SellerServiceAreaResponse> {
     const response = await fetch(`${API_BASE_URL}/seller-service-area`, {
       headers: adminAuthHeaders(),
       cache: 'no-store',
@@ -80,7 +81,7 @@ export const adminApi = {
     return data;
   },
 
-  async updateSellerServiceArea(payload: { centerLatitude: number; centerLongitude: number; radiusKm: number; enabled: boolean }): Promise<any> {
+  async updateSellerServiceArea(payload: Omit<SellerServiceAreaResponse, 'version' | 'updatedAt'>): Promise<SellerServiceAreaResponse> {
     const response = await fetch(`${API_BASE_URL}/seller-service-area`, {
       method: 'PUT',
       headers: { ...adminAuthHeaders(), 'Content-Type': 'application/json' },
@@ -90,14 +91,14 @@ export const adminApi = {
     if (!response.ok) throw new Error(data?.message || `Unable to save seller service area (HTTP ${response.status})`);
     return data;
   },
-  async getReturnPolicies(): Promise<any[]> {
+  async getReturnPolicies(): Promise<AdminReturnPolicyResponse[]> {
     const res = await fetch(`${API_BASE_URL}/admin/returns/policies`, { headers: adminAuthHeaders(), cache: 'no-store' });
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || `Unable to load return policies (HTTP ${res.status})`);
     return Array.isArray(data) ? data : [];
   },
 
-  async updateReturnPolicy(payload: { category: string; returnable: boolean; returnWindowDays: number }): Promise<any> {
+  async updateReturnPolicy(payload: AdminReturnPolicyResponse): Promise<AdminReturnPolicyResponse> {
     const res = await fetch(`${API_BASE_URL}/admin/returns/policies`, {
       method: 'PUT', headers: { ...adminAuthHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
     });
@@ -116,7 +117,7 @@ export const adminApi = {
       return data;
     },
 
-  async updateAdminDailyHelpProfessionalAvailability(professionalId: string, status: 'AVAILABLE' | 'OFFLINE', locality?: string): Promise<any> {
+  async updateAdminDailyHelpProfessionalAvailability(professionalId: string, status: 'AVAILABLE' | 'OFFLINE' | 'UNAVAILABLE', locality?: string): Promise<AdminDailyHelpProfessionalResponse> {
       const res = await fetch(`${API_BASE_URL}/admin/daily-help/helpers/${encodeURIComponent(professionalId)}/availability`, {
         method: 'POST',
         headers: { ...adminAuthHeaders(), 'Content-Type': 'application/json' },
@@ -127,7 +128,7 @@ export const adminApi = {
       return data;
     },
 
-  async updateAdminDailyHelpProfessionalVerification(professionalId: string, verified: boolean): Promise<any> {
+  async updateAdminDailyHelpProfessionalVerification(professionalId: string, verified: boolean): Promise<AdminDailyHelpProfessionalResponse> {
       const res = await fetch(`${API_BASE_URL}/admin/daily-help/helpers/${encodeURIComponent(professionalId)}/verification?verified=${verified}`, {
         method: 'POST',
         headers: adminAuthHeaders(),
@@ -137,7 +138,7 @@ export const adminApi = {
       return data;
     },
 
-  async getAdminDailyHelpHelpers(): Promise<any[]> {
+  async getAdminDailyHelpHelpers(): Promise<AdminDailyHelpProfessionalResponse[]> {
       const headers = adminAuthHeaders();
       try {
         const res = await fetch(`${API_BASE_URL}/admin/daily-help/helpers`, { headers });
@@ -150,14 +151,14 @@ export const adminApi = {
     },
 
 
-  async getDailyHelpConfiguration(): Promise<any> {
+  async getDailyHelpConfiguration(): Promise<AdminDailyHelpConfigurationResponse> {
     const res = await fetch(`${API_BASE_URL}/admin/daily-help/configuration`, { headers: adminAuthHeaders(), cache: 'no-store' });
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || `Unable to load Daily Help settings (HTTP ${res.status})`);
     return data;
   },
 
-  async updateDailyHelpConfiguration(payload: { turnaroundBufferMinutes: number }): Promise<any> {
+  async updateDailyHelpConfiguration(payload: AdminDailyHelpConfigurationResponse): Promise<AdminDailyHelpConfigurationResponse> {
     const res = await fetch(`${API_BASE_URL}/admin/daily-help/configuration`, {
       method: 'PUT',
       headers: { ...adminAuthHeaders(), 'Content-Type': 'application/json' },
@@ -168,7 +169,7 @@ export const adminApi = {
     return data;
   },
 
-  async getAdminDailyHelpServices(): Promise<any[]> {
+  async getAdminDailyHelpServices(): Promise<AdminDailyHelpServiceResponse[]> {
       try {
         const res = await fetch(`${API_BASE_URL}/admin/daily-help/services`, { headers: adminAuthHeaders() });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -176,7 +177,7 @@ export const adminApi = {
       } catch (err) { console.warn('Backend getAdminDailyHelpServices failed:', err); return []; }
     },
 
-  async createAdminDailyHelpService(payload: Record<string, any>): Promise<any> {
+  async createAdminDailyHelpService(payload: AdminDailyHelpServiceRequest): Promise<AdminDailyHelpServiceResponse> {
       const res = await fetch(`${API_BASE_URL}/admin/daily-help/services`, {
         method: 'POST',
         headers: { ...adminAuthHeaders(), 'Content-Type': 'application/json' },
@@ -187,7 +188,7 @@ export const adminApi = {
       return data;
     },
 
-  async updateAdminDailyHelpService(serviceId: string, payload: Record<string, any>): Promise<any> {
+  async updateAdminDailyHelpService(serviceId: string, payload: AdminDailyHelpServiceRequest): Promise<AdminDailyHelpServiceResponse> {
       const res = await fetch(`${API_BASE_URL}/admin/daily-help/services/${encodeURIComponent(serviceId)}`, {
         method: 'PUT',
         headers: { ...adminAuthHeaders(), 'Content-Type': 'application/json' },
