@@ -52,7 +52,7 @@ test('C2 operation matrix has no unresolved ownership, DTO, validation or backen
   for (const name of ['Resource ownership', 'Request/response contract', 'Validation evidence', 'Backend test evidence']) {
     const index = columns.indexOf(name);
     assert.notEqual(index, -1, 'missing evidence column ' + name);
-    const unresolved = rows.filter(row => /^PENDING:/i.test(row.split('|')[index + 1]?.trim() || ''));
+    const unresolved = rows.filter(row => /^PENDING:/i.test(row.split('|')[index]?.trim() || ''));
     assert.deepEqual(unresolved, [], name + ' must not contain unresolved PENDING markers');
   }
 });
