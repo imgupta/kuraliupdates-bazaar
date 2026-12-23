@@ -1129,3 +1129,9 @@ The typed authentication and address request records also now carry field-level 
 
 - Added source-derived response models for admin order refund requests/processing and delivery commission configuration, and bound them to the three corresponding Map-returning operations.
 - The refund response distinguishes the requested amount, product commission-refund basis, state and external transaction reference; the commission response documents its configured rate and the notice that existing order snapshots remain unchanged.
+
+
+### C2-122 — Seller unavailable-item adjustment and refund response contracts
+
+- Added three source-derived response schemas for adjustment line items, seller adjustment batches and the audited seller refund-destination reveal.
+- Bound them to six seller order-adjustment/refund operations. Seller list and mutation responses document only masked destination data plus a version; the explicit reveal response separately documents the decrypted UPI/GPay/bank fields and the audit-triggering user action. No response payload or refund workflow behavior changed.
