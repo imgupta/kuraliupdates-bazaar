@@ -34,10 +34,7 @@ public class SellerPurchaseInvoiceIngestionService {
     @Transactional
     public Map<String, Object> upload(SellerEntity seller, String fileName, String contentType,
                                       long fileSize, byte[] bytes) {
-        List<String> sellerStatuses = jdbc.queryForList(
-                "SELECT STATUS FROM SELLERS WHERE SELLER_ID=? FOR UPDATE",
-                String.class, seller.getSellerId());
-        if (sellerStatuses.isEmpty() || !"APPROVED".equalsIgnoreCase(sellerStatuses.get(0))) {
+        if (!"APPROVED".equalsIgnoreCase(seller.getStatus())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Your shop must be approved before adding inventory");
         }
         String mime = Optional.ofNullable(contentType).orElse("").toLowerCase(Locale.ROOT);
@@ -61,6 +58,12 @@ public class SellerPurchaseInvoiceIngestionService {
                 throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
                         "Purchase bill upload is temporarily unavailable because malware scanning is not configured or reachable");
             }
+        }
+        List<String> sellerStatuses = jdbc.queryForList(
+                "SELECT STATUS FROM SELLERS WHERE SELLER_ID=? FOR UPDATE",
+                String.class, seller.getSellerId());
+        if (sellerStatuses.isEmpty() || !"APPROVED".equalsIgnoreCase(sellerStatuses.get(0))) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Your shop must be approved before adding inventory");
         }
         String hash = sha256(bytes);
         String invoiceId = "inv-" + UUID.randomUUID();
