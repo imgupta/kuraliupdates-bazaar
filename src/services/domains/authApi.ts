@@ -1,5 +1,11 @@
 /** Authentication and cross-portal session API boundary. */
 import { API_BASE_URL } from '../http/apiConfig';
+import type { AddressResponse, SellerDocumentUploadResponse, UserResponse } from '../apiTypes';
+
+const errorName = (error: unknown): string =>
+  typeof error === 'object' && error !== null && 'name' in error ? String((error as { name?: unknown }).name ?? '') : '';
+const errorMessage = (error: unknown, fallback: string): string =>
+  error instanceof Error ? error.message : fallback;
 
 export const authApi = {
   async getOnboardingStatus(token: string, role?: string): Promise<{ success: boolean; role?: string; status?: 'PENDING' | 'APPROVED' | 'REJECTED'; message?: string }> {
@@ -12,8 +18,8 @@ export const authApi = {
       const data = await res.json().catch(() => ({ success: false }));
       if (!res.ok) return { success: false, message: data.message || 'Unable to load onboarding status' };
       return data;
-    } catch (err: any) {
-      return { success: false, message: err.message || 'Unable to load onboarding status' };
+    } catch (err: unknown) {
+      return { success: false, message: errorMessage(err, 'Unable to load onboarding status') };
     }
   },
 
@@ -68,10 +74,10 @@ export const authApi = {
         return { success: false, message: data.message || 'Unable to send verification code' };
       }
       return data;
-    } catch (err: any) {
+    } catch (err: unknown) {
       return {
         success: false,
-        message: err.name === 'AbortError'
+        message: errorName(err) === 'AbortError'
           ? 'The authentication service is taking longer than expected to wake up. Check your email or SMS before requesting another code.'
           : 'Authentication service is unavailable',
       };
@@ -109,7 +115,7 @@ export const authApi = {
     streetLocality?: string; pinCode?: string; gstNumber?: string; fssaiNumber?: string;
     fssaiLicenseType?: string; fssaiExpiryDate?: string; openingTime?: string; closingTime?: string;
     weeklyClosedDay?: string; preparationMinutes?: number; agreementAccepted?: boolean; agreementVersion?: string;
-  }): Promise<{ success: boolean; token?: string; user?: any; message: string }> {
+  }): Promise<{ success: boolean; token?: string; user?: UserResponse; message: string }> {
     const controller = new AbortController();
     // Verification consumes the OTP and creates a session in one request. Avoid
     // abandoning the response while the backend wakes up or completes DB work.
@@ -125,10 +131,10 @@ export const authApi = {
       const data = await res.json().catch(() => ({ success: false, message: 'Invalid authentication response' }));
       if (!res.ok) return { success: false, message: data.message || 'OTP verification failed' };
       return data;
-    } catch (err: any) {
+    } catch (err: unknown) {
       return {
         success: false,
-        message: err.name === 'AbortError'
+        message: errorName(err) === 'AbortError'
           ? 'Verification is taking longer than expected. Wait briefly and check whether you are signed in before requesting another code.'
           : 'Authentication service is unavailable',
       };
@@ -137,7 +143,7 @@ export const authApi = {
     }
   },
 
-  async uploadSellerDocument(token: string, documentType: string, file: File): Promise<{ success: boolean; documentId?: string; message?: string }> {
+  async uploadSellerDocument(token: string, documentType: string, file: File): Promise<SellerDocumentUploadResponse | { success: false; message: string }> {
     try {
       const body = new FormData();
       body.append('documentType', documentType);
@@ -155,7 +161,7 @@ export const authApi = {
     }
   },
 
-  async getMe(token: string): Promise<{ authenticated: boolean; success?: boolean; user?: any; addresses?: any[] }> {
+  async getMe(token: string): Promise<{ authenticated: boolean; success?: boolean; user?: UserResponse; addresses?: AddressResponse[] }> {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 30000);
     try {
@@ -170,8 +176,8 @@ export const authApi = {
       if (res.ok) {
         return await res.json();
       }
-    } catch (err: any) {
-      console.warn('Backend getMe check:', err.message || err);
+    } catch (err: unknown) {
+      console.warn('Backend getMe check:', errorMessage(err, 'request failed'));
     } finally {
       clearTimeout(timeoutId);
     }
@@ -212,7 +218,7 @@ export const authApi = {
     }
   },
 
-  async redeemPortalHandoff(code: string): Promise<{ success: boolean; token?: string; user?: any; roles?: string[]; role?: string } | null> {
+  async redeemPortalHandoff(code: string): Promise<{ success: boolean; token?: string; user?: UserResponse; roles?: string[]; role?: string } | null> {
     try {
       const res = await fetch(`${API_BASE_URL}/auth/portal-handoff/redeem`, {
         method: 'POST',
