@@ -21,7 +21,7 @@ public class SellerReturnController {
     private final SellerService sellers;
 
     @PostMapping("/buyers/orders/{orderId}/returns")
-    public ResponseEntity<Map<String,Object>> request(@PathVariable String orderId,@RequestBody Map<String,Object> body,Authentication auth) {
+    public ResponseEntity<Map<String,Object>> request(@PathVariable String orderId,@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Buyer return request for an order item", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.BuyerReturnRequest.class))) @RequestBody Map<String,Object> body,Authentication auth) {
         UserEntity buyer=requireRole(auth,"ROLE_BUYER");
         String itemId=body==null?null:String.valueOf(body.getOrDefault("itemId",""));
         int quantity;
@@ -47,14 +47,14 @@ public class SellerReturnController {
     }
 
     @PostMapping("/sellers/me/returns/{returnId}/decision")
-    public ResponseEntity<Map<String,Object>> decision(@PathVariable String returnId,@RequestBody Map<String,String> body,@RequestHeader(value="Authorization",required=false) String authorization) {
+    public ResponseEntity<Map<String,Object>> decision(@PathVariable String returnId,@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller return decision", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerReturnDecision.class))) @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller refund action and external reference", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerReturnRefund.class))) @RequestBody Map<String,String> body,@RequestHeader(value="Authorization",required=false) String authorization) {
         SellerEntity seller=currentSeller(authorization);
         boolean approve=requiredBoolean(body,"approve");
         return ResponseEntity.ok(returns.sellerDecision(seller.getSellerId(),returnId,approve,body.get("reason"),seller.getUserId()));
     }
 
     @PostMapping("/sellers/me/returns/{returnId}/receipt")
-    public ResponseEntity<Map<String,Object>> receipt(@PathVariable String returnId,@RequestBody Map<String,Object> body,@RequestHeader(value="Authorization",required=false) String authorization) {
+    public ResponseEntity<Map<String,Object>> receipt(@PathVariable String returnId,@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller inspection receipt for returned goods", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerReturnReceipt.class))) @RequestBody Map<String,Object> body,@RequestHeader(value="Authorization",required=false) String authorization) {
         SellerEntity seller=currentSeller(authorization);
         int accepted;
         try { accepted=Integer.parseInt(String.valueOf(body==null?null:body.get("acceptedQuantity"))); }
@@ -86,7 +86,7 @@ public class SellerReturnController {
     }
 
     @PostMapping("/delivery/returns/{returnId}/pickup")
-    public ResponseEntity<Map<String,Object>> pickup(@PathVariable String returnId,@RequestBody Map<String,String> body,Authentication auth) {
+    public ResponseEntity<Map<String,Object>> pickup(@PathVariable String returnId,@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Delivery return pickup or handover proof reference", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.DeliveryReturnReference.class))) @RequestBody Map<String,String> body,Authentication auth) {
         return ResponseEntity.ok(returns.pickup(returnId,body==null?null:body.get("reference"),requireRole(auth,"ROLE_DELIVERY")));
     }
 
