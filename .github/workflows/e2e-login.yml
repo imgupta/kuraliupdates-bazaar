@@ -163,8 +163,8 @@ jobs:
           cache: maven
       - name: Audit Flyway and runtime schema ownership references
         run: node scripts/audit-schema-ownership.mjs --check
-      # Compile production sources on the PR head before test suites. Fixture
-      # failures must not hide production Java/TypeScript build results.
+      # Keep production Java/TypeScript compilation as independent PR evidence;
+      # test fixture outcomes must not gate whether source code compiles.
       - name: Compile backend production sources
         working-directory: backend-java-spring
         run: mvn --batch-mode --no-transfer-progress -DskipTests compile
