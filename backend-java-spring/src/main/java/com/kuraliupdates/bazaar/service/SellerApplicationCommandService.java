@@ -29,6 +29,7 @@ public class SellerApplicationCommandService {
 
     @Transactional
     public Map<String, Object> createOrResumeSelf(UserEntity user, Map<String, Object> body) {
+        jdbc.queryForList("SELECT USER_ID FROM USERS WHERE USER_ID=? FOR UPDATE", user.getUserId());
         Map<String, Object> details = new LinkedHashMap<>(body == null ? Map.of() : body);
         details.put("ownerName", text(details, "ownerName").isBlank() ? user.getName() : text(details, "ownerName"));
         details.put("email", user.getEmail());
@@ -84,6 +85,7 @@ public class SellerApplicationCommandService {
     @Transactional
     @SuppressWarnings("unchecked")
     public Map<String, Object> updateAdmin(String id, Map<String, Object> body, String actor) {
+        lockApplication(id);
         Map<String, Object> current = applicationReadService.read(id, false, null);
         Map<String, Object> original = (Map<String, Object>) current.get("details");
         Map<String, Object> merged = new LinkedHashMap<>(original);
@@ -104,21 +106,31 @@ public class SellerApplicationCommandService {
     @Transactional
     @SuppressWarnings("unchecked")
     public Map<String, Object> updateApplicant(String id, String token, Map<String, Object> body) {
+        List<String> statuses = lockApplication(id);
         Map<String, Object> current = applicationReadService.read(id, true, token);
-        if (Set.of("SUBMITTED", "APPROVED", "REJECTED").contains(String.valueOf(current.get("status")))) {
-            throw new ApiException(HttpStatus.CONFLICT, "This application is no longer editable");
+        if (!Set.of("DRAFT", "IN_PROGRESS", "ACTION_REQUIRED").contains(statuses.get(0))) {
+            throw new ApiException(HttpStatus.CONFLICT, "This application is not currently editable");
         }
         Map<String, Object> original = (Map<String, Object>) current.get("details");
         Map<String, Object> merged = new LinkedHashMap<>(original);
         if (body != null) merged.putAll(body);
         ensureVerifiedContactsUnchanged(original, merged);
         validate(merged);
-        jdbc.update("UPDATE SELLER_APPLICATIONS SET OWNER_NAME=?,EMAIL=?,PHONE=?,SHOP_NAME=?,APPLICATION_JSON=?,STATUS='IN_PROGRESS',UPDATED_AT=? WHERE APPLICATION_ID=?",
+        int changed = jdbc.update("UPDATE SELLER_APPLICATIONS SET OWNER_NAME=?,EMAIL=?,PHONE=?,SHOP_NAME=?,APPLICATION_JSON=?,STATUS='IN_PROGRESS',UPDATED_AT=? WHERE APPLICATION_ID=? AND STATUS IN ('DRAFT','IN_PROGRESS','ACTION_REQUIRED')",
                 text(merged, "ownerName"), text(merged, "email").toLowerCase(Locale.ROOT),
                 text(merged, "phone").replaceAll("\\D", ""), text(merged, "shopName"),
                 json(merged), LocalDateTime.now(), id);
+        if (changed != 1) throw new ApiException(HttpStatus.CONFLICT, "Application state changed; reload before editing");
         audit(id, "SELLER", "SELLER_DETAILS_UPDATED", "Seller updated application details");
         return applicationReadService.read(id, true, token);
+    }
+
+    private List<String> lockApplication(String id) {
+        List<String> statuses = jdbc.queryForList(
+                "SELECT STATUS FROM SELLER_APPLICATIONS WHERE APPLICATION_ID=? FOR UPDATE",
+                String.class, id);
+        if (statuses.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "Seller application not found");
+        return statuses;
     }
 
     private void ensureVerifiedContactsUnchanged(Map<String, Object> original, Map<String, Object> updated) {
