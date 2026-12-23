@@ -789,3 +789,13 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Replaced buyerApi and buyerOrdersApi any response/request signatures with explicit DTOs; replaced unsafe order-field casts with the existing Partial<Order> fields and narrowed checkout error/confirmation JSON from unknown.
 - Typed trackingApi.getLiveTracking to the exact delivery tracking projection, including conditional delivery OTP and live rider fields. Existing null/fallback behavior is preserved.
 - Kept URLs, methods, payload keys, headers, idempotency behavior, response parsing and backend behavior unchanged. No new test cases were added. Exact-head frontend typecheck/build remains pending.
+
+
+### C2-095 — Complete explicit wire contracts across remaining domain API modules (implemented; frontend verification pending)
+
+- Typed auth user/address/profile responses and portal-handoff/OTP user projections against UserResponse and AddressResponse. Replaced explicit any error catches with unknown narrowing while preserving abort-timeout messages and existing fallback behavior.
+- Typed Daily Help booking request and availability/professional slot request/response contracts from the Java DTOs; removed the remaining any request/response signatures from dailyHelpApi and dailyHelpProviderApi.
+- Typed buyer order-item adjustment/refund destination, checkout placement and order tracking contracts; replaced unsafe checkout order casts and JSON any access with Partial<Order> fields and unknown narrowing.
+- Typed live delivery tracking and negotiation chat/message/offer projections; removed the remaining explicit any response signatures from those domain clients.
+- Narrowed catalog health and delivery API error payloads from unknown without changing URLs, HTTP methods, payloads, status handling, fallbacks or business behavior.
+- Source scan of all 18 files under src/services/domains now finds no explicit any return signatures, Record<string, any> request contracts, any[] response signatures or as any casts. No new test cases were added; frontend typecheck/build on the exact final PR head remains pending.
