@@ -47,7 +47,7 @@ public class SellerReturnController {
     }
 
     @PostMapping("/sellers/me/returns/{returnId}/decision")
-    public ResponseEntity<Map<String,Object>> decision(@PathVariable String returnId,@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller return decision", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerReturnDecision.class))) @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller refund action and external reference", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerReturnRefund.class))) @RequestBody Map<String,String> body,@RequestHeader(value="Authorization",required=false) String authorization) {
+    public ResponseEntity<Map<String,Object>> decision(@PathVariable String returnId,@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller return decision", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerReturnDecision.class))) @RequestBody Map<String,String> body,@RequestHeader(value="Authorization",required=false) String authorization) {
         SellerEntity seller=currentSeller(authorization);
         boolean approve=requiredBoolean(body,"approve");
         return ResponseEntity.ok(returns.sellerDecision(seller.getSellerId(),returnId,approve,body.get("reason"),seller.getUserId()));
@@ -64,7 +64,7 @@ public class SellerReturnController {
     }
 
     @PostMapping("/sellers/me/returns/{returnId}/refund")
-    public ResponseEntity<Map<String,Object>> refund(@PathVariable String returnId,@RequestBody Map<String,String> body,@RequestHeader(value="Authorization",required=false) String authorization) {
+    public ResponseEntity<Map<String,Object>> refund(@PathVariable String returnId,@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller refund action and external reference", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerReturnRefund.class))) @RequestBody Map<String,String> body,@RequestHeader(value="Authorization",required=false) String authorization) {
         SellerEntity seller=currentSeller(authorization);
         return ResponseEntity.ok(returns.sellerRefund(seller.getSellerId(),returnId,body==null?null:body.get("action"),
                 body==null?null:body.get("method"),body==null?null:body.get("reference"),seller.getUserId()));
@@ -91,7 +91,7 @@ public class SellerReturnController {
     }
 
     @PostMapping("/delivery/returns/{returnId}/handover")
-    public ResponseEntity<Map<String,Object>> handover(@PathVariable String returnId,@RequestBody Map<String,String> body,Authentication auth) {
+    public ResponseEntity<Map<String,Object>> handover(@PathVariable String returnId,@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Delivery return handover proof reference", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.DeliveryReturnReference.class))) @RequestBody Map<String,String> body,Authentication auth) {
         return ResponseEntity.ok(returns.handover(returnId,body==null?null:body.get("reference"),requireRole(auth,"ROLE_DELIVERY")));
     }
 
