@@ -1,7 +1,11 @@
 import type { BargainOffer, NegotiationChat, Product, ChatMessage } from '../../types';
 import { API_BASE_URL } from '../http/apiConfig';
+import type { NegotiationChatApiResponse } from '../apiTypes';
 
 const token = () => localStorage.getItem('kurali_auth_token');
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const auth = token();
@@ -15,12 +19,13 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       ...(init.headers || {}),
     },
   });
-  const body = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(body?.message || body?.error || `Chat request failed (${response.status})`);
-  return body as T;
+  const rawBody: unknown = await response.json().catch((): unknown => null);
+  const body = isRecord(rawBody) ? rawBody : {};
+  if (!response.ok) throw new Error(typeof body.message === 'string' ? body.message : typeof body.error === 'string' ? body.error : `Chat request failed (${response.status})`);
+  return rawBody as T;
 }
 
-const normalizeChat = (raw: any): NegotiationChat => ({
+const normalizeChat = (raw: NegotiationChatApiResponse): NegotiationChat => ({
   id: String(raw.id),
   productId: String(raw.productId),
   productTitle: raw.productTitle || 'Product',
@@ -29,7 +34,7 @@ const normalizeChat = (raw: any): NegotiationChat => ({
   sellerName: raw.sellerName || 'Seller',
   buyerName: raw.buyerName || 'Buyer',
   buyerEmail: raw.buyerEmail || '',
-  messages: (raw.messages || []).map((message: any): ChatMessage => ({
+  messages: (raw.messages || []).map((message): ChatMessage => ({
     id: String(message.id),
     chatId: String(message.chatId || raw.id),
     senderRole: String(message.senderRole).toLowerCase() === 'seller' ? 'seller' : 'buyer',
@@ -58,7 +63,7 @@ const normalizeChat = (raw: any): NegotiationChat => ({
 
 export const negotiationChatApi = {
   async list(role: 'buyer' | 'seller'): Promise<NegotiationChat[]> {
-    const rows = await request<any[]>(`/negotiations?role=${encodeURIComponent(role.toUpperCase())}`);
+    const rows = await request<NegotiationChatApiResponse[]>(`/negotiations?role=${encodeURIComponent(role.toUpperCase())}`);
     return rows.map(normalizeChat);
   },
   async listUnreadNotifications(role: 'buyer' | 'seller'): Promise<Array<{ id: string; chatId: string; message: string }>> {
@@ -73,14 +78,14 @@ export const negotiationChatApi = {
     });
   },
   async open(product: Product): Promise<NegotiationChat> {
-    const raw = await request<any>('/negotiations', {
+    const raw = await request<NegotiationChatApiResponse>('/negotiations', {
       method: 'POST',
       body: JSON.stringify({ productId: product.id }),
     });
     return normalizeChat(raw);
   },
   async send(chatId: string, text: string, role: 'buyer' | 'seller', offer?: BargainOffer): Promise<NegotiationChat> {
-    const raw = await request<any>(`/negotiations/${encodeURIComponent(chatId)}/messages`, {
+    const raw = await request<NegotiationChatApiResponse>(`/negotiations/${encodeURIComponent(chatId)}/messages`, {
       method: 'POST',
       headers: { 'X-Active-Role': role.toUpperCase() },
       body: JSON.stringify({ text, ...(offer ? { offerPrice: offer.offeredPrice } : {}) }),
@@ -88,7 +93,7 @@ export const negotiationChatApi = {
     return normalizeChat(raw);
   },
   async respond(chatId: string, offerId: string, role: 'buyer' | 'seller', action: 'accept' | 'reject' | 'counter', counterPrice?: number): Promise<NegotiationChat> {
-    const raw = await request<any>(`/negotiations/${encodeURIComponent(chatId)}/offers/${encodeURIComponent(offerId)}/respond`, {
+    const raw = await request<NegotiationChatApiResponse>(`/negotiations/${encodeURIComponent(chatId)}/offers/${encodeURIComponent(offerId)}/respond`, {
       method: 'POST',
       headers: { 'X-Active-Role': role.toUpperCase() },
       body: JSON.stringify({ action, ...(counterPrice != null ? { counterPrice } : {}) }),
