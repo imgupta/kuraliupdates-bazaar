@@ -1,5 +1,6 @@
 package com.kuraliupdates.bazaar.dto.seller;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -9,15 +10,15 @@ import java.math.BigDecimal;
 import java.util.List;
 
 public record SellerProductRequest(
-        @NotBlank String title,
-        @NotBlank String category,
-        String description,
-        String imageUrl,
-        @NotNull @DecimalMin("0.01") BigDecimal mrp,
-        @NotNull @DecimalMin("0.01") BigDecimal sellerPrice,
-        @PositiveOrZero BigDecimal additionalDiscountPercent,
-        @PositiveOrZero Integer stock,
-        String unit,
-        List<String> tags,
-        Boolean isFeatured
+        @Schema(description = "Product title", requiredMode = Schema.RequiredMode.REQUIRED, example = "Premium basmati rice") @NotBlank String title,
+        @Schema(description = "Product category", requiredMode = Schema.RequiredMode.REQUIRED, example = "Grocery") @NotBlank String category,
+        @Schema(description = "Product description") String description,
+        @Schema(description = "Product image URL") String imageUrl,
+        @Schema(description = "Maximum retail price", requiredMode = Schema.RequiredMode.REQUIRED, minimum = "0.01", example = "120.00") @NotNull @DecimalMin("0.01") BigDecimal mrp,
+        @Schema(description = "Seller selling price", requiredMode = Schema.RequiredMode.REQUIRED, minimum = "0.01", example = "100.00") @NotNull @DecimalMin("0.01") BigDecimal sellerPrice,
+        @Schema(description = "Additional discount percentage", minimum = "0", example = "5.00") @PositiveOrZero BigDecimal additionalDiscountPercent,
+        @Schema(description = "Non-negative stock quantity", minimum = "0", example = "20") @PositiveOrZero Integer stock,
+        @Schema(description = "Product unit", example = "kg") String unit,
+        @Schema(description = "Search/category tags") List<String> tags,
+        @Schema(description = "Whether the product is featured") Boolean isFeatured
 ) {}
