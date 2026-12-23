@@ -25,7 +25,7 @@ public class AdminFinancialConfigurationController {
     }
 
     @PostMapping("/delivery-commission")
-    public Map<String,Object> configureDeliveryCommission(@RequestBody Map<String,Object> request,
+    public Map<String,Object> configureDeliveryCommission(@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Delivery commission rate with audit reason and evidence reference", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AdminDeliveryCommissionUpdate.class))) @RequestBody Map<String,Object> request,
             Authentication actor) {
         requireAdmin(actor);
         return configuration.configureDeliveryCommission(request, actor);
