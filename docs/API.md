@@ -985,7 +985,7 @@ COD and UPI activation writes require explicit JSON Booleans (`enabled` and `act
 
 ## Admin seller location review
 
-The administrator-only **POST** `/admin/sellers/{sellerId}/location` route keeps its existing request and response contract. The request accepts optional numeric `latitude` and `longitude` together, Boolean `verified`, and optional `reason`. Coordinates must be finite and within latitude -90..90 and longitude -180..180; approving requires coordinates to exist. Rejection requires a nonblank reason, limited to 500 characters. The response retains `sellerId`, `latitude`, `longitude`, `locationVerified` and `reviewStatus`.
+The administrator-only **POST** `/admin/sellers/{sellerId}/location` route keeps its existing request and response contract. The request body is required and `verified` must be an explicit JSON Boolean (missing, null or string values return 400); optional `latitude` and `longitude` must be supplied together as numbers, finite and within latitude -90..90 and longitude -180..180. Approving requires coordinates to exist. Optional `reason` must be text; rejection requires a nonblank reason, limited to 500 characters. A null body or non-text reason returns 400. The response retains `sellerId`, `latitude`, `longitude`, `locationVerified` and `reviewStatus`.
 
 `AdminSellerLocationReviewService` owns seller lookup, coordinate/reason validation, seller persistence and the matching `ADMIN_ACCOUNT_AUDIT` insert in one transaction. The controller retains request binding, principal extraction and the existing `/admin/**` security boundary. The existing admin UI caller and seller address-change re-verification behavior are unchanged.
 
