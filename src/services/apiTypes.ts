@@ -867,3 +867,28 @@ export interface DeliveryOrderTrackingResponse {
   agentLongitude?: number | null;
   agentLocationUpdatedAt?: string | null;
 }
+
+
+export interface DailyHelpBookingRequest {
+  serviceId: string;
+  buyerName: string;
+  buyerPhone: string;
+  address: string;
+  locality?: string | null;
+  scheduledStart: string;
+  requestedHours: number;
+  slotId: string;
+}
+
+export interface DailyHelpProfessionalRegistrationRequest {
+  name: string;
+  phone: string;
+  locality: string;
+  wardNumber: string;
+}
+
+export interface DailyHelpProfessionalSlotRequest {
+  slotDate: string;
+  startTime: string;
+  endTime: string;
+}
