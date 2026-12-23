@@ -837,3 +837,10 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Existing coordinate-pair/range checks, root/admin route security, seller persistence and transactional audit behavior remain unchanged.
 - Updated the API reference to state the exact validation behavior. No new test cases or schema changes.
 
+### C2-101 — Resolve frontend typecheck findings from CI (implemented; latest CI pending)
+
+- The first compile-first frontend workflow run exposed six independent type-contract mismatches (ten compiler diagnostics): Daily Help address narrowing, complaint status union, numeric delivery configuration flags, refund-destination discriminated union, nullable analytics fallback and checkout response narrowing.
+- Updated the callers and API boundary types to match the existing runtime/backend contract. Checkout responses now require a confirmed order ID and a valid delivery-OTP field (or every order entry in a multi-seller checkout) before the idempotency key is cleared and the typed response is returned.
+- Moved TypeScript checks and the shared production build ahead of Playwright installation/browser setup so unrelated browser fixture failures cannot prevent the compile/build checks from running.
+- No browser tests were changed or expanded. The earlier local mocked browser suite reported five admin-order page-heading failures and seven passing cases; this is recorded as existing test feedback, not as a production build result.
+
