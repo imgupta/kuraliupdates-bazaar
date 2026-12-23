@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 
@@ -38,4 +39,34 @@ test('persisted route manifest is complete and unique', () => {
     return columns[1] + ' ' + columns[2].replaceAll('`', '');
   });
   assert.equal(new Set(routeKeys).size, 289);
+});
+
+test('C2 operation matrix has no unresolved ownership, DTO, validation or backend-test evidence markers', () => {
+  const matrix = readFileSync('docs/C2-OPERATION-CONTRACT-MATRIX.md', 'utf8');
+  const lines = matrix.split('\\n');
+  const header = lines.find(line => line.startsWith('| Method |'));
+  assert.ok(header, 'C2 operation matrix header must exist');
+  const columns = header.split('|').map(value => value.trim());
+  const rows = lines.filter(line => /^\\| (GET|POST|PUT|PATCH|DELETE) \\|/.test(line));
+  assert.equal(rows.length, 289);
+  for (const name of ['Resource ownership', 'Request/response contract', 'Validation evidence', 'Backend test evidence']) {
+    const index = columns.indexOf(name);
+    assert.notEqual(index, -1, 'missing evidence column ' + name);
+    const unresolved = rows.filter(row => /^PENDING:/i.test(row.split('|')[index + 1]?.trim() || ''));
+    assert.deepEqual(unresolved, [], name + ' must not contain unresolved PENDING markers');
+  }
+});
+
+test('all ten admin order operations have isolated local browser evidence', () => {
+  const matrix = readFileSync('docs/C2-OPERATION-CONTRACT-MATRIX.md', 'utf8');
+  const browserTest = 'e2e/local/admin-orders.spec.ts';
+  assert.ok(existsSync(browserTest), 'local admin order browser suite must exist');
+  const rows = matrix.split('\\n').filter(line => /^\\| (GET|POST|PUT|PATCH|DELETE) \\|/.test(line)
+    && line.includes('AdminOrderController.'));
+  assert.equal(rows.length, 10);
+  for (const row of rows) {
+    const cells = row.split('|').map(value => value.trim());
+    assert.ok(cells[10].includes(browserTest), 'admin order operation missing browser evidence: ' + cells[3]);
+    assert.doesNotMatch(cells[10], /^PENDING:/i, 'admin order browser evidence still pending: ' + cells[3]);
+  }
 });
