@@ -995,3 +995,10 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Added three source-derived response models and bound them to six seller adjustment/refund operations.
 - Seller batch responses expose masked buyer destinations and the destination version only; the separately audited reveal response documents the decrypted UPI/GPay/bank fields returned after explicit seller action. Adjustment item projections include product/title, unavailable quantity and removed value.
 - No runtime response payloads, refund behavior, test cases or deployment settings changed.
+
+
+### C2-123 — Bind seller billing/prepaid response schemas (implemented; latest CI pending)
+
+- Added 17 source-derived response models and bound them to 15 seller billing, payment-instruction, prepaid top-up, proof, review, adjustment, credit-note, invoice and platform-fee draft operations.
+- Kept Map projection casing accurate: top-level billing summary keys are camelCase while nested SQL query rows retain uppercase column labels. Payment instruction account data remains masked; proof response is metadata/digest only. Invoice projections are explicitly commercial statements, not statutory tax invoices. Platform fee proposal remains inactive until separately reviewed.
+- No runtime payloads, billing calculations, tests or deployment settings changed.
