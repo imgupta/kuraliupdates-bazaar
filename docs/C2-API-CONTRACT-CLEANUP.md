@@ -671,19 +671,19 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Registered both controller suites in the focused Maven CI selector. Refreshed the 41-controller crosswalk for BuyerPaymentController, admin seller billing/finance/payment controllers, SellerApplicationController and SellerBillingCompletionController; corrected the Section 2 class inventory so it remains a three-column controller/domain/decision index, not a duplicate crosswalk.
 - Updated docs/API.md with the stable UserEntity.userId actor contract and docs/CLEANUP-ENDPOINT-INVENTORY.md with the controller tests and ownership evidence.
 - No billing calculation, financial ledger, payment state, applicant token, seller approval, database schema, API route, deployment or staging data changed. Full backend, frontend, browser E2E, read-only smoke, CodeQL, dependency, ZAP and Docker validation passed for the PR head recorded in the CI checks.
-### C2-080 — Keep purchase-invoice and prepaid top-up transaction ownership in use-case services (implemented; exact-head validation pending)
+### C2-080 — Keep purchase-invoice and prepaid top-up transaction ownership in use-case services (implemented; exact-head validation passed on PR head 03b93af)
 
 - Removed redundant controller-level `@Transactional` wrappers from `SellerBillingController.submitTopup` and `decideTopup`; both operations already enter `@Transactional` methods on `SellerPrepaidTopupService`.
 - Removed redundant controller-level `@Transactional` wrappers from `SellerBusinessController.uploadInvoice`, `retryInvoiceOcr` and `postToInventory`; the ingestion and inventory use-case methods already own their transaction boundaries in `SellerPurchaseInvoiceIngestionService` and `SellerPurchaseInvoiceInventoryService`.
 - Kept all HTTP mappings, bearer-session seller resolution, payloads, response mapping, transaction semantics and use-case service implementations unchanged. The transaction now starts at the use-case method rather than wrapping the HTTP adapter.
 - No schema, Flyway, financial ledger, inventory calculation, OCR provider, payment, deployment or staging data changes.
 - Existing controller delegation tests and the transactional service implementations remain the regression evidence; exact-head backend/frontend/E2E/security checks are rerun after this change.
-### C2-082 — Remove remaining seller controller persistence wiring and duplicate transaction boundary (implemented; exact-head validation pending)
+### C2-082 — Remove remaining seller controller persistence wiring and duplicate transaction boundary (implemented; exact-head validation passed on PR head 03b93af)
 
 - Removed unused `SellerRepository` and `ProductRepository` constructor dependencies from `SellerController`; all seller inventory, profile, order, adjustment and discount operations already delegate to `SellerService` or `SellerOrderAdjustmentService`.
 - Removed the redundant controller-level read-only transaction from `GET /sellers/me/orders`; `SellerService.getOrders` already owns the read-only transaction.
 - No route, DTO, authentication, seller ownership, inventory, order lifecycle, pricing, financial ledger or deployment behavior changed. This is constructor/dependency cleanup only.
-### C2-083 — Keep delivery job transaction ownership in DeliveryService (implemented; exact-head validation pending)
+### C2-083 — Keep delivery job transaction ownership in DeliveryService (implemented; exact-head validation passed on PR head 03b93af)
 
 - Removed redundant controller-level `@Transactional` wrappers from the DeliveryController read and command handlers. `DeliveryService` already owns read-only transactions for current agent, dispatchable jobs, active route and assigned jobs, and write transactions for availability, claims, grouped claims and pickup confirmation.
 - Preserved all delivery route mappings, authenticated DELIVERY principal checks, agent identity/ownership validation, route locking, rider-before-order lock order, pickup transitions, response DTOs and service transaction semantics.
@@ -694,4 +694,18 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - The test reads the actual generated `/v3/api-docs` document and compares every generated HTTP method/path pair with Spring MVC's registered production `@RestController` mappings. It also requires each operation to declare a 2xx response and each controller parameter annotated `@RequestBody` to have a generated media-type schema. It fails for missing/undocumented routes or missing request/response structure; it does not maintain a duplicate hand-written route list.
 - Registered the test in the focused Maven regression selector. The focused regressions and full backend verification completed successfully on commit `80ae6cc0cd496339bfec4c7131476b0139a44fb6`.
 - Updated all 289 operation rows in `C2-OPERATION-CONTRACT-MATRIX.md` to record the passing method/path, 2xx-response and request-body-schema-presence checks. Field-level DTO/schema semantics, validation descriptions and `docs/API.md` prose remain a separate review gate. No hosted API-doc exposure, production setting, route, DTO, auth policy, schema, Flyway migration or deployment configuration was changed.
-- Remaining: per-operation request/response schema and `docs/API.md` prose reconciliation, plus 96 dedicated browser E2E flows identified in the operation matrix. These are not marked complete by route parity.
+- Remaining: per-operation request/response schema and `docs/API.md` prose reconciliation, plus 96 dedicated browser E2E flows identified across the operation matrix. The isolated local admin-order browser suite added in C2-085 covers ten operations; the other 86 candidate flows are not marked complete by route parity.
+
+
+### C2-084 — Remove user-input regex work from admin phone normalization (implemented; exact-head validation pending)
+
+- Replaced regex-based phone digit stripping and fixed-length matching in `AdminAccountManagementService` and `AdminOrderSupportService` with explicit ASCII digit loops and a fixed ten-character check. This preserves the existing accepted phone format while ensuring work is linear in the supplied string length and does not invoke a regex engine on untrusted input.
+- Added long adversarial input regressions using repeated `!@!.` sequences for buyer profile updates and admin order detail edits. Both assert a 400 validation response and no persistence/audit writes.
+- No accepted phone formats, API payloads, account/order data, audit behavior or schema were changed. Full exact-head CodeQL and backend verification is required after the change.
+
+### C2-085 — Isolated admin order browser contract suite (implemented; exact-head validation pending)
+
+- Added `e2e/local/admin-orders.spec.ts` using a synthetic root-admin session, mocked same-origin API responses and no external network access. The suite covers order list filtering, customer/delivery detail edits, COD cancellation reason handling, item quantity updates, history, private notes, refund requests with explicit commission basis, and refund processing with an actual provider reference.
+- Added the local Playwright suite to frontend CI via `playwright.local.config.ts`. These tests do not call staging, create business transactions, use staging identities, or change deployed records.
+- Updated the 289-operation matrix with ten admin-order browser evidence references and reconciled the remaining source-backed ownership, validation, request/response and backend-test evidence gaps. The remaining browser E2E entries stay pending rather than being marked complete without an implemented test.
+- No admin business rule, backend API, order/refund lifecycle, payment provider, financial ledger, database schema or deployment configuration was changed.
