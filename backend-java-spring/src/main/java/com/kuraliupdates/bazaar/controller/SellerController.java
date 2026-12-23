@@ -55,7 +55,7 @@ public class SellerController {
     @Operation(summary = "Open or close the authenticated seller store")
     public ResponseEntity<SellerEntity> updateStoreAvailability(
             @RequestHeader(value = "Authorization", required = false) String authorization,
-            @RequestBody java.util.Map<String, Boolean> payload) {
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller store open/closed flag", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerStoreAvailabilityUpdate.class))) @RequestBody java.util.Map<String, Boolean> payload) {
         Boolean open = payload == null ? null : payload.get("open");
         if (open == null) throw new com.kuraliupdates.bazaar.exception.ApiException(org.springframework.http.HttpStatus.BAD_REQUEST, "The open flag is required");
         return ResponseEntity.ok(sellerService.updateStoreAvailability(bearerToken(authorization), open));
@@ -114,7 +114,7 @@ public class SellerController {
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String orderId,
             @RequestHeader("Idempotency-Key") String idempotencyKey,
-            @RequestBody java.util.Map<String,Object> payload) {
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Unavailable order item selections and reason; use a unique Idempotency-Key header", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerUnavailableItemsRequest.class))) @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller confirmation that no external refund transfer occurred", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerRefundFailureRequest.class))) @RequestBody java.util.Map<String,Object> payload) {
         Object rawItems = payload == null ? null : payload.get("items");
         if (!(rawItems instanceof List<?> items))
             return ResponseEntity.<java.util.Map<String,Object>>badRequest().build();
@@ -139,7 +139,7 @@ public class SellerController {
     public ResponseEntity<java.util.Map<String,Object>> startExternalOrderRefund(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String batchId,
-            @RequestBody java.util.Map<String,String> payload) {
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Buyer refund destination version returned by reveal", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerRefundStartRequest.class))) @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "External bank/UPI refund reference", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerRefundCompletionRequest.class))) @RequestBody java.util.Map<String,String> payload) {
         return ResponseEntity.ok(orderAdjustmentService.startRefund(bearerToken(authorization), batchId,
                 payload == null ? null : payload.get("destinationVersion")));
     }
