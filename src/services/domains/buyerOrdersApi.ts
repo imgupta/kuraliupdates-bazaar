@@ -124,9 +124,18 @@ export const buyerOrdersApi = {
       );
     }
 
-    const singleOrder = isRecord(body.order) && typeof body.order.orderId === 'string';
-    const multiOrders = Array.isArray(body.orders) && body.orders.some(entry =>
-      isRecord(entry) && isRecord(entry.order) && typeof entry.order.orderId === 'string');
+    const hasDeliveryOtp = (value: Record<string, unknown>): boolean =>
+      value.deliveryOtp === null || typeof value.deliveryOtp === 'string';
+    const singleOrder = isRecord(body.order)
+      && typeof body.order.orderId === 'string'
+      && hasDeliveryOtp(body);
+    const multiOrders = typeof body.checkoutGroupId === 'string'
+      && Array.isArray(body.orders)
+      && body.orders.length > 0
+      && body.orders.every(entry => isRecord(entry)
+        && isRecord(entry.order)
+        && typeof entry.order.orderId === 'string'
+        && hasDeliveryOtp(entry));
     const hasConfirmedOrder = singleOrder || multiOrders;
     if (!hasConfirmedOrder) {
       throw new OrderPlacementApiError(
@@ -138,7 +147,7 @@ export const buyerOrdersApi = {
     }
 
     sessionStorage.removeItem(storageKey);
-    return body;
+    return body as unknown as BuyerCheckoutResponse;
   },
 
   async getMyOrders(): Promise<Order[] | null> {
