@@ -39,6 +39,12 @@ public class SellerPurchaseInvoiceInventoryService {
             throw new ApiException(HttpStatus.CONFLICT,
                     "This purchase bill is no longer awaiting review. Refresh your bills and try again.");
         }
+        Integer pendingLines = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM SELLER_PURCHASE_INVOICE_ITEMS WHERE INVOICE_ID=? AND REVIEW_STATUS='PENDING'",
+                Integer.class, invoiceId);
+        if (pendingLines != null && pendingLines > 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "Review or skip every invoice line before adding confirmed products to inventory");
+        }
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "SELECT ITEM_ID,EXTRACTED_NAME,EXTRACTED_QUANTITY,UNIT,MRP,SELLER_PRICE FROM SELLER_PURCHASE_INVOICE_ITEMS WHERE INVOICE_ID=? AND REVIEW_STATUS='CONFIRMED' AND CREATED_PRODUCT_ID IS NULL AND EXISTS (SELECT 1 FROM SELLER_PURCHASE_INVOICES h WHERE h.INVOICE_ID=SELLER_PURCHASE_INVOICE_ITEMS.INVOICE_ID AND h.SELLER_ID=?) ORDER BY LINE_NUMBER",
                 invoiceId, seller.getSellerId());
