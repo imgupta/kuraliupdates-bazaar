@@ -13,7 +13,7 @@ const errorText = (value: unknown): string => {
   if (isRecord(value)) {
     const message = value.defaultMessage ?? value.message;
     if (typeof message === 'string') return message;
-    return JSON.stringify(value);
+    return JSON.stringify(value) ?? String(value);
   }
   return JSON.stringify(value) ?? String(value);
 };
