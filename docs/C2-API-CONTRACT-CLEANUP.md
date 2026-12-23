@@ -924,3 +924,23 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Existing encrypted-at-rest storage, masked projections, buyer ownership, seller reveal audit and external-transfer state machine remain unchanged.
 - Updated API documentation. No test-case changes.
 
+
+
+### C2-114 — Reconcile the validation reference to current C2 implementation (documentation complete)
+
+- Advanced the validation-reference source baseline from the stale 6 December main snapshot to the C2 implementation source head `930db03ecc674e22cda38bfdf4df3544eeb8ba75` (24 December 2026); the note explicitly distinguishes the source branch from deployed environments.
+- Updated invoice validation to document zero-PENDING-line posting, CONFIRMED/SKIPPED resolution, whole-number quantities, seller approval recheck and row-lock/conditional-update serialization.
+- Added source-backed validation sections for seller application continuation tokens, editable/submittable status windows, document type/size/signature/malware rules, admin status transitions/reasons, seller-location coordinate/decision/reason validation, and non-truncating encrypted buyer refund destinations.
+- Updated the documented frontend/backend parity findings and source-file inventory. No test files or test cases were changed.
+
+### C2-115 — Record exact-head non-test verification (24 December 2026)
+
+- Exact head before this documentation-only follow-up: `930db03ecc674e22cda38bfdf4df3544eeb8ba75`.
+- Frontend TypeScript checks and shared production build passed.
+- Backend production-source compilation passed. The focused backend regression step failed; this remains visible and was not changed or bypassed.
+- Browser E2E and read-only staging API smoke checks passed.
+- Security scans passed: Java and JavaScript/TypeScript CodeQL, dependency scan and OWASP ZAP staging baseline.
+- Docker image gate passed: Oracle wallet/CI fixture exclusion, TypeScript/Java complexity report generation, and source size/duplication audit.
+- The local mocked browser-contract suite also failed; test cases remain untouched per owner direction. These failures are not production compile failures and are not reported as passing.
+- No unresolved inline PR review threads remain. The two historical CodeQL regex findings are resolved/outdated and the current security scan is successful.
+- The remaining non-test limitation is generated OpenAPI property/description parity across all 289 operations. The operation matrix and API reference document the source-backed route contracts, but a complete generated property-level comparison is not claimed complete. Dynamic-map request bodies still need explicit schema modeling before generated OpenAPI can express every field accurately.
