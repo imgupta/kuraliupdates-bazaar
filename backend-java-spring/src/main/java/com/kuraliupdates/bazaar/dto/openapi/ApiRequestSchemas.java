@@ -491,4 +491,13 @@ public final class ApiRequestSchemas {
         public String evidenceReference;
     }
 
+
+    @Schema(name = "SellerRegistrationOtpConfigurationUpdate", description = "Admin-controlled registration contact OTP channels; at least one channel must remain enabled.")
+    public static class SellerRegistrationOtpConfigurationUpdate {
+        @Schema(description = "Enable email OTP verification", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
+        public Boolean emailOtpEnabled;
+        @Schema(description = "Enable mobile OTP verification", requiredMode = Schema.RequiredMode.REQUIRED, example = "false")
+        public Boolean mobileOtpEnabled;
+    }
+
 }
