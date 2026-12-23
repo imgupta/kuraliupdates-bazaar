@@ -309,3 +309,47 @@ export interface AdminAccountDirectoryEntry {
   createdAt: string | null;
   lastLogin: string | null;
 }
+
+export interface AdminBuyerUpdateResponse {
+  userId: string;
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  locality: string | null;
+  address: string | null;
+  formattedAddress: string | null;
+}
+
+export interface AdminAccountStatusResponse {
+  userId: string;
+  accountStatus: 'ACTIVE' | 'SUSPENDED' | 'REVOKED';
+  statusReason: string | null;
+  statusUpdatedAt: string | null;
+  sessionsRevoked: boolean;
+}
+
+export interface AdminAccountSessionRevocationResponse {
+  userId: string;
+  sessionsRevoked: number;
+}
+
+export interface AdminAccountAuditEntry {
+  auditId: string;
+  actorUserId: string | null;
+  actorEmail: string | null;
+  targetUserId: string;
+  targetEmail: string | null;
+  action: string;
+  previousStatus: string | null;
+  newStatus: string | null;
+  reason: string | null;
+  occurredAt: string | null;
+}
+
+export interface AdminSellerLocationReviewResponse {
+  sellerId: string;
+  latitude: number | string;
+  longitude: number | string;
+  locationVerified: boolean;
+  reviewStatus: 'APPROVED' | 'REJECTED';
+}
