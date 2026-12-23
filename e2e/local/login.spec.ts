@@ -154,7 +154,7 @@ test("synthetic OTP login stores a server-issued session and restores it after r
   await page.reload();
   await expect.poll(() => restored).toBe(true);
   await expect.poll(() => page.evaluate(() => localStorage.getItem("kurali_auth_token")))
-    .toBe("local-synthetic-session");
+    .toBe("__COOKIE_SESSION__");
 });
 
 test("logout invalidates the synthetic session and clears browser authentication", async ({ page }) => {
@@ -246,7 +246,7 @@ test("role switching requests an authenticated one-time handoff and puts its cod
   await page.locator('input[autocomplete="one-time-code"]').fill("123456");
   await page.getByRole("button", { name: /verify & continue/i }).click();
   await expect.poll(() => page.evaluate(() => localStorage.getItem("kurali_auth_token")))
-    .toBe("local-synthetic-session");
+    .toBe("__COOKIE_SESSION__");
   await expect(page.getByRole("button", { name: /seller portal/i })).toBeVisible();
 
   await page.getByRole("button", { name: /seller portal/i }).click();
