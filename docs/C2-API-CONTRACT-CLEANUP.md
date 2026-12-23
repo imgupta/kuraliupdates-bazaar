@@ -982,3 +982,9 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Application read responses document details/status/reason/assignment/update time only; continuation-token hashes and expiry internals are excluded. Document listing is metadata-only and never exposes binary document data. Upload, document review, assignment and lead OTP/callback response keys were verified against service maps.
 - Corrected lead-start response documentation to HTTP 201 and documented callback acknowledgement. No runtime payloads, test cases or deployment settings changed.
 - Remaining response projection reconciliation is still open across the full 289-operation matrix.
+
+
+### C2-121 — Bind admin refund and delivery commission response schemas (implemented; latest CI pending)
+
+- Added two source-derived response models and bound them to three admin refund request/processing and delivery commission configuration operations.
+- Documented refund amount, commission refund basis, request/processed status and external provider reference; documented the configured commission rate and unchanged historical order snapshots. No runtime response payloads or test cases changed.
