@@ -25,6 +25,17 @@ public class SellerApplicationReviewService {
                                      long fileSize, byte[] bytes, String actor) {
         String normalized = type == null ? "" : type.trim().toUpperCase(Locale.ROOT);
         String mime = Objects.toString(contentType, "").toLowerCase(Locale.ROOT);
+        if ("SELLER".equals(actor)) {
+            List<String> statuses = jdbc.queryForList(
+                    "SELECT STATUS FROM SELLER_APPLICATIONS WHERE APPLICATION_ID=? FOR UPDATE",
+                    String.class, id);
+            if (statuses.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "Seller application not found");
+            if (!Set.of("DRAFT", "IN_PROGRESS", "ACTION_REQUIRED").contains(statuses.get(0))) {
+                throw new ApiException(HttpStatus.CONFLICT, "Documents cannot be changed after submission");
+            }
+        } else {
+            lockApplication(id);
+        }
         if (!TYPES.contains(normalized)) throw new ApiException(HttpStatus.BAD_REQUEST,"Unsupported document type");
         if (fileSize <= 0 || fileSize > MAX_BYTES || bytes == null || bytes.length == 0
                 || bytes.length > MAX_BYTES || !MIMES.contains(mime)) {
@@ -84,7 +95,7 @@ public class SellerApplicationReviewService {
 
     @Transactional
     public Map<String,Object> assign(String id, String assignee, String actor) {
-        requireApplication(id);
+        lockApplication(id);
         if (assignee != null) assignee = assignee.trim();
         if (assignee != null && !assignee.isBlank()) {
             Integer activeAdmin = jdbc.queryForObject("SELECT COUNT(*) FROM USERS WHERE USER_ID=? AND IS_ADMIN=1 AND ACCOUNT_STATUS='ACTIVE'",Integer.class,assignee);
@@ -109,7 +120,7 @@ public class SellerApplicationReviewService {
             throw new ApiException(HttpStatus.BAD_REQUEST,"A correction reason is required when rejecting a document");
         if (reason != null && reason.length() > 1000)
             throw new ApiException(HttpStatus.BAD_REQUEST,"Correction reason must be 1000 characters or fewer");
-        List<String> scan = jdbc.query("SELECT SCAN_STATUS FROM SELLER_APPLICATION_DOCUMENTS WHERE DOCUMENT_ID=? AND APPLICATION_ID=?",
+        List<String> scan = jdbc.query("SELECT SCAN_STATUS FROM SELLER_APPLICATION_DOCUMENTS WHERE DOCUMENT_ID=? AND APPLICATION_ID=? FOR UPDATE",
                 (rs,n) -> rs.getString(1), documentId,id);
         if (scan.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND,"Application document not found");
         if ("VERIFIED".equals(decision) && !"CLEAN".equals(scan.get(0)))
@@ -141,6 +152,13 @@ public class SellerApplicationReviewService {
         String name = Objects.toString(file.get("name"),"document").replaceAll("[\\r\\n\\\"]","_");
         result.put("name",name); result.put("type",file.get("type")); result.put("data",file.get("data"));
         return result;
+    }
+
+    private void lockApplication(String id) {
+        List<String> rows = jdbc.queryForList(
+                "SELECT APPLICATION_ID FROM SELLER_APPLICATIONS WHERE APPLICATION_ID=? FOR UPDATE",
+                String.class, id);
+        if (rows.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "Seller application not found");
     }
 
     private void requireApplication(String id) {
