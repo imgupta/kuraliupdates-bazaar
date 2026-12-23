@@ -353,3 +353,50 @@ export interface AdminSellerLocationReviewResponse {
   locationVerified: boolean;
   reviewStatus: 'APPROVED' | 'REJECTED';
 }
+
+export interface AdminDeliveryConfigurationResponse {
+  nearbyRadiusKm: number;
+  maxSellersPerBatch: number;
+  maxRouteKm: number;
+  customerBaseFee: number;
+  customerPerKmFee: number;
+  riderBasePayout: number;
+  riderPerKmPayout: number;
+  maxWaitMinutes: number;
+  batchEnabled: number;
+  flexibleFallback: number;
+  storePickupEnabled: number;
+  otpResendTimeoutSeconds: number;
+  estimatedDeliveryMins: number | null;
+  maxActiveOrders: number;
+  maxPickupStops: number;
+  maxRouteDetourKm: number;
+  multiOrderBatchingEnabled: number;
+  independentCheckoutBatchingEnabled: number;
+  addOrdersAfterRouteStartEnabled: number;
+  maxDeliveryWindowGapMins: number | null;
+  updatedAt: string | null;
+}
+
+export interface AdminDeliveryConfigurationRequest {
+  nearbyRadiusKm: number;
+  maxSellersPerBatch: number;
+  maxRouteKm: number;
+  customerBaseFee: number;
+  customerPerKmFee: number;
+  riderBasePayout: number;
+  riderPerKmPayout: number;
+  maxWaitMinutes: number;
+  batchEnabled: number | boolean;
+  flexibleFallback: number | boolean;
+  storePickupEnabled: number | boolean;
+  otpResendTimeoutSeconds: number;
+  estimatedDeliveryMins: number;
+  maxActiveOrders?: number;
+  maxPickupStops?: number;
+  maxRouteDetourKm?: number;
+  multiOrderBatchingEnabled?: number | boolean;
+  independentCheckoutBatchingEnabled?: number | boolean;
+  addOrdersAfterRouteStartEnabled?: number | boolean;
+  maxDeliveryWindowGapMins?: number | null;
+}
