@@ -11,17 +11,6 @@ import java.math.BigDecimal;
 public final class ApiRequestSchemas {
     private ApiRequestSchemas() {}
 
-    @Schema(name = "AdminSellerProfilePatch", description = "Editable seller profile fields. Omit fields that should remain unchanged.")
-    public static class AdminSellerProfilePatch {
-        @Schema(description = "Seller display/store name", example = "Kurali Fresh Mart")
-        public String name;
-        @Schema(description = "Seller contact email", example = "store@example.in")
-        public String email;
-        @Schema(description = "Seller contact phone", example = "9876543210")
-        public String phone;
-        @Schema(description = "Store address", example = "Main Market, Kurali")
-        public String address;
-    }
 
     @Schema(name = "AdminSellerLocationReview", description = "Admin decision and optional coordinate pair for a seller store location.")
     public static class AdminSellerLocationReview {
