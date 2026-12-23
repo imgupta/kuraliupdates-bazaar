@@ -1085,3 +1085,17 @@ The purchase invoice workspace uses the list, detail, upload, OCR retry, manual-
 
 The implementation is split across `SellerBusinessController`, `SellerPurchaseInvoiceDirectoryService`, `SellerPurchaseInvoiceReadService`, `SellerPurchaseInvoiceIngestionService`, `SellerPurchaseInvoiceReviewService` and `SellerPurchaseInvoiceInventoryService`. The controller retains seller-session resolution and HTTP binding; the services own seller-scoped reads, validation, OCR ingestion, review state transitions and transactional inventory publication. No schema, Flyway, provider, deployment or financial-ledger behavior is changed by the frontend contract cleanup.
 
+
+
+## OpenAPI request schema bindings — C2-116
+
+Legacy endpoints that retain `Map`-based runtime binding now have explicit Springdoc request schema models. These annotations document the wire contract without changing runtime deserialization or service behavior.
+
+- Shared schema source: `backend-java-spring/src/main/java/com/kuraliupdates/bazaar/dto/openapi/ApiRequestSchemas.java` (54 named request models).
+- Added explicit request schema bindings across 55 map-bound operations in admin account/configuration/payment/order APIs, buyer payments/returns/privacy requests, seller profile/availability/order adjustment/refund flows, seller application continuation and review, seller registration lead/OTP configuration, and delivery availability/OTP/return handover.
+- The seller application form schema documents the required owner/email/phone/shop identity fields and explicitly permits additional application-specific form properties, matching the existing dynamic application JSON payload.
+- The delivery configuration schema records the source validation bounds for nearby radius, seller count, route length, fee/payout, wait, OTP timeout, ETA and optional route-batching controls.
+- Privacy compliance configuration is represented as a string-valued JSON object with an explicit allowlist description, not as a fictitious key/value wrapper object.
+- Existing typed request DTOs for Daily Help service catalogue, professional availability, seller product and seller discount now expose field descriptions/examples and align their schema metadata with bean-validation constraints.
+
+This closes the explicit request-body schema gap for the operations listed above; it does **not** claim that all 289 operations have complete response-property schemas. Generic Map/list response projections and remaining route-level response/error descriptions still require source-by-source response DTO reconciliation. The generated method/path parity check remains distinct from property-level parity.
