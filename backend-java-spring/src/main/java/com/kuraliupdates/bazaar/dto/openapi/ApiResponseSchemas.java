@@ -392,4 +392,22 @@ public final class ApiResponseSchemas {
         @Schema(description = "Callback acknowledgement") public String message;
     }
 
+
+    @Schema(name = "AdminOrderRefundResult", description = "Administrator refund request or processed-transfer result.")
+    public static class AdminOrderRefundResult {
+        public String refundId;
+        public BigDecimal amount;
+        public BigDecimal commissionRefundBasis;
+        public String status;
+        public String transactionReference;
+    }
+
+    @Schema(name = "AdminDeliveryCommissionResult", description = "Configured delivery commission rate; the response includes the active state and an order-snapshot notice.")
+    public static class AdminDeliveryCommissionResult {
+        public String status;
+        public BigDecimal rate;
+        public Boolean active;
+        public String notice;
+    }
+
 }
