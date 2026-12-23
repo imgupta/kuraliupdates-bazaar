@@ -1,6 +1,6 @@
 # Backend API reference
 
-**Source baseline:** C1 branch implementation at `0102813c7df5a566caa3aeaf27bc03fc94b58f38` (8 December 2026); documentation-only C1 crosswalk updates follow this code baseline.  
+**Source baseline:** Current C2 implementation on `cleanup/c2-admin-seller-location-review-service` in PR #518; use the current PR head and its CI checks for exact revision/validation status. The earlier C1 baseline `0102813c7df5a566caa3aeaf27bc03fc94b58f38` is historical, not the sole source authority.  
 **Backend:** Spring Boot application in `backend-java-spring`.  
 **API base:** `/api/v1` is the configured frontend base prefix; Spring controller mappings below are application-relative paths (the deployment/proxy supplies the prefix where configured).  
 **Authority:** controller annotations and method bodies, request/response DTOs, services, security filters and tests. This document is a source index and contract guide; it does not claim a complete OpenAPI export or runtime verification.
