@@ -188,7 +188,8 @@ export const DailyHelpHome: React.FC<{ searchQuery?: string }> = ({ searchQuery 
 
   const createBooking = async () => {
     if (!selected || !selectedSlot || !selectedTimeValid) return;
-    if (!user.name || !user.phone || !(user.formattedAddress || user.addressLine1 || user.address)) {
+    const bookingAddress = user.formattedAddress || user.addressLine1 || user.address;
+    if (!user.name || !user.phone || !bookingAddress) {
       showToast('Please add your name, mobile number and service address before booking.', 'error');
       return;
     }
@@ -199,7 +200,7 @@ export const DailyHelpHome: React.FC<{ searchQuery?: string }> = ({ searchQuery 
         serviceId: selected.id,
         buyerName: user.name,
         buyerPhone: user.phone,
-        address: user.formattedAddress || user.addressLine1 || user.address,
+        address: bookingAddress,
         locality: user.locality || selectedSlot.locality || '',
         scheduledStart,
         requestedHours: hours,
