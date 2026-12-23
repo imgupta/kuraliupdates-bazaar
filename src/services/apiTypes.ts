@@ -497,6 +497,19 @@ export interface SellerPurchaseInvoiceDetail extends SellerPurchaseInvoiceListIt
   message?: string;
 }
 
+export interface SellerPurchaseInvoiceManualItemRequest {
+  name: string;
+  quantity: number;
+  unit: string;
+  purchaseCost?: number;
+}
+
+export interface SellerPurchaseInvoiceReviewRequest {
+  quantity: number;
+  mrp: number;
+  sellerPrice: number;
+}
+
 export interface SellerPurchaseInvoiceRetryResult {
   invoiceId: string;
   ocrStatus: 'EXTRACTED' | 'MANUAL_REVIEW';
