@@ -863,3 +863,10 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Reviewed the remaining direct `SellerRepository` dependencies in SellerBillingCompletionController, SellerBillingController, SellerBusinessController, SellerCreditPolicyController and SellerDocumentController. They are used only to resolve the seller profile from the authenticated user/session; billing, credit, invoice, product, document and policy operations delegate to their domain services. This keeps caller identity/ownership resolution at the HTTP boundary without leaving business persistence there.
 - The remaining controller responsibilities are HTTP binding, authenticated-principal/session extraction, role/step-up checks, actor propagation, and response mapping. No schema, route or financial-ledger changes.
 
+### C2-105 — Prevent partially reviewed invoice stock publication (implemented; verification pending)
+
+- Source review found that the seller workspace enabled inventory posting as soon as one line was CONFIRMED, even if other lines remained PENDING. The backend posted only confirmed lines and changed the invoice to CONFIRMED, which then prevented the remaining lines from being reviewed.
+- The backend now rejects inventory posting while any PENDING invoice line remains, independently of the UI. The workspace disables the post action until all lines are CONFIRMED or SKIPPED and at least one line is CONFIRMED, with clear guidance to resolve the remaining lines.
+- Updated API documentation to state the same invariant. Existing seller ownership, header locks, approved-status recheck, transactional product creation, conditional line linking and replay protection remain in place.
+- No tests were added or modified.
+
