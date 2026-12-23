@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { buyerApi } from '../../../services/domains/buyerApi';
+import type { BuyerRefundDestinationRequest } from '../../../services/apiTypes';
 import { useApp } from '../../../context/AppContext';
 
 type DestinationType = 'UPI' | 'GPAY' | 'BANK';
@@ -44,14 +45,16 @@ export const BuyerOrderAdjustmentPanel: React.FC<{ orderId: string }> = ({ order
 
   const submit = async (batchId: string) => {
     if (busy) return;
-    const payload: Record<string,string> = { type };
-    if (type === 'UPI') payload.upiId = upiId.trim();
-    if (type === 'GPAY') payload.mobileNumber = mobileNumber.trim();
-    if (type === 'BANK') {
-      payload.accountHolderName = accountHolderName.trim();
-      payload.accountNumber = accountNumber.trim();
-      payload.ifsc = ifsc.trim().toUpperCase();
-    }
+    const payload: BuyerRefundDestinationRequest = type === 'UPI'
+      ? { type: 'UPI', upiId: upiId.trim() }
+      : type === 'GPAY'
+        ? { type: 'GPAY', mobileNumber: mobileNumber.trim() }
+        : {
+            type: 'BANK',
+            accountHolderName: accountHolderName.trim(),
+            accountNumber: accountNumber.trim(),
+            ifsc: ifsc.trim().toUpperCase(),
+          };
     setBusy(batchId);
     try {
       await buyerApi.submitOrderRefundDestination(batchId, payload);
