@@ -541,30 +541,30 @@ public final class ApiResponseSchemas {
 
     @Schema(name = "SellerBillingSummaryView", description = "Seller billing balance, verified charges, prepaid ledger, top-ups and invoices.")
     public static class SellerBillingSummaryView {
-        public String sellerId;
-        public String currency;
-        public BigDecimal prepaidBalance;
-        public BigDecimal prepaidReceived;
-        public BigDecimal prepaidCreditTotal;
-        public BigDecimal prepaidRestored;
-        public BigDecimal prepaidConsumed;
-        public BigDecimal availableCredit;
-        public BigDecimal outstandingAmount;
-        public BigDecimal commissionNet;
-        public BigDecimal subscriptionOutstanding;
-        public BigDecimal grossDue;
-        public List<SellerBillingOrderChargeView> orderCharges;
-        public List<SellerPrepaidTopupView> topups;
-        public List<SellerPrepaidLedgerEntryView> prepaidLedger;
-        public List<SellerBillingInvoiceSummaryView> invoices;
-        public String platformFeeStatus;
-        public String notice;
+        @Schema(description = "Seller account identifier") public String sellerId;
+        @Schema(description = "Currency code, currently INR") public String currency;
+        @Schema(description = "Available seller prepaid balance") public BigDecimal prepaidBalance;
+        @Schema(description = "Verified top-up credits received") public BigDecimal prepaidReceived;
+        @Schema(description = "Total prepaid ledger credits including restorations") public BigDecimal prepaidCreditTotal;
+        @Schema(description = "Credits restored from issued credit notes") public BigDecimal prepaidRestored;
+        @Schema(description = "Prepaid ledger debits consumed") public BigDecimal prepaidConsumed;
+        @Schema(description = "Prepaid credit available after current platform charges") public BigDecimal availableCredit;
+        @Schema(description = "Net amount still due after prepaid credit") public BigDecimal outstandingAmount;
+        @Schema(description = "Net commission and reversal total") public BigDecimal commissionNet;
+        @Schema(description = "Issued subscription invoice total") public BigDecimal subscriptionOutstanding;
+        @Schema(description = "Gross commercial charges and invoice due before prepaid balance") public BigDecimal grossDue;
+        @Schema(description = "Source order commission/reversal and platform fee ledger rows") public List<SellerBillingOrderChargeView> orderCharges;
+        @Schema(description = "Seller prepaid top-up submissions and review state") public List<SellerPrepaidTopupView> topups;
+        @Schema(description = "Recent prepaid ledger entries") public List<SellerPrepaidLedgerEntryView> prepaidLedger;
+        @Schema(description = "Seller commercial statement invoices") public List<SellerBillingInvoiceSummaryView> invoices;
+        @Schema(description = "CONFIGURED or NOT_CONFIGURED") public String platformFeeStatus;
+        @Schema(description = "Billing safety and fee scope notice") public String notice;
     }
 
     @Schema(name = "SellerBillingInvoiceDetailView", description = "Seller invoice header and immutable commercial statement lines.")
     public static class SellerBillingInvoiceDetailView {
-        public SellerBillingInvoiceSummaryView invoice;
-        public List<SellerBillingInvoiceLineView> lines;
+        @Schema(description = "Invoice header projection; SQL column labels are uppercase") public SellerBillingInvoiceSummaryView invoice;
+        @Schema(description = "Source-derived commercial statement lines; SQL column labels are uppercase") public List<SellerBillingInvoiceLineView> lines;
     }
 
     @Schema(name = "SellerBillingPaymentInstructionView", description = "Active admin-published seller payment instructions; account data is masked.")
