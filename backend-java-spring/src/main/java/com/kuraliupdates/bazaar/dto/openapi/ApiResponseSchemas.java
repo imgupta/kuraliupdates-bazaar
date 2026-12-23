@@ -162,139 +162,139 @@ public final class ApiResponseSchemas {
 
     @Schema(name = "BuyerPaymentOptionsView", description = "Seller payment methods currently available to the buyer at checkout.")
     public static class BuyerPaymentOptionsView {
-        public String sellerId;
-        public Boolean codEnabled;
-        public Boolean upiEnabled;
+        @Schema(description = "Seller identifier") public String sellerId;
+        @Schema(description = "Whether cash-on-delivery is available") public Boolean codEnabled;
+        @Schema(description = "Whether seller-direct UPI is available") public Boolean upiEnabled;
     }
 
     @Schema(name = "BuyerPaymentView", description = "Buyer-visible seller-direct payment state and instructions.")
     public static class BuyerPaymentView {
-        public String paymentId;
-        public String orderId;
-        public String checkoutGroupId;
-        public BigDecimal expectedAmount;
-        public String currency;
-        public String upiId;
-        public String upiIntentUri;
-        public String payeeName;
-        public String paymentStatus;
-        public String utrReference;
-        public LocalDateTime buyerSubmittedAt;
-        public LocalDateTime expiresAt;
-        public String refundStatus;
-        public String refundReason;
-        public BigDecimal refundAmount;
-        public String refundReference;
-        public String notice;
+        @Schema(description = "Payment record identifier") public String paymentId;
+        @Schema(description = "Order identifier") public String orderId;
+        @Schema(description = "Multi-seller checkout group identifier") public String checkoutGroupId;
+        @Schema(description = "Amount payable directly to the seller") public BigDecimal expectedAmount;
+        @Schema(description = "Payment currency") public String currency;
+        @Schema(description = "Seller UPI payee identifier") public String upiId;
+        @Schema(description = "UPI intent URI for the payment app") public String upiIntentUri;
+        @Schema(description = "Seller payee name") public String payeeName;
+        @Schema(description = "Payment lifecycle status") public String paymentStatus;
+        @Schema(description = "Buyer-submitted UTR/reference") public String utrReference;
+        @Schema(description = "Time buyer submitted the UTR") public LocalDateTime buyerSubmittedAt;
+        @Schema(description = "Payment request expiry timestamp") public LocalDateTime expiresAt;
+        @Schema(description = "Refund lifecycle status") public String refundStatus;
+        @Schema(description = "Refund reason") public String refundReason;
+        @Schema(description = "Refund amount") public BigDecimal refundAmount;
+        @Schema(description = "External refund transfer reference") public String refundReference;
+        @Schema(description = "Buyer-facing payment safety notice") public String notice;
     }
 
     @Schema(name = "BuyerOrderIssueView", description = "Buyer-visible order issue and escalation deadlines.")
     public static class BuyerOrderIssueView {
-        public String issueId;
-        public String orderId;
-        public String issueType;
-        public String description;
-        public String status;
-        public String priority;
-        public LocalDateTime firstResponseDueAt;
-        public LocalDateTime escalationDueAt;
-        public LocalDateTime escalatedAt;
-        public String sellerResponse;
-        public LocalDateTime sellerRespondedAt;
-        public LocalDateTime createdAt;
-        public LocalDateTime updatedAt;
+        @Schema(description = "Issue identifier") public String issueId;
+        @Schema(description = "Order identifier") public String orderId;
+        @Schema(description = "Issue category") public String issueType;
+        @Schema(description = "Buyer issue description") public String description;
+        @Schema(description = "Issue workflow status") public String status;
+        @Schema(description = "Issue priority") public String priority;
+        @Schema(description = "First response SLA deadline") public LocalDateTime firstResponseDueAt;
+        @Schema(description = "Escalation deadline") public LocalDateTime escalationDueAt;
+        @Schema(description = "Escalation timestamp") public LocalDateTime escalatedAt;
+        @Schema(description = "Seller response text") public String sellerResponse;
+        @Schema(description = "Seller response timestamp") public LocalDateTime sellerRespondedAt;
+        @Schema(description = "Issue creation timestamp") public LocalDateTime createdAt;
+        @Schema(description = "Last issue update timestamp") public LocalDateTime updatedAt;
     }
 
     @Schema(name = "BuyerOrderIssueCreated", description = "Created buyer order issue.")
     public static class BuyerOrderIssueCreated {
-        public String issueId;
-        public String orderId;
-        public String issueType;
-        public String status;
+        @Schema(description = "Created issue identifier") public String issueId;
+        @Schema(description = "Order identifier") public String orderId;
+        @Schema(description = "Issue category") public String issueType;
+        @Schema(description = "Initial issue status") public String status;
     }
 
     @Schema(name = "BuyerReturnEligibilityItem", description = "Return eligibility and remaining quantity for one delivered order item.")
     public static class BuyerReturnEligibilityItem {
-        public String itemId;
-        public String productId;
-        public String category;
-        public Integer quantity;
-        public Boolean returnable;
-        public Boolean policyReturnable;
-        public Integer returnWindowDays;
-        public Integer remainingQuantity;
-        public LocalDateTime deliveredAt;
-        public LocalDateTime returnDeadline;
-        public String reason;
+        @Schema(description = "Order item identifier") public String itemId;
+        @Schema(description = "Product identifier") public String productId;
+        @Schema(description = "Product category") public String category;
+        @Schema(description = "Original ordered quantity") public Integer quantity;
+        @Schema(description = "Whether a return can be requested now") public Boolean returnable;
+        @Schema(description = "Whether category/product policy allows returns") public Boolean policyReturnable;
+        @Schema(description = "Configured return window in days") public Integer returnWindowDays;
+        @Schema(description = "Quantity remaining after previous returns and unavailable-item adjustments") public Integer remainingQuantity;
+        @Schema(description = "Order delivery timestamp") public LocalDateTime deliveredAt;
+        @Schema(description = "Last eligible return timestamp") public LocalDateTime returnDeadline;
+        @Schema(description = "Eligibility explanation") public String reason;
     }
 
     @Schema(name = "BuyerReturnCaseView", description = "Return case summary returned after buyer submission.")
     public static class BuyerReturnCaseView {
-        public String returnId;
-        public String orderId;
-        public String itemId;
-        public Integer quantity;
-        public BigDecimal returnAmount;
-        public String originalPaymentMethod;
-        public String status;
-        public String reason;
+        @Schema(description = "Created return case identifier") public String returnId;
+        @Schema(description = "Order identifier") public String orderId;
+        @Schema(description = "Order item identifier") public String itemId;
+        @Schema(description = "Quantity requested for return") public Integer quantity;
+        @Schema(description = "Calculated return amount") public BigDecimal returnAmount;
+        @Schema(description = "Original payment method") public String originalPaymentMethod;
+        @Schema(description = "Return lifecycle status") public String status;
+        @Schema(description = "Buyer return reason") public String reason;
     }
 
     @Schema(name = "BuyerReturnHistoryItem", description = "Buyer return history including seller receipt and external refund references.")
     public static class BuyerReturnHistoryItem {
-        public String returnId;
-        public String orderId;
-        public String itemId;
-        public Integer quantity;
-        public BigDecimal returnAmount;
-        public String originalPaymentMethod;
-        public String reason;
-        public String sellerDecisionReason;
-        public String status;
-        public String pickupReference;
-        public String sellerReceiptReference;
-        public Integer acceptedQuantity;
-        public String sellerCondition;
-        public String sellerReceiptNote;
-        public String refundMethod;
-        public String refundReference;
-        public LocalDateTime createdAt;
-        public LocalDateTime updatedAt;
+        @Schema(description = "Return case identifier") public String returnId;
+        @Schema(description = "Order identifier") public String orderId;
+        @Schema(description = "Order item identifier") public String itemId;
+        @Schema(description = "Quantity requested for return") public Integer quantity;
+        @Schema(description = "Return amount") public BigDecimal returnAmount;
+        @Schema(description = "Original payment method") public String originalPaymentMethod;
+        @Schema(description = "Buyer return reason") public String reason;
+        @Schema(description = "Seller decision reason") public String sellerDecisionReason;
+        @Schema(description = "Return lifecycle status") public String status;
+        @Schema(description = "Delivery pickup proof reference") public String pickupReference;
+        @Schema(description = "Seller handover proof reference") public String sellerReceiptReference;
+        @Schema(description = "Quantity accepted after seller inspection") public Integer acceptedQuantity;
+        @Schema(description = "Seller inspection condition") public String sellerCondition;
+        @Schema(description = "Seller inspection note") public String sellerReceiptNote;
+        @Schema(description = "External refund method") public String refundMethod;
+        @Schema(description = "External refund reference") public String refundReference;
+        @Schema(description = "Return request timestamp") public LocalDateTime createdAt;
+        @Schema(description = "Last return update timestamp") public LocalDateTime updatedAt;
     }
 
     @Schema(name = "SellerReturnCaseView", description = "Seller return case with decision, receipt and refund lifecycle details.")
     public static class SellerReturnCaseView {
-        public String returnId;
-        public String orderId;
-        public String itemId;
-        public String buyerUserId;
-        public Integer quantity;
-        public BigDecimal returnAmount;
-        public String originalPaymentMethod;
-        public String reason;
-        public String sellerDecisionReason;
-        public String status;
-        public String deliveryAgentId;
-        public String pickupReference;
-        public String sellerReceiptReference;
-        public Integer acceptedQuantity;
-        public String sellerCondition;
-        public String sellerReceiptNote;
-        public String refundMethod;
-        public String refundReference;
-        public LocalDateTime createdAt;
+        @Schema(description = "Return case identifier") public String returnId;
+        @Schema(description = "Order identifier") public String orderId;
+        @Schema(description = "Order item identifier") public String itemId;
+        @Schema(description = "Buyer account identifier") public String buyerUserId;
+        @Schema(description = "Requested return quantity") public Integer quantity;
+        @Schema(description = "Current return amount") public BigDecimal returnAmount;
+        @Schema(description = "Original payment method") public String originalPaymentMethod;
+        @Schema(description = "Buyer return reason") public String reason;
+        @Schema(description = "Seller decision reason") public String sellerDecisionReason;
+        @Schema(description = "Return lifecycle status") public String status;
+        @Schema(description = "Assigned delivery partner identifier") public String deliveryAgentId;
+        @Schema(description = "Pickup proof reference") public String pickupReference;
+        @Schema(description = "Seller handover proof reference") public String sellerReceiptReference;
+        @Schema(description = "Quantity accepted after inspection") public Integer acceptedQuantity;
+        @Schema(description = "Inspection condition") public String sellerCondition;
+        @Schema(description = "Inspection note") public String sellerReceiptNote;
+        @Schema(description = "External refund method") public String refundMethod;
+        @Schema(description = "External refund reference") public String refundReference;
+        @Schema(description = "Return case creation timestamp") public LocalDateTime createdAt;
     }
 
     @Schema(name = "DeliveryReturnJobView", description = "Return pickup job assigned or available to the authenticated delivery partner.")
     public static class DeliveryReturnJobView {
-        public String returnId;
-        public String orderId;
-        public String sellerId;
-        public Integer quantity;
-        public BigDecimal returnAmount;
-        public String reason;
-        public String status;
-        public String pickupReference;
+        @Schema(description = "Return case identifier") public String returnId;
+        @Schema(description = "Order identifier") public String orderId;
+        @Schema(description = "Seller identifier") public String sellerId;
+        @Schema(description = "Return quantity") public Integer quantity;
+        @Schema(description = "Return amount") public BigDecimal returnAmount;
+        @Schema(description = "Buyer return reason") public String reason;
+        @Schema(description = "Return pickup workflow status") public String status;
+        @Schema(description = "Pickup proof reference") public String pickupReference;
     }
 
 }
