@@ -346,4 +346,25 @@ public final class ApiRequestSchemas {
         public BigDecimal maxDeliveryWindowGapMins;
     }
 
+
+    @Schema(name = "SellerApplicationDetails", description = "Seller application fields. The four contact/store identity fields are required. Additional application-specific form properties are retained by the application workflow.", additionalProperties = Schema.AdditionalPropertiesValue.TRUE)
+    public static class SellerApplicationDetails {
+        @Schema(description = "Owner full name, required, maximum 150 characters", requiredMode = Schema.RequiredMode.REQUIRED, maxLength = 150, example = "Aman Singh")
+        public String ownerName;
+        @Schema(description = "Owner email, required, maximum 254 characters", requiredMode = Schema.RequiredMode.REQUIRED, maxLength = 254, example = "owner@example.in")
+        public String email;
+        @Schema(description = "Ten-digit mobile number after digit normalization", requiredMode = Schema.RequiredMode.REQUIRED, example = "9876543210")
+        public String phone;
+        @Schema(description = "Shop/store name, required, maximum 150 characters", requiredMode = Schema.RequiredMode.REQUIRED, maxLength = 150, example = "Kurali Fresh Mart")
+        public String shopName;
+        @Schema(description = "Verified seller registration lead identifier, required for seller self-submission", example = "e7c2e9c1-84e6-4f6c-9ef9-1bbd3a6a0f11")
+        public String leadId;
+        @Schema(description = "GST registration number when applicable", example = "03ABCDE1234F1Z5")
+        public String gstNumber;
+        @Schema(description = "FSSAI registration/license number when applicable", example = "12345678901234")
+        public String fssaiNumber;
+        @Schema(description = "Seller agreement acceptance; true is required for applicant submission", example = "true")
+        public Boolean agreementAccepted;
+    }
+
 }
