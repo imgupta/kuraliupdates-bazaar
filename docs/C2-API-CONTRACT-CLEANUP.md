@@ -781,3 +781,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Replaced sellerApi any return types, any arrays and Record<string, any> request signatures with explicit contracts across profile/address/availability, registration draft, document upload/list, product CRUD, seller order list/status, unavailable-item adjustment/refund lifecycle, and seller discounts.
 - Reused shared admin order and seller-document projections where the backend serializes the same OrderResponse and seller document metadata shape. Draft payloads remain Record<string, unknown> because the server intentionally stores a sanitized extensible draft object; this is not widened to any.
 - Kept every URL, HTTP method, request body, auth header, fallback and backend behavior unchanged. No test cases were added. Frontend typecheck/build on the exact final PR head remains the validation gate.
+
+
+### C2-094 — Type buyer profile, address, checkout, adjustment and tracking API contracts (implemented; frontend verification pending)
+
+- Added source-aligned TypeScript contracts for AuthController UserResponse/AddressResponse/AddressRequest/ProfileUpdateRequest, buyer order adjustment projections and refund-destination variants, single/multi-seller checkout responses, and DeliveryTrackingService's live tracking projection.
+- Replaced buyerApi and buyerOrdersApi any response/request signatures with explicit DTOs; replaced unsafe order-field casts with the existing Partial<Order> fields and narrowed checkout error/confirmation JSON from unknown.
+- Typed trackingApi.getLiveTracking to the exact delivery tracking projection, including conditional delivery OTP and live rider fields. Existing null/fallback behavior is preserved.
+- Kept URLs, methods, payload keys, headers, idempotency behavior, response parsing and backend behavior unchanged. No new test cases were added. Exact-head frontend typecheck/build remains pending.
