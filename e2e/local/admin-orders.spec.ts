@@ -1,0 +1,229 @@
+import { test, expect } from "@playwright/test";
+
+const rootAdminEmail = "sg7508359237@gmail.com";
+const orders = [
+  {
+    orderId: "LOCAL-COD-ORDER",
+    buyerName: "Cod Buyer",
+    buyerPhone: "9876500001",
+    buyerEmail: "cod@example.test",
+    sellerName: "Synthetic Kurali Store",
+    deliveryAddress: "Main Road",
+    deliveryLocality: "Kurali",
+    status: "PLACED",
+    paymentMethod: "COD",
+    paymentStatus: "PENDING",
+    fulfilmentStatus: "PENDING",
+    totalAmount: 120,
+    items: [{ itemId: "LOCAL-COD-ITEM", productId: "LOCAL-PRODUCT-1", productName: "Rice", quantity: 2, totalPrice: 120 }],
+  },
+  {
+    orderId: "LOCAL-PAID-ORDER",
+    buyerName: "Paid Buyer",
+    buyerPhone: "9876500002",
+    buyerEmail: "paid@example.test",
+    sellerName: "Synthetic Kurali Store",
+    deliveryAddress: "Clock Tower Road",
+    deliveryLocality: "Kurali",
+    status: "PLACED",
+    paymentMethod: "UPI",
+    paymentStatus: "PAID",
+    fulfilmentStatus: "PENDING",
+    totalAmount: 250,
+    items: [{ itemId: "LOCAL-PAID-ITEM", productId: "LOCAL-PRODUCT-2", productName: "Wheat Flour", quantity: 1, totalPrice: 250 }],
+  },
+];
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(({ email }) => {
+    localStorage.setItem("kurali_auth_token", "__COOKIE_SESSION__");
+    localStorage.setItem("kurali_role", "admin");
+    localStorage.setItem("kurali_auth_session", JSON.stringify({
+      email, name: "Local Synthetic Root Admin", phone: "9876500000",
+      role: "admin", isAdmin: true, isSignedIn: true,
+      phoneVerified: true, emailVerified: true,
+    }));
+  }, { email: rootAdminEmail });
+
+  await page.route("**/*", route => {
+    const url = new URL(route.request().url());
+    if (["127.0.0.1", "localhost"].includes(url.hostname)) return route.continue();
+    return route.abort();
+  });
+
+  await page.route("**/api/v1/**", async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const path = url.pathname;
+    const json = (status: number, body: unknown) => route.fulfill({
+      status, contentType: "application/json", body: JSON.stringify(body),
+    });
+
+    if (request.method() === "GET" && path.endsWith("/auth/refresh")) return json(200, { success: true });
+    if (request.method() === "GET" && path.endsWith("/auth/me")) {
+      return json(200, { authenticated: true, user: {
+        userId: "LOCAL-ROOT-ADMIN", email: rootAdminEmail, name: "Local Synthetic Root Admin",
+        phone: "9876500000", role: "ADMIN", isAdmin: 1,
+      }, addresses: [] });
+    }
+    if (request.method() === "GET" && path.endsWith("/auth/me/roles")) {
+      return json(200, { success: true, roles: ["BUYER", "ADMIN"] });
+    }
+    if (request.method() === "GET" && path.endsWith("/admin/mfa/status")) {
+      return json(200, { enabled: true, stepUpValid: true });
+    }
+    if (request.method() === "GET" && path.endsWith("/health")) return json(200, { status: "UP", database: "synthetic" });
+    if (request.method() === "GET" && path.endsWith("/buyers/products/search")) return json(200, []);
+
+    if (request.method() === "GET" && path.endsWith("/admin/orders")) return json(200, orders);
+    if (path.endsWith("/admin/orders/LOCAL-PAID-ORDER") && request.method() === "PATCH") {
+      const payload = request.postDataJSON();
+      return json(200, { ...orders[1], ...payload });
+    }
+    if (path.endsWith("/admin/orders/LOCAL-COD-ORDER/cancel") && request.method() === "POST") {
+      return json(200, { ...orders[0], status: "CANCELLED" });
+    }
+    if (path.endsWith("/admin/orders/LOCAL-PAID-ORDER/items") && request.method() === "PUT") {
+      const payload = request.postDataJSON();
+      return json(200, { ...orders[1], items: payload.items.map((item: any) => ({ ...orders[1].items[0], ...item })) });
+    }
+    if (path.endsWith("/admin/orders/LOCAL-PAID-ORDER/history") && request.method() === "GET") {
+      return json(200, [{ OCCURRED_AT: "2026-12-24T10:00:00", EVENT_TYPE: "ORDER_UPDATED", ACTOR_EMAIL: "admin@example.test", DETAILS: "Synthetic history event" }]);
+    }
+    if (path.endsWith("/admin/orders/LOCAL-PAID-ORDER/notes") && request.method() === "GET") {
+      return json(200, [{ CREATED_AT: "2026-12-24T10:01:00", CREATED_BY: "admin@example.test", NOTE_TEXT: "Synthetic private note" }]);
+    }
+    if (path.endsWith("/admin/orders/LOCAL-PAID-ORDER/notes") && request.method() === "POST") {
+      return json(200, { noteId: "LOCAL-NOTE-1", note: request.postDataJSON().note, createdBy: "admin@example.test" });
+    }
+    if (path.endsWith("/admin/orders/LOCAL-PAID-ORDER/refunds") && request.method() === "GET") {
+      return json(200, [{ REFUND_ID: "LOCAL-REFUND-1", AMOUNT: "50.00", COMMISSION_REFUND_BASIS: "40.00", STATUS: "REQUESTED", TRANSACTION_REFERENCE: null }]);
+    }
+    if (path.endsWith("/admin/orders/LOCAL-PAID-ORDER/refunds") && request.method() === "POST") {
+      return json(200, { refundId: "LOCAL-REFUND-2", status: "REQUESTED" });
+    }
+    if (path.endsWith("/admin/orders/LOCAL-PAID-ORDER/refunds/LOCAL-REFUND-1/processed") && request.method() === "POST") {
+      return json(200, { refundId: "LOCAL-REFUND-1", status: "PROCESSED", transactionReference: request.postDataJSON().transactionReference });
+    }
+
+    // Dashboard bootstrap is read-only in this suite. Unrelated admin widgets
+    // receive empty synthetic projections and no request reaches staging.
+    return json(200, []);
+  });
+});
+
+async function openOrdersTab(page: import("@playwright/test").Page) {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "KuraliUpdates Marketplace Control" })).toBeVisible({ timeout: 20_000 });
+  await page.getByText("Marketplace & Merchants", { exact: true }).click();
+  await page.getByRole("button", { name: /^Orders/ }).click();
+  await expect(page.getByRole("heading", { name: /Order management/ })).toBeVisible();
+  await expect(page.getByText("LOCAL-COD-ORDER")).toBeVisible();
+  await expect(page.getByText("LOCAL-PAID-ORDER")).toBeVisible();
+}
+
+test("admin order list filters by customer and status in the browser", async ({ page }) => {
+  await openOrdersTab(page);
+  await page.getByPlaceholder(/Search order ID, customer/).fill("paid buyer");
+  await expect(page.getByText("LOCAL-PAID-ORDER")).toBeVisible();
+  await expect(page.getByText("LOCAL-COD-ORDER")).toHaveCount(0);
+  await page.getByPlaceholder(/Search order ID, customer/).fill("");
+  await page.locator("select").filter({ has: page.locator('option[value="PLACED"]') }).selectOption("PLACED");
+  await expect(page.getByText("LOCAL-COD-ORDER")).toBeVisible();
+});
+
+test("admin order detail edit sends the documented fields and updates the row", async ({ page }) => {
+  let sent: any;
+  page.on("request", request => {
+    if (request.method() === "PATCH" && request.url().endsWith("/admin/orders/LOCAL-PAID-ORDER")) sent = request.postDataJSON();
+  });
+  await openOrdersTab(page);
+  const card = page.locator("article").filter({ hasText: "LOCAL-PAID-ORDER" });
+  await card.getByRole("button", { name: "Update order details" }).click();
+  const dialog = page.getByRole("dialog", { name: "Update order details" });
+  await dialog.getByLabel("Customer name").fill("Updated Paid Buyer");
+  await dialog.getByLabel("Mobile number").fill("9876500011");
+  await dialog.getByLabel("Email").fill("updated@example.test");
+  await dialog.getByLabel("Locality").fill("Kurali");
+  await dialog.getByLabel("Delivery address").fill("Updated Main Road");
+  await dialog.getByRole("button", { name: "Save order details" }).click();
+  await expect(page.getByText("Order details updated.")).toBeVisible();
+  expect(sent).toEqual({
+    buyerName: "Updated Paid Buyer", buyerPhone: "9876500011",
+    buyerEmail: "updated@example.test", deliveryAddress: "Updated Main Road", deliveryLocality: "Kurali",
+  });
+});
+
+test("eligible COD cancellation requires a reason and refreshes the order list", async ({ page }) => {
+  let sent: any;
+  page.on("request", request => {
+    if (request.method() === "POST" && request.url().endsWith("/admin/orders/LOCAL-COD-ORDER/cancel")) sent = request.postDataJSON();
+  });
+  await openOrdersTab(page);
+  const card = page.locator("article").filter({ hasText: "LOCAL-COD-ORDER" });
+  page.once("dialog", dialog => dialog.accept("  Duplicate checkout  "));
+  await card.getByRole("button", { name: "Cancel order" }).click();
+  await expect(page.getByText("Order checkout cancelled and eligible inventory restored.")).toBeVisible();
+  expect(sent).toEqual({ reason: "Duplicate checkout" });
+});
+
+test("item quantity edit, history and internal notes use the expected admin order endpoints", async ({ page }) => {
+  const calls: Array<{ method: string; path: string; body?: any }> = [];
+  page.on("request", request => {
+    if (request.url().includes("/admin/orders/LOCAL-PAID-ORDER/")) {
+      calls.push({ method: request.method(), path: new URL(request.url()).pathname, body: request.postDataJSON() });
+    }
+  });
+  await openOrdersTab(page);
+  const card = page.locator("article").filter({ hasText: "LOCAL-PAID-ORDER" });
+  await card.getByText("Advanced order operations").click();
+
+  page.once("dialog", dialog => dialog.accept("3"));
+  await card.getByRole("button", { name: "Edit item quantities" }).click();
+  await expect(page.getByText("Quantities, stock and order total recalculated.")).toBeVisible();
+
+  page.once("dialog", dialog => dialog.accept());
+  await card.getByRole("button", { name: "View change history" }).click();
+
+  page.once("dialog", dialog => dialog.accept("Private test note"));
+  page.once("dialog", dialog => dialog.accept());
+  await card.getByRole("button", { name: "Internal notes" }).click();
+
+  expect(calls.some(call => call.method === "PUT" && call.path.endsWith("/items") && call.body?.items?.[0]?.quantity === 3)).toBe(true);
+  expect(calls.some(call => call.method === "GET" && call.path.endsWith("/history"))).toBe(true);
+  expect(calls.some(call => call.method === "POST" && call.path.endsWith("/notes") && call.body?.note === "Private test note")).toBe(true);
+  expect(calls.some(call => call.method === "GET" && call.path.endsWith("/notes"))).toBe(true);
+});
+
+test("paid order refund request and provider-reference processing preserve the explicit commission basis", async ({ page }) => {
+  const calls: Array<{ method: string; path: string; body?: any }> = [];
+  page.on("request", request => {
+    if (request.url().includes("/admin/orders/LOCAL-PAID-ORDER/refunds")) {
+      calls.push({ method: request.method(), path: new URL(request.url()).pathname, body: request.postDataJSON() });
+    }
+  });
+  await openOrdersTab(page);
+  const card = page.locator("article").filter({ hasText: "LOCAL-PAID-ORDER" });
+  await card.getByText("Advanced order operations").click();
+
+  const refundPrompts = ["50", "40", "Customer goodwill"];
+  page.on("dialog", dialog => dialog.accept(refundPrompts.shift() ?? ""));
+  await card.getByRole("button", { name: "Request refund" }).click();
+  await expect(page.getByText(/Refund request recorded/)).toBeVisible();
+
+  // View refunds first displays the returned rows, then asks for the actual
+  // payment-provider reference before recording the processed transition.
+  page.removeAllListeners("dialog");
+  let promptCount = 0;
+  page.on("dialog", dialog => {
+    promptCount++;
+    void dialog.accept(promptCount === 1 ? "" : "PAYMENT-REF-LOCAL-001");
+  });
+  await card.getByRole("button", { name: "View / reconcile refunds" }).click();
+
+  expect(calls.some(call => call.method === "POST" && call.path.endsWith("/refunds")
+    && call.body?.amount === "50" && call.body?.commissionRefundBasis === "40"
+    && call.body?.reason === "Customer goodwill")).toBe(true);
+  expect(calls.some(call => call.method === "POST" && call.path.endsWith("/processed")
+    && call.body?.transactionReference === "PAYMENT-REF-LOCAL-001")).toBe(true);
+});
