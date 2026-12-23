@@ -367,4 +367,11 @@ public final class ApiRequestSchemas {
         public Boolean agreementAccepted;
     }
 
+
+    @Schema(name = "AdminDailyHelpConfigurationUpdate", description = "Daily Help booking turnaround configuration.")
+    public static class AdminDailyHelpConfigurationUpdate {
+        @Schema(description = "Whole-minute turnaround buffer from 0 to 120", requiredMode = Schema.RequiredMode.REQUIRED, minimum = "0", maximum = "120", example = "15")
+        public Integer turnaroundBufferMinutes;
+    }
+
 }
