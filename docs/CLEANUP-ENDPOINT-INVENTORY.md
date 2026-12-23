@@ -35,7 +35,7 @@ The following 41 production files were returned by the repository search for `@R
 |---|---|---|
 | `AuthController` | Product / identity | Expand all mappings; trace authApi, tests, security matchers and portal handoff |
 | `BuyerController` | Buyer | Trace buyerApi, buyerOrdersApi, E2E and ownership policy |
-| `BuyerPaymentController` | Buyer payments | Trace buyerPaymentsApi, idempotency and seller-direct payment state |
+| `BuyerPaymentController` | 7 | `buyerPaymentsApi` | BUYER session identity; payment/order reads, UTR submission, refund and issue creation are buyer-scoped in `SellerDirectPaymentService`; non-BUYER and malformed principals rejected | `BuyerPaymentControllerTest`; `SellerDirectPaymentServiceTest`; `OrderBuyerAccessPolicyTest` | `buyerPaymentPanelActions.test.ts`; `orderComplaintsWorkflow.test.mjs` | KEEP — buyer identity and payment ownership regression tests present |
 | `DailyHelpController` | Daily Help | Trace dailyHelpApi, provider API, scheduling and OTP |
 | `DeliveryController` | Delivery | Trace deliveryApi, route lifecycle, locking and payout |
 | `DeliveryTrackingController` | Delivery tracking | Trace trackingApi and buyer/seller tracking readers |
@@ -49,20 +49,20 @@ The following 41 production files were returned by the repository search for `@R
 | `AdminFinancialConfigurationController` | Admin finance | Keep all draft/approval/audit boundaries; trace admin UI and financial configuration tests |
 | `AdminMfaController` | Admin security | Keep MFA/step-up and audit; trace admin UI and security tests |
 | `AdminOrderController` | Admin order/refund | Keep authorization, idempotency, immutable snapshot and refund workflow |
-| `AdminSellerBillingDebitNoteController` | Admin billing | Keep append-only financial note semantics |
-| `AdminSellerBillingProofController` | Admin billing | Keep private proof access and audit controls |
+| `AdminSellerBillingDebitNoteController` | 1 | `adminApi` (admin-only) | `/admin/**` ROLE_ADMIN plus AdminMfaFilter step-up; authenticated admin actor is passed to debit-note issuance | `AdminSellerBillingDebitNoteControllerTest`; `SellerBillingDebitNoteServiceTest` | `sellerBilling.test.mjs`; `sellerBillingCompletion.test.mjs` | KEEP — controller role/delegation and service validation covered |
+| `AdminSellerBillingProofController` | 2 | `adminApi` (admin-only) | `/admin/**` ROLE_ADMIN plus AdminMfaFilter step-up; proof metadata/download remain top-up scoped | `AdminSellerBillingProofControllerTest`; `SellerBillingProofServiceTest` | `sellerBillingCompletion.test.mjs` | KEEP — metadata-only and top-up-scoped no-store download covered |
 | `AdminSellerCommercialController` | Admin seller commerce | Keep commercial terms and effective-dated rule semantics |
-| `AdminSellerFinancialReconciliationController` | Admin finance | Keep read-only reconciliation; C3 removes only legacy historical fallbacks |
-| `AdminSellerFinancialReportsController` | Admin finance | Keep snapshot-backed reporting; C3 removes only missing-snapshot fallback |
+| `AdminSellerFinancialReconciliationController` | 9 | `adminApi` | `/admin/**` ROLE_ADMIN plus AdminMfaFilter step-up; seller/order/invoice reads remain seller-scoped | `AdminSellerFinancialReconciliationControllerTest`; `SellerFinancialReconciliationReadServiceTest`; `SellerFinancialReportServiceTest` | No dedicated route-level E2E located; keep finance read paths | KEEP — controller delegation, range/pagination validation and ownership covered |
+| `AdminSellerFinancialReportsController` | 1 | `adminApi` | `/admin/**` ROLE_ADMIN plus AdminMfaFilter step-up; report date range is bounded | `AdminSellerFinancialReportsControllerTest`; `SellerFinancialReportServiceTest` | No dedicated route-level E2E located; keep finance reports | KEEP — controller authorization and report-range validation covered |
 | `AdminSellerOnboardingController` | Admin onboarding | Trace application review and permissions |
-| `AdminSellerPaymentController` | Admin seller payments | Trace seller top-up verification, proof and ledger idempotency |
+| `AdminSellerPaymentController` | 10 | `adminApi` | `/admin/**` ROLE_ADMIN plus AdminMfaFilter step-up; admin actor identity and payment/complaint scope remain service enforced | `AdminSellerPaymentControllerTest`; `SellerDirectPaymentServiceTest`; `SellerBillingInvoiceServiceTest` | `sellerBilling.test.mjs`; `sellerBillingCompletion.test.mjs` | KEEP — controller role, actor and service decision rules covered |
 | `NegotiationChatController` | Buyer/seller negotiation | Trace both domain clients, permissions and chat lifecycle |
 | `OrderFinancialReadController` | Buyer/seller financial reads | Keep immutable snapshot-only access, stable session role and order ownership; no current-rule recalculation |
 | `PrivacyComplianceController` | Privacy/compliance | Keep public notice metadata, user-owned data-rights requests, admin queue/config and audit attribution |
 | `SearchAnalyticsController` | Search analytics | Determine whether runtime analytics is product, operational or optional; inspect caller and retention |
-| `SellerApplicationController` | Seller onboarding | Trace self-service applicant-token flow and tests |
+| `SellerApplicationController` | 14 | `sellerOnboardingApi` | Seller self-service requires active SELLER session; application-token continuation is token-scoped; admin routes require ROLE_ADMIN plus authenticated `UserEntity` principal | `SellerApplicationControllerTest`; `SellerApplicationReviewControllerTest`; `SellerApplicationDirectoryServiceTest`; `SellerApplicationReadServiceTest`; `SellerApplicationSubmissionServiceTest`; `SellerApplicationStatusServiceTest`; `SellerApplicationCommandServiceTest`; `SellerApplicationReviewServiceTest` | `sellerRegistrationValidation.test.ts`; application-token and seller onboarding workflow tests | KEEP — seller token/role checks, admin identity and review upload paths covered |
 | `SellerApplicationReviewController` | Admin onboarding | Trace review and status transition flows |
-| `SellerBillingCompletionController` | Seller billing | Keep payment proof, invoice and append-only completion semantics |
+| `SellerBillingCompletionController` | 7 | `sellerApi` | Seller bearer session resolves seller profile from authenticated userId; admin routes require ROLE_ADMIN plus authenticated `UserEntity` principal; actor userId is never taken from request body | `SellerBillingCompletionControllerTest`; `SellerBillingInstructionsServiceTest`; `SellerPrepaidTopupReviewServiceTest`; `SellerPrepaidAdjustmentServiceTest`; `SellerPrepaidTopupProofServiceTest`; `SellerBillingCreditNoteTest` | `sellerBillingCompletion.test.mjs` | KEEP — seller owner scope, admin role and stable audit actor covered |
 | `SellerBillingController` | Seller billing | Keep seller-scoped billing, statements and prepaid ledger |
 | `SellerBusinessController` | Seller profile/business | Trace sellerApi and ownership checks |
 | `SellerController` | Seller catalogue/orders | Legacy direct registration route removed in C1; remaining routes are live seller capabilities |
