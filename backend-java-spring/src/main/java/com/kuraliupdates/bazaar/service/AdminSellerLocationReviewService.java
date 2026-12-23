@@ -26,10 +26,6 @@ public class AdminSellerLocationReviewService {
         if (payload == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A location review payload is required");
         }
-        Object verifiedValue = payload.get("verified");
-        if (!(verifiedValue instanceof Boolean verified)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The verified field must be an explicit Boolean");
-        }
         Object reasonValue = payload.get("reason");
         if (reasonValue != null && !(reasonValue instanceof String)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Review reason must be text");
@@ -49,6 +45,10 @@ public class AdminSellerLocationReviewService {
             }
             seller.setLatitude(BigDecimal.valueOf(lat));
             seller.setLongitude(BigDecimal.valueOf(lng));
+        }
+        Object verifiedValue = payload.get("verified");
+        if (!(verifiedValue instanceof Boolean verified)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The verified field must be an explicit Boolean");
         }
         if (verified && (seller.getLatitude() == null || seller.getLongitude() == null)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Coordinates must be saved before verification");
