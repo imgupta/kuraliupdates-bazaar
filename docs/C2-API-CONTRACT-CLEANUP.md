@@ -71,7 +71,8 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 ## Current limitations
 
 - The C1 inventory is a source annotation manifest and controller-level crosswalk, not a runtime route registry or method-level authorization proof.
-- The 289 operations still require per-operation contract and caller joins.
+- All 289 source method/path operations now have matrix rows and the 41-controller consumer/security/test crosswalk is maintained separately. The matrix still marks generated OpenAPI parity and a number of dedicated browser E2E flows as pending; populated source/test references are not a claim of runtime route registration or browser verification.
+- Canonical frontend DTO/API consolidation and the remaining controller/service boundaries still require code-level review; this workstream is not complete until each completion criterion has explicit evidence.
 - The C2-001 change intentionally does not claim that the broader C2 criteria are complete.
 
 
@@ -659,3 +660,12 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Added SellerServiceAreaControllerTest and SellerServiceAreaServiceTest for public projection, role denial, authenticated actor, missing config, coordinate/radius validation, rounding, version/history writes, enabled-area distance eligibility and fail-closed disabled/outside cases. Expanded SellerRegistrationOtpConfigServiceTest for changed-value audit, no-op behavior, one-channel invariant and bounded history. Existing SellerRegistrationOtpConfigControllerTest and SellerRegistrationOtpConfigControllerSecurityTest cover public field minimization, partial update rejection, history projection, anonymous/BUYER denial and ADMIN actor attribution.
 - Registered all five OTP/service-area controller/service test classes in the focused backend CI command. Updated docs/API.md and CLEANUP-ENDPOINT-INVENTORY.md with the exact callers, public/admin boundary, audit/validation semantics and test evidence.
 - Matrix coverage now has no rows marked PENDING across all 289 operations. This closes the operation-level caller/auth/ownership/validation/test/API-doc reconciliation checklist; generated OpenAPI parity and final exact-head full validation remain separate merge gates. No schema, OTP delivery provider, live registration policy, service-area configuration, deployment or staging data was changed.
+
+### C2-079 — Stable admin actor identity and missing seller controller contract suites (implemented in consolidated PR #518; exact-head validation pending)
+
+- Fixed audit actor attribution in SellerApplicationController and SellerBillingCompletionController. Their admin mutations previously passed Authentication.getName(); SessionAuthenticationFilter installs the authenticated UserEntity as the principal, so getName() is not a reliable stable user identifier. Admin create/update/upload/submit/status, payment-instruction, request-info, prepaid adjustment and credit-note operations now derive actor from UserEntity.userId.
+- Both controller guards now require an authenticated ROLE_ADMIN principal and reject malformed/non-UserEntity principals with 401 before service writes. Existing route paths, request/response shapes, admin role checks, applicant-token flows and seller bearer-session ownership remain unchanged.
+- Added SellerApplicationControllerTest for active SELLER session resolution, application-token read/update/documents/upload and agreement acceptance, post-submission document lock, admin delegation and stable actor attribution. Added SellerBillingCompletionControllerTest for seller profile ownership, seller role rejection, proof delegation, admin write delegation with stable actor ID and malformed-principal denial.
+- Registered both controller suites in the focused Maven CI selector. Refreshed the 41-controller crosswalk for BuyerPaymentController, admin seller billing/finance/payment controllers, SellerApplicationController and SellerBillingCompletionController; corrected the Section 2 class inventory so it remains a three-column controller/domain/decision index, not a duplicate crosswalk.
+- Updated docs/API.md with the stable UserEntity.userId actor contract and docs/CLEANUP-ENDPOINT-INVENTORY.md with the controller tests and ownership evidence.
+- No billing calculation, financial ledger, payment state, applicant token, seller approval, database schema, API route, deployment or staging data changed. Full exact-head backend/frontend/security/E2E validation is pending.
