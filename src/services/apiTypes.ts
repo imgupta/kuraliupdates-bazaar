@@ -191,3 +191,91 @@ export interface AdminSearchTrendResponse {
   query: string;
   searchCount: number;
 }
+
+/** Admin order wire projections mirrored from OrderResponse and AdminOrderReadService. */
+export interface AdminOrderItemResponse {
+  itemId: string;
+  productId: string;
+  title: string;
+  quantity: number;
+  unitPrice: number;
+  negotiatedPrice: number | null;
+  totalPrice: number;
+}
+
+export interface AdminOrderResponse {
+  orderId: string;
+  buyerName: string | null;
+  buyerPhone: string | null;
+  buyerEmail: string | null;
+  deliveryAddress: string | null;
+  deliveryLocality: string | null;
+  deliveryLatitude: number | null;
+  deliveryLongitude: number | null;
+  deliveryPlaceId: string | null;
+  sellerId: string | null;
+  sellerName: string | null;
+  sellerAddress: string | null;
+  sellerLocality: string | null;
+  checkoutGroupId: string | null;
+  fulfilmentStatus: string | null;
+  fulfilmentMode: string | null;
+  subtotal: number | null;
+  billDiscountAmount: number | null;
+  couponDiscountAmount: number | null;
+  couponCode: string | null;
+  deliveryFee: number | null;
+  isFreeDelivery: number | null;
+  totalAmount: number | null;
+  paymentMethod: string | null;
+  paymentStatus: string | null;
+  status: string | null;
+  deliveryAgentId: string | null;
+  distanceKm: number | null;
+  estimatedDeliveryMins: number | null;
+  placedAt: string | null;
+  updatedAt: string | null;
+  items: AdminOrderItemResponse[];
+}
+
+export interface AdminOrderHistoryEntry {
+  EVENT_TYPE: string;
+  DETAILS: string | null;
+  ACTOR_EMAIL: string | null;
+  OCCURRED_AT: string | null;
+}
+
+export interface AdminOrderNote {
+  NOTE_ID: string;
+  NOTE_TEXT: string;
+  CREATED_BY: string | null;
+  CREATED_AT: string | null;
+}
+
+export interface AdminOrderNoteCreated {
+  noteId: string;
+  note: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface AdminOrderRefund {
+  REFUND_ID: string;
+  AMOUNT: number;
+  COMMISSION_REFUND_BASIS: number | null;
+  STATUS: string;
+  REASON: string | null;
+  TRANSACTION_REFERENCE: string | null;
+  REQUESTED_BY: string | null;
+  REQUESTED_AT: string | null;
+  PROCESSED_BY: string | null;
+  PROCESSED_AT: string | null;
+}
+
+export interface AdminOrderRefundResult {
+  refundId: string;
+  amount?: number;
+  commissionRefundBasis: number | string;
+  status: 'REQUESTED' | 'PROCESSED';
+  transactionReference?: string;
+}
