@@ -870,3 +870,9 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Updated API documentation to state the same invariant. Existing seller ownership, header locks, approved-status recheck, transactional product creation, conditional line linking and replay protection remain in place.
 - No tests were added or modified.
 
+### C2-106 — Return persisted pickup OTPs in multi-seller store-pickup checkout (implemented; verification pending)
+
+- Source review found that multi-seller STORE_PICKUP checkout created and persisted each order's pickup OTP, but assembled the response from the intermediate single-order result whose deliveryOtp was intentionally empty. Buyers therefore received an empty pickup OTP even though the order rows had the generated value.
+- The multi-seller response now reads the pickup OTP from each persisted order. DELIVERY mode continues to return an empty buyer-facing field and retains the shared handover OTP on the grouped orders.
+- Updated the buyer checkout API reference. No route, schema or test-case changes.
+
