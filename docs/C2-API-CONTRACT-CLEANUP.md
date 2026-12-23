@@ -830,3 +830,10 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Inventory publication locks the invoice header before selecting confirmed/unlinked rows, rechecks the seller's current APPROVED status, and conditionally links only the expected invoice's still-confirmed/unlinked line. The shared header lock serializes posting against review/skip/completion and prevents duplicate product creation from concurrent post requests.
 - No new test cases, schema/migration changes, external provider changes, or deployed-environment changes.
 
+### C2-100 — Reject malformed seller location review payloads (implemented; CI verification pending)
+
+- The service now rejects a missing request body and requires `verified` to be an explicit JSON Boolean instead of silently treating missing, null or string values as rejection.
+- Optional `reason` must be text. A JSON null reason remains an absent reason; it can no longer become the literal string `"null"` and satisfy the rejection reason requirement.
+- Existing coordinate-pair/range checks, root/admin route security, seller persistence and transactional audit behavior remain unchanged.
+- Updated the API reference to state the exact validation behavior. No new test cases or schema changes.
+
