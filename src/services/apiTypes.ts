@@ -91,3 +91,103 @@ export interface SellerServiceAreaResponse {
   version: number;
   updatedAt: string | null;
 }
+
+/** Explicit admin directory and analytics projections from backend admin DTO records. */
+export interface AdminBuyerResponse {
+  userId: string;
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  locality: string | null;
+  address: string | null;
+  formattedAddress: string | null;
+  isVerified: number | null;
+  createdAt: string | null;
+  lastLogin: string | null;
+}
+
+export interface AdminSellerResponse {
+  sellerId: string;
+  userId: string;
+  storeName: string | null;
+  ownerName: string | null;
+  email: string | null;
+  phone: string | null;
+  avatarUrl: string | null;
+  category: string | null;
+  address: string | null;
+  locality: string | null;
+  distanceKm: number | null;
+  latitude: number | null;
+  longitude: number | null;
+  locationVerified: boolean | null;
+  rating: number | null;
+  reviewCount: number | null;
+  status: string | null;
+  storeOpen: boolean | null;
+  gstNumber: string | null;
+  fssaiNumber: string | null;
+  minOrderForFreeDelivery: number | null;
+  baseDeliveryFee: number | null;
+  description: string | null;
+  registeredAt: string | null;
+  approvedAt: string | null;
+  businessType: string | null;
+  registeredBusinessName: string | null;
+  shopNumber: string | null;
+  wardNumber: string | null;
+  streetLocality: string | null;
+  pinCode: string | null;
+  landmark: string | null;
+  gstVerificationStatus: string | null;
+  fssaiVerificationStatus: string | null;
+  fssaiLicenseType: string | null;
+  fssaiExpiryDate: string | null;
+  openingTime: string | null;
+  closingTime: string | null;
+  weeklyClosedDay: string | null;
+  preparationMinutes: number | null;
+  agreementVersion: string | null;
+  agreementAcceptedAt: string | null;
+}
+
+export interface AdminDeliveryAgentResponse {
+  agentId: string;
+  userId: string;
+  fullName: string | null;
+  phone: string | null;
+  email: string | null;
+  avatarUrl: string | null;
+  vehicleType: string | null;
+  vehicleNumber: string | null;
+  licenseNumber: string | null;
+  status: string | null;
+  availableForJobs: boolean | null;
+  rating: number | null;
+  totalTrips: number | null;
+  todayEarnings: number | null;
+  totalEarnings: number | null;
+  currentLocality: string | null;
+  wardNumber: string | null;
+  currentLatitude: number | null;
+  currentLongitude: number | null;
+  locationUpdatedAt: string | null;
+  registeredAt: string | null;
+}
+
+export interface AdminAnalyticsResponse {
+  totalStores: number;
+  approvedStores: number;
+  totalProducts: number;
+  totalOrders: number;
+  totalGmv: number;
+  totalBuyers: number;
+  activeDeliveryAgents: number;
+  categories: Array<{ category: string; productCount: number; orderCount: number; revenue: number }>;
+  localities: Array<{ locality: string; sellerCount: number; productCount: number; orderCount: number }>;
+}
+
+export interface AdminSearchTrendResponse {
+  query: string;
+  searchCount: number;
+}
