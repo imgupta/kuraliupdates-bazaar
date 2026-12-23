@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Camera, FileText, RefreshCw, Upload, CheckCircle2, AlertCircle } from 'lucide-react';
 import { sellerPurchaseInvoiceApi } from '../../services/domains/sellerPurchaseInvoiceApi';
 import type { SellerCommercialTermsResponse, SellerCommissionLedgerEntry, SellerPurchaseInvoiceDetail, SellerPurchaseInvoiceLine, SellerPurchaseInvoiceListItem, SellerSubscriptionInvoice } from '../../services/apiTypes';
+import type { SellerCommercialTermsResponse, SellerCommissionLedgerEntry, SellerPurchaseInvoiceDetail, SellerPurchaseInvoiceLine, SellerPurchaseInvoiceListItem, SellerSubscriptionInvoice } from '../../services/apiTypes';
 import { SellerActionButton } from './SellerActionButton';
 
 const field = <T extends string | number | null = string | number | null>(row: object | null | undefined, lower: string, upper: string): T | undefined => { if (!row) return undefined; const record = row as Record<string, unknown>; return (record[lower] ?? record[upper]) as T | undefined; };
