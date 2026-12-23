@@ -16,6 +16,7 @@ public class SellerRegistrationOtpConfigController {
     private final SellerRegistrationOtpConfigService config;
 
     @GetMapping({"/seller-registration/otp-settings", "/registration/otp-settings"})
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Public seller registration OTP requirements", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerRegistrationOtpSettingsView.class)))
     public Map<String, Object> publicSettings() {
         Map<String, Object> current = config.get();
         return Map.of("emailOtpRequired", current.get("emailOtpEnabled"),
@@ -23,6 +24,7 @@ public class SellerRegistrationOtpConfigController {
     }
 
     @GetMapping("/admin/seller-registration/otp-settings")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Admin seller registration OTP settings", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerRegistrationOtpSettingsView.class)))
     public Map<String, Object> adminSettings() { return config.get(); }
 
     @GetMapping("/admin/seller-registration/otp-settings/history")
@@ -31,6 +33,7 @@ public class SellerRegistrationOtpConfigController {
     }
 
     @PutMapping("/admin/seller-registration/otp-settings")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Updated seller registration OTP settings", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerRegistrationOtpSettingsView.class)))
     public Map<String, Object> update(@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Email and mobile registration OTP channel flags; at least one must remain enabled", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerRegistrationOtpConfigurationUpdate.class))) @RequestBody Map<String, Boolean> body) {
         if (body == null || body.get("emailOtpEnabled") == null || body.get("mobileOtpEnabled") == null) {
             throw new org.springframework.web.server.ResponseStatusException(
