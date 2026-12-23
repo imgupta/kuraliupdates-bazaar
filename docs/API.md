@@ -1109,3 +1109,10 @@ The typed authentication and address request records also now carry field-level 
 - Added 14 named response projection models in `backend-java-spring/src/main/java/com/kuraliupdates/bazaar/dto/openapi/ApiResponseSchemas.java` and bound them to 19 Map/list response operations across admin account/configuration/location review, admin order notes, privacy requests/notice metadata and seller registration OTP settings.
 - Response fields were derived from the corresponding service maps and SQL aliases. The public seller-registration OTP response is documented separately from the admin settings response because it exposes `emailOtpRequired`/`mobileOtpRequired`, not the underlying `emailOtpEnabled`/`mobileOtpEnabled` names. Seller-location coordinates use a flexible schema because the controller returns an empty string when no coordinate is stored.
 - These bindings improve the named response families but do not close response-property parity across all 289 operations. Other generic Map/list projections remain to be reconciled against their service/query source.
+
+
+### C2-119 — Buyer payment and return response contracts
+
+- Added nine named response schemas for buyer seller-direct payment state/options, buyer order issues, buyer return eligibility/history, seller return cases and delivery return pickup jobs.
+- Bound these schemas to 19 buyer-payment and return lifecycle operations. Field names were copied from the service's `buyerView` projection and the return/payment SQL aliases; response types distinguish buyer history, seller review and delivery-partner views rather than exposing one overly broad response object.
+- These source-derived response models do not alter the runtime projections. Other generic response maps across the full operation matrix remain to be reconciled.
