@@ -317,7 +317,7 @@ Further test-case implementation and expansion is intentionally out of scope for
 - [ ] 289/289 operations have request/response DTO, validation and error behavior reconciled to source.
 - [x] Existing backend assertions and browser/operational evidence are mapped where available; remaining browser E2E coverage is explicitly waived by the repository owner (24 December 2026), remains uncovered, and is not counted as passing.
 - [x] Springdoc-generated HTTP method/path set is compared against every registered production controller operation by SpringdocOpenApiContractTest.
-- [ ] Request/response schema, validation descriptions and docs/API.md prose are reconciled per operation; no stale/undocumented routes remain.
-- [ ] Duplicate-route candidates are either proven equivalent and consolidated or retained with evidence.
+- [ ] Field-level request/response schema and validation descriptions are reconciled per operation. All 258 distinct route paths in this matrix are present in docs/API.md; field-level semantic alignment remains open.
+- [x] Duplicate-route candidates are dispositioned in [C2-ROUTE-DUPLICATE-DISPOSITION.md](C2-ROUTE-DUPLICATE-DISPOSITION.md): 289 unique method/path pairs; no exact duplicates; the legacy public OTP alias is retained pending deprecation evidence.
 - [ ] All remaining controller persistence/business logic is moved behind services/repositories with focused tests, excluding any change that would violate protected lifecycle/financial invariants.
 - [ ] Non-test exact-head checks and source/documentation review are complete. Existing CI outcomes must be reported accurately; skipped/unrun test suites are not passes. Further test-case expansion is owner-waived.
