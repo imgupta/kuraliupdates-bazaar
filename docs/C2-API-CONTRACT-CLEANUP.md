@@ -882,3 +882,9 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Manual line creation and line review now reject fractional quantities as well as non-positive or over-1,000,000 values. The seller workspace applies the same whole-number validation before sending the request.
 - Updated the API reference. No schema or test-case changes.
 
+### C2-108 — Verify typed domain API boundaries contain no `any` (source scan complete)
+
+- Scanned all 12 `src/services/domains/*Api.ts` modules changed in this PR: admin, auth, buyer, buyer orders, catalogue, Daily Help, Daily Help provider, delivery, negotiation chat, seller, seller purchase invoices and tracking. No `any` token remains in these modules.
+- Scanned the shared `src/services/apiTypes.ts` DTO definitions: no `any` token remains.
+- The compile-first frontend workflow reported `tsc --noEmit` and the shared production build successful on the preceding code-bearing revision. Latest code-bearing revision is awaiting its own CI run.
+
