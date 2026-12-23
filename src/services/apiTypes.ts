@@ -892,3 +892,44 @@ export interface DailyHelpProfessionalSlotRequest {
   startTime: string;
   endTime: string;
 }
+
+
+export interface NegotiationChatApiOffer {
+  id?: string;
+  productId?: string;
+  productTitle?: string;
+  productImage?: string;
+  originalPrice?: number;
+  offeredPrice: number;
+  senderRole?: string;
+  quantity?: number;
+  status?: string;
+}
+
+export interface NegotiationChatApiMessage {
+  id: string;
+  chatId?: string;
+  senderRole?: string;
+  senderName?: string;
+  text?: string;
+  timestamp?: string;
+  offer?: NegotiationChatApiOffer;
+}
+
+export interface NegotiationChatApiResponse {
+  id: string;
+  productId: string;
+  productTitle?: string;
+  productImage?: string;
+  sellerId: string;
+  sellerName?: string;
+  buyerName?: string;
+  buyerEmail?: string;
+  messages?: NegotiationChatApiMessage[];
+  lastUpdated?: string;
+  bargainStatus?: string;
+  expiresAt?: string;
+  originalPrice?: number;
+  currentAgreedPrice?: number;
+  currentAgreedOfferId?: string;
+}
