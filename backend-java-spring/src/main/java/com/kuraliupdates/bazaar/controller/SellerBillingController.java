@@ -17,7 +17,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -43,7 +42,6 @@ public class SellerBillingController {
     }
 
     @PostMapping("/sellers/me/prepaid-topups")
-    @Transactional
     public Map<String, Object> submitTopup(@RequestHeader(value = "Authorization", required = false) String authorization,
                                            @RequestBody TopupRequest request) {
         SellerEntity seller = currentSeller(authorization);
@@ -60,7 +58,6 @@ public class SellerBillingController {
     }
 
     @PostMapping("/admin/seller-billing/topups/{topupId}/decision")
-    @Transactional
     public Map<String, Object> decideTopup(@PathVariable String topupId, @RequestBody TopupDecision request,
                                            Authentication authentication) {
         requireAdmin(authentication);
