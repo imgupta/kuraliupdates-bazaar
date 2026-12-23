@@ -988,3 +988,10 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 
 - Added two source-derived response models and bound them to three admin refund request/processing and delivery commission configuration operations.
 - Documented refund amount, commission refund basis, request/processed status and external provider reference; documented the configured commission rate and unchanged historical order snapshots. No runtime response payloads or test cases changed.
+
+
+### C2-122 — Bind seller unavailable-item adjustment and refund response schemas (implemented; latest CI pending)
+
+- Added three source-derived response models and bound them to six seller adjustment/refund operations.
+- Seller batch responses expose masked buyer destinations and the destination version only; the separately audited reveal response documents the decrypted UPI/GPay/bank fields returned after explicit seller action. Adjustment item projections include product/title, unavailable quantity and removed value.
+- No runtime response payloads, refund behavior, test cases or deployment settings changed.
