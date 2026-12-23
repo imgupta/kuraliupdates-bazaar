@@ -25,10 +25,14 @@ public class SellerPurchaseInvoiceInventoryService {
 
     @Transactional
     public Map<String, Object> postToInventory(String authorization, SellerEntity seller, String invoiceId) {
-        Integer draftCount = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM SELLER_PURCHASE_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=? AND INVOICE_STATUS IN ('NEEDS_REVIEW','CONFIRMED')",
-                Integer.class, invoiceId, seller.getSellerId());
-        if (draftCount == null || draftCount == 0) {
+        if (!"APPROVED".equalsIgnoreCase(seller.getStatus())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Your shop must be approved before adding inventory");
+        }
+        List<String> invoiceStatuses = jdbc.queryForList(
+                "SELECT INVOICE_STATUS FROM SELLER_PURCHASE_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=? FOR UPDATE",
+                String.class, invoiceId, seller.getSellerId());
+        if (invoiceStatuses.isEmpty() || !("NEEDS_REVIEW".equalsIgnoreCase(invoiceStatuses.get(0))
+                || "CONFIRMED".equalsIgnoreCase(invoiceStatuses.get(0)))) {
             throw new ApiException(HttpStatus.CONFLICT,
                     "This purchase bill is no longer awaiting review. Refresh your bills and try again.");
         }
@@ -68,8 +72,8 @@ public class SellerPurchaseInvoiceInventoryService {
                     Objects.toString(row.get("UNIT"), "piece"), List.of("purchase-invoice"), false);
             ProductResponse product = sellerService.addProduct(token, request);
             int linked = jdbc.update(
-                    "UPDATE SELLER_PURCHASE_INVOICE_ITEMS SET CREATED_PRODUCT_ID=?,UPDATED_AT=? WHERE ITEM_ID=? AND CREATED_PRODUCT_ID IS NULL",
-                    product.productId(), LocalDateTime.now(), row.get("ITEM_ID"));
+                    "UPDATE SELLER_PURCHASE_INVOICE_ITEMS SET CREATED_PRODUCT_ID=?,UPDATED_AT=? WHERE ITEM_ID=? AND INVOICE_ID=? AND REVIEW_STATUS='CONFIRMED' AND CREATED_PRODUCT_ID IS NULL",
+                    product.productId(), LocalDateTime.now(), row.get("ITEM_ID"), invoiceId);
             if (linked != 1) {
                 throw new ApiException(HttpStatus.CONFLICT,
                         "A product line changed while inventory was being posted. Refresh and try again.");
