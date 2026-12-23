@@ -37,10 +37,10 @@ public class SellerController {
 
 
     public record SellerAddressUpdateRequest(
-            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 500) String address,
-            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 150) String locality,
-            @jakarta.validation.constraints.NotNull @jakarta.validation.constraints.DecimalMin("-90.0") @jakarta.validation.constraints.DecimalMax("90.0") java.math.BigDecimal latitude,
-            @jakarta.validation.constraints.NotNull @jakarta.validation.constraints.DecimalMin("-180.0") @jakarta.validation.constraints.DecimalMax("180.0") java.math.BigDecimal longitude) {}
+            @io.swagger.v3.oas.annotations.media.Schema(description = "Shop postal address", requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, maxLength = 500) @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 500) String address,
+            @io.swagger.v3.oas.annotations.media.Schema(description = "Shop locality", requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, maxLength = 150) @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 150) String locality,
+            @io.swagger.v3.oas.annotations.media.Schema(description = "Latitude in decimal degrees", requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, minimum = "-90", maximum = "90") @jakarta.validation.constraints.NotNull @jakarta.validation.constraints.DecimalMin("-90.0") @jakarta.validation.constraints.DecimalMax("90.0") java.math.BigDecimal latitude,
+            @io.swagger.v3.oas.annotations.media.Schema(description = "Longitude in decimal degrees", requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, minimum = "-180", maximum = "180") @jakarta.validation.constraints.NotNull @jakarta.validation.constraints.DecimalMin("-180.0") @jakarta.validation.constraints.DecimalMax("180.0") java.math.BigDecimal longitude) {}
 
     @PutMapping("/me/address")
     @Operation(summary = "Update the authenticated seller's shop address and map pin; resets location verification")
