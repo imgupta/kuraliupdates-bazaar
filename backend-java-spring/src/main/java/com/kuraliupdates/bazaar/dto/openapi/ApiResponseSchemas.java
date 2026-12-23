@@ -458,85 +458,85 @@ public final class ApiResponseSchemas {
 
     @Schema(name = "SellerBillingOrderChargeView", description = "Seller commission/platform charge row with its source order context.")
     public static class SellerBillingOrderChargeView {
-        public String ledgerId;
-        public String orderId;
-        public String entryType;
-        public BigDecimal basisAmount;
-        public BigDecimal rate;
-        public BigDecimal amount;
-        public String description;
-        public LocalDateTime createdAt;
-        public BigDecimal subtotal;
-        public BigDecimal deliveryFee;
-        public BigDecimal totalAmount;
-        public String paymentStatus;
+        @Schema(name = "LEDGER_ID", description = "Ledger entry identifier") public String ledgerId;
+        @Schema(name = "ORDER_ID", description = "Source order identifier") public String orderId;
+        @Schema(name = "ENTRY_TYPE", description = "COMMISSION, REVERSAL or charge type") public String entryType;
+        @Schema(name = "BASIS_AMOUNT", description = "Commission or fee calculation basis") public BigDecimal basisAmount;
+        @Schema(name = "RATE", description = "Applied fee rate, when percentage-based") public BigDecimal rate;
+        @Schema(name = "AMOUNT", description = "Ledger/charge amount") public BigDecimal amount;
+        @Schema(name = "DESCRIPTION", description = "Charge description") public String description;
+        @Schema(name = "CREATED_AT", description = "Charge creation timestamp") public LocalDateTime createdAt;
+        @Schema(name = "SUBTOTAL", description = "Order subtotal when the source is an order") public BigDecimal subtotal;
+        @Schema(name = "DELIVERY_FEE", description = "Order delivery fee when the source is an order") public BigDecimal deliveryFee;
+        @Schema(name = "TOTAL_AMOUNT", description = "Order total when the source is an order") public BigDecimal totalAmount;
+        @Schema(name = "PAYMENT_STATUS", description = "Order payment state when available") public String paymentStatus;
     }
 
     @Schema(name = "SellerPrepaidTopupView", description = "Seller prepaid top-up submission and review state.")
     public static class SellerPrepaidTopupView {
-        public String topupId;
-        public String sellerId;
-        public String storeName;
-        public BigDecimal amount;
-        public String paymentMethod;
-        public String paymentReference;
-        public String status;
-        public String sellerNote;
-        public String reviewNote;
-        public String reviewState;
-        public String infoRequestNote;
-        public LocalDateTime submittedAt;
-        public LocalDateTime reviewedAt;
+        @Schema(name = "TOPUP_ID", description = "Top-up identifier") public String topupId;
+        @Schema(name = "SELLER_ID", description = "Seller identifier") public String sellerId;
+        @Schema(name = "STORE_NAME", description = "Seller store name") public String storeName;
+        @Schema(name = "AMOUNT", description = "Submitted top-up amount") public BigDecimal amount;
+        @Schema(name = "PAYMENT_METHOD", description = "UPI or bank transfer") public String paymentMethod;
+        @Schema(name = "PAYMENT_REFERENCE", description = "Submitted UTR/transaction reference") public String paymentReference;
+        @Schema(name = "STATUS", description = "PENDING, VERIFIED or REJECTED") public String status;
+        @Schema(name = "SELLER_NOTE", description = "Seller note") public String sellerNote;
+        @Schema(name = "REVIEW_NOTE", description = "Admin review note") public String reviewNote;
+        @Schema(name = "REVIEW_STATE", description = "PENDING, INFO_REQUESTED or RESUBMITTED") public String reviewState;
+        @Schema(name = "INFO_REQUEST_NOTE", description = "Requested clarification") public String infoRequestNote;
+        @Schema(name = "SUBMITTED_AT", description = "Top-up submission timestamp") public LocalDateTime submittedAt;
+        @Schema(name = "REVIEWED_AT", description = "Admin review timestamp") public LocalDateTime reviewedAt;
     }
 
     @Schema(name = "SellerPrepaidLedgerEntryView", description = "Seller prepaid ledger credit/debit entry.")
     public static class SellerPrepaidLedgerEntryView {
-        public String entryId;
-        public String entryType;
-        public BigDecimal amount;
-        public String referenceId;
-        public String description;
-        public LocalDateTime createdAt;
+        @Schema(name = "ENTRY_ID", description = "Prepaid ledger entry identifier") public String entryId;
+        @Schema(name = "ENTRY_TYPE", description = "CREDIT or DEBIT") public String entryType;
+        @Schema(name = "AMOUNT", description = "Ledger amount") public BigDecimal amount;
+        @Schema(name = "REFERENCE_ID", description = "Source reference") public String referenceId;
+        @Schema(name = "DESCRIPTION", description = "Ledger description") public String description;
+        @Schema(name = "CREATED_AT", description = "Ledger entry timestamp") public LocalDateTime createdAt;
     }
 
     @Schema(name = "SellerBillingInvoiceSummaryView", description = "Seller billing invoice summary with credit/debit note adjustments.")
     public static class SellerBillingInvoiceSummaryView {
-        public String invoiceId;
-        public LocalDate periodStart;
-        public LocalDate periodEnd;
-        public BigDecimal subtotal;
-        public BigDecimal taxAmount;
-        public BigDecimal totalAmount;
-        public BigDecimal paidAmount;
-        public BigDecimal creditNoteAmount;
-        public BigDecimal debitNoteAmount;
-        public BigDecimal outstandingAmount;
-        public String documentType;
-        public String taxStatus;
-        public Integer statutoryEnabled;
-        public String issuerType;
-        public String status;
-        public LocalDate dueDate;
-        public LocalDateTime issuedAt;
+        @Schema(name = "INVOICE_ID", description = "Invoice identifier") public String invoiceId;
+        @Schema(name = "PERIOD_START", description = "Billing period start date") public LocalDate periodStart;
+        @Schema(name = "PERIOD_END", description = "Billing period end date") public LocalDate periodEnd;
+        @Schema(name = "SUBTOTAL", description = "Commercial statement subtotal") public BigDecimal subtotal;
+        @Schema(name = "TAX_AMOUNT", description = "Tax amount; null where tax has not been assessed") public BigDecimal taxAmount;
+        @Schema(name = "TOTAL_AMOUNT", description = "Statement total") public BigDecimal totalAmount;
+        @Schema(name = "PAID_AMOUNT", description = "Amount allocated/paid") public BigDecimal paidAmount;
+        @Schema(name = "CREDIT_NOTE_AMOUNT", description = "Issued credit note total") public BigDecimal creditNoteAmount;
+        @Schema(name = "DEBIT_NOTE_AMOUNT", description = "Issued debit note total") public BigDecimal debitNoteAmount;
+        @Schema(name = "OUTSTANDING_AMOUNT", description = "Outstanding after paid amount and issued notes") public BigDecimal outstandingAmount;
+        @Schema(name = "DOCUMENT_TYPE", description = "COMMERCIAL_STATEMENT") public String documentType;
+        @Schema(name = "TAX_STATUS", description = "Tax assessment state") public String taxStatus;
+        @Schema(name = "STATUTORY_ENABLED", description = "Numeric statutory-document flag") public Integer statutoryEnabled;
+        @Schema(name = "ISSUER_TYPE", description = "Issuer classification") public String issuerType;
+        @Schema(name = "STATUS", description = "Invoice status") public String status;
+        @Schema(name = "DUE_DATE", description = "Invoice due date") public LocalDate dueDate;
+        @Schema(name = "ISSUED_AT", description = "Invoice issue timestamp") public LocalDateTime issuedAt;
     }
 
     @Schema(name = "SellerBillingInvoiceLineView", description = "Source-backed commercial statement line; it does not imply a statutory tax invoice.")
     public static class SellerBillingInvoiceLineView {
-        public String sourceType;
-        public String sourceId;
-        public String orderId;
-        public String description;
-        public BigDecimal basisAmount;
-        public BigDecimal rate;
-        public BigDecimal lineAmount;
-        public String taxCategoryCode;
-        public String taxStatus;
-        public BigDecimal taxableBasisAmount;
-        public BigDecimal cgstAmount;
-        public BigDecimal sgstAmount;
-        public BigDecimal igstAmount;
-        public BigDecimal cessAmount;
-        public String taxRuleId;
+        @Schema(name = "SOURCE_TYPE", description = "Source ledger/charge category") public String sourceType;
+        @Schema(name = "SOURCE_ID", description = "Source ledger/charge identifier") public String sourceId;
+        @Schema(name = "ORDER_ID", description = "Related order identifier") public String orderId;
+        @Schema(name = "DESCRIPTION", description = "Commercial statement line description") public String description;
+        @Schema(name = "BASIS_AMOUNT", description = "Source fee/commission basis") public BigDecimal basisAmount;
+        @Schema(name = "RATE", description = "Applied rate when applicable") public BigDecimal rate;
+        @Schema(name = "LINE_AMOUNT", description = "Line amount") public BigDecimal lineAmount;
+        @Schema(name = "TAX_CATEGORY_CODE", description = "Tax category code") public String taxCategoryCode;
+        @Schema(name = "TAX_STATUS", description = "Tax assessment state") public String taxStatus;
+        @Schema(name = "TAXABLE_BASIS_AMOUNT", description = "Taxable basis when assessed") public BigDecimal taxableBasisAmount;
+        @Schema(name = "CGST_AMOUNT", description = "Central GST component") public BigDecimal cgstAmount;
+        @Schema(name = "SGST_AMOUNT", description = "State GST component") public BigDecimal sgstAmount;
+        @Schema(name = "IGST_AMOUNT", description = "Integrated GST component") public BigDecimal igstAmount;
+        @Schema(name = "CESS_AMOUNT", description = "Cess component") public BigDecimal cessAmount;
+        @Schema(name = "TAX_RULE_ID", description = "Applied tax rule identifier") public String taxRuleId;
     }
 
     @Schema(name = "SellerBillingSummaryView", description = "Seller billing balance, verified charges, prepaid ledger, top-ups and invoices.")
@@ -569,15 +569,15 @@ public final class ApiResponseSchemas {
 
     @Schema(name = "SellerBillingPaymentInstructionView", description = "Active admin-published seller payment instructions; account data is masked.")
     public static class SellerBillingPaymentInstructionView {
-        public String instructionId;
-        public String paymentMethod;
-        public String displayLabel;
-        public String payeeName;
-        public String upiId;
-        public String bankName;
-        public String accountNumberMasked;
-        public String ifsc;
-        public String instructionText;
+        @Schema(name = "INSTRUCTION_ID", description = "Payment instruction identifier") public String instructionId;
+        @Schema(name = "PAYMENT_METHOD", description = "UPI or BANK_TRANSFER") public String paymentMethod;
+        @Schema(name = "DISPLAY_LABEL", description = "Buyer/seller-facing instruction label") public String displayLabel;
+        @Schema(name = "PAYEE_NAME", description = "Payee name") public String payeeName;
+        @Schema(name = "UPI_ID", description = "UPI payee ID when method is UPI") public String upiId;
+        @Schema(name = "BANK_NAME", description = "Bank name when method is bank transfer") public String bankName;
+        @Schema(name = "ACCOUNT_NUMBER_MASKED", description = "Masked account number") public String accountNumberMasked;
+        @Schema(name = "IFSC", description = "Bank IFSC") public String ifsc;
+        @Schema(name = "INSTRUCTION_TEXT", description = "Payment instruction text") public String instructionText;
     }
 
     @Schema(name = "SellerBillingPaymentInstructionSaveResult", description = "Saved seller billing payment instruction.")
