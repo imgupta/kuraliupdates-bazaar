@@ -7,7 +7,6 @@ import com.kuraliupdates.bazaar.service.AdminOrderSupportService;
 import com.kuraliupdates.bazaar.service.AdminOrderFulfillmentService;
 import com.kuraliupdates.bazaar.service.AdminOrderItemService;
 import com.kuraliupdates.bazaar.service.AdminOrderRefundService;
-import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -35,7 +34,6 @@ public class AdminOrderController {
     }
 
     @GetMapping
-    @Transactional(readOnly = true)
     public List<OrderResponse> list(@RequestParam(required = false) String search,
                                    @RequestParam(required = false) String status) {
         requireRootAdmin();
@@ -43,56 +41,48 @@ public class AdminOrderController {
     }
 
     @PatchMapping("/{orderId}")
-    @Transactional
     public OrderResponse updateDetails(@PathVariable String orderId, @RequestBody Map<String, String> body) {
         UserEntity actor = requireRootAdmin();
         return adminOrderSupportService.updateDetails(orderId, body, actor);
     }
 
     @PostMapping("/{orderId}/cancel")
-    @Transactional
     public OrderResponse cancel(@PathVariable String orderId, @RequestBody(required = false) Map<String, String> body) {
         UserEntity actor = requireRootAdmin();
         return adminOrderFulfillmentService.cancel(orderId, body, actor);
     }
 
     @PutMapping("/{orderId}/items")
-    @Transactional
     public OrderResponse updateItems(@PathVariable String orderId, @RequestBody Map<String, Object> body) {
         UserEntity actor = requireRootAdmin();
         return adminOrderItemService.updateItems(orderId, body, actor);
     }
 
     @GetMapping("/{orderId}/history")
-    @Transactional(readOnly=true)
     public List<Map<String,Object>> history(@PathVariable String orderId) {
         requireRootAdmin();
         return adminOrderReadService.history(orderId);
     }
 
     @GetMapping("/{orderId}/notes")
-    @Transactional(readOnly=true)
     public List<Map<String,Object>> notes(@PathVariable String orderId) {
         requireRootAdmin();
         return adminOrderReadService.notes(orderId);
     }
 
     @PostMapping("/{orderId}/notes")
-    @Transactional
     public Map<String,Object> addNote(@PathVariable String orderId,@RequestBody Map<String,String> body) {
         UserEntity actor = requireRootAdmin();
         return adminOrderSupportService.addInternalNote(orderId, body, actor);
     }
 
     @GetMapping("/{orderId}/refunds")
-    @Transactional(readOnly=true)
     public List<Map<String,Object>> refunds(@PathVariable String orderId) {
         requireRootAdmin();
         return adminOrderReadService.refunds(orderId);
     }
 
     @PostMapping("/{orderId}/refunds")
-    @Transactional
     public Map<String, Object> requestRefund(@PathVariable String orderId,
                                              @RequestBody Map<String, String> body) {
         UserEntity actor = requireRootAdmin();
@@ -100,7 +90,6 @@ public class AdminOrderController {
     }
 
     @PostMapping("/{orderId}/refunds/{refundId}/processed")
-    @Transactional
     public Map<String, Object> markRefundProcessed(@PathVariable String orderId,
                                                     @PathVariable String refundId,
                                                     @RequestBody Map<String, String> body) {
