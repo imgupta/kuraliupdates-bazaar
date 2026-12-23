@@ -1,3 +1,4 @@
+import type { AdminAccountDirectoryEntry, AdminDiagnosticsResponse } from '../apiTypes';
 import type { AdminOrderHistoryEntry, AdminOrderNote, AdminOrderNoteCreated, AdminOrderRefund, AdminOrderRefundResult, AdminOrderResponse } from '../apiTypes';
 import type { AdminAnalyticsResponse, AdminBuyerResponse, AdminDeliveryAgentResponse, AdminSearchTrendResponse, AdminSellerResponse } from '../apiTypes';
 import type { AdminDailyHelpConfigurationResponse, AdminDailyHelpProfessionalResponse, AdminDailyHelpServiceRequest, AdminDailyHelpServiceResponse, AdminReturnPolicyResponse, SellerServiceAreaResponse } from '../apiTypes';
@@ -109,7 +110,7 @@ export const adminApi = {
     return data;
   },
 
-  async getAdminDiagnostics(): Promise<any> {
+  async getAdminDiagnostics(): Promise<AdminDiagnosticsResponse> {
       const res = await fetch(`${API_BASE_URL}/admin/diagnostics`, {
         headers: adminAuthHeaders(),
         cache: 'no-store',
@@ -379,7 +380,7 @@ export const adminApi = {
     /**
      * Place an order into Oracle DB
      */
-  async getAdminAccounts(search = ''): Promise<any[]> {
+  async getAdminAccounts(search = ''): Promise<AdminAccountDirectoryEntry[]> {
     const params = new URLSearchParams();
     if (search.trim()) params.set('search', search.trim());
     const res = await fetch(`${API_BASE_URL}/admin/accounts?${params.toString()}`, {
