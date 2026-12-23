@@ -21,6 +21,7 @@ public class SellerOnboardingLeadController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Created or resumed seller registration lead", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerRegistrationLeadStartResult.class)))
     public Map<String,Object> start(@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller owner contact details for registration lead", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerRegistrationLeadStart.class))) @RequestBody Map<String,String> body) {
         String rawEmail = body == null ? null : body.get("email");
         String rawPhone = body == null ? null : body.get("phone");
@@ -38,6 +39,7 @@ public class SellerOnboardingLeadController {
     }
 
     @PostMapping("/{leadId}/send-contact-otps")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller registration contact OTP challenge", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerRegistrationOtpChallenge.class)))
     public Map<String,Object> sendContactOtps(@PathVariable String leadId) {
         validateLeadId(leadId);
         rateLimit.requireAllowed("seller-lead-send-otp", leadId, 3, Duration.ofHours(1));
@@ -45,6 +47,7 @@ public class SellerOnboardingLeadController {
     }
 
     @PostMapping("/{leadId}/verify-contact")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller registration contact verification result", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerRegistrationLeadVerificationResult.class)))
     public Map<String,Object> verifyContact(@PathVariable String leadId, @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Email and phone OTP verification values", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerRegistrationContactOtpVerification.class))) @RequestBody Map<String,String> body) {
         validateLeadId(leadId);
         if (body == null) throw new ApiException(HttpStatus.BAD_REQUEST, "Contact OTP values are required");
