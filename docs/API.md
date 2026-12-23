@@ -1102,3 +1102,10 @@ This closes the explicit request-body schema gap for the operations listed above
 
 
 The typed authentication and address request records also now carry field-level OpenAPI descriptions/examples for OTP send/verify, profile update, saved addresses and seller shop-address updates. Their existing validation annotations remain authoritative; no validation or runtime binding behavior was changed.
+
+
+### C2-118 — Source-backed Map response projections
+
+- Added 14 named response projection models in `backend-java-spring/src/main/java/com/kuraliupdates/bazaar/dto/openapi/ApiResponseSchemas.java` and bound them to 19 Map/list response operations across admin account/configuration/location review, admin order notes, privacy requests/notice metadata and seller registration OTP settings.
+- Response fields were derived from the corresponding service maps and SQL aliases. The public seller-registration OTP response is documented separately from the admin settings response because it exposes `emailOtpRequired`/`mobileOtpRequired`, not the underlying `emailOtpEnabled`/`mobileOtpEnabled` names. Seller-location coordinates use a flexible schema because the controller returns an empty string when no coordinate is stored.
+- These bindings improve the named response families but do not close response-property parity across all 289 operations. Other generic Map/list projections remain to be reconciled against their service/query source.
