@@ -1099,3 +1099,6 @@ Legacy endpoints that retain `Map`-based runtime binding now have explicit Sprin
 - Existing typed request DTOs for Daily Help service catalogue, professional availability, seller product and seller discount now expose field descriptions/examples and align their schema metadata with bean-validation constraints.
 
 This closes the explicit request-body schema gap for the operations listed above; it does **not** claim that all 289 operations have complete response-property schemas. Generic Map/list response projections and remaining route-level response/error descriptions still require source-by-source response DTO reconciliation. The generated method/path parity check remains distinct from property-level parity.
+
+
+The typed authentication and address request records also now carry field-level OpenAPI descriptions/examples for OTP send/verify, profile update, saved addresses and seller shop-address updates. Their existing validation annotations remain authoritative; no validation or runtime binding behavior was changed.
