@@ -34,7 +34,10 @@ public class SellerPurchaseInvoiceIngestionService {
     @Transactional
     public Map<String, Object> upload(SellerEntity seller, String fileName, String contentType,
                                       long fileSize, byte[] bytes) {
-        if (!"APPROVED".equalsIgnoreCase(seller.getStatus())) {
+        List<String> sellerStatuses = jdbc.queryForList(
+                "SELECT STATUS FROM SELLERS WHERE SELLER_ID=? FOR UPDATE",
+                String.class, seller.getSellerId());
+        if (sellerStatuses.isEmpty() || !"APPROVED".equalsIgnoreCase(sellerStatuses.get(0))) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Your shop must be approved before adding inventory");
         }
         String mime = Optional.ofNullable(contentType).orElse("").toLowerCase(Locale.ROOT);
@@ -91,7 +94,7 @@ public class SellerPurchaseInvoiceIngestionService {
     @Transactional
     public Map<String, Object> retryOcr(String invoiceId, String sellerId) {
         Map<String, Object> stored = jdbc.queryForMap(
-                "SELECT CONTENT_TYPE,FILE_DATA,INVOICE_STATUS FROM SELLER_PURCHASE_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=?",
+                "SELECT CONTENT_TYPE,FILE_DATA,INVOICE_STATUS FROM SELLER_PURCHASE_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=? FOR UPDATE",
                 invoiceId, sellerId);
         if (!"NEEDS_REVIEW".equalsIgnoreCase(Objects.toString(stored.get("INVOICE_STATUS"), ""))) {
             throw new ApiException(HttpStatus.CONFLICT, "Only the current bill awaiting review can be re-read");
