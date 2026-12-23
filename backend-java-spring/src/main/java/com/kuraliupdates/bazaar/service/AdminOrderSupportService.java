@@ -30,11 +30,11 @@ public class AdminOrderSupportService {
         OrderEntity order = orders.findLockedByOrderId(orderId).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
         String name = value(body, "buyerName", order.getBuyerName());
-        String phone = value(body, "buyerPhone", order.getBuyerPhone()).replaceAll("\\D", "");
+        String phone = asciiDigitsOnly(value(body, "buyerPhone", order.getBuyerPhone()));
         String email = value(body, "buyerEmail", order.getBuyerEmail()).toLowerCase(Locale.ROOT);
         String address = value(body, "deliveryAddress", order.getDeliveryAddress());
         String locality = value(body, "deliveryLocality", order.getDeliveryLocality());
-        if (name.isBlank() || name.length() > 150 || !phone.matches("\\d{10}")
+        if (name.isBlank() || name.length() > 150 || !isTenAsciiDigits(phone)
                 || (!email.isBlank() && !validEmail(email))
                 || address.isBlank() || address.length() > 500 || locality.isBlank() || locality.length() > 150) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -85,6 +85,25 @@ public class AdminOrderSupportService {
                 UUID.randomUUID().toString(), order.getOrderId(), "INTERNAL_NOTE_ADDED",
                 "Internal support note added", actor.getEmail(), now);
         return Map.of("noteId", id, "note", note, "createdBy", actor.getEmail(), "createdAt", now);
+    }
+
+
+    private static String asciiDigitsOnly(String value) {
+        StringBuilder digits = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char current = value.charAt(i);
+            if (current >= '0' && current <= '9') digits.append(current);
+        }
+        return digits.toString();
+    }
+
+    private static boolean isTenAsciiDigits(String value) {
+        if (value.length() != 10) return false;
+        for (int i = 0; i < value.length(); i++) {
+            char current = value.charAt(i);
+            if (current < '0' || current > '9') return false;
+        }
+        return true;
     }
 
     private static String value(Map<String, String> body, String key, String fallback) {
