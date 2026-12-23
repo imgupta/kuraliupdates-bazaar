@@ -7,6 +7,20 @@
 
 ## Scope
 
+## Execution decision — 24 December 2026
+
+The repository owner has directed that the remaining C2 work be completed in this existing PR without further test-case implementation or expansion. Accordingly:
+
+- Do not add new unit, integration, browser E2E, mutation, or other test cases as part of the remaining work.
+- Do not spend additional implementation time on the 86 outstanding browser E2E candidates. Record this as an explicit owner-approved coverage waiver, not as completed or passing coverage.
+- Continue the non-test work: source-level controller/service boundary review, duplicate-route disposition, frontend caller/shared DTO reconciliation, request/response and validation contract reconciliation, API documentation and generated OpenAPI alignment.
+- Existing test and security workflows may run as part of normal CI. Report their actual state; never describe skipped or unrun checks as passing.
+- Keep all implementation and documentation changes on this PR's existing head branch. Do not create a follow-up implementation PR.
+- Preserve the protected security, ownership, transaction, idempotency, audit and financial invariants. Do not change schema/Flyway, secrets, provider configuration, shared Oracle data or deployed environments.
+
+This decision changes the remaining work priority; it does not waive correctness, documentation, security or production-code requirements.
+
+
 Operation-level tracking for all 289 expanded method/path operations is maintained in [C2 Operation Contract Matrix](C2-OPERATION-CONTRACT-MATRIX.md). The matrix intentionally distinguishes a service-boundary extraction from full caller/security/contract/test/OpenAPI evidence. The C1 inventory CI guard now verifies that the matrix has exactly the same 289 method/path/handler rows as the source-generated route manifest; this guards completeness and drift, not the truth of pending evidence cells.
 
 1. Consolidate duplicate or inconsistent API routes only after proving all UI, E2E, operational and external consumers.
@@ -67,13 +81,13 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - [ ] Frontend API callers and shared DTOs use one canonical contract per capability.
 - [x] Springdoc generated HTTP method/path parity is asserted against registered production controller operations.
 - [ ] Request/response schema, validation descriptions and `docs/API.md` prose match source; no undocumented or stale routes remain.
-- [ ] Exact-head frontend, backend, security, E2E and documentation CI gates pass.
+- [ ] Non-test correctness gates: exact-head source review, frontend/backend build, security scans, API/OpenAPI and documentation alignment. Any unrun or failing workflow remains explicitly reported; test-case expansion is owner-waived.
 
 ## Current limitations
 
 - The C1 inventory is a source annotation manifest and controller-level crosswalk, not a runtime route registry or method-level authorization proof.
 - All 289 source method/path operations now have matrix rows and the 41-controller consumer/security/test crosswalk is maintained separately. The matrix still marks generated OpenAPI parity and a number of dedicated browser E2E flows as pending; populated source/test references are not a claim of runtime route registration or browser verification.
-- Canonical frontend DTO/API consolidation and the remaining controller/service boundaries still require code-level review; this workstream is not complete until each completion criterion has explicit evidence.
+- Canonical frontend DTO/API consolidation, field-level request/response schema reconciliation, and duplicate-route disposition remain non-test work items. The purchase-invoice inventory posting extraction is implemented in `SellerPurchaseInvoiceInventoryService` (C2-041); the earlier C2-040 note that it remained in the controller is superseded by C2-041.
 - The C2-001 change intentionally does not claim that the broader C2 criteria are complete.
 
 
