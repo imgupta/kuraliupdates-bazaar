@@ -449,12 +449,8 @@ public final class ApiRequestSchemas {
         public String resolutionNote;
     }
 
-    @Schema(name = "PrivacyComplianceConfigurationUpdate", description = "One or more approved privacy/compliance settings. Keys are restricted to the documented configuration allowlist.")
-    public static class PrivacyComplianceConfigurationUpdate {
-        @Schema(description = "SELLER_GST_REQUIRED, SELLER_FSSAI_REQUIRED_CATEGORIES, SELLER_GST_REQUIRED_CATEGORIES, MINIMUM_REGISTRATION_AGE, ALLOW_MINOR_REGISTRATION, PRIVACY_NOTICE_VERSION, PRIVACY_CONTACT_EMAIL, GRIEVANCE_CONTACT_EMAIL, SELLER_BILL_MALWARE_SCAN_ENABLED or SELLER_REGISTRATION_DOC_MALWARE_SCAN_ENABLED", requiredMode = Schema.RequiredMode.REQUIRED, example = "SELLER_GST_REQUIRED")
-        public String settingKey;
-        @Schema(description = "Configuration value; boolean settings accept true/false, minimum age accepts 18–100, all values max 2,000 characters", requiredMode = Schema.RequiredMode.REQUIRED, maxLength = 2000, example = "true")
-        public String settingValue;
+    @Schema(name = "PrivacyComplianceConfigurationUpdate", description = "JSON object mapping one or more allowed compliance setting keys to string values. Allowed keys: SELLER_GST_REQUIRED, SELLER_FSSAI_REQUIRED_CATEGORIES, SELLER_GST_REQUIRED_CATEGORIES, MINIMUM_REGISTRATION_AGE, ALLOW_MINOR_REGISTRATION, PRIVACY_NOTICE_VERSION, PRIVACY_CONTACT_EMAIL, GRIEVANCE_CONTACT_EMAIL, SELLER_BILL_MALWARE_SCAN_ENABLED and SELLER_REGISTRATION_DOC_MALWARE_SCAN_ENABLED. Boolean values must be true/false; minimum age is 18–100; each value is limited to 2,000 characters.", additionalPropertiesSchema = String.class)
+    public static class PrivacyComplianceConfigurationUpdate extends java.util.LinkedHashMap<String, String> {
     }
 
     @Schema(name = "AuthRegistrationCheck", description = "Contact identity and requested role for registration eligibility check.")
