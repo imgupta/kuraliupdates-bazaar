@@ -1092,7 +1092,7 @@ The implementation is split across `SellerBusinessController`, `SellerPurchaseIn
 Legacy endpoints that retain `Map`-based runtime binding now have explicit Springdoc request schema models. These annotations document the wire contract without changing runtime deserialization or service behavior.
 
 - Shared schema source: `backend-java-spring/src/main/java/com/kuraliupdates/bazaar/dto/openapi/ApiRequestSchemas.java` (53 named request models).
-- Added explicit request schema bindings across 54 map-bound operations in admin account/configuration/payment/order APIs, buyer payments/returns/privacy requests, seller profile/availability/order adjustment/refund flows, seller application continuation and review, seller registration lead/OTP configuration, and delivery availability/OTP/return handover.
+- Added explicit request schema bindings across 55 map-bound operations in admin account/configuration/payment/order APIs, buyer payments/returns/privacy requests, seller profile/availability/order adjustment/refund flows, seller application continuation and review, seller registration lead/OTP configuration, and delivery availability/OTP/return handover.
 - The seller application form schema documents the required owner/email/phone/shop identity fields and explicitly permits additional application-specific form properties, matching the existing dynamic application JSON payload.
 - The delivery configuration schema records the source validation bounds for nearby radius, seller count, route length, fee/payout, wait, OTP timeout, ETA and optional route-batching controls.
 - Privacy compliance configuration is represented as a string-valued JSON object with an explicit allowlist description, not as a fictitious key/value wrapper object.
