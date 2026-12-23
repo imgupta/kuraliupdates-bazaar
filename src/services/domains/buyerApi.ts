@@ -89,7 +89,7 @@ export const buyerApi = {
     }
   },
 
-  async updateBuyerAddress(token: string, addressId: string, address: Record<string, any>): Promise<AddressResponse | null> {
+  async updateBuyerAddress(token: string, addressId: string, address: AddressRequest): Promise<AddressResponse | null> {
     try {
       const res = await fetch(`${API_BASE_URL}/auth/me/addresses/${encodeURIComponent(addressId)}`, {
         method: 'PUT',
@@ -104,7 +104,7 @@ export const buyerApi = {
     }
   },
 
-  async setDefaultBuyerAddress(token: string, addressId: string): Promise<any> {
+  async setDefaultBuyerAddress(token: string, addressId: string): Promise<AddressResponse | null> {
     try {
       const res = await fetch(`${API_BASE_URL}/auth/me/addresses/${encodeURIComponent(addressId)}/default`, {
         method: 'PUT',
