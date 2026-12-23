@@ -70,7 +70,7 @@ public class AdminController {
     @PatchMapping("/sellers/{sellerId}")
     @Operation(summary = "Update editable seller profile fields from the root admin desk")
     public ResponseEntity<AdminSellerResponse> updateSellerProfile(
-            @PathVariable String sellerId, @RequestBody Map<String, String> request) {
+            @PathVariable String sellerId, @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Editable seller store profile fields", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AdminSellerProfilePatch.class))) @RequestBody Map<String, String> request) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         Object principal = authentication == null ? null : authentication.getPrincipal();
         com.kuraliupdates.bazaar.entity.UserEntity actor =
@@ -169,7 +169,7 @@ public class AdminController {
     @PutMapping("/daily-help/configuration")
     @Operation(summary = "Update Daily Help booking configuration")
     public ResponseEntity<Map<String, Object>> updateDailyHelpConfiguration(
-            @RequestBody Map<String, Object> payload) {
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Daily Help turnaround buffer in minutes", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.DailyHelpTurnaroundConfigurationUpdate.class))) @RequestBody Map<String, Object> payload) {
         return ResponseEntity.ok(dailyHelpConfigurationService.updateConfiguration(payload));
     }
 
@@ -182,7 +182,7 @@ public class AdminController {
 
     @PutMapping("/returns/policies")
     @Operation(summary = "Create or update a category return policy")
-    public ResponseEntity<Map<String,Object>> updateReturnPolicy(@RequestBody Map<String,Object> payload) {
+    public ResponseEntity<Map<String,Object>> updateReturnPolicy(@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Category returnability and return-window policy", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.ReturnPolicyUpdate.class))) @RequestBody Map<String,Object> payload) {
         com.kuraliupdates.bazaar.entity.UserEntity actor = requireRootAdmin();
         return ResponseEntity.ok(returnPolicyService.update(payload, actor.getUserId()));
     }
@@ -237,7 +237,7 @@ public class AdminController {
     @PatchMapping("/buyers/{userId}")
     @Operation(summary = "Update buyer contact and address details from the admin console")
     public ResponseEntity<Map<String, Object>> updateBuyerDetails(
-            @PathVariable String userId, @RequestBody Map<String, String> request) {
+            @PathVariable String userId, @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Buyer profile contact and address fields", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AdminBuyerProfilePatch.class))) @RequestBody Map<String, String> request) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         Object principal = authentication == null ? null : authentication.getPrincipal();
         com.kuraliupdates.bazaar.entity.UserEntity actor =
@@ -248,7 +248,7 @@ public class AdminController {
 
     @PostMapping("/accounts/{userId}/status")
     public ResponseEntity<Map<String, Object>> updateAccountStatus(
-            @PathVariable String userId, @RequestBody Map<String, String> request) {
+            @PathVariable String userId, @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Account status and required suspension/revocation reason", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AdminAccountStatusUpdate.class))) @RequestBody Map<String, String> request) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         Object principal = authentication == null ? null : authentication.getPrincipal();
         com.kuraliupdates.bazaar.entity.UserEntity actor =
@@ -282,7 +282,7 @@ public class AdminController {
     @PutMapping("/delivery/configuration")
     @Operation(summary = "Update multi-seller delivery configuration")
     public ResponseEntity<Map<String, Object>> updateDeliveryConfiguration(
-            @RequestBody Map<String, Object> payload) {
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Delivery radius, batching, pricing, payout, OTP and route configuration", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AdminDeliveryConfigurationUpdate.class))) @RequestBody Map<String, Object> payload) {
         return ResponseEntity.ok(deliveryConfigurationService.updateAdminConfiguration(payload));
     }
 
