@@ -16,7 +16,7 @@ public class SellerRegistrationOtpConfigController {
     private final SellerRegistrationOtpConfigService config;
 
     @GetMapping({"/seller-registration/otp-settings", "/registration/otp-settings"})
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Public seller registration OTP requirements", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerRegistrationOtpSettingsView.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Public seller registration OTP requirements", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerRegistrationOtpPublicRequirements.class)))
     public Map<String, Object> publicSettings() {
         Map<String, Object> current = config.get();
         return Map.of("emailOtpRequired", current.get("emailOtpEnabled"),
