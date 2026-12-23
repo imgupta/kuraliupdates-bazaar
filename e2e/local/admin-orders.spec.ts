@@ -115,7 +115,7 @@ test.beforeEach(async ({ page }) => {
 async function openOrdersTab(page: import("@playwright/test").Page) {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "KuraliUpdates Marketplace Control" })).toBeVisible({ timeout: 20_000 });
-  await page.getByText("Marketplace & Merchants", { exact: true }).click();
+  await page.locator('nav[aria-label="Admin sections"] details').nth(1).locator("summary").click();
   await page.getByRole("button", { name: /^Orders/ }).click();
   await expect(page.getByRole("heading", { name: /Order management/ })).toBeVisible();
   await expect(page.getByText("LOCAL-COD-ORDER")).toBeVisible();
