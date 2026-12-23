@@ -56,16 +56,16 @@ jobs:
         run: bun run quality:audit
       - name: TypeScript complexity inventory
         run: bun run quality:complexity
-      - name: Install Playwright test runner
-        run: bun add --dev @playwright/test
-      - name: Install Chromium for isolated local browser contracts
-        run: bunx playwright install --with-deps chromium
       # Keep compile/type checks ahead of the optional browser-contract suite so
       # a browser fixture failure cannot hide production TypeScript/build failures.
       - name: TypeScript checks
         run: bun run lint
       - name: Shared application production build
         run: bun run build
+      - name: Install Playwright test runner
+        run: bun add --dev @playwright/test
+      - name: Install Chromium for isolated local browser contracts
+        run: bunx playwright install --with-deps chromium
       - name: Run local mocked browser contract suite
         run: bunx playwright test --config=playwright.local.config.ts
       - name: Shared UI formatter regression tests
