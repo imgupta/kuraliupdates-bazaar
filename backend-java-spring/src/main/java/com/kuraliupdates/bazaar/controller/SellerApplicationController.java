@@ -32,6 +32,7 @@ public class SellerApplicationController {
 
     /** Authenticated seller entry point for the shared CRM/self-service application. */
     @PostMapping("/seller-applications/self")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Created or resumed seller application and continuation token", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerApplicationCommandResult.class)))
     public Map<String, Object> createOrResumeSelf(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller application contact/store fields plus application-specific form properties", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerApplicationDetails.class))) @RequestBody Map<String, Object> body) {
@@ -45,24 +46,28 @@ public class SellerApplicationController {
     }
 
     @GetMapping("/admin/seller-applications")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Admin seller application queue", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerApplicationDirectoryItem.class))))
     public List<Map<String, Object>> list(@RequestParam(required = false) String search,
                                           @RequestParam(required = false) String status) {
         return applicationDirectoryService.list(search, status);
     }
 
     @PostMapping("/admin/seller-applications")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Created seller application and continuation token", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerApplicationCommandResult.class)))
     public Map<String, Object> create(@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller application contact/store fields plus application-specific form properties", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerApplicationDetails.class))) @RequestBody Map<String, Object> body, Authentication auth) {
         UserEntity admin = requireAdmin(auth);
         return applicationCommandService.createAdmin(body, admin.getUserId());
     }
 
     @GetMapping("/admin/seller-applications/{id}")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller application details and current status", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerApplicationView.class)))
     public Map<String,Object> get(@PathVariable String id, Authentication auth) {
         UserEntity admin = requireAdmin(auth);
         return read(id, false);
     }
 
     @PutMapping("/admin/seller-applications/{id}")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Updated seller application details", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerApplicationView.class)))
     public Map<String, Object> update(@PathVariable String id, @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller application contact/store fields plus application-specific form properties", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerApplicationDetails.class))) @RequestBody Map<String, Object> body,
                                       Authentication auth) {
         UserEntity admin = requireAdmin(auth);
@@ -70,6 +75,7 @@ public class SellerApplicationController {
     }
 
     @PutMapping("/seller-applications/{id}")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Updated applicant-owned seller application details", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerApplicationView.class)))
     public Map<String, Object> sellerUpdate(@PathVariable String id,
                                             @RequestHeader("X-Seller-Application-Token") String token,
                                             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller application contact/store fields plus application-specific form properties", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerApplicationDetails.class))) @RequestBody Map<String, Object> body) {
@@ -77,11 +83,13 @@ public class SellerApplicationController {
     }
 
     @GetMapping("/seller-applications/{id}")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller application status and current details", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerApplicationView.class)))
     public Map<String,Object> sellerStatus(@PathVariable String id, @RequestHeader("X-Seller-Application-Token") String token) {
         return read(id,true,token);
     }
 
     @PostMapping(value = "/admin/seller-applications/{id}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Uploaded quarantined seller application document", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerApplicationDocumentUploadResult.class)))
     public Map<String, Object> adminUpload(@PathVariable String id, @RequestParam String documentType,
                                            @RequestParam MultipartFile file, Authentication auth) throws IOException {
         UserEntity admin = requireAdmin(auth);
@@ -90,6 +98,7 @@ public class SellerApplicationController {
     }
 
     @PostMapping(value = "/seller-applications/{id}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Uploaded quarantined seller application document", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerApplicationDocumentUploadResult.class)))
     public Map<String, Object> sellerUpload(@PathVariable String id,
             @RequestHeader("X-Seller-Application-Token") String token, @RequestParam String documentType,
             @RequestParam MultipartFile file) throws IOException {
@@ -101,12 +110,14 @@ public class SellerApplicationController {
     }
 
     @GetMapping("/admin/seller-applications/{id}/documents")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller application document metadata", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerApplicationDocumentView.class))))
     public List<Map<String, Object>> documents(@PathVariable String id, Authentication auth) {
         UserEntity admin = requireAdmin(auth);
         return applicationReviewService.documents(id);
     }
 
     @GetMapping("/seller-applications/{id}/documents")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller-visible application document metadata", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerApplicationDocumentView.class))))
     public List<Map<String, Object>> sellerDocuments(@PathVariable String id,
             @RequestHeader("X-Seller-Application-Token") String token) {
         read(id, true, token);
@@ -115,12 +126,14 @@ public class SellerApplicationController {
 
 
     @PostMapping("/admin/seller-applications/{id}/submit")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller application submitted for admin review", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerApplicationCommandResult.class)))
     public Map<String,Object> submit(@PathVariable String id,Authentication auth) {
         UserEntity admin = requireAdmin(auth);
         return submitApplication(id,admin.getUserId(),false,null);
     }
 
     @PostMapping("/seller-applications/{id}/submit")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller application submitted for admin review", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerApplicationCommandResult.class)))
     public Map<String,Object> sellerSubmit(@PathVariable String id,
              @RequestHeader("X-Seller-Application-Token") String token,
              @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller's explicit agreement acceptance before application submission", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerApplicationAgreement.class))) @RequestBody Map<String,Object> body) {
