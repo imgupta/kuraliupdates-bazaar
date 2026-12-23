@@ -25,6 +25,12 @@ public class SellerApplicationReviewService {
                                      long fileSize, byte[] bytes, String actor) {
         String normalized = type == null ? "" : type.trim().toUpperCase(Locale.ROOT);
         String mime = Objects.toString(contentType, "").toLowerCase(Locale.ROOT);
+        if (!TYPES.contains(normalized)) throw new ApiException(HttpStatus.BAD_REQUEST,"Unsupported document type");
+        if (fileSize <= 0 || fileSize > MAX_BYTES || bytes == null || bytes.length == 0
+                || bytes.length > MAX_BYTES || !MIMES.contains(mime)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,"Upload a PDF, JPEG or PNG file up to 5 MB");
+        }
+        if (!signature(mime,bytes)) throw new ApiException(HttpStatus.BAD_REQUEST,"File signature does not match content type");
         if ("SELLER".equals(actor)) {
             List<String> statuses = jdbc.queryForList(
                     "SELECT STATUS FROM SELLER_APPLICATIONS WHERE APPLICATION_ID=? FOR UPDATE",
@@ -36,12 +42,6 @@ public class SellerApplicationReviewService {
         } else {
             lockApplication(id);
         }
-        if (!TYPES.contains(normalized)) throw new ApiException(HttpStatus.BAD_REQUEST,"Unsupported document type");
-        if (fileSize <= 0 || fileSize > MAX_BYTES || bytes == null || bytes.length == 0
-                || bytes.length > MAX_BYTES || !MIMES.contains(mime)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST,"Upload a PDF, JPEG or PNG file up to 5 MB");
-        }
-        if (!signature(mime,bytes)) throw new ApiException(HttpStatus.BAD_REQUEST,"File signature does not match content type");
         String docId="sappdoc-"+UUID.randomUUID();
         String name=Objects.toString(fileName,"document").replaceAll("[^A-Za-z0-9._-]","_");
         jdbc.update("INSERT INTO SELLER_APPLICATION_DOCUMENTS (DOCUMENT_ID,APPLICATION_ID,DOCUMENT_TYPE,FILE_NAME,CONTENT_TYPE,FILE_SIZE,DOCUMENT_DATA,SCAN_STATUS,VERIFICATION_STATUS,UPLOADED_BY,UPLOADED_AT) VALUES (?,?,?,?,?,?,?,'QUARANTINED','PENDING',?,?)",
