@@ -279,3 +279,33 @@ export interface AdminOrderRefundResult {
   status: 'REQUESTED' | 'PROCESSED';
   transactionReference?: string;
 }
+
+/** Read-only administrator diagnostics projection. */
+export interface AdminDiagnosticsResponse {
+  checkedAt: string;
+  database: { status: 'UP' | 'DEGRADED'; schema: string };
+  identityCheck: { currentAdminAccountPresent: boolean | 'UNKNOWN' };
+  tableCounts: Record<string, { status: 'OK' | 'ERROR'; count: number | null }>;
+  tableCountErrors: string[];
+  migrations: {
+    historyStatus: 'OK' | 'ERROR';
+    latest: Array<{ version: string | null; description: string | null; success: boolean | null; installedOn: string | null }>;
+    v13Status: 'NOT_FOUND' | 'SUCCESS' | 'FAILED' | 'UNKNOWN';
+  };
+  readOnly: true;
+}
+
+/** Unified admin account directory projection. */
+export interface AdminAccountDirectoryEntry {
+  userId: string;
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  locality: string | null;
+  roles: string[];
+  accountStatus: string;
+  statusReason: string | null;
+  statusUpdatedAt: string | null;
+  createdAt: string | null;
+  lastLogin: string | null;
+}
