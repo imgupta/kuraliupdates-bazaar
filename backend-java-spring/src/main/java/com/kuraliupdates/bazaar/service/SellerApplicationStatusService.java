@@ -33,8 +33,12 @@ public class SellerApplicationStatusService {
                 && (reason == null || reason.isBlank())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "A reason is required for this status");
         }
+        List<String> lockedStatuses = jdbc.queryForList(
+                "SELECT STATUS FROM SELLER_APPLICATIONS WHERE APPLICATION_ID=? FOR UPDATE",
+                String.class, id);
+        if (lockedStatuses.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "Seller application not found");
         Map<String, Object> current = applicationReadService.read(id, false, null);
-        String currentStatus = String.valueOf(current.get("status"));
+        String currentStatus = lockedStatuses.get(0);
         Map<String, Set<String>> transitions = Map.of(
                 "SUBMITTED", Set.of("UNDER_REVIEW", "ACTION_REQUIRED", "REJECTED"),
                 "UNDER_REVIEW", Set.of("ACTION_REQUIRED", "APPROVED", "REJECTED"),
@@ -54,8 +58,9 @@ public class SellerApplicationStatusService {
             if (!text(details, "gstNumber").isBlank()) requireVerifiedDocument(docs, "GST_CERTIFICATE");
             if (!text(details, "fssaiNumber").isBlank()) requireVerifiedDocument(docs, "FSSAI_CERTIFICATE");
         }
-        jdbc.update("UPDATE SELLER_APPLICATIONS SET STATUS=?,STATUS_REASON=?,UPDATED_AT=? WHERE APPLICATION_ID=?",
-                next, reason, LocalDateTime.now(), id);
+        int changed = jdbc.update("UPDATE SELLER_APPLICATIONS SET STATUS=?,STATUS_REASON=?,UPDATED_AT=? WHERE APPLICATION_ID=? AND STATUS=?",
+                next, reason, LocalDateTime.now(), id, currentStatus);
+        if (changed != 1) throw new ApiException(HttpStatus.CONFLICT, "Application state changed; reload before updating status");
         if ("APPROVED".equals(next)) {
             jdbc.update("UPDATE SELLER_ONBOARDING_LEADS SET STATUS='CONVERTED',UPDATED_AT=? WHERE APPLICATION_ID=? AND STATUS='APPLICATION_SUBMITTED'",
                     LocalDateTime.now(), id);
