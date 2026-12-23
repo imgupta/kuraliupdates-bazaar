@@ -844,3 +844,10 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Moved TypeScript checks and the shared production build ahead of Playwright installation/browser setup so unrelated browser fixture failures cannot prevent the compile/build checks from running.
 - No browser tests were changed or expanded. The earlier local mocked browser suite reported five admin-order page-heading failures and seven passing cases; this is recorded as existing test feedback, not as a production build result.
 
+### C2-102 — Reconcile buyer checkout and refund-destination wire contracts (implemented; verification pending)
+
+- Added field-level request/response documentation for single-seller checkout, multi-seller checkout and buyer refund destination.
+- Documented principal-derived buyer identity, server-derived seller grouping and pricing, accepted-offer validation, stock/route/feature guards, idempotency-key rules, atomic multi-seller checkout, and the encrypted/masked seller-executed refund workflow.
+- Updated the operation matrix only for the buyer checkout and refund-destination operations covered by this source reconciliation. Other operation families remain open for field-level schema-description parity.
+- No endpoint, payload or runtime behavior changed; no test cases added.
+
