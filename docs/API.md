@@ -109,6 +109,30 @@ Profile/address operations are scoped to the user resolved from the active sessi
 
 The buyer summary requires an authenticated principal with `ROLE_BUYER` and passes the principal user ID to the read service. The seller summary explicitly reads a bearer token from `Authorization`, requires an active SELLER session and resolves the seller profile before passing seller ID to the read service. Both are owner-scoped; a buyer/seller cannot choose another party's identity in the request.
 
+## Buyer checkout and refund-destination request contracts
+
+**POST `/buyers/orders` — single-seller checkout**
+
+- Authentication: an active session with `ROLE_BUYER`; buyer identity (user ID, name, phone and email) is taken from the authenticated principal. The similarly named buyer fields in the legacy `PlaceOrderRequest` are compatibility fields and do not override the authenticated buyer.
+- Request `PlaceOrderRequest`: `buyerName` (required, max 150), `buyerPhone` (required, exactly 10 digits), `buyerEmail` (optional valid email), `deliveryAddress` (required, max 500), `deliveryLocality` (required, max 150), `sellerId` (required compatibility field; actual seller is derived from locked product rows), `subtotal` (required, >=0 compatibility field), `discountAmount` (optional, >=0 compatibility field), `deliveryFee` (optional, >=0 compatibility field), `finalPayable` (required, >=0 compatibility field), `paymentMethod` (required; service allows COD or UPI), `distanceKm` (optional, >=0 but not trusted for route pricing), `deliveryLatitude` (-90..90), `deliveryLongitude` (-180..180), `deliveryPlaceId` (max 255), and non-empty `items`.
+- Each `OrderItemRequest`: `productId` (required), `quantity` (required positive integer), optional `negotiatedPrice`, optional `acceptedOfferId`. The service locks product rows in deterministic product-ID order, derives seller and effective price from the products, checks seller approval/store-open/stock/COD eligibility, and accepts a negotiated price only when the referenced seller-accepted offer still matches the buyer/product/seller/chat state. Client totals, seller identity and route distance do not become authoritative order snapshots.
+- Delivery uses the configured seller-radius check and server-calculated route tariff; unverified/missing/out-of-radius coordinates are rejected. Stock reservation and order/item persistence share one transaction. `Idempotency-Key` is optional; when supplied it must be 8–100 safe characters and is bound to the authenticated buyer and request hash. Reusing it with a different request conflicts.
+- Response: `OrderPlacementResponse` containing `order` (`OrderResponse`) and `deliveryOtp`. The OTP is a string (empty for ordinary delivery response; pickup workflows expose their applicable OTP through their own response path).
+
+**POST `/buyers/orders/checkout` — atomic multi-seller checkout**
+
+- Authentication: active `ROLE_BUYER`; buyer identity is principal-derived. Request `MultiSellerCheckoutRequest`: `deliveryAddress` (required, max 500), `deliveryLocality` (required, max 150), `paymentMethod` (required; COD or UPI), `fulfilmentMode` (optional `DELIVERY` or `STORE_PICKUP`, defaults to DELIVERY), optional `distanceKm` (>=0), optional bounded delivery coordinates, optional `deliveryPlaceId` (max 255), and non-empty `items` using the same `OrderItemRequest` contract.
+- The client does not submit seller IDs, buyer identity, product prices, subtotal or totals for this route. The service derives seller grouping from each product, enforces approved/open sellers, stock, seller delivery-radius rules, configured maximum seller count and combined route limit. STORE_PICKUP additionally requires the global store-pickup feature to be enabled. Each seller's product/order writes and the checkout-group lifecycle run within the transaction; failures roll back the grouped checkout.
+- Optional `Idempotency-Key` uses the same 8–100 safe-character and buyer/request-hash binding as single-seller checkout.
+- Response: `MultiSellerOrderPlacementResponse` with `checkoutGroupId` and `orders[]`, each an `OrderPlacementResponse` containing an `OrderResponse` and string `deliveryOtp`.
+
+**POST `/buyers/order-adjustments/{batchId}/refund-destination`**
+
+- Authentication: active buyer principal; the adjustment batch is selected by both `batchId` and authenticated `BUYER_USER_ID`. Only `REFUND_DETAILS_REQUIRED` or `REFUND_READY` batches can accept or replace destination details.
+- Discriminated request: `{type: "UPI", upiId}`; `{type: "GPAY", mobileNumber}`; or `{type: "BANK", accountHolderName, accountNumber, ifsc}`.
+- UPI is normalized to lowercase and validated against the service UPI-ID pattern (effective maximum 128 characters). GPay mobile is normalized to digits and must be a valid Indian 10-digit mobile beginning 6–9. Bank holder name is required (max 150), account number is normalized to digits (6–34 digits), and IFSC is uppercased and validated against the 11-character IFSC pattern.
+- The complete destination object is encrypted at rest; buyer history and seller lists expose masked values. Seller reveal is a separate explicit audited action. Submitting a destination does not initiate a bank/UPI transfer or invoke a payment gateway; seller executes the external refund separately, with the destination version checked when starting it.
+
 ### Seller and seller onboarding
 
 **SellerController**
