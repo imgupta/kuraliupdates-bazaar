@@ -967,3 +967,10 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Added 14 named response projection schemas and bound them to 19 Map/list response operations across admin account/configuration/location review, admin order notes, privacy notice/requests and seller registration OTP settings.
 - Derived property names from service map construction and SQL aliases. Kept the public OTP requirement projection separate from the admin settings projection, and modeled nullable seller coordinates to reflect the actual empty-string response when no coordinate is stored.
 - No response payloads or runtime behavior changed; these are OpenAPI response annotations only. Remaining generic Map/list responses across the full 289-operation matrix still need source-backed response schema reconciliation.
+
+
+### C2-119 — Bind buyer payment and return response schemas (implemented; latest CI pending)
+
+- Added nine source-derived response models for buyer payment options/state, order issues, return eligibility/history, seller return cases and delivery return pickup jobs.
+- Bound the models to 19 buyer-payment and return lifecycle operations. Field names and projection distinctions were derived from service maps and SQL aliases; buyer, seller and delivery response views remain separate.
+- No runtime response maps, business logic, route or test cases changed. Full 289-operation response parity remains open for the remaining generic Map/list projections.
