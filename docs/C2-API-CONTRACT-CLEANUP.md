@@ -948,7 +948,7 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 
 ### C2-116 — Bind explicit OpenAPI request schemas to legacy map-bound operations (implemented; latest CI not yet available)
 
-- Added 54 named schema models in `backend-java-spring/src/main/java/com/kuraliupdates/bazaar/dto/openapi/ApiRequestSchemas.java` and bound them to 55 map-based request operations across admin, buyer, seller, delivery, authentication, privacy, seller onboarding/review, seller returns and financial configuration controllers.
+- Added 53 named schema models in `backend-java-spring/src/main/java/com/kuraliupdates/bazaar/dto/openapi/ApiRequestSchemas.java` and bound them to 55 map-based request operations across admin, buyer, seller, delivery, authentication, privacy, seller onboarding/review, seller returns and financial configuration controllers.
 - The schemas describe source-verified request keys, requiredness, examples and applicable limits/enums, including refund destinations, order adjustment/refund commands, seller application continuation/status, privacy requests, delivery OTP, admin delivery configuration and registration OTP settings.
 - Corrected dynamic privacy configuration to an object with string-valued additional properties and seller application form to a schema with the four required identity fields plus application-specific additional properties.
 - Added field descriptions/examples to existing Daily Help service/availability and seller product/discount request DTOs.
