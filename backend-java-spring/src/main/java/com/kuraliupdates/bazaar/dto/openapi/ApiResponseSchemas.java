@@ -3,6 +3,7 @@ package com.kuraliupdates.bazaar.dto.openapi;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -452,6 +453,195 @@ public final class ApiResponseSchemas {
         @Schema(description = "Decrypted bank account holder when type is BANK") public String accountHolderName;
         @Schema(description = "Decrypted bank account number when type is BANK") public String accountNumber;
         @Schema(description = "Decrypted IFSC when type is BANK") public String ifsc;
+    }
+
+
+    @Schema(name = "SellerBillingOrderChargeView", description = "Seller commission/platform charge row with its source order context.")
+    public static class SellerBillingOrderChargeView {
+        public String ledgerId;
+        public String orderId;
+        public String entryType;
+        public BigDecimal basisAmount;
+        public BigDecimal rate;
+        public BigDecimal amount;
+        public String description;
+        public LocalDateTime createdAt;
+        public BigDecimal subtotal;
+        public BigDecimal deliveryFee;
+        public BigDecimal totalAmount;
+        public String paymentStatus;
+    }
+
+    @Schema(name = "SellerPrepaidTopupView", description = "Seller prepaid top-up submission and review state.")
+    public static class SellerPrepaidTopupView {
+        public String topupId;
+        public String sellerId;
+        public String storeName;
+        public BigDecimal amount;
+        public String paymentMethod;
+        public String paymentReference;
+        public String status;
+        public String sellerNote;
+        public String reviewNote;
+        public String reviewState;
+        public String infoRequestNote;
+        public LocalDateTime submittedAt;
+        public LocalDateTime reviewedAt;
+    }
+
+    @Schema(name = "SellerPrepaidLedgerEntryView", description = "Seller prepaid ledger credit/debit entry.")
+    public static class SellerPrepaidLedgerEntryView {
+        public String entryId;
+        public String entryType;
+        public BigDecimal amount;
+        public String referenceId;
+        public String description;
+        public LocalDateTime createdAt;
+    }
+
+    @Schema(name = "SellerBillingInvoiceSummaryView", description = "Seller billing invoice summary with credit/debit note adjustments.")
+    public static class SellerBillingInvoiceSummaryView {
+        public String invoiceId;
+        public LocalDate periodStart;
+        public LocalDate periodEnd;
+        public BigDecimal subtotal;
+        public BigDecimal taxAmount;
+        public BigDecimal totalAmount;
+        public BigDecimal paidAmount;
+        public BigDecimal creditNoteAmount;
+        public BigDecimal debitNoteAmount;
+        public BigDecimal outstandingAmount;
+        public String documentType;
+        public String taxStatus;
+        public Integer statutoryEnabled;
+        public String issuerType;
+        public String status;
+        public LocalDate dueDate;
+        public LocalDateTime issuedAt;
+    }
+
+    @Schema(name = "SellerBillingInvoiceLineView", description = "Source-backed commercial statement line; it does not imply a statutory tax invoice.")
+    public static class SellerBillingInvoiceLineView {
+        public String sourceType;
+        public String sourceId;
+        public String orderId;
+        public String description;
+        public BigDecimal basisAmount;
+        public BigDecimal rate;
+        public BigDecimal lineAmount;
+        public String taxCategoryCode;
+        public String taxStatus;
+        public BigDecimal taxableBasisAmount;
+        public BigDecimal cgstAmount;
+        public BigDecimal sgstAmount;
+        public BigDecimal igstAmount;
+        public BigDecimal cessAmount;
+        public String taxRuleId;
+    }
+
+    @Schema(name = "SellerBillingSummaryView", description = "Seller billing balance, verified charges, prepaid ledger, top-ups and invoices.")
+    public static class SellerBillingSummaryView {
+        public String sellerId;
+        public String currency;
+        public BigDecimal prepaidBalance;
+        public BigDecimal prepaidReceived;
+        public BigDecimal prepaidCreditTotal;
+        public BigDecimal prepaidRestored;
+        public BigDecimal prepaidConsumed;
+        public BigDecimal availableCredit;
+        public BigDecimal outstandingAmount;
+        public BigDecimal commissionNet;
+        public BigDecimal subscriptionOutstanding;
+        public BigDecimal grossDue;
+        public List<SellerBillingOrderChargeView> orderCharges;
+        public List<SellerPrepaidTopupView> topups;
+        public List<SellerPrepaidLedgerEntryView> prepaidLedger;
+        public List<SellerBillingInvoiceSummaryView> invoices;
+        public String platformFeeStatus;
+        public String notice;
+    }
+
+    @Schema(name = "SellerBillingInvoiceDetailView", description = "Seller invoice header and immutable commercial statement lines.")
+    public static class SellerBillingInvoiceDetailView {
+        public SellerBillingInvoiceSummaryView invoice;
+        public List<SellerBillingInvoiceLineView> lines;
+    }
+
+    @Schema(name = "SellerBillingPaymentInstructionView", description = "Active admin-published seller payment instructions; account data is masked.")
+    public static class SellerBillingPaymentInstructionView {
+        public String instructionId;
+        public String paymentMethod;
+        public String displayLabel;
+        public String payeeName;
+        public String upiId;
+        public String bankName;
+        public String accountNumberMasked;
+        public String ifsc;
+        public String instructionText;
+    }
+
+    @Schema(name = "SellerBillingPaymentInstructionSaveResult", description = "Saved seller billing payment instruction.")
+    public static class SellerBillingPaymentInstructionSaveResult {
+        public String instructionId;
+        public Boolean active;
+    }
+
+    @Schema(name = "SellerPrepaidTopupSubmitResult", description = "Submitted seller prepaid top-up; balance is not credited until admin verification.")
+    public static class SellerPrepaidTopupSubmitResult {
+        public String topupId;
+        public String status;
+        public String message;
+    }
+
+    @Schema(name = "SellerPrepaidTopupDecisionResult", description = "Admin top-up review result and prepaid credit outcome.")
+    public static class SellerPrepaidTopupDecisionResult {
+        public String topupId;
+        public String status;
+        public Boolean prepaidCredited;
+        public String reviewNote;
+    }
+
+    @Schema(name = "SellerPrepaidTopupProofResult", description = "Uploaded top-up payment proof metadata.")
+    public static class SellerPrepaidTopupProofResult {
+        public String proofId;
+        public String sha256;
+        public Integer size;
+        public String status;
+    }
+
+    @Schema(name = "SellerPrepaidTopupReviewStateResult", description = "Top-up information request or seller resubmission state.")
+    public static class SellerPrepaidTopupReviewStateResult {
+        public String topupId;
+        public String reviewState;
+    }
+
+    @Schema(name = "SellerPrepaidAdjustmentResult", description = "Admin credit/debit adjustment written to the seller prepaid ledger.")
+    public static class SellerPrepaidAdjustmentResult {
+        public String adjustmentId;
+        public String entryId;
+        public String direction;
+        public BigDecimal amount;
+    }
+
+    @Schema(name = "SellerBillingCreditNoteResult", description = "Issued credit note and resulting prepaid restoration/outstanding balance.")
+    public static class SellerBillingCreditNoteResult {
+        public String creditNoteId;
+        public String invoiceId;
+        public BigDecimal amount;
+        public BigDecimal prepaidRestored;
+        public BigDecimal outstandingAmount;
+        public String status;
+        public Boolean idempotentReplay;
+        public String message;
+    }
+
+    @Schema(name = "SellerBillingInvoiceGenerationResult", description = "Monthly invoice generation counts and created invoice identifiers.")
+    public static class SellerBillingInvoiceGenerationResult {
+        public LocalDate periodStart;
+        public LocalDate periodEnd;
+        public Integer created;
+        public Integer skipped;
+        public List<String> invoiceIds;
     }
 
 }
