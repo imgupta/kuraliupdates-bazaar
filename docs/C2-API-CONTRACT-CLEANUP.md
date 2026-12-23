@@ -682,3 +682,8 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Removed unused `SellerRepository` and `ProductRepository` constructor dependencies from `SellerController`; all seller inventory, profile, order, adjustment and discount operations already delegate to `SellerService` or `SellerOrderAdjustmentService`.
 - Removed the redundant controller-level read-only transaction from `GET /sellers/me/orders`; `SellerService.getOrders` already owns the read-only transaction.
 - No route, DTO, authentication, seller ownership, inventory, order lifecycle, pricing, financial ledger or deployment behavior changed. This is constructor/dependency cleanup only.
+### C2-083 — Keep delivery job transaction ownership in DeliveryService (implemented; exact-head validation pending)
+
+- Removed redundant controller-level `@Transactional` wrappers from the DeliveryController read and command handlers. `DeliveryService` already owns read-only transactions for current agent, dispatchable jobs, active route and assigned jobs, and write transactions for availability, claims, grouped claims and pickup confirmation.
+- Preserved all delivery route mappings, authenticated DELIVERY principal checks, agent identity/ownership validation, route locking, rider-before-order lock order, pickup transitions, response DTOs and service transaction semantics.
+- No delivery workflow, OTP, route planning, payout, schema, API payload or deployment behavior changed.
