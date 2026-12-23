@@ -410,4 +410,48 @@ public final class ApiResponseSchemas {
         @Schema(description = "Notice that existing order financial snapshots remain unchanged") public String notice;
     }
 
+
+    @Schema(name = "SellerOrderAdjustmentItemView", description = "Unavailable order item and value removed from the order.")
+    public static class SellerOrderAdjustmentItemView {
+        public String itemId;
+        public String productId;
+        public String title;
+        public Integer unavailableQuantity;
+        public BigDecimal itemValueRemoved;
+    }
+
+    @Schema(name = "SellerOrderAdjustmentBatchView", description = "Seller view of an unavailable-item adjustment and external refund lifecycle. Full buyer destination details are excluded from this projection.")
+    public static class SellerOrderAdjustmentBatchView {
+        public String batchId;
+        public String orderId;
+        public String buyerUserId;
+        public String status;
+        public String paymentMethod;
+        public BigDecimal itemValueRemoved;
+        public BigDecimal deliveryFeeRefund;
+        public BigDecimal refundAmount;
+        public BigDecimal adjustedTotalAmount;
+        public String destinationType;
+        public String destinationMasked;
+        public String destinationVersion;
+        public String refundReference;
+        public String reason;
+        public LocalDateTime createdAt;
+        public LocalDateTime updatedAt;
+        public List<SellerOrderAdjustmentItemView> items;
+    }
+
+    @Schema(name = "SellerRefundDestinationRevealView", description = "Sensitive buyer refund destination returned only after an authenticated seller explicitly opens the audited reveal endpoint.")
+    public static class SellerRefundDestinationRevealView {
+        public String type;
+        public String masked;
+        public LocalDateTime updatedAt;
+        public String destinationVersion;
+        public String upiId;
+        public String mobileNumber;
+        public String accountHolderName;
+        public String accountNumber;
+        public String ifsc;
+    }
+
 }
