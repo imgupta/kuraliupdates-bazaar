@@ -1,5 +1,6 @@
 /** Buyer order API boundary. Server remains authoritative for order creation and status. */
 import type { Order } from '../../types';
+import type { AdminOrderResponse, BuyerCheckoutResponse } from '../apiTypes';
 import { mapBackendOrder, type BackendOrder } from '../../entities/orderMapping';
 import { API_BASE_URL } from '../http/apiConfig';
 import { groupCheckoutOrders } from '../../entities/orderGrouping';
@@ -19,6 +20,9 @@ export class OrderPlacementApiError extends Error {
 const createCheckoutCorrelationId = (): string =>
   globalThis.crypto?.randomUUID?.() || `ku-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 export const buyerOrdersApi = {
   async getBuyerDeliveryEstimate(): Promise<number | null> {
     const token = localStorage.getItem('kurali_auth_token');
@@ -33,7 +37,7 @@ export const buyerOrdersApi = {
     return Number.isInteger(minutes) && minutes > 0 ? minutes : null;
   },
 
-  async placeOrder(order: Partial<Order>): Promise<any> {
+  async placeOrder(order: Partial<Order>): Promise<BuyerCheckoutResponse> {
     const sellerCount = new Set((order.items || []).map(item => item.product.sellerId)).size;
     const endpoint = sellerCount > 1 ? '/buyers/orders/checkout' : '/buyers/orders';
     const items = (order.items || []).map(item => ({
@@ -46,10 +50,10 @@ export const buyerOrdersApi = {
       deliveryAddress: order.deliveryAddress,
       deliveryLocality: order.deliveryLocality,
       paymentMethod: order.paymentMethod,
-      fulfilmentMode: (order as any).fulfilmentMode || 'DELIVERY',
-      deliveryLatitude: (order as any).deliveryLatitude,
-      deliveryLongitude: (order as any).deliveryLongitude,
-      deliveryPlaceId: (order as any).deliveryPlaceId,
+      fulfilmentMode: order.fulfilmentMode || 'DELIVERY',
+      deliveryLatitude: order.deliveryLatitude,
+      deliveryLongitude: order.deliveryLongitude,
+      deliveryPlaceId: order.deliveryPlaceId,
       items,
     };
     const singleSellerPayload = {
@@ -66,9 +70,9 @@ export const buyerOrdersApi = {
       finalPayable: order.totalAmount,
       paymentMethod: order.paymentMethod,
       distanceKm: Number(order.distanceKm ?? 0),
-      deliveryLatitude: (order as any).deliveryLatitude,
-      deliveryLongitude: (order as any).deliveryLongitude,
-      deliveryPlaceId: (order as any).deliveryPlaceId,
+      deliveryLatitude: order.deliveryLatitude,
+      deliveryLongitude: order.deliveryLongitude,
+      deliveryPlaceId: order.deliveryPlaceId,
       items,
     };
     const requestBody = JSON.stringify(sellerCount > 1 ? multiSellerPayload : singleSellerPayload);
@@ -104,23 +108,26 @@ export const buyerOrdersApi = {
       );
     }
 
-    const body = await res.json().catch(() => ({} as any));
+    const rawBody: unknown = await res.json().catch((): unknown => ({}));
+    const body = isRecord(rawBody) ? rawBody : {};
     const responseCorrelationId = res.headers.get('X-Correlation-ID') || correlationId;
     if (!res.ok) {
-      const message = typeof body?.message === 'string' ? body.message
-        : typeof body?.error === 'string' ? body.error
+      const message = typeof body.message === 'string' ? body.message
+        : typeof body.error === 'string' ? body.error
         : `Order could not be placed (HTTP ${res.status}).`;
       throw new OrderPlacementApiError(
         message,
         res.status,
         responseCorrelationId,
-        typeof body?.code === 'string' ? body.code
-          : typeof body?.errorCode === 'string' ? body.errorCode : undefined,
+        typeof body.code === 'string' ? body.code
+          : typeof body.errorCode === 'string' ? body.errorCode : undefined,
       );
     }
 
-    const hasConfirmedOrder = Boolean(body?.order?.orderId)
-      || (Array.isArray(body?.orders) && body.orders.some((entry: any) => Boolean(entry?.order?.orderId)));
+    const singleOrder = isRecord(body.order) && typeof body.order.orderId === 'string';
+    const multiOrders = Array.isArray(body.orders) && body.orders.some(entry =>
+      isRecord(entry) && isRecord(entry.order) && typeof entry.order.orderId === 'string');
+    const hasConfirmedOrder = singleOrder || multiOrders;
     if (!hasConfirmedOrder) {
       throw new OrderPlacementApiError(
         'The server response did not include a confirmed order ID. Your cart has been kept; check Order History before retrying.',
@@ -163,7 +170,7 @@ export const buyerOrdersApi = {
     }
   },
 
-  async trackOrder(orderId: string): Promise<any> {
+  async trackOrder(orderId: string): Promise<AdminOrderResponse | null> {
     try {
       const token = localStorage.getItem('kurali_auth_token');
       const res = await fetch(`${API_BASE_URL}/buyers/orders/${encodeURIComponent(orderId)}/track`, {
