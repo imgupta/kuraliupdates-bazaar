@@ -560,3 +560,178 @@ export interface SellerSubscriptionInvoice {
   PAID_AT: string | null;
   CREATED_AT: string;
 }
+
+
+/** Seller-owned wire projections from SellerEntity, ProductResponse and OrderResponse. */
+export interface SellerProfileResponse {
+  sellerId: string;
+  userId: string;
+  storeName: string;
+  ownerName: string;
+  email: string;
+  phone: string;
+  avatarUrl: string | null;
+  category: string;
+  address: string;
+  locality: string;
+  distanceKm: number | null;
+  latitude: number | null;
+  longitude: number | null;
+  locationVerified: boolean;
+  rating: number | null;
+  reviewCount: number | null;
+  status: string | null;
+  storeOpen: boolean;
+  complaintSuspended: boolean;
+  complaintSuspendedAt: string | null;
+  complaintSuspensionReason: string | null;
+  codEnabled: boolean;
+  gstNumber: string | null;
+  fssaiNumber: string | null;
+  minOrderForFreeDelivery: number | null;
+  baseDeliveryFee: number | null;
+  description: string | null;
+  registeredAt: string | null;
+  approvedAt: string | null;
+  businessType: string | null;
+  registeredBusinessName: string | null;
+  shopNumber: string | null;
+  wardNumber: string | null;
+  streetLocality: string | null;
+  pinCode: string | null;
+  landmark: string | null;
+  gstVerificationStatus: string | null;
+  fssaiVerificationStatus: string | null;
+  fssaiLicenseType: string | null;
+  fssaiExpiryDate: string | null;
+  openingTime: string | null;
+  closingTime: string | null;
+  weeklyClosedDay: string | null;
+  preparationMinutes: number | null;
+  agreementVersion: string | null;
+  agreementAcceptedAt: string | null;
+  agreementAcceptedIp?: string | null;
+  e2eRunId?: string | null;
+}
+
+export interface SellerProductRequest {
+  title: string;
+  category: string;
+  description?: string | null;
+  imageUrl?: string | null;
+  mrp: number;
+  sellerPrice: number;
+  additionalDiscountPercent?: number | null;
+  stock?: number | null;
+  unit?: string | null;
+  tags?: string[];
+  isFeatured?: boolean | null;
+}
+
+export interface SellerProductResponse {
+  productId: string;
+  sellerId: string | null;
+  seller: {
+    sellerId: string;
+    name: string;
+    locality: string;
+    distanceKm: number | null;
+    rating: number | null;
+    baseDeliveryFee: number | null;
+    minOrderForFreeDelivery: number | null;
+  } | null;
+  title: string;
+  category: string;
+  description: string | null;
+  imageUrl: string | null;
+  mrp: number;
+  sellerPrice: number;
+  additionalDiscountPercent: number;
+  effectivePrice: number;
+  stock: number | null;
+  unit: string | null;
+  tags: string[];
+  isFeatured: number;
+}
+
+export interface SellerDiscountRequest {
+  minBillAmount: number;
+  discountPercentage?: number | null;
+  flatDiscount?: number | null;
+  description: string;
+}
+
+export interface SellerDiscountResponse {
+  ruleId: string;
+  minBillAmount: number;
+  discountPercentage: number | null;
+  flatDiscount: number | null;
+  description: string;
+  createdAt: string | null;
+}
+
+export interface SellerRegistrationDraftPayload extends Record<string, unknown> {
+  currentStep?: number;
+}
+
+export interface SellerRegistrationDraftResponse extends Record<string, unknown> {
+  exists?: boolean;
+  currentStep?: number;
+  updatedAt?: string | null;
+}
+
+export interface SellerRegistrationDraftSaveResponse {
+  success: boolean;
+  currentStep: number;
+  updatedAt: string;
+}
+
+export interface SellerOnboardingStatusResponse {
+  success: boolean;
+  role: 'SELLER' | string;
+  status: string;
+}
+
+export interface SellerDocumentUploadResponse {
+  success: boolean;
+  documentId: string;
+  verificationStatus: string;
+  scanStatus: string;
+  message: string;
+}
+
+export interface SellerOrderAdjustmentItemResponse {
+  itemId: string;
+  productId: string;
+  title: string;
+  unavailableQuantity: number;
+  itemValueRemoved: number;
+}
+
+export interface SellerOrderAdjustmentCase {
+  batchId: string;
+  orderId: string;
+  buyerUserId?: string;
+  status: string;
+  paymentMethod: string;
+  itemValueRemoved: number;
+  deliveryFeeRefund: number;
+  refundAmount: number;
+  adjustedTotalAmount: number;
+  destinationType: string | null;
+  destinationMasked: string | null;
+  destinationVersion?: string;
+  refundReference: string | null;
+  reason: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  items: SellerOrderAdjustmentItemResponse[];
+}
+
+export interface SellerOrderRefundDestinationRevealResponse {
+  type: string;
+  masked: string;
+  updatedAt: string | null;
+  destinationVersion: string;
+  [field: string]: string | null;
+}
