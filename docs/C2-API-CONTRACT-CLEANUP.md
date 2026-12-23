@@ -814,3 +814,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Corrected the operation matrix: all nine purchase-invoice browser E2E candidates are explicitly owner-waived and remain uncovered; the backend-only `complete-review` route has no current frontend caller (the earlier caller reference was inaccurate).
 - No test cases were added. Exact-head frontend build/typecheck and workflow evidence remain pending; no test or skipped check is represented as passing.
 
+### C2-098 — Reconcile completed-review and inventory-posting state transitions (implemented; verification pending)
+
+- Source review found that `complete-review` moves a seller-owned invoice to CONFIRMED while explicitly telling the caller that inventory publication is still pending, but the inventory-posting service and invoice directory previously accepted only NEEDS_REVIEW. That made the documented complete-review-then-post path undiscoverable and unpostable.
+- Updated the seller invoice directory to include a CONFIRMED invoice only while it still has a confirmed line without a linked product. Posted bills therefore disappear from the unposted directory.
+- Updated inventory posting to accept a seller-owned NEEDS_REVIEW or review-completed CONFIRMED bill, while retaining confirmed/unlinked line selection, exactly-one-row product linking, transactional completion and replay protection (a replay has no eligible unlinked rows and conflicts).
+- Updated API and operation-matrix descriptions to match the state machine. No schema, financial ledger, product pricing, seller ownership or test-case changes.
+- This source-level correction has not been validated by a local build or workflow in this session; do not mark it as runtime-verified.
+
