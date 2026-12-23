@@ -289,7 +289,9 @@ public class AdminController {
     @PostMapping("/sellers/{sellerId}/location")
     @Operation(summary = "Set and verify seller store coordinates")
     public ResponseEntity<Map<String, Object>> verifySellerLocation(
-            @PathVariable String sellerId, @RequestBody Map<String, Object> payload) {
+            @PathVariable String sellerId,
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Explicit seller-location verification decision and optional coordinate pair", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AdminSellerLocationReview.class)))
+            @RequestBody Map<String, Object> payload) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         Object principal = authentication == null ? null : authentication.getPrincipal();
         com.kuraliupdates.bazaar.entity.UserEntity actor =
