@@ -26,7 +26,7 @@ public class SellerPurchaseInvoiceInventoryService {
     @Transactional
     public Map<String, Object> postToInventory(String authorization, SellerEntity seller, String invoiceId) {
         Integer draftCount = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM SELLER_PURCHASE_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=? AND INVOICE_STATUS='NEEDS_REVIEW'",
+                "SELECT COUNT(*) FROM SELLER_PURCHASE_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=? AND INVOICE_STATUS IN ('NEEDS_REVIEW','CONFIRMED')",
                 Integer.class, invoiceId, seller.getSellerId());
         if (draftCount == null || draftCount == 0) {
             throw new ApiException(HttpStatus.CONFLICT,
@@ -77,7 +77,7 @@ public class SellerPurchaseInvoiceInventoryService {
             added++;
         }
         int completed = jdbc.update(
-                "UPDATE SELLER_PURCHASE_INVOICES SET INVOICE_STATUS='CONFIRMED',UPDATED_AT=? WHERE INVOICE_ID=? AND SELLER_ID=? AND INVOICE_STATUS='NEEDS_REVIEW'",
+                "UPDATE SELLER_PURCHASE_INVOICES SET INVOICE_STATUS='CONFIRMED',UPDATED_AT=? WHERE INVOICE_ID=? AND SELLER_ID=? AND INVOICE_STATUS IN ('NEEDS_REVIEW','CONFIRMED')",
                 LocalDateTime.now(), invoiceId, seller.getSellerId());
         if (completed != 1) {
             throw new ApiException(HttpStatus.CONFLICT,
