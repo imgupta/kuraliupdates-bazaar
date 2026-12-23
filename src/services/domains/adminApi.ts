@@ -367,7 +367,7 @@ export const adminApi = {
         return false;
       }
     },
-  async getDemandAnalytics(): Promise<AdminAnalyticsResponse> {
+  async getDemandAnalytics(): Promise<AdminAnalyticsResponse | null> {
       try {
         const res = await fetch(`${API_BASE_URL}/admin/analytics/demand-trends`, {
           headers: adminAuthHeaders(),
