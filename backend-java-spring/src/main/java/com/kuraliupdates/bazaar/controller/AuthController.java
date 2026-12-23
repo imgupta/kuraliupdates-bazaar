@@ -58,7 +58,7 @@ public class AuthController {
 
     @PostMapping("/registration-check")
     public ResponseEntity<Map<String, Object>> registrationCheck(
-            @RequestBody(required = false) Map<String, String> request) {
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Email, phone and role used for registration eligibility check", required = false, content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AuthRegistrationCheck.class))) @RequestBody(required = false) Map<String, String> request) {
         if (request == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Email, mobile number and role are required");
         }
@@ -109,7 +109,7 @@ public class AuthController {
     @PostMapping("/portal-handoff")
     public ResponseEntity<Map<String, Object>> createPortalHandoff(
             @RequestHeader(value = "Authorization", required = false) String authorization,
-            @RequestBody(required = false) Map<String, String> body) {
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Target registered role for portal handoff", required = false, content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AuthPortalHandoffCreate.class))) @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Optional legacy bearer token; browser clients use the HttpOnly session cookie", required = false, content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AuthLogout.class))) @RequestBody(required = false) Map<String, String> body) {
         String token = bearerToken(authorization);
         if (token == null) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Authentication is required to switch profiles");
@@ -129,7 +129,7 @@ public class AuthController {
     /** Redeems a handoff code once and returns the authenticated session to the target portal. */
     @PostMapping("/portal-handoff/redeem")
     public ResponseEntity<Map<String, Object>> redeemPortalHandoff(
-            @RequestBody(required = false) Map<String, String> body,
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "One-time portal handoff code", required = false, content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AuthPortalHandoffRedeem.class))) @RequestBody(required = false) Map<String, String> body,
             HttpServletRequest httpRequest) {
         String code = body == null ? null : body.get("code");
         if (code == null || code.isBlank()) {
