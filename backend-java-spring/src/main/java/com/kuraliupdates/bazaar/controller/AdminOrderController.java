@@ -71,6 +71,7 @@ public class AdminOrderController {
     }
 
     @PostMapping("/{orderId}/notes")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Created internal support note", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminOrderInternalNoteResult.class)))
     public Map<String,Object> addNote(@PathVariable String orderId,@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Internal support note, 1–2,000 characters", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AdminOrderInternalNote.class))) @RequestBody Map<String,String> body) {
         UserEntity actor = requireRootAdmin();
         return adminOrderSupportService.addInternalNote(orderId, body, actor);
