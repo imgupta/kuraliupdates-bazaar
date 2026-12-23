@@ -1,3 +1,4 @@
+import type { AdminAnalyticsResponse, AdminBuyerResponse, AdminDeliveryAgentResponse, AdminSearchTrendResponse, AdminSellerResponse } from '../apiTypes';
 import type { AdminDailyHelpConfigurationResponse, AdminDailyHelpProfessionalResponse, AdminDailyHelpServiceRequest, AdminDailyHelpServiceResponse, AdminReturnPolicyResponse, SellerServiceAreaResponse } from '../apiTypes';
 import { API_BASE_URL, adminAuthHeaders } from '../http/apiConfig';
 
@@ -199,7 +200,7 @@ export const adminApi = {
       return data;
     },
 
-  async getAdminSellers(): Promise<any[]> {
+  async getAdminSellers(): Promise<AdminSellerResponse[]> {
       try {
         const res = await fetch(`${API_BASE_URL}/admin/sellers`, { headers: adminAuthHeaders() });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -210,7 +211,7 @@ export const adminApi = {
       }
     },
 
-  async getAdminDeliveryAgents(): Promise<any[]> {
+  async getAdminDeliveryAgents(): Promise<AdminDeliveryAgentResponse[]> {
       try {
         const res = await fetch(`${API_BASE_URL}/admin/delivery`, { headers: adminAuthHeaders() });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -222,7 +223,7 @@ export const adminApi = {
       }
     },
 
-  async getAdminSearchTrends(): Promise<any[]> {
+  async getAdminSearchTrends(): Promise<AdminSearchTrendResponse[]> {
       try {
         const res = await fetch(`${API_BASE_URL}/admin/analytics/search-trends`, { headers: adminAuthHeaders() });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -233,7 +234,7 @@ export const adminApi = {
       }
     },
 
-  async getAdminAnalytics(): Promise<any | null> {
+  async getAdminAnalytics(): Promise<AdminAnalyticsResponse | null> {
       try {
         const res = await fetch(`${API_BASE_URL}/admin/analytics/demand-trends`, { headers: adminAuthHeaders() });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -244,7 +245,7 @@ export const adminApi = {
       }
     },
 
-  async getPendingSellers(): Promise<any[]> {
+  async getPendingSellers(): Promise<AdminSellerResponse[]> {
       try {
         const res = await fetch(`${API_BASE_URL}/admin/sellers/pending`, {
           headers: adminAuthHeaders(),
@@ -292,7 +293,7 @@ export const adminApi = {
     return data;
   },
 
-  async getAdminBuyers(): Promise<any[]> {
+  async getAdminBuyers(): Promise<AdminBuyerResponse[]> {
       try {
         const res = await fetch(`${API_BASE_URL}/admin/buyers`, {
           headers: adminAuthHeaders(),
@@ -305,7 +306,7 @@ export const adminApi = {
       }
     },
 
-  async getPendingDeliveryAgents(): Promise<any[]> {
+  async getPendingDeliveryAgents(): Promise<AdminDeliveryAgentResponse[]> {
       try {
         const res = await fetch(`${API_BASE_URL}/admin/delivery/pending`, { headers: adminAuthHeaders() });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
