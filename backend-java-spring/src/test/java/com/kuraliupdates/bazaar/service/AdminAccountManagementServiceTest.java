@@ -130,4 +130,20 @@ class AdminAccountManagementServiceTest {
     private static UserEntity admin() {
         return user("ADMIN-1", "admin@example.test", "9876543212", "ADMIN", 1);
     }
+
+    @Test
+    void buyerUpdateRejectsLongAdversarialPhoneInputWithoutRegexBacktrackingOrPersistence() {
+        UserEntity target = user("BUYER-1", "old@example.test", "9876543210", "BUYER", 0);
+        when(userRepository.findById("BUYER-1")).thenReturn(Optional.of(target));
+        String adversarial = "!@!.".repeat(25_000);
+        var result = service.updateBuyerDetails("BUYER-1", Map.of(
+                "name", "Buyer", "email", "new@example.test", "phone", adversarial,
+                "locality", "Kurali", "address", "Main Road", "formattedAddress", "Main Road, Kurali"), admin());
+
+        assertEquals(400, result.status());
+        assertEquals("Enter a valid 10-digit mobile number.", result.body().get("message"));
+        verify(userRepository, never()).save(any());
+        verifyNoInteractions(jdbcTemplate);
+    }
+
 }
