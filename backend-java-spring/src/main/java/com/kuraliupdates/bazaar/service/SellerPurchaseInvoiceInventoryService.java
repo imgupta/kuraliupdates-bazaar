@@ -25,7 +25,10 @@ public class SellerPurchaseInvoiceInventoryService {
 
     @Transactional
     public Map<String, Object> postToInventory(String authorization, SellerEntity seller, String invoiceId) {
-        if (!"APPROVED".equalsIgnoreCase(seller.getStatus())) {
+        List<String> sellerStatuses = jdbc.queryForList(
+                "SELECT STATUS FROM SELLERS WHERE SELLER_ID=? FOR UPDATE",
+                String.class, seller.getSellerId());
+        if (sellerStatuses.isEmpty() || !"APPROVED".equalsIgnoreCase(sellerStatuses.get(0))) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Your shop must be approved before adding inventory");
         }
         List<String> invoiceStatuses = jdbc.queryForList(
