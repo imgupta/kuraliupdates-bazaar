@@ -30,7 +30,6 @@ public class SellerBillingController {
     private final SellerRepository sellers;
     private final SellerBillingInvoiceService invoiceService;
     private final AdminFinancialConfigurationService financialConfiguration;
-    private final com.kuraliupdates.bazaar.service.SellerCreditPolicyService sellerCreditPolicyService;
     private final SellerBillingSummaryService billingSummaryService;
     private final SellerPrepaidTopupDirectoryService topupDirectoryService;
     private final SellerPrepaidTopupService topupService;
