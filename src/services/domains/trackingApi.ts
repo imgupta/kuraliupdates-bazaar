@@ -5,9 +5,10 @@
  * depend on the tracking domain without reaching into the monolithic API client.
  */
 import { API_BASE_URL } from '../http/apiConfig';
+import type { DeliveryOrderTrackingResponse } from '../apiTypes';
 
 export const trackingApi = {
-  async getLiveTracking(orderId: string): Promise<any> {
+  async getLiveTracking(orderId: string): Promise<DeliveryOrderTrackingResponse | null> {
     try {
       const token = localStorage.getItem('kurali_auth_token');
       const res = await fetch(`${API_BASE_URL}/tracking/orders/${encodeURIComponent(orderId)}`, {
