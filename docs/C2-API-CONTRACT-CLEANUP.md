@@ -766,3 +766,10 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Replaced the remaining eight `Promise<any>`/`Promise<any[]>` signatures in `src/services/domains/adminApi.ts` with explicit contracts. This completes the `adminApi` return-signature cleanup: no `any` token remains in that module.
 - All 27 methods previously returning `any` in `adminApi` have now been typed across C2-086–091. Endpoint paths, HTTP methods, request bodies, response field names and backend behavior remain unchanged.
 - No new test cases were added. Frontend typecheck/build on the final PR head remains to be observed from CI.
+
+### C2-092 — Type seller purchase-invoice API contracts (implemented; frontend verification pending)
+
+- Added explicit TypeScript wire types for purchase-invoice list/detail/line records, OCR retry, manual line creation, line review/skip, inventory posting, seller commercial terms, commission ledger and subscription invoices.
+- Made the seller purchase-invoice response reader generic and replaced untyped parsed error payload handling with `unknown` plus safe narrowing. The module no longer uses `any` in its response parser or API signatures.
+- Kept existing endpoint paths, HTTP methods, payloads, uppercase JDBC projection keys, camel-case action responses and error messages unchanged.
+- No test cases were added. The seller purchase-invoice workspace still uses a local generic row adapter; migrating that UI state to these DTOs is separate from the API boundary work.
