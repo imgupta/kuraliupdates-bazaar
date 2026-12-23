@@ -10,15 +10,12 @@ import com.kuraliupdates.bazaar.entity.SellerEntity;
 import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.service.SellerService;
 import com.kuraliupdates.bazaar.service.SellerOrderAdjustmentService;
-import com.kuraliupdates.bazaar.repository.ProductRepository;
-import com.kuraliupdates.bazaar.repository.SellerRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -27,8 +24,6 @@ import java.util.List;
 @RequiredArgsConstructor
 @Tag(name = "Seller API", description = "Authenticated seller store, inventory, orders and pricing operations")
 public class SellerController {
-    private final SellerRepository sellerRepository;
-    private final ProductRepository productRepository;
     private final SellerService sellerService;
     private final AuthService authService;
     private final SellerOrderAdjustmentService orderAdjustmentService;
@@ -100,7 +95,6 @@ public class SellerController {
     }
 
     @GetMapping("/me/orders")
-    @Transactional(readOnly = true)
     @Operation(summary = "Get orders for the authenticated seller")
     public ResponseEntity<List<OrderResponse>> getMyOrders(
             @RequestHeader(value = "Authorization", required = false) String authorization) {
