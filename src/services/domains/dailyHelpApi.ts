@@ -1,4 +1,5 @@
-import type { DailyHelpBooking, DailyHelpService } from '../../types';
+import type { DailyHelpBooking, DailyHelpService, DailyHelpSlot } from '../../types';
+import type { DailyHelpBookingRequest } from '../apiTypes';
 import { API_BASE_URL } from '../http/apiConfig';
 
 /** Domain-owned API operations; endpoint and fallback behavior retained from the legacy client. */
@@ -11,7 +12,7 @@ export const dailyHelpApi = {
       return data;
     },
 
-  async createDailyHelpBooking(payload: Record<string, any>): Promise<DailyHelpBooking | null> {
+  async createDailyHelpBooking(payload: DailyHelpBookingRequest): Promise<DailyHelpBooking | null> {
       try {
         const token = localStorage.getItem('kurali_auth_token');
         const res = await fetch(`${API_BASE_URL}/daily-help/bookings`, {
@@ -22,13 +23,13 @@ export const dailyHelpApi = {
         const data = await res.json().catch(() => null);
         if (!res.ok) throw new Error(data?.message || data?.error || `HTTP ${res.status}`);
         return data;
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.warn('Backend createDailyHelpBooking failed:', err);
-        throw new Error(err?.message || 'Unable to create Daily Help booking');
+        throw new Error(err instanceof Error ? err.message : 'Unable to create Daily Help booking');
       }
     },
 
-  async getDailyHelpAvailableSlots(date: string, requestedHours: number, locality?: string): Promise<any[]> {
+  async getDailyHelpAvailableSlots(date: string, requestedHours: number, locality?: string): Promise<DailyHelpSlot[]> {
       try {
         const params = new URLSearchParams({ date, requestedHours: String(requestedHours) });
         if (locality?.trim()) params.set('locality', locality.trim());
