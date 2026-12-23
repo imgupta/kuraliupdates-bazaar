@@ -395,19 +395,19 @@ public final class ApiResponseSchemas {
 
     @Schema(name = "AdminOrderRefundResult", description = "Administrator refund request or processed-transfer result.")
     public static class AdminOrderRefundResult {
-        public String refundId;
-        public BigDecimal amount;
-        public BigDecimal commissionRefundBasis;
-        public String status;
-        public String transactionReference;
+        @Schema(description = "Refund request identifier") public String refundId;
+        @Schema(description = "Refund amount") public BigDecimal amount;
+        @Schema(description = "Product commission refund basis excluding GST and delivery; may be UNKNOWN for legacy records after processing") public BigDecimal commissionRefundBasis;
+        @Schema(description = "REQUESTED or PROCESSED") public String status;
+        @Schema(description = "Payment-provider transaction reference when processed") public String transactionReference;
     }
 
     @Schema(name = "AdminDeliveryCommissionResult", description = "Configured delivery commission rate; the response includes the active state and an order-snapshot notice.")
     public static class AdminDeliveryCommissionResult {
-        public String status;
-        public BigDecimal rate;
-        public Boolean active;
-        public String notice;
+        @Schema(description = "CONFIGURED when the rate is saved") public String status;
+        @Schema(description = "Delivery commission percentage") public BigDecimal rate;
+        @Schema(description = "Whether the configured rate is marked active") public Boolean active;
+        @Schema(description = "Notice that existing order financial snapshots remain unchanged") public String notice;
     }
 
 }
