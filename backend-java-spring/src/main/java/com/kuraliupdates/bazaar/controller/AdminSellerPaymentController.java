@@ -32,7 +32,7 @@ public class AdminSellerPaymentController {
 
     @PatchMapping("/order-issues/{issueId}")
     public ResponseEntity<Map<String,Object>> updateIssue(@PathVariable String issueId,
-            @RequestBody Map<String,String> body, Authentication auth) {
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "New order-issue status", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AdminIssueStatusUpdate.class))) @RequestBody Map<String,String> body, Authentication auth) {
         UserEntity admin = requireAdmin(auth);
         if (body == null) throw new ApiException(HttpStatus.BAD_REQUEST, "Issue status is required");
         return ResponseEntity.ok(payments.updateIssueStatus(issueId, body.get("status"), admin.getEmail()));
@@ -52,7 +52,7 @@ public class AdminSellerPaymentController {
 
     @PutMapping("/complaint-suspension-policy")
     public ResponseEntity<Map<String,Object>> updateComplaintSuspensionPolicy(
-            @RequestBody Map<String,Object> body, Authentication auth) {
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Complaint suspension threshold", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.ComplaintSuspensionPolicyUpdate.class))) @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Enable or disable seller cash-on-delivery", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerCodSettingUpdate.class))) @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Activate or deactivate seller payment destination", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerPaymentDestinationActivation.class))) @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Review seller payment destination", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerPaymentDestinationReview.class))) @RequestBody Map<String,Object> body, Authentication auth) {
         UserEntity admin = requireAdmin(auth);
         Integer threshold = requiredInteger(body, "threshold");
         return ResponseEntity.ok(payments.updateComplaintSuspensionPolicy(threshold, admin.getEmail()));
