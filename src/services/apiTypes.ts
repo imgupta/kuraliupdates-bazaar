@@ -465,3 +465,98 @@ export interface AdminOrderIssueStatusResponse {
   issueId: string;
   status: 'OPEN' | 'IN_REVIEW' | 'RESOLVED' | 'CLOSED';
 }
+
+export interface SellerPurchaseInvoiceListItem {
+  INVOICE_ID: string;
+  FILE_NAME: string;
+  OCR_STATUS: string;
+  INVOICE_STATUS: string;
+  CREATED_AT: string;
+}
+
+export interface SellerPurchaseInvoiceLine {
+  ITEM_ID: string;
+  LINE_NUMBER: number;
+  EXTRACTED_NAME: string;
+  EXTRACTED_QUANTITY: number;
+  UNIT: string;
+  PURCHASE_UNIT_COST: number | null;
+  MRP: number | null;
+  SELLER_PRICE: number | null;
+  DISCOUNT_PERCENT: number | null;
+  CONFIDENCE: number | null;
+  REVIEW_STATUS: string;
+}
+
+export interface SellerPurchaseInvoiceDetail extends SellerPurchaseInvoiceListItem {
+  CONTENT_TYPE: string;
+  FILE_SIZE: number;
+  items: SellerPurchaseInvoiceLine[];
+  documentType: string;
+  reviewMessage?: string;
+  message?: string;
+}
+
+export interface SellerPurchaseInvoiceRetryResult {
+  invoiceId: string;
+  ocrStatus: 'EXTRACTED' | 'MANUAL_REVIEW';
+  documentType: string;
+  message: string;
+}
+
+export interface SellerPurchaseInvoiceManualItemResult {
+  itemId: string;
+  status: 'PENDING_REVIEW';
+}
+
+export interface SellerPurchaseInvoiceReviewResult {
+  itemId: string;
+  purchaseCost: number;
+  sellerPrice: number;
+  discountPercent: number;
+  estimatedGrossMargin: number;
+}
+
+export interface SellerPurchaseInvoiceSkipResult {
+  itemId: string;
+  status: 'SKIPPED';
+}
+
+export interface SellerPurchaseInvoiceInventoryResult {
+  invoiceId: string;
+  productsAdded: number;
+  status: 'POSTED';
+}
+
+export interface SellerCommercialTermsResponse {
+  pricingModel: string;
+  commissionRate: number;
+  monthlyFee: number;
+  effectiveFrom?: string;
+  status?: 'AWAITING_ADMIN_CONFIGURATION';
+}
+
+export interface SellerCommissionLedgerEntry {
+  ENTRY_TYPE: string;
+  BASIS_AMOUNT: number;
+  RATE: number;
+  AMOUNT: number;
+  DESCRIPTION: string;
+  PERIOD_START: string | null;
+  PERIOD_END: string | null;
+  CREATED_AT: string;
+}
+
+export interface SellerSubscriptionInvoice {
+  INVOICE_ID: string;
+  SELLER_ID: string;
+  PERIOD_START: string;
+  PERIOD_END: string;
+  AMOUNT: number;
+  STATUS: string;
+  DUE_DATE: string;
+  PAYMENT_METHOD: string | null;
+  PAYMENT_REFERENCE: string | null;
+  PAID_AT: string | null;
+  CREATED_AT: string;
+}
