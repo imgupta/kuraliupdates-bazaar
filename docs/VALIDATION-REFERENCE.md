@@ -1,6 +1,6 @@
 # Validation reference — UI and backend
 
-**Source baseline:** `main` at `54f1759003ffefe81627e7da8193e73dbf3d4d7c` (6 December 2026).  
+**Source baseline:** PR #518 branch `cleanup/c2-admin-seller-location-review-service` at `930db03ecc674e22cda38bfdf4df3544eeb8ba75` (24 December 2026). Re-check this branch head when consuming the reference; it is not a statement about the deployed staging or production revision.  
 **Scope:** browser-side input constraints, frontend domain validators, API request DTO constraints, controller/service business validation, authorization/ownership checks and relevant tests.  
 **Authority:** the backend is authoritative. UI validation improves usability and prevents avoidable requests; it is not a security, integrity or authorization boundary.
 
@@ -192,8 +192,34 @@ The file picker’s `accept` attribute is only a UI hint. Do not treat it as fil
 - OCR retry is allowed only while the bill is NEEDS_REVIEW and before product lines exist.
 - Manual line: name required/max 255; quantity >0 and <=1,000,000; purchase cost, when supplied, 0–10,000,000; unit, when supplied, non-blank and max 50.
 - Review line requires positive quantity, MRP and seller price; seller price cannot exceed MRP; item must still be a pending line owned by the seller/invoice.
-- Inventory posting requires at least one confirmed line, every pending line reviewed or skipped, product name and quantity/MRP/seller price present; stock quantity must convert exactly to a positive whole number. Conditional row updates prevent posting a changed invoice twice.
+- Inventory posting requires at least one confirmed line, zero PENDING lines (each must be CONFIRMED or SKIPPED), product name and quantity/MRP/seller price present; stock quantity must convert exactly to a positive whole number. The UI disables posting until this condition is met, and the backend independently enforces it.
+- Upload, OCR retry, manual line, line review, skip, complete-review and inventory-post operations serialize through seller/invoice row locks. The seller must still be APPROVED under the lock before upload or stock posting; inventory posting rechecks invoice state and conditionally links each confirmed line so concurrent/replayed mutations cannot publish the same line twice.
+- Manual and reviewed quantities are rejected unless they are positive whole numbers (maximum 1,000,000); fractional quantities are not accepted at review time even though the database stock field is integral.
 - OCR output is candidate data, never a trusted product/price/stock record.
+
+## 9A. Seller application continuation, documents and location review
+
+### Seller application
+
+- Self-service create/resume is serialized on the authenticated user row so concurrent first submissions cannot create duplicate applications for one seller account. The owner name may default from the authenticated user; email and phone are taken from that user, not trusted from the request.
+- The continuation token is a capability: the server stores only its hash and expiry, and validates it before and again after acquiring the application row lock for applicant edits/submission. Applicant edits are allowed only in DRAFT, IN_PROGRESS or ACTION_REQUIRED; submission is allowed only from DRAFT or IN_PROGRESS.
+- Applicant submission requires owner name, shop name, email and a normalized ten-digit phone; owner/shop names are at most 150 characters and email at most 254 characters with a valid email shape. The seller agreement must be personally accepted for the seller-submission path; a verified seller lead must be linked.
+- Submission requires a clean shop-front photo, plus a clean GST certificate and/or FSSAI certificate whenever the corresponding registration number is supplied. Admin approval additionally requires the latest required documents to be both CLEAN (or NOT_SCANNED only when scanning is explicitly disabled) and VERIFIED.
+- Applicant document uploads are limited to DRAFT, IN_PROGRESS and ACTION_REQUIRED. Supported document types are GST_CERTIFICATE, FSSAI_CERTIFICATE, SHOP_FRONT_PHOTO, SHOP_INTERIOR_PHOTO, TRADE_LICENSE and UDYAM_CERTIFICATE. Files must be non-empty PDF/JPEG/PNG, match their declared file signature and be no larger than 5 MiB. With malware scanning enabled, scanner errors fail closed and the document remains unavailable.
+- Admin status values are trimmed and uppercased; supported target states are UNDER_REVIEW, ACTION_REQUIRED, APPROVED and REJECTED. ACTION_REQUIRED and REJECTED require a nonblank reason; every supplied reason is limited to 1,000 characters. The service enforces the transition graph under a row lock and records the authenticated actor/status audit.
+
+### Admin seller-location review
+
+- A null review payload is rejected. `verified` must be an explicit Boolean; truthy strings/numbers are not accepted.
+- Coordinates are optional only as a pair: if either is supplied, both must be numeric, finite, latitude must be -90..90 and longitude -180..180. Verification cannot be approved until both stored coordinates exist.
+- A supplied reason must be text and is trimmed. Rejection requires a nonblank reason; any reason is limited to 500 characters. The actor is derived from the authenticated admin principal, and the previous/new review status and reason are written to the admin audit trail.
+
+### Buyer refund destination for seller-executed transfers
+
+- The request must be a JSON object and is scoped to the authenticated buyer and an adjustment batch in REFUND_DETAILS_REQUIRED or REFUND_READY.
+- `type` is UPI, GPAY or BANK. UPI ID is trimmed/lowercased, at most 128 characters, and must match the UPI handle format. GPay accepts at most 20 raw characters before normalization and must resolve to a ten-digit Indian mobile number beginning 6–9.
+- BANK requires a nonblank account-holder name of at most 150 characters, an account number that normalizes to 6–34 digits, and an 11-character IFSC matching the bank format. Overlong/non-text values are rejected; account and IFSC values are never silently truncated.
+- Destination details are encrypted before persistence; buyer history exposes only masked destination details. Seller reveal is audited and the transfer is executed outside KuraliUpdates. Seller initiation requires REFUND_READY plus the current destination version so changed buyer details must be re-opened and verified before transfer.
 
 ## 10. Returns and proof references
 
@@ -271,9 +297,9 @@ A test file existing in the repository is evidence of test intent/coverage, not 
 | Return proof reference | UI checks non-blank only; backend requires 4–100 allowed characters | UI should mirror server format to prevent avoidable request failures |
 | Return reason | UI checks non-blank; backend additionally caps at 500 characters | Add matching client maximum if desired |
 | Purchase invoice file | UI accept list/instruction says 5 MiB; handler does not reliably reject oversized file before request | Backend enforces 5 MiB; add client-side size feedback for UX |
-| Invoice line review | UI checks fields are present; backend checks numeric positivity, price <= MRP, ownership and pending state | Surface validation before submit, while retaining server checks |
+| Invoice line review | UI checks fields are present; backend checks whole-number quantity, numeric positivity, price <= MRP, ownership and pending state | UI now mirrors the whole-number quantity rule; server checks remain authoritative |
 | Financial configuration UI | Backend typed DTO/service validations are present; no complete matching client-side validator inventory was found in the reviewed admin portal | Backend is authoritative; do not assume UI mirrors enum/date/precision/cross-field rules |
-| Dynamic-map APIs | Validation is distributed and differs by endpoint | Add typed DTOs and contract tests before extending these payloads |
+| Dynamic-map APIs | Validation is distributed and differs by endpoint; seller application, seller-location review and refund-destination paths have explicit source-backed checks documented in section 9A | Continue converting dynamic payloads to typed DTOs selectively; retain service-level state/ownership checks |
 
 This table records observed differences, not authorization to weaken backend rules. The backend checks must remain even after UI parity work.
 
@@ -315,7 +341,9 @@ When adding or modifying a field, document:
 | Saved addresses | `dto/address/AddressRequest.java`, `AuthController.java`, `BuyerAddressService.java` |
 | Buyer checkout | `dto/order/PlaceOrderRequest.java`, `MultiSellerCheckoutRequest.java`, `OrderItemRequest.java`, `BuyerController.java`, `OrderService.java` |
 | Seller catalogue | `dto/seller/SellerProductRequest.java`, `SellerDiscountRequest.java`, `SellerController.java`, `SellerService.java` |
-| Seller onboarding/documents | `SellerApplicationController.java`, `SellerOnboardingLeadService.java`, `SellerDocumentController.java`, `ClamAvMalwareScanner.java` |
+| Seller onboarding/documents | `SellerApplicationController.java`, `SellerApplicationCommandService.java`, `SellerApplicationSubmissionService.java`, `SellerApplicationStatusService.java`, `SellerApplicationReviewService.java`, `SellerOnboardingLeadService.java`, `SellerDocumentController.java`, `ClamAvMalwareScanner.java` |
+| Admin seller-location review | `AdminSellerLocationReviewService.java`, `AdminSellerLocationReviewController.java` |
+| Buyer refund destination | `SellerOrderAdjustmentService.java`, `RefundDestinationCrypto.java` |
 | Purchase invoices | `SellerBusinessController.java`, `SellerInvoiceLineParser.java`, `SellerInvoiceOcrService.java` |
 | Daily Help | `dto/dailyhelp/DailyHelpBookingRequest.java`, `DailyHelpSlotRequest.java`, `DailyHelpStartRequest.java`, `DailyHelpCompleteRequest.java`, `DailyHelpController.java`, `DailyHelpService.java` |
 | Delivery and returns | `DeliveryController.java`, `DeliveryService.java`, `SellerReturnController.java`, `SellerReturnService.java`, `DeliveryOtpResendGuard.java` |
