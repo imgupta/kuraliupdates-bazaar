@@ -644,4 +644,18 @@ public final class ApiResponseSchemas {
         public List<String> invoiceIds;
     }
 
+
+    @Schema(name = "SellerPlatformFeeDraftResult", description = "Effective-dated seller platform-fee draft; remains inactive until separately reviewed.")
+    public static class SellerPlatformFeeDraftResult {
+        public String sellerId;
+        public String ruleId;
+        public String model;
+        public BigDecimal value;
+        public LocalDate effectiveFrom;
+        public String reviewStatus;
+        public Boolean approved;
+        public Boolean active;
+        public String notice;
+    }
+
 }
