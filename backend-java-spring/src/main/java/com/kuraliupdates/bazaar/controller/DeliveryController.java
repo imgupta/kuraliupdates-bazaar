@@ -33,7 +33,7 @@ public class DeliveryController {
 
     @PutMapping("/me/availability")
     public ResponseEntity<DeliveryAgentEntity> updateAvailability(
-            @RequestBody Map<String, Boolean> payload, Authentication authentication) {
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Delivery partner availability flag", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.DeliveryAvailabilityUpdate.class))) @RequestBody Map<String, Boolean> payload, Authentication authentication) {
         Boolean available = payload == null ? null : payload.get("available");
         if (available == null) throw new ApiException(HttpStatus.BAD_REQUEST, "The available flag is required");
         return ResponseEntity.ok(deliveryService.updateAvailability(requireUser(authentication), available));
@@ -97,7 +97,7 @@ public class DeliveryController {
     @PostMapping("/jobs/{orderId}/verify-otp")
     public ResponseEntity<Map<String, Object>> verifyDeliveryOtp(
             @PathVariable String orderId,
-            @RequestBody Map<String, String> payload,
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Four-digit delivery OTP", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.DeliveryOtpVerification.class))) @RequestBody Map<String, String> payload,
             Authentication authentication) {
         UserEntity user = requireUser(authentication);
         if (payload == null || payload.get("otp") == null || !payload.get("otp").matches("\\d{4}")) {
