@@ -582,80 +582,80 @@ public final class ApiResponseSchemas {
 
     @Schema(name = "SellerBillingPaymentInstructionSaveResult", description = "Saved seller billing payment instruction.")
     public static class SellerBillingPaymentInstructionSaveResult {
-        public String instructionId;
-        public Boolean active;
+        @Schema(description = "Saved payment instruction identifier") public String instructionId;
+        @Schema(description = "Whether the instruction is active") public Boolean active;
     }
 
     @Schema(name = "SellerPrepaidTopupSubmitResult", description = "Submitted seller prepaid top-up; balance is not credited until admin verification.")
     public static class SellerPrepaidTopupSubmitResult {
-        public String topupId;
-        public String status;
-        public String message;
+        @Schema(description = "Submitted top-up identifier") public String topupId;
+        @Schema(description = "Initial top-up status; PENDING until admin verification") public String status;
+        @Schema(description = "Buyer/seller-facing verification notice") public String message;
     }
 
     @Schema(name = "SellerPrepaidTopupDecisionResult", description = "Admin top-up review result and prepaid credit outcome.")
     public static class SellerPrepaidTopupDecisionResult {
-        public String topupId;
-        public String status;
-        public Boolean prepaidCredited;
-        public String reviewNote;
+        @Schema(description = "Reviewed top-up identifier") public String topupId;
+        @Schema(description = "VERIFIED or REJECTED") public String status;
+        @Schema(description = "Whether the verified amount was credited to the prepaid ledger") public Boolean prepaidCredited;
+        @Schema(description = "Admin review note") public String reviewNote;
     }
 
     @Schema(name = "SellerPrepaidTopupProofResult", description = "Uploaded top-up payment proof metadata.")
     public static class SellerPrepaidTopupProofResult {
-        public String proofId;
-        public String sha256;
-        public Integer size;
-        public String status;
+        @Schema(description = "Stored proof identifier") public String proofId;
+        @Schema(description = "SHA-256 digest of the uploaded proof") public String sha256;
+        @Schema(description = "Proof file size in bytes") public Integer size;
+        @Schema(description = "UPLOAD state") public String status;
     }
 
     @Schema(name = "SellerPrepaidTopupReviewStateResult", description = "Top-up information request or seller resubmission state.")
     public static class SellerPrepaidTopupReviewStateResult {
-        public String topupId;
-        public String reviewState;
+        @Schema(description = "Top-up identifier") public String topupId;
+        @Schema(description = "INFO_REQUESTED or RESUBMITTED") public String reviewState;
     }
 
     @Schema(name = "SellerPrepaidAdjustmentResult", description = "Admin credit/debit adjustment written to the seller prepaid ledger.")
     public static class SellerPrepaidAdjustmentResult {
-        public String adjustmentId;
-        public String entryId;
-        public String direction;
-        public BigDecimal amount;
+        @Schema(description = "Admin adjustment identifier") public String adjustmentId;
+        @Schema(description = "Prepaid ledger entry identifier") public String entryId;
+        @Schema(description = "CREDIT or DEBIT") public String direction;
+        @Schema(description = "Adjustment amount") public BigDecimal amount;
     }
 
     @Schema(name = "SellerBillingCreditNoteResult", description = "Issued credit note and resulting prepaid restoration/outstanding balance.")
     public static class SellerBillingCreditNoteResult {
-        public String creditNoteId;
-        public String invoiceId;
-        public BigDecimal amount;
-        public BigDecimal prepaidRestored;
-        public BigDecimal outstandingAmount;
-        public String status;
-        public Boolean idempotentReplay;
-        public String message;
+        @Schema(description = "Issued credit note identifier") public String creditNoteId;
+        @Schema(description = "Invoice identifier") public String invoiceId;
+        @Schema(description = "Credit note amount") public BigDecimal amount;
+        @Schema(description = "Amount restored to seller prepaid balance") public BigDecimal prepaidRestored;
+        @Schema(description = "Invoice outstanding after credit note") public BigDecimal outstandingAmount;
+        @Schema(description = "ISSUED") public String status;
+        @Schema(description = "Whether the response represents a previously recorded idempotent request") public Boolean idempotentReplay;
+        @Schema(description = "Credit note processing notice") public String message;
     }
 
     @Schema(name = "SellerBillingInvoiceGenerationResult", description = "Monthly invoice generation counts and created invoice identifiers.")
     public static class SellerBillingInvoiceGenerationResult {
-        public LocalDate periodStart;
-        public LocalDate periodEnd;
-        public Integer created;
-        public Integer skipped;
-        public List<String> invoiceIds;
+        @Schema(description = "Billing period start") public LocalDate periodStart;
+        @Schema(description = "Billing period end") public LocalDate periodEnd;
+        @Schema(description = "Number of invoices created") public Integer created;
+        @Schema(description = "Number of sellers skipped") public Integer skipped;
+        @Schema(description = "Identifiers of invoices created in this run") public List<String> invoiceIds;
     }
 
 
     @Schema(name = "SellerPlatformFeeDraftResult", description = "Effective-dated seller platform-fee draft; remains inactive until separately reviewed.")
     public static class SellerPlatformFeeDraftResult {
-        public String sellerId;
-        public String ruleId;
-        public String model;
-        public BigDecimal value;
-        public LocalDate effectiveFrom;
-        public String reviewStatus;
-        public Boolean approved;
-        public Boolean active;
-        public String notice;
+        @Schema(description = "Seller identifier") public String sellerId;
+        @Schema(description = "Effective-dated fee rule identifier") public String ruleId;
+        @Schema(description = "FIXED or PERCENTAGE") public String model;
+        @Schema(description = "Proposed fee amount or percentage") public BigDecimal value;
+        @Schema(description = "Effective date") public LocalDate effectiveFrom;
+        @Schema(description = "DRAFT until separately reviewed") public String reviewStatus;
+        @Schema(description = "Whether the proposal is approved") public Boolean approved;
+        @Schema(description = "Whether the rule is active") public Boolean active;
+        @Schema(description = "Notice that draft remains inactive pending review") public String notice;
     }
 
 }
