@@ -38,3 +38,56 @@ export interface BackendProduct {
   isFeatured?: boolean;
   tags?: string[] | string;
 }
+
+/** Daily Help administrator projections; field names and nullability mirror backend records. */
+export interface AdminDailyHelpProfessionalResponse {
+  professionalId: string;
+  userId: string;
+  fullName: string;
+  phone: string;
+  rating: string;
+  reviewCount: number | null;
+  currentLocality: string | null;
+  status: string;
+  verified: boolean;
+  registeredAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface AdminDailyHelpServiceRequest {
+  category: string;
+  name: string;
+  description?: string | null;
+  pricingUnit: string;
+  pricePerHour: number;
+  minHours: number;
+  imageUrl?: string | null;
+  active: number;
+}
+
+export interface AdminDailyHelpServiceResponse extends AdminDailyHelpServiceRequest {
+  id: string;
+  description: string | null;
+  imageUrl: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface AdminDailyHelpConfigurationResponse {
+  turnaroundBufferMinutes: number;
+}
+
+export interface AdminReturnPolicyResponse {
+  category: string;
+  returnable: boolean;
+  returnWindowDays: number;
+}
+
+export interface SellerServiceAreaResponse {
+  centerLatitude: number;
+  centerLongitude: number;
+  radiusKm: number;
+  enabled: boolean;
+  version: number;
+  updatedAt: string | null;
+}
