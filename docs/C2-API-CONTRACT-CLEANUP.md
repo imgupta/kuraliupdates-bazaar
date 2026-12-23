@@ -954,3 +954,9 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Added field descriptions/examples to existing Daily Help service/availability and seller product/discount request DTOs.
 - No controller runtime binding, service behavior, database schema, route, tests or deployment configuration changed.
 - This is request-schema coverage for the explicitly bound operations, not a claim of complete 289-operation OpenAPI parity. Generic Map/list response projections and response property/error descriptions remain open for source-backed reconciliation. The latest workflow status must be checked before claiming compile or generated-document verification.
+
+
+### C2-117 — Describe typed authentication and address request fields (implemented; CI pending)
+
+- Added field-level OpenAPI descriptions/examples to OTP send/verify, profile update, saved-address and seller shop-address request records, retaining the existing bean-validation constraints and runtime request types.
+- No tests, routes, request deserialization, validation behavior, persistence or deployment settings changed.
