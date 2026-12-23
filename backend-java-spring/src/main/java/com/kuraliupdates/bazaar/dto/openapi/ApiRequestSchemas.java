@@ -124,9 +124,9 @@ public final class ApiRequestSchemas {
 
     @Schema(name = "SellerApplicationDocumentReview", description = "Admin decision for an uploaded seller application document.")
     public static class SellerApplicationDocumentReview {
-        @Schema(description = "Document decision, such as VERIFIED or REJECTED", requiredMode = Schema.RequiredMode.REQUIRED, example = "REJECTED")
+        @Schema(description = "Document decision", requiredMode = Schema.RequiredMode.REQUIRED, allowableValues = {"VERIFIED", "REJECTED"}, example = "REJECTED")
         public String decision;
-        @Schema(description = "Reason required for a rejected document", example = "The document image is unreadable")
+        @Schema(description = "Reason required for a rejected document; maximum 1,000 characters", maxLength = 1000, example = "The document image is unreadable")
         public String reason;
     }
 
@@ -374,7 +374,7 @@ public final class ApiRequestSchemas {
 
     @Schema(name = "AdminOrderCancellation", description = "Optional reason recorded when an administrator cancels an eligible order.")
     public static class AdminOrderCancellation {
-        @Schema(description = "Cancellation reason", maxLength = 500, example = "Customer requested cancellation")
+        @Schema(description = "Cancellation reason", example = "Customer requested cancellation")
         public String reason;
     }
 
