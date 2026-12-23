@@ -53,21 +53,21 @@ public class SellerApplicationController {
 
     @PostMapping("/admin/seller-applications")
     public Map<String, Object> create(@RequestBody Map<String, Object> body, Authentication auth) {
-        requireAdmin(auth);
-        return applicationCommandService.createAdmin(body, auth.getName());
+        UserEntity admin = requireAdmin(auth);
+        return applicationCommandService.createAdmin(body, admin.getUserId());
     }
 
     @GetMapping("/admin/seller-applications/{id}")
     public Map<String,Object> get(@PathVariable String id, Authentication auth) {
-        requireAdmin(auth);
+        UserEntity admin = requireAdmin(auth);
         return read(id, false);
     }
 
     @PutMapping("/admin/seller-applications/{id}")
     public Map<String, Object> update(@PathVariable String id, @RequestBody Map<String, Object> body,
                                       Authentication auth) {
-        requireAdmin(auth);
-        return applicationCommandService.updateAdmin(id, body, auth.getName());
+        UserEntity admin = requireAdmin(auth);
+        return applicationCommandService.updateAdmin(id, body, admin.getUserId());
     }
 
     @PutMapping("/seller-applications/{id}")
@@ -85,9 +85,9 @@ public class SellerApplicationController {
     @PostMapping(value = "/admin/seller-applications/{id}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Map<String, Object> adminUpload(@PathVariable String id, @RequestParam String documentType,
                                            @RequestParam MultipartFile file, Authentication auth) throws IOException {
-        requireAdmin(auth);
+        UserEntity admin = requireAdmin(auth);
         return applicationReviewService.upload(id, documentType, file.getOriginalFilename(),
-                file.getContentType(), file.getSize(), file.getBytes(), auth.getName());
+                file.getContentType(), file.getSize(), file.getBytes(), admin.getUserId());
     }
 
     @PostMapping(value = "/seller-applications/{id}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -103,7 +103,7 @@ public class SellerApplicationController {
 
     @GetMapping("/admin/seller-applications/{id}/documents")
     public List<Map<String, Object>> documents(@PathVariable String id, Authentication auth) {
-        requireAdmin(auth);
+        UserEntity admin = requireAdmin(auth);
         return applicationReviewService.documents(id);
     }
 
@@ -118,8 +118,8 @@ public class SellerApplicationController {
     @PostMapping("/admin/seller-applications/{id}/submit")
     @Transactional
     public Map<String,Object> submit(@PathVariable String id,Authentication auth) {
-        requireAdmin(auth);
-        return submitApplication(id,auth.getName(),false,null);
+        UserEntity admin = requireAdmin(auth);
+        return submitApplication(id,admin.getUserId(),false,null);
     }
 
     @PostMapping("/seller-applications/{id}/submit")
@@ -137,9 +137,9 @@ public class SellerApplicationController {
     @Transactional
     public Map<String, Object> status(@PathVariable String id, @RequestBody Map<String, String> body,
                                       Authentication auth) {
-        requireAdmin(auth);
+        UserEntity admin = requireAdmin(auth);
         return applicationStatusService.changeStatus(id, body == null ? null : body.get("status"),
-                body == null ? null : body.get("reason"), auth.getName());
+                body == null ? null : body.get("reason"), admin.getUserId());
     }
 
     private Map<String, Object> submitApplication(String id, String actor, boolean sellerAccepted, String token) {
@@ -154,7 +154,16 @@ public class SellerApplicationController {
         return applicationReadService.read(id, tokenRequired, token);
     }
 
-    private void requireAdmin(Authentication auth) { if(auth==null||auth.getAuthorities().stream().noneMatch(a->"ROLE_ADMIN".equals(a.getAuthority()))) throw new ApiException(HttpStatus.FORBIDDEN,"Administrator access required"); }
+    private UserEntity requireAdmin(Authentication auth) {
+        if (auth == null || !auth.isAuthenticated()
+                || auth.getAuthorities().stream().noneMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()))) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Administrator access required");
+        }
+        if (!(auth.getPrincipal() instanceof UserEntity user)) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Authenticated administrator identity is unavailable");
+        }
+        return user;
+    }
     private boolean signature(String mime,byte[] b) {
         if("application/pdf".equals(mime)) return b.length>=4&&b[0]=='%'&&b[1]=='P'&&b[2]=='D'&&b[3]=='F';
         if("image/png".equals(mime)) return b.length>=8&&(b[0]&255)==137&&b[1]==80&&b[2]==78&&b[3]==71;
