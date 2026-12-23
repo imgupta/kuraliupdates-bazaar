@@ -34,7 +34,7 @@ public class SellerApplicationController {
     @PostMapping("/seller-applications/self")
     public Map<String, Object> createOrResumeSelf(
             @RequestHeader(value = "Authorization", required = false) String authorization,
-            @RequestBody Map<String, Object> body) {
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller application contact/store fields plus application-specific form properties", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerApplicationDetails.class))) @RequestBody Map<String, Object> body) {
         String bearer = authorization != null && authorization.startsWith("Bearer ")
                 ? authorization.substring(7).trim() : null;
         UserEntity user = authService.requireUser(bearer);
@@ -51,7 +51,7 @@ public class SellerApplicationController {
     }
 
     @PostMapping("/admin/seller-applications")
-    public Map<String, Object> create(@RequestBody Map<String, Object> body, Authentication auth) {
+    public Map<String, Object> create(@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller application contact/store fields plus application-specific form properties", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerApplicationDetails.class))) @RequestBody Map<String, Object> body, Authentication auth) {
         UserEntity admin = requireAdmin(auth);
         return applicationCommandService.createAdmin(body, admin.getUserId());
     }
@@ -63,7 +63,7 @@ public class SellerApplicationController {
     }
 
     @PutMapping("/admin/seller-applications/{id}")
-    public Map<String, Object> update(@PathVariable String id, @RequestBody Map<String, Object> body,
+    public Map<String, Object> update(@PathVariable String id, @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller application contact/store fields plus application-specific form properties", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerApplicationDetails.class))) @RequestBody Map<String, Object> body,
                                       Authentication auth) {
         UserEntity admin = requireAdmin(auth);
         return applicationCommandService.updateAdmin(id, body, admin.getUserId());
@@ -72,7 +72,7 @@ public class SellerApplicationController {
     @PutMapping("/seller-applications/{id}")
     public Map<String, Object> sellerUpdate(@PathVariable String id,
                                             @RequestHeader("X-Seller-Application-Token") String token,
-                                            @RequestBody Map<String, Object> body) {
+                                            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller application contact/store fields plus application-specific form properties", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerApplicationDetails.class))) @RequestBody Map<String, Object> body) {
         return applicationCommandService.updateApplicant(id, token, body);
     }
 
