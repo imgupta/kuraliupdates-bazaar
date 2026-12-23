@@ -1,6 +1,7 @@
 package com.kuraliupdates.bazaar.dto.openapi;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.math.BigDecimal;
 
 /**
  * Explicit OpenAPI request models for legacy endpoints that intentionally keep
@@ -240,6 +241,109 @@ public final class ApiRequestSchemas {
         public Boolean consent;
         @Schema(description = "Preferred callback time", example = "Weekday afternoon")
         public String preferredTime;
+    }
+
+
+    @Schema(name = "AdminBuyerProfilePatch", description = "Buyer contact and address fields edited by a root administrator.")
+    public static class AdminBuyerProfilePatch {
+        @Schema(description = "Buyer display name, required, maximum 150 characters", requiredMode = Schema.RequiredMode.REQUIRED, maxLength = 150, example = "Aman Singh")
+        public String name;
+        @Schema(description = "Unique buyer email address", requiredMode = Schema.RequiredMode.REQUIRED, example = "buyer@example.in", maxLength = 254)
+        public String email;
+        @Schema(description = "Ten-digit Indian mobile number", requiredMode = Schema.RequiredMode.REQUIRED, example = "9876543210")
+        public String phone;
+        @Schema(description = "Buyer locality, maximum 150 characters", maxLength = 150, example = "Kurali")
+        public String locality;
+        @Schema(description = "Buyer postal address, maximum 500 characters", maxLength = 500, example = "House 12, Main Market")
+        public String address;
+        @Schema(description = "Formatted address, maximum 500 characters", maxLength = 500)
+        public String formattedAddress;
+    }
+
+    @Schema(name = "AdminAccountStatusUpdate", description = "Activate, suspend or revoke a user account.")
+    public static class AdminAccountStatusUpdate {
+        @Schema(description = "ACTIVE, SUSPENDED or REVOKED", requiredMode = Schema.RequiredMode.REQUIRED, example = "SUSPENDED")
+        public String status;
+        @Schema(description = "Required for SUSPENDED and REVOKED", example = "Repeated policy violations")
+        public String reason;
+    }
+
+    @Schema(name = "AdminSellerProfilePatch", description = "Editable seller store profile fields.")
+    public static class AdminSellerProfilePatch {
+        @Schema(description = "Store name, required, maximum 255 characters", requiredMode = Schema.RequiredMode.REQUIRED, maxLength = 255, example = "Kurali Fresh Mart")
+        public String storeName;
+        @Schema(description = "Owner name, required, maximum 150 characters", requiredMode = Schema.RequiredMode.REQUIRED, maxLength = 150, example = "Aman Singh")
+        public String ownerName;
+        @Schema(description = "Contact phone; normalized to 10–15 digits", requiredMode = Schema.RequiredMode.REQUIRED, example = "9876543210")
+        public String phone;
+        @Schema(description = "Seller category, required, maximum 100 characters", requiredMode = Schema.RequiredMode.REQUIRED, maxLength = 100, example = "Grocery")
+        public String category;
+        @Schema(description = "Store address, required, maximum 500 characters", requiredMode = Schema.RequiredMode.REQUIRED, maxLength = 500)
+        public String address;
+        @Schema(description = "Locality, required, maximum 150 characters", requiredMode = Schema.RequiredMode.REQUIRED, maxLength = 150, example = "Kurali")
+        public String locality;
+        @Schema(description = "Store description, maximum 4,000 characters", maxLength = 4000)
+        public String description;
+    }
+
+    @Schema(name = "DailyHelpTurnaroundConfigurationUpdate", description = "Admin Daily Help turnaround buffer.")
+    public static class DailyHelpTurnaroundConfigurationUpdate {
+        @Schema(description = "Turnaround buffer in whole minutes, from 0 to 120", requiredMode = Schema.RequiredMode.REQUIRED, minimum = "0", maximum = "120", example = "15")
+        public Integer turnaroundBufferMinutes;
+    }
+
+    @Schema(name = "ReturnPolicyUpdate", description = "Category-specific returnability and return-window policy.")
+    public static class ReturnPolicyUpdate {
+        @Schema(description = "Category name, PRODUCT:identifier or * default; maximum 100 characters", requiredMode = Schema.RequiredMode.REQUIRED, maxLength = 100, example = "GROCERY")
+        public String category;
+        @Schema(description = "Whether products in this category are returnable", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
+        public Boolean returnable;
+        @Schema(description = "Whole number of return-window days; 1–90 when returnable, 0–90 otherwise", requiredMode = Schema.RequiredMode.REQUIRED, minimum = "0", maximum = "90", example = "7")
+        public Integer returnWindowDays;
+    }
+
+    @Schema(name = "AdminDeliveryConfigurationUpdate", description = "Admin-controlled delivery radius, batching, fee, payout, OTP and route constraints. All core numeric values are required; route extension fields are optional and retain current values when omitted.")
+    public static class AdminDeliveryConfigurationUpdate {
+        @Schema(description = "Nearby seller radius in km, 0.5–50", requiredMode = Schema.RequiredMode.REQUIRED, minimum = "0.5", maximum = "50", example = "2")
+        public BigDecimal nearbyRadiusKm;
+        @Schema(description = "Maximum sellers in a batch, 1–10", requiredMode = Schema.RequiredMode.REQUIRED, minimum = "1", maximum = "10", example = "3")
+        public BigDecimal maxSellersPerBatch;
+        @Schema(description = "Maximum route length in km, 1–100", requiredMode = Schema.RequiredMode.REQUIRED, minimum = "1", maximum = "100", example = "8")
+        public BigDecimal maxRouteKm;
+        @Schema(description = "Customer base delivery fee, 0–10,000", requiredMode = Schema.RequiredMode.REQUIRED, minimum = "0", maximum = "10000", example = "35")
+        public BigDecimal customerBaseFee;
+        @Schema(description = "Customer per-km fee, 0–1,000", requiredMode = Schema.RequiredMode.REQUIRED, minimum = "0", maximum = "1000", example = "0")
+        public BigDecimal customerPerKmFee;
+        @Schema(description = "Rider base payout, 0–10,000", requiredMode = Schema.RequiredMode.REQUIRED, minimum = "0", maximum = "10000", example = "20")
+        public BigDecimal riderBasePayout;
+        @Schema(description = "Rider per-km payout, 0–1,000", requiredMode = Schema.RequiredMode.REQUIRED, minimum = "0", maximum = "1000", example = "5")
+        public BigDecimal riderPerKmPayout;
+        @Schema(description = "Maximum rider wait minutes, 0–120", requiredMode = Schema.RequiredMode.REQUIRED, minimum = "0", maximum = "120", example = "10")
+        public BigDecimal maxWaitMinutes;
+        @Schema(description = "Enable delivery batching", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
+        public Boolean batchEnabled;
+        @Schema(description = "Allow flexible fallback routing", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
+        public Boolean flexibleFallback;
+        @Schema(description = "Enable store pickup", requiredMode = Schema.RequiredMode.REQUIRED, example = "false")
+        public Boolean storePickupEnabled;
+        @Schema(description = "OTP resend timeout seconds, 5–300", requiredMode = Schema.RequiredMode.REQUIRED, minimum = "5", maximum = "300", example = "30")
+        public BigDecimal otpResendTimeoutSeconds;
+        @Schema(description = "Estimated delivery minutes, 0–360; zero clears the ETA", requiredMode = Schema.RequiredMode.REQUIRED, minimum = "0", maximum = "360", example = "45")
+        public BigDecimal estimatedDeliveryMins;
+        @Schema(description = "Optional maximum active orders, 1–10")
+        public BigDecimal maxActiveOrders;
+        @Schema(description = "Optional maximum pickup stops, 1–20")
+        public BigDecimal maxPickupStops;
+        @Schema(description = "Optional maximum route detour km, 0–20")
+        public BigDecimal maxRouteDetourKm;
+        @Schema(description = "Optional multi-order batching switch")
+        public Boolean multiOrderBatchingEnabled;
+        @Schema(description = "Optional independent-checkout batching switch")
+        public Boolean independentCheckoutBatchingEnabled;
+        @Schema(description = "Optional permission to add orders after route start")
+        public Boolean addOrdersAfterRouteStartEnabled;
+        @Schema(description = "Optional delivery-window gap in minutes; null or zero disables independent batching, otherwise 1–240")
+        public BigDecimal maxDeliveryWindowGapMins;
     }
 
 }
