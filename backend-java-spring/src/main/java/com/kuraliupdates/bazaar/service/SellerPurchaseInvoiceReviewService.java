@@ -32,6 +32,7 @@ public class SellerPurchaseInvoiceReviewService {
                                              BigDecimal quantity, String unit, BigDecimal purchaseCost) {
         if (name == null || name.isBlank() || name.trim().length() > 255
                 || quantity == null || quantity.compareTo(BigDecimal.ZERO) <= 0
+                || quantity.stripTrailingZeros().scale() > 0
                 || quantity.compareTo(new BigDecimal("1000000")) > 0
                 || purchaseCost != null && purchaseCost.compareTo(BigDecimal.ZERO) < 0
                 || purchaseCost != null && purchaseCost.compareTo(new BigDecimal("10000000")) > 0
@@ -57,6 +58,7 @@ public class SellerPurchaseInvoiceReviewService {
         if (mrp == null || mrp.compareTo(BigDecimal.ZERO) <= 0 || sellerPrice == null
                 || sellerPrice.compareTo(BigDecimal.ZERO) <= 0 || quantity == null
                 || quantity.compareTo(BigDecimal.ZERO) <= 0
+                || quantity.stripTrailingZeros().scale() > 0
                 || quantity.compareTo(new BigDecimal("1000000")) > 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Enter a valid quantity and selling price");
         }
