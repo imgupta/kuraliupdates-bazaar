@@ -22,7 +22,7 @@ public class PrivacyComplianceController {
     }
 
     @PostMapping("/me/privacy/notice-acknowledgement")
-    public Map<String, Object> acknowledge(@RequestBody Map<String, String> body, Authentication auth) {
+    public Map<String, Object> acknowledge(@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Privacy notice version and language acknowledgement", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.PrivacyNoticeAcknowledgement.class))) @RequestBody Map<String, String> body, Authentication auth) {
         UserEntity user = currentUser(auth);
         if (body == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Privacy acknowledgement is required");
         return privacy.acknowledge(user.getUserId(), body);
@@ -30,7 +30,7 @@ public class PrivacyComplianceController {
 
     @PostMapping("/me/privacy/requests")
     @ResponseStatus(HttpStatus.CREATED)
-    public Map<String, Object> createRequest(@RequestBody Map<String, String> body, Authentication auth) {
+    public Map<String, Object> createRequest(@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Privacy request type and optional details", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.PrivacyRequestCreate.class))) @RequestBody Map<String, String> body, Authentication auth) {
         UserEntity user = currentUser(auth);
         if (body == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Privacy request details are required");
         return privacy.createRequest(user.getUserId(), body);
@@ -49,7 +49,7 @@ public class PrivacyComplianceController {
     }
 
     @PutMapping("/admin/privacy/requests/{id}")
-    public Map<String, Object> update(@PathVariable String id, @RequestBody Map<String, String> body,
+    public Map<String, Object> update(@PathVariable String id, @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Privacy request resolution status and note", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.PrivacyRequestUpdate.class))) @RequestBody Map<String, String> body,
             Authentication auth) {
         UserEntity admin = requireAdmin(auth);
         if (body == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Privacy request update is required");
@@ -63,7 +63,7 @@ public class PrivacyComplianceController {
     }
 
     @PutMapping("/admin/compliance/requirements")
-    public Map<String, Object> configure(@RequestBody Map<String, String> values, Authentication auth) {
+    public Map<String, Object> configure(@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Map of allowed compliance setting keys to string values", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.PrivacyComplianceConfigurationUpdate.class))) @RequestBody Map<String, String> values, Authentication auth) {
         UserEntity admin = requireAdmin(auth);
         if (values == null || values.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one compliance setting is required");
         return privacy.configure(values, admin.getUserId());
