@@ -917,3 +917,10 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Admin status values are trimmed and normalized; optional reasons are trimmed, ACTION_REQUIRED/REJECTED still require nonblank text, and all supplied reasons are bounded to 1,000 characters.
 - Updated the API reference. No schema or test-case changes.
 
+### C2-113 — Reject overlong/non-text refund destination fields instead of truncating (implemented; verification pending)
+
+- The refund destination service previously used a shared truncating string helper for UPI, GPay, bank holder, account and IFSC values. Overlong account/IFSC inputs could be silently shortened and then validated as a different destination.
+- Added strict text extraction and explicit length checks before normalization/encryption. Non-string values are rejected; UPI, phone, holder, account and IFSC inputs are validated at their actual submitted lengths and are never silently truncated.
+- Existing encrypted-at-rest storage, masked projections, buyer ownership, seller reveal audit and external-transfer state machine remain unchanged.
+- Updated API documentation. No test-case changes.
+
