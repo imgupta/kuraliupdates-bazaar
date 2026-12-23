@@ -108,4 +108,25 @@ class AdminOrderSupportServiceTest {
 
         verifyNoInteractions(jdbc);
     }
+
+    @Test
+    void orderDetailUpdateRejectsLongAdversarialPhoneInputWithoutRegexBacktrackingOrPersistence() {
+        OrderEntity order = mock(OrderEntity.class);
+        when(orders.findLockedByOrderId("ORDER-1")).thenReturn(Optional.of(order));
+        when(order.getBuyerName()).thenReturn("Buyer");
+        when(order.getBuyerPhone()).thenReturn("9876543210");
+        when(order.getBuyerEmail()).thenReturn("buyer@example.test");
+        when(order.getDeliveryAddress()).thenReturn("Street");
+        when(order.getDeliveryLocality()).thenReturn("Kurali");
+        String adversarial = "!@!.".repeat(25_000);
+
+        assertThrows(ResponseStatusException.class, () -> service.updateDetails(
+                "ORDER-1", Map.of("buyerName", "Buyer", "buyerPhone", adversarial,
+                        "buyerEmail", "buyer@example.test", "deliveryAddress", "Street",
+                        "deliveryLocality", "Kurali"), mock(UserEntity.class)));
+
+        verify(orders, never()).save(any());
+        verifyNoInteractions(jdbc);
+    }
+
 }
