@@ -123,7 +123,7 @@ public class SellerApplicationController {
     @PostMapping("/seller-applications/{id}/submit")
     public Map<String,Object> sellerSubmit(@PathVariable String id,
              @RequestHeader("X-Seller-Application-Token") String token,
-             @RequestBody Map<String,Object> body) {
+             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller's explicit agreement acceptance before application submission", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerApplicationAgreement.class))) @RequestBody Map<String,Object> body) {
         read(id,true,token);
         if (body == null || !Boolean.TRUE.equals(body.get("agreementAccepted")))
             throw new ApiException(HttpStatus.BAD_REQUEST,"Seller must personally accept the seller agreement");
@@ -131,7 +131,7 @@ public class SellerApplicationController {
     }
 
     @PatchMapping("/admin/seller-applications/{id}/status")
-    public Map<String, Object> status(@PathVariable String id, @RequestBody Map<String, String> body,
+    public Map<String, Object> status(@PathVariable String id, @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Admin application status and reason", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerApplicationStatusUpdate.class))) @RequestBody Map<String, String> body,
                                       Authentication auth) {
         UserEntity admin = requireAdmin(auth);
         return applicationStatusService.changeStatus(id, body == null ? null : body.get("status"),
