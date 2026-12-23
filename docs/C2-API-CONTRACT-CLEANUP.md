@@ -876,3 +876,9 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - The multi-seller response now reads the pickup OTP from each persisted order. DELIVERY mode continues to return an empty buyer-facing field and retains the shared handover OTP on the grouped orders.
 - Updated the buyer checkout API reference. No route, schema or test-case changes.
 
+### C2-107 — Validate whole-number stock quantities before invoice confirmation (implemented; verification pending)
+
+- Inventory publication stores stock as an integer and already rejected fractional quantities at posting time. The review/manual-entry paths previously accepted fractional quantities, allowing a bill to be confirmed before failing at the final stock step.
+- Manual line creation and line review now reject fractional quantities as well as non-positive or over-1,000,000 values. The seller workspace applies the same whole-number validation before sending the request.
+- Updated the API reference. No schema or test-case changes.
+
