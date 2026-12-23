@@ -759,3 +759,10 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Replaced the `any` return types for `getAdminDiagnostics` and `getAdminAccounts` with those explicit contracts.
 - No endpoint, payload, authorization or backend behavior changed; no test cases were added.
 - `adminApi` still has 16 `any` return signatures. They are limited to the remaining complaint/payment-destination, seller-document, buyer/account mutation/audit, demand analytics, delivery configuration and seller-location methods and require further source-backed DTO alignment.
+
+### C2-091 — Complete explicit return types across adminApi (implemented; frontend verification pending)
+
+- Added backend-source-aligned TypeScript contracts for admin order issues/status updates, complaint suspension policy and history, seller document metadata, malware rescan results and document verification results.
+- Replaced the remaining eight `Promise<any>`/`Promise<any[]>` signatures in `src/services/domains/adminApi.ts` with explicit contracts. This completes the `adminApi` return-signature cleanup: no `any` token remains in that module.
+- All 27 methods previously returning `any` in `adminApi` have now been typed across C2-086–091. Endpoint paths, HTTP methods, request bodies, response field names and backend behavior remain unchanged.
+- No new test cases were added. Frontend typecheck/build on the final PR head remains to be observed from CI.
