@@ -24,8 +24,13 @@ public class SellerApplicationSubmissionService {
     @Transactional
     @SuppressWarnings("unchecked")
     public Map<String, Object> submit(String id, String actor, boolean sellerAccepted, String token) {
+        if (sellerAccepted) applicationReadService.read(id, true, token);
+        List<String> lockedStatuses = jdbc.queryForList(
+                "SELECT STATUS FROM SELLER_APPLICATIONS WHERE APPLICATION_ID=? FOR UPDATE",
+                String.class, id);
+        if (lockedStatuses.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "Seller application not found");
         Map<String, Object> app = applicationReadService.read(id, sellerAccepted, token);
-        if (!"IN_PROGRESS".equals(app.get("status")) && !"DRAFT".equals(app.get("status"))) {
+        if (!"IN_PROGRESS".equals(lockedStatuses.get(0)) && !"DRAFT".equals(lockedStatuses.get(0))) {
             throw new ApiException(HttpStatus.CONFLICT, "Application is not ready to submit");
         }
         Map<String, Object> details = (Map<String, Object>) app.get("details");
@@ -45,8 +50,9 @@ public class SellerApplicationSubmissionService {
             throw new ApiException(HttpStatus.FORBIDDEN,
                     "A verified seller registration lead must be linked before submission");
         }
-        jdbc.update("UPDATE SELLER_APPLICATIONS SET STATUS='SUBMITTED',UPDATED_AT=? WHERE APPLICATION_ID=?",
+        int changed = jdbc.update("UPDATE SELLER_APPLICATIONS SET STATUS='SUBMITTED',UPDATED_AT=? WHERE APPLICATION_ID=? AND STATUS IN ('DRAFT','IN_PROGRESS')",
                 LocalDateTime.now(), id);
+        if (changed != 1) throw new ApiException(HttpStatus.CONFLICT, "Application state changed; reload before submitting");
         if (!leadId.isBlank()) {
             sellerLeads.markApplicationSubmitted(leadId, text(details, "email").toLowerCase(Locale.ROOT),
                     text(details, "phone").replaceAll("\\D", ""), id);
