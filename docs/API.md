@@ -1135,3 +1135,10 @@ The typed authentication and address request records also now carry field-level 
 
 - Added three source-derived response schemas for adjustment line items, seller adjustment batches and the audited seller refund-destination reveal.
 - Bound them to six seller order-adjustment/refund operations. Seller list and mutation responses document only masked destination data plus a version; the explicit reveal response separately documents the decrypted UPI/GPay/bank fields and the audit-triggering user action. No response payload or refund workflow behavior changed.
+
+
+### C2-123 — Seller billing, prepaid and commercial statement response contracts
+
+- Added 17 named response schemas and bound them to 15 seller billing/payment-instruction/top-up/credit-note/adjustment/invoice operations.
+- The billing summary uses lower-camel top-level Map keys and source-specific nested projections; nested SQL row maps explicitly retain their uppercase SQL column labels. Invoice details document commercial statement headers/lines, not statutory tax invoices. Payment instruction bank account data remains masked; top-up proof responses expose metadata/digest only, not file bytes.
+- Added source-derived response projections for prepaid balance/ledger, top-up queue and decision, proof upload, clarification request/resubmission, manual prepaid adjustments, credit notes, monthly invoice generation and platform-fee drafts. A platform-fee draft remains inactive pending separate review.
