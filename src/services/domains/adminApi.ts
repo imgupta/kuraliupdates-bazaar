@@ -1,3 +1,4 @@
+import type { AdminDeliveryConfigurationRequest, AdminDeliveryConfigurationResponse } from '../apiTypes';
 import type { AdminAccountAuditEntry, AdminAccountSessionRevocationResponse, AdminAccountStatusResponse, AdminBuyerUpdateResponse, AdminSellerLocationReviewResponse } from '../apiTypes';
 import type { AdminAccountDirectoryEntry, AdminDiagnosticsResponse } from '../apiTypes';
 import type { AdminOrderHistoryEntry, AdminOrderNote, AdminOrderNoteCreated, AdminOrderRefund, AdminOrderRefundResult, AdminOrderResponse } from '../apiTypes';
@@ -424,14 +425,14 @@ export const adminApi = {
     return Array.isArray(data) ? data : [];
   },
 
-  async getDeliveryConfiguration(): Promise<any> {
+  async getDeliveryConfiguration(): Promise<AdminDeliveryConfigurationResponse> {
     const res = await fetch(`${API_BASE_URL}/admin/delivery/configuration`, { headers: adminAuthHeaders(), cache: 'no-store' });
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || `Unable to load delivery configuration (HTTP ${res.status})`);
     return data;
   },
 
-  async updateDeliveryConfiguration(payload: Record<string, number | boolean>): Promise<any> {
+  async updateDeliveryConfiguration(payload: AdminDeliveryConfigurationRequest): Promise<AdminDeliveryConfigurationResponse> {
     const res = await fetch(`${API_BASE_URL}/admin/delivery/configuration`, {
       method: 'PUT',
       headers: { ...adminAuthHeaders(), 'Content-Type': 'application/json' },
