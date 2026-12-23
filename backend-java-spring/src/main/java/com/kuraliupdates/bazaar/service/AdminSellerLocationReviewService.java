@@ -23,11 +23,21 @@ public class AdminSellerLocationReviewService {
 
     @Transactional
     public Map<String, Object> verifySellerLocation(String sellerId, Map<String, Object> payload, UserEntity actor) {
+        if (payload == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A location review payload is required");
+        }
+        Object verifiedValue = payload.get("verified");
+        if (!(verifiedValue instanceof Boolean verified)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The verified field must be an explicit Boolean");
+        }
+        Object reasonValue = payload.get("reason");
+        if (reasonValue != null && !(reasonValue instanceof String)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Review reason must be text");
+        }
         SellerEntity seller = sellerRepository.findById(sellerId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Seller not found"));
         Object latValue = payload.get("latitude");
         Object lngValue = payload.get("longitude");
-        boolean verified = Boolean.TRUE.equals(payload.get("verified"));
         if (latValue != null || lngValue != null) {
             if (!(latValue instanceof Number) || !(lngValue instanceof Number)) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Both numeric latitude and longitude are required");
@@ -46,7 +56,7 @@ public class AdminSellerLocationReviewService {
         if (actor == null) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Authenticated admin identity is required");
         }
-        String reason = String.valueOf(payload.getOrDefault("reason", "")).trim();
+        String reason = reasonValue == null ? "" : ((String) reasonValue).trim();
         if (!verified && reason.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A reason is required when rejecting a seller location");
         }
