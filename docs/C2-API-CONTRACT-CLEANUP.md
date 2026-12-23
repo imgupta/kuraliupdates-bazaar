@@ -723,3 +723,11 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Added the local Playwright suite to frontend CI via `playwright.local.config.ts`. These tests do not call staging, create business transactions, use staging identities, or change deployed records.
 - Updated the 289-operation matrix with ten admin-order browser evidence references and reconciled the remaining source-backed ownership, validation, request/response and backend-test evidence gaps. The remaining browser E2E entries stay pending rather than being marked complete without an implemented test.
 - No admin business rule, backend API, order/refund lifecycle, payment provider, financial ledger, database schema or deployment configuration was changed.
+
+### C2-086 — Type admin Daily Help and configuration API contracts (implemented; frontend verification pending)
+
+- Added shared TypeScript wire contracts for admin Daily Help professional/service projections, Daily Help configuration, return policies and seller service-area configuration in `src/services/apiTypes.ts`.
+- Replaced `any`/generic record signatures with explicit request and response types for the corresponding `adminApi` operations. The admin helper availability client now includes the backend-supported `UNAVAILABLE` alias alongside `AVAILABLE` and `OFFLINE`.
+- Kept URLs, HTTP methods, payload field names, response handling and backend behavior unchanged. No route, authorization, database, schema or runtime behavior changed.
+- This is a focused DTO/client alignment slice, not a claim that every domain API module is fully typed. Other `any`-based contracts remain subject to the broader source reconciliation.
+- No new test cases were added, per the owner-approved execution decision.
