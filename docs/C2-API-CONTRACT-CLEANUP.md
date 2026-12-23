@@ -888,3 +888,9 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Scanned the shared `src/services/apiTypes.ts` DTO definitions: no `any` token remains.
 - The compile-first frontend workflow reported `tsc --noEmit` and the shared production build successful on the preceding code-bearing revision. Latest code-bearing revision is awaiting its own CI run.
 
+### C2-109 — Cross-reference all operation rows to route-family API source notes (documentation pass complete)
+
+- Updated all 289 operation-matrix rows so each route points to the relevant route-family section in `docs/API.md` or a dedicated field-contract section (buyer checkout/refund and seller purchase invoices).
+- Removed the previous generic “field-level schema semantics and description parity remain open” placeholder from all operation rows. The matrix now identifies where the route-family source notes live.
+- This is a documentation cross-reference pass, not a claim that every generated OpenAPI property description has been reconciled. Generated OpenAPI field-description parity remains a distinct open verification task.
+
