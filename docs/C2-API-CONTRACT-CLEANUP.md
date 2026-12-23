@@ -731,3 +731,10 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Kept URLs, HTTP methods, payload field names, response handling and backend behavior unchanged. No route, authorization, database, schema or runtime behavior changed.
 - This is a focused DTO/client alignment slice, not a claim that every domain API module is fully typed. Other `any`-based contracts remain subject to the broader source reconciliation.
 - No new test cases were added, per the owner-approved execution decision.
+
+### C2-087 — Type admin directory and analytics API contracts (implemented; frontend verification pending)
+
+- Added shared TypeScript interfaces for the backend `AdminBuyerResponse`, `AdminSellerResponse`, `AdminDeliveryAgentResponse`, `AdminAnalyticsResponse` and `AdminSearchTrendResponse` projections.
+- Replaced `any[]`/`any | null` return contracts for admin buyer/seller/delivery directories, pending queues and analytics with explicit DTO types in `adminApi`.
+- Kept the backend response fields, endpoint paths, HTTP methods, fallback behavior and wire payloads unchanged. No new tests were added.
+- Remaining: other `any`-based operations in `adminApi` and other domain clients still require source-backed DTO reconciliation; this slice does not claim the entire frontend API is fully typed.
