@@ -74,13 +74,13 @@ public class AdminAccountManagementService {
         }
         String name = request.getOrDefault("name", "").trim();
         String email = request.getOrDefault("email", "").trim().toLowerCase(Locale.ROOT);
-        String phone = request.getOrDefault("phone", "").replaceAll("\\D", "");
+        String phone = asciiDigitsOnly(request.getOrDefault("phone", ""));
         String locality = request.getOrDefault("locality", "").trim();
         String address = request.getOrDefault("address", "").trim();
         String formattedAddress = request.getOrDefault("formattedAddress", "").trim();
         if (name.isBlank() || name.length() > 150) return result(400, "Name is required and must be at most 150 characters.");
         if (!validEmail(email)) return result(400, "Enter a valid email address.");
-        if (!phone.matches("^\\d{10}$")) return result(400, "Enter a valid 10-digit mobile number.");
+        if (!isTenAsciiDigits(phone)) return result(400, "Enter a valid 10-digit mobile number.");
         if (locality.length() > 150 || address.length() > 500 || formattedAddress.length() > 500)
             return result(400, "Address details exceed the allowed length.");
         var emailOwner = userRepository.findByEmail(email).orElse(null);
@@ -192,6 +192,25 @@ public class AdminAccountManagementService {
 
     private static OperationResult<Map<String, Object>> result(int status, String message) {
         return new OperationResult<>(status, Map.of("message", message));
+    }
+
+
+    private static String asciiDigitsOnly(String value) {
+        StringBuilder digits = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char current = value.charAt(i);
+            if (current >= '0' && current <= '9') digits.append(current);
+        }
+        return digits.toString();
+    }
+
+    private static boolean isTenAsciiDigits(String value) {
+        if (value.length() != 10) return false;
+        for (int i = 0; i < value.length(); i++) {
+            char current = value.charAt(i);
+            if (current < '0' || current > '9') return false;
+        }
+        return true;
     }
 
     private static boolean validEmail(String email) {
