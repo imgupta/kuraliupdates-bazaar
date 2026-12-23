@@ -1,3 +1,4 @@
+import type { AdminComplaintSuspensionPolicyHistoryEntry, AdminComplaintSuspensionPolicyResponse, AdminOrderIssueResponse, AdminOrderIssueStatusResponse, AdminSellerDocumentMetadata, AdminSellerDocumentScanResponse, AdminSellerDocumentVerificationResponse } from '../apiTypes';
 import type { AdminDeliveryConfigurationRequest, AdminDeliveryConfigurationResponse } from '../apiTypes';
 import type { AdminAccountAuditEntry, AdminAccountSessionRevocationResponse, AdminAccountStatusResponse, AdminBuyerUpdateResponse, AdminSellerLocationReviewResponse } from '../apiTypes';
 import type { AdminAccountDirectoryEntry, AdminDiagnosticsResponse } from '../apiTypes';
@@ -9,34 +10,34 @@ import { API_BASE_URL, adminAuthHeaders } from '../http/apiConfig';
 /** Domain-owned API operations; endpoint and fallback behavior retained from the legacy client. */
 export const adminApi = {
 
-  async getOrderIssues(status = 'ALL'): Promise<any[]> {
+  async getOrderIssues(status = 'ALL'): Promise<AdminOrderIssueResponse[]> {
     const res = await fetch(`${API_BASE_URL}/admin/payment-destinations/order-issues?status=${encodeURIComponent(status)}`, { headers: adminAuthHeaders(), cache: 'no-store' });
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || `Unable to load complaints (HTTP ${res.status})`);
     return Array.isArray(data) ? data : [];
   },
-  async updateOrderIssue(issueId: string, status: string): Promise<any> {
+  async updateOrderIssue(issueId: string, status: AdminOrderIssueStatusResponse['status']): Promise<AdminOrderIssueStatusResponse> {
     const res = await fetch(`${API_BASE_URL}/admin/payment-destinations/order-issues/${encodeURIComponent(issueId)}`, { method: 'PATCH', headers: { ...adminAuthHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) });
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || `Unable to update complaint (HTTP ${res.status})`);
     return data;
   },
 
-  async getComplaintSuspensionPolicy(): Promise<any> {
+  async getComplaintSuspensionPolicy(): Promise<AdminComplaintSuspensionPolicyResponse> {
     const res = await fetch(`${API_BASE_URL}/admin/payment-destinations/complaint-suspension-policy`, { headers: adminAuthHeaders(), cache: 'no-store' });
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || `Unable to load complaint suspension policy (HTTP ${res.status})`);
     return data;
   },
 
-  async getComplaintSuspensionPolicyHistory(): Promise<any[]> {
+  async getComplaintSuspensionPolicyHistory(): Promise<AdminComplaintSuspensionPolicyHistoryEntry[]> {
     const res = await fetch(`${API_BASE_URL}/admin/payment-destinations/complaint-suspension-policy/history`, { headers: adminAuthHeaders(), cache: 'no-store' });
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || `Unable to load policy history (HTTP ${res.status})`);
     return Array.isArray(data) ? data : [];
   },
 
-  async updateComplaintSuspensionPolicy(threshold: number): Promise<any> {
+  async updateComplaintSuspensionPolicy(threshold: number): Promise<AdminComplaintSuspensionPolicyResponse> {
     const res = await fetch(`${API_BASE_URL}/admin/payment-destinations/complaint-suspension-policy`, {
       method: 'PUT', headers: { ...adminAuthHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ threshold }),
@@ -46,7 +47,7 @@ export const adminApi = {
     return data;
   },
 
-  async getSellerDocuments(sellerId: string): Promise<any[]> {
+  async getSellerDocuments(sellerId: string): Promise<AdminSellerDocumentMetadata[]> {
     const res = await fetch(`${API_BASE_URL}/admin/sellers/${encodeURIComponent(sellerId)}/documents`, { headers: adminAuthHeaders(), cache: 'no-store' });
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || `Unable to load seller documents (HTTP ${res.status})`);
@@ -59,14 +60,14 @@ export const adminApi = {
     return res.blob();
   },
 
-  async scanSellerDocument(sellerId: string, documentId: string): Promise<any> {
+  async scanSellerDocument(sellerId: string, documentId: string): Promise<AdminSellerDocumentScanResponse> {
     const res = await fetch(`${API_BASE_URL}/admin/sellers/${encodeURIComponent(sellerId)}/documents/${encodeURIComponent(documentId)}/scan`, { method: 'POST', headers: adminAuthHeaders() });
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || `Unable to scan seller document (HTTP ${res.status})`);
     return data;
   },
 
-  async verifySellerDocument(sellerId: string, documentId: string, status: 'VERIFIED' | 'REJECTED', reason?: string): Promise<any> {
+  async verifySellerDocument(sellerId: string, documentId: string, status: 'VERIFIED' | 'REJECTED', reason?: string): Promise<AdminSellerDocumentVerificationResponse> {
     const params = new URLSearchParams({ status });
     if (reason) params.set('reason', reason);
     const res = await fetch(`${API_BASE_URL}/admin/sellers/${encodeURIComponent(sellerId)}/documents/${encodeURIComponent(documentId)}/verification?${params}`, {
