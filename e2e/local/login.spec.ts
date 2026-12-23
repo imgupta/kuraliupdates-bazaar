@@ -265,5 +265,5 @@ test("role switching requests an authenticated one-time handoff and puts its cod
     .toBe("seller");
   await expect(page).not.toHaveURL(/sso_code=/);
   await expect(page.getByRole("heading", { name: "Synthetic Local Store" })).toBeVisible();
-  await expect(page.getByText("Store Inventory (0)")).toBeVisible();
+  await expect(page.getByText("Products", { exact: true })).toBeVisible();
 });
