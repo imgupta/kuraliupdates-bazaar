@@ -56,8 +56,8 @@ jobs:
         run: bun run quality:audit
       - name: TypeScript complexity inventory
         run: bun run quality:complexity
-      # Keep compile/type checks ahead of the optional browser-contract suite so
-      # a browser fixture failure cannot hide production TypeScript/build failures.
+      # Run production compile/type checks before installing browser tooling. A browser
+      # fixture failure must never hide TypeScript or production build failures.
       - name: TypeScript checks
         run: bun run lint
       - name: Shared application production build
