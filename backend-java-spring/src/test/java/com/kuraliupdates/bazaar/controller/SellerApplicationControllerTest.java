@@ -73,6 +73,19 @@ class SellerApplicationControllerTest {
     }
 
     @Test
+    void nonAdministratorCannotUseAdminApplicationCommands() {
+        var seller = new UsernamePasswordAuthenticationToken(
+                UserEntity.builder().userId("seller-user-1").role("SELLER").build(), "session",
+                List.of(new SimpleGrantedAuthority("ROLE_SELLER")));
+
+        ApiException denied = assertThrows(ApiException.class,
+                () -> controller.create(Map.of("businessName", "Kurali Store"), seller));
+
+        assertEquals(HttpStatus.FORBIDDEN, denied.getStatus());
+        verifyNoInteractions(commands, submissions, statuses, reviews);
+    }
+
+    @Test
     void adminDocumentUploadUsesAuthenticatedActorAndRejectsMalformedPrincipal() throws Exception {
         var file = new MockMultipartFile("file", "registration.pdf", "application/pdf",
                 new byte[]{'%', 'P', 'D', 'F'});
