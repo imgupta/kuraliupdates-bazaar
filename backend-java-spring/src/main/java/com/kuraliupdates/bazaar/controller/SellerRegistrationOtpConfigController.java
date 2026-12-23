@@ -31,7 +31,7 @@ public class SellerRegistrationOtpConfigController {
     }
 
     @PutMapping("/admin/seller-registration/otp-settings")
-    public Map<String, Object> update(@RequestBody Map<String, Boolean> body) {
+    public Map<String, Object> update(@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Email and mobile registration OTP channel flags; at least one must remain enabled", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerRegistrationOtpConfigurationUpdate.class))) @RequestBody Map<String, Boolean> body) {
         if (body == null || body.get("emailOtpEnabled") == null || body.get("mobileOtpEnabled") == null) {
             throw new org.springframework.web.server.ResponseStatusException(
                 org.springframework.http.HttpStatus.BAD_REQUEST, "Both email and mobile OTP settings are required");
