@@ -94,12 +94,12 @@ export const useAdminConfiguration = (
         maxPickupStops: Number(config.maxPickupStops ?? 4),
         maxRouteDetourKm: Number(config.maxRouteDetourKm ?? 2),
         maxDeliveryWindowGapMins: Number(config.maxDeliveryWindowGapMins ?? 0),
-        multiOrderBatchingEnabled: config.multiOrderBatchingEnabled === true || Number(config.multiOrderBatchingEnabled) === 1,
-        independentCheckoutBatchingEnabled: config.independentCheckoutBatchingEnabled === true || Number(config.independentCheckoutBatchingEnabled) === 1,
-        addOrdersAfterRouteStartEnabled: config.addOrdersAfterRouteStartEnabled === true || Number(config.addOrdersAfterRouteStartEnabled) === 1,
-        batchEnabled: config.batchEnabled === true || Number(config.batchEnabled) === 1,
-        flexibleFallback: config.flexibleFallback === true || Number(config.flexibleFallback) === 1,
-        storePickupEnabled: config.storePickupEnabled === true || Number(config.storePickupEnabled) === 1,
+        multiOrderBatchingEnabled: Number(config.multiOrderBatchingEnabled) === 1,
+        independentCheckoutBatchingEnabled: Number(config.independentCheckoutBatchingEnabled) === 1,
+        addOrdersAfterRouteStartEnabled: Number(config.addOrdersAfterRouteStartEnabled) === 1,
+        batchEnabled: Number(config.batchEnabled) === 1,
+        flexibleFallback: Number(config.flexibleFallback) === 1,
+        storePickupEnabled: Number(config.storePickupEnabled) === 1,
         updatedAt: config.updatedAt,
       });
     } catch (error: any) {
