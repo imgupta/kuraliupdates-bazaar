@@ -84,6 +84,7 @@ public class AdminOrderController {
     }
 
     @PostMapping("/{orderId}/refunds")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Created administrator refund request", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminOrderRefundResult.class)))
     public Map<String, Object> requestRefund(@PathVariable String orderId,
                                              @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Refund amount, product commission basis and reason", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AdminOrderRefundRequest.class))) @RequestBody Map<String, String> body) {
         UserEntity actor = requireRootAdmin();
@@ -91,6 +92,7 @@ public class AdminOrderController {
     }
 
     @PostMapping("/{orderId}/refunds/{refundId}/processed")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Processed administrator refund and provider reference", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminOrderRefundResult.class)))
     public Map<String, Object> markRefundProcessed(@PathVariable String orderId,
                                                     @PathVariable String refundId,
                                                     @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Payment-provider transaction reference confirming refund processing", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AdminOrderRefundProcessed.class))) @RequestBody Map<String, String> body) {
