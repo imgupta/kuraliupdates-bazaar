@@ -1,6 +1,6 @@
 package com.kuraliupdates.bazaar.config;
 
-import tools.jackson.databind.JsonNode;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,10 +52,16 @@ class SpringdocOpenApiContractTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
-        JsonNode paths = objectMapper.readTree(document).path("paths");
+        Map<String, Object> apiDocument = objectMapper.readValue(document, new TypeReference<>() {});
+        @SuppressWarnings("unchecked")
+        Map<String, Object> paths = (Map<String, Object>) apiDocument.get("paths");
         Set<String> generated = new TreeSet<>();
-        paths.propertyNames().forEach(pathName -> paths.path(pathName).fieldNames()
-                .forEachRemaining(method -> generated.add(method.toUpperCase() + " " + pathName)));
+        paths.forEach((pathName, operations) -> {
+            if (operations instanceof Map<?, ?> operationMap) {
+                operationMap.keySet().forEach(method ->
+                        generated.add(method.toString().toUpperCase() + " " + pathName));
+            }
+        });
 
         Set<String> registered = new TreeSet<>();
         handlerMapping.getHandlerMethods().forEach((mapping, handler) -> {
