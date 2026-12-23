@@ -851,3 +851,9 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Updated the operation matrix only for the buyer checkout and refund-destination operations covered by this source reconciliation. Other operation families remain open for field-level schema-description parity.
 - No endpoint, payload or runtime behavior changed; no test cases added.
 
+### C2-103 — Keep backend production compilation independent of focused test outcomes (implemented; latest CI pending)
+
+- Added a backend production-source compile step before the focused regression suite, mirroring the frontend compile-first ordering. This ensures a test fixture failure cannot conceal a production Java compilation failure.
+- The prior focused backend run compiled production sources and then reported failures in existing invoice/location service tests. No test files were edited or expanded per owner direction. The failures include mocks that do not stub the newly introduced row-lock queries and a location-validation assertion whose expected error precedence was restored by validating coordinate pairs before the explicit decision field.
+- Do not represent the focused test suite as passing. The next run will separately report production compilation and the existing test outcome.
+
