@@ -43,7 +43,7 @@ public class SellerBillingCompletionController {
                 request == null ? null : request.label(), request == null ? null : request.payeeName(),
                 request == null ? null : request.upiId(), request == null ? null : request.bankName(),
                 request == null ? null : request.maskedAccount(), request == null ? null : request.ifsc(),
-                request == null ? null : request.text(), request == null ? null : request.active(), actor.getName());
+                request == null ? null : request.text(), request == null ? null : request.active(), admin.getUserId());
     }
 
     @PostMapping("/sellers/me/prepaid-topups/{topupId}/proof")
@@ -60,7 +60,7 @@ public class SellerBillingCompletionController {
     public Map<String, Object> requestInfo(@PathVariable String topupId, @RequestBody NoteRequest request,
                                            Authentication actor) {
         requireAdmin(actor);
-        return topupReviewService.requestInfo(topupId, request == null ? null : request.note(), actor.getName());
+        return topupReviewService.requestInfo(topupId, request == null ? null : request.note(), admin.getUserId());
     }
 
     @PostMapping("/sellers/me/prepaid-topups/{topupId}/resubmit")
@@ -76,7 +76,7 @@ public class SellerBillingCompletionController {
                                           Authentication actor) {
         requireAdmin(actor);
         return prepaidAdjustmentService.create(sellerId, request == null ? null : request.direction(),
-                request == null ? null : request.amount(), request == null ? null : request.reason(), actor.getName());
+                request == null ? null : request.amount(), request == null ? null : request.reason(), admin.getUserId());
     }
 
     @PostMapping("/admin/seller-billing/invoices/{invoiceId}/credit-notes")
@@ -86,7 +86,7 @@ public class SellerBillingCompletionController {
         requireAdmin(actor);
         return creditNoteService.issue(invoiceId, request == null ? null : request.amount(),
                 request == null ? null : request.reason(),
-                request == null ? null : request.idempotencyKey(), actor.getName());
+                request == null ? null : request.idempotencyKey(), admin.getUserId());
     }
 
     private SellerEntity currentSeller(String auth) {
@@ -95,9 +95,16 @@ public class SellerBillingCompletionController {
         if(!"SELLER".equalsIgnoreCase(authService.requireSessionRole(token))) throw new ApiException(HttpStatus.FORBIDDEN,"An active seller session is required");
         return sellers.findByUserId(user.getUserId()).orElseThrow(()->new ApiException(HttpStatus.FORBIDDEN,"Seller profile required"));
     }
-    private void requireAdmin(Authentication a) {
-        if(a==null||!a.isAuthenticated()||a.getAuthorities().stream().noneMatch(x->"ROLE_ADMIN".equals(x.getAuthority())))
-            throw new ApiException(HttpStatus.FORBIDDEN,"Administrator access is required");
+    private UserEntity requireAdmin(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()
+                || authentication.getAuthorities().stream()
+                .noneMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()))) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Administrator access is required");
+        }
+        if (!(authentication.getPrincipal() instanceof UserEntity user)) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Authenticated administrator identity is unavailable");
+        }
+        return user;
     }
     public record InstructionRequest(String method,String label,String payeeName,String upiId,String bankName,String maskedAccount,String ifsc,String text,Boolean active) {}
     public record ProofRequest(String fileName,String contentType,String contentBase64) {}
