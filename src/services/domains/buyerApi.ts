@@ -5,6 +5,10 @@
  * composed from their domain-owned APIs. Legacy transport is not a dependency.
  */
 import { API_BASE_URL } from '../http/apiConfig';
+import type {
+  AddressRequest, AddressResponse, AuthProfileUpdateResponse, BuyerOrderItemAdjustment,
+  BuyerRefundDestinationRequest, ProfileUpdateRequest,
+} from '../apiTypes';
 import { dailyHelpApi } from './dailyHelpApi';
 import { trackingApi } from './trackingApi';
 
@@ -18,7 +22,7 @@ export const buyerApi = {
   cancelDailyHelpBooking: dailyHelpApi.cancelDailyHelpBooking,
   getLiveTracking: trackingApi.getLiveTracking,
 
-  async getOrderItemAdjustments(orderId: string): Promise<any[]> {
+  async getOrderItemAdjustments(orderId: string): Promise<BuyerOrderItemAdjustment[]> {
     const token = localStorage.getItem('kurali_auth_token');
     if (!token) throw new Error('Please sign in again.');
     const res = await fetch(`${API_BASE_URL}/buyers/orders/${encodeURIComponent(orderId)}/item-adjustments`, {
@@ -29,7 +33,7 @@ export const buyerApi = {
     return Array.isArray(data) ? data : [];
   },
 
-  async submitOrderRefundDestination(batchId: string, payload: Record<string,string>): Promise<any> {
+  async submitOrderRefundDestination(batchId: string, payload: BuyerRefundDestinationRequest): Promise<BuyerOrderItemAdjustment> {
     const token = localStorage.getItem('kurali_auth_token');
     if (!token) throw new Error('Please sign in again.');
     const res = await fetch(`${API_BASE_URL}/buyers/order-adjustments/${encodeURIComponent(batchId)}/refund-destination`, {
@@ -41,7 +45,7 @@ export const buyerApi = {
     return data;
   },
 
-  async updateCurrentUser(token: string, updates: Record<string, any>): Promise<{ success: boolean; user?: any; addresses?: any[]; message?: string }> {
+  async updateCurrentUser(token: string, updates: ProfileUpdateRequest): Promise<AuthProfileUpdateResponse> {
     try {
       const res = await fetch(`${API_BASE_URL}/auth/me`, {
         method: 'PUT',
@@ -51,12 +55,12 @@ export const buyerApi = {
       const data = await res.json().catch(() => ({ success: false, message: 'Invalid response' }));
       if (!res.ok) return { success: false, message: data.message || 'Unable to update profile' };
       return data;
-    } catch (err: any) {
-      return { success: false, message: err.message || 'Unable to update profile' };
+    } catch (err: unknown) {
+      return { success: false, message: err instanceof Error ? err.message : 'Unable to update profile' };
     }
   },
 
-  async getBuyerAddresses(token: string): Promise<any[] | null> {
+  async getBuyerAddresses(token: string): Promise<AddressResponse[] | null> {
     try {
       const res = await fetch(`${API_BASE_URL}/auth/me/addresses`, {
         headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
@@ -70,7 +74,7 @@ export const buyerApi = {
     }
   },
 
-  async createBuyerAddress(token: string, address: Record<string, any>): Promise<any> {
+  async createBuyerAddress(token: string, address: AddressRequest): Promise<AddressResponse | null> {
     try {
       const res = await fetch(`${API_BASE_URL}/auth/me/addresses`, {
         method: 'POST',
@@ -85,7 +89,7 @@ export const buyerApi = {
     }
   },
 
-  async updateBuyerAddress(token: string, addressId: string, address: Record<string, any>): Promise<any> {
+  async updateBuyerAddress(token: string, addressId: string, address: Record<string, any>): Promise<AddressResponse | null> {
     try {
       const res = await fetch(`${API_BASE_URL}/auth/me/addresses/${encodeURIComponent(addressId)}`, {
         method: 'PUT',
