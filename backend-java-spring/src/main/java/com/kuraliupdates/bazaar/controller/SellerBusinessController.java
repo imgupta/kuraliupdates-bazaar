@@ -61,7 +61,7 @@ public class SellerBusinessController {
     @GetMapping("/sellers/me/purchase-invoices/{invoiceId}")
     public Map<String,Object> getInvoice(@RequestHeader(value="Authorization", required=false) String authorization,@PathVariable String invoiceId) {
         SellerEntity seller=currentSeller(authorization);
-        return invoice(invoiceId,seller.getSellerId());
+        return purchaseInvoiceReadService.invoice(invoiceId, seller.getSellerId());
     }
 
 
@@ -130,10 +130,6 @@ public class SellerBusinessController {
         if(!"SELLER".equalsIgnoreCase(authService.requireSessionRole(token))) throw new ApiException(HttpStatus.FORBIDDEN,"An active seller session is required");
         return sellers.findByUserId(user.getUserId()).orElseThrow(()->new ApiException(HttpStatus.FORBIDDEN,"Seller profile required"));
     }
-    private Map<String, Object> invoice(String id, String sellerId) {
-        return purchaseInvoiceReadService.invoice(id, sellerId);
-    }
-
     public record ReviewItem(BigDecimal quantity,BigDecimal mrp,BigDecimal sellerPrice) {}
     public record ManualItem(String name,BigDecimal quantity,String unit,BigDecimal purchaseCost) {}
 }
