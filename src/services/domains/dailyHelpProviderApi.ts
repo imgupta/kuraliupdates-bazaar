@@ -35,7 +35,7 @@ export const dailyHelpProviderApi = {
       }
     },
 
-  async cancelDailyHelpProfessionalSlot(professionalId: string, slotId: string): Promise<any | null> {
+  async cancelDailyHelpProfessionalSlot(professionalId: string, slotId: string): Promise<DailyHelpSlot | null> {
       try {
         const token = localStorage.getItem('kurali_auth_token');
         const res = await fetch(`${API_BASE_URL}/daily-help/professionals/${encodeURIComponent(professionalId)}/slots/${encodeURIComponent(slotId)}`, {
