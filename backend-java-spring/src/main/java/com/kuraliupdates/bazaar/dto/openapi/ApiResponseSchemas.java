@@ -1185,4 +1185,63 @@ public final class ApiResponseSchemas {
         public LocalDateTime agentLocationUpdatedAt;
     }
 
+
+    @Schema(name = "BuyerOrderFinancialSummary", description = "Immutable order financial snapshot and stored components.")
+    public static class BuyerOrderFinancialSummary {
+        public String orderId;
+        public String snapshotId;
+        public Integer snapshotVersion;
+        public String currency;
+        public BigDecimal productSubtotal;
+        public BigDecimal billDiscount;
+        public BigDecimal couponDiscount;
+        public BigDecimal deliveryFee;
+        public BigDecimal buyerPlatformFee;
+        public BigDecimal productGst;
+        public BigDecimal buyerServiceGst;
+        public BigDecimal buyerPayable;
+        public String taxStatus;
+        public String snapshotHash;
+        public LocalDateTime createdAt;
+        @Schema(description = "Stored component projections", additionalProperties = Schema.AdditionalPropertiesValue.TRUE)
+        public List<Map<String,Object>> components;
+    }
+    @Schema(name = "SellerOrderFinancialSummary", description = "Seller view of immutable financial snapshot and seller charges.")
+    public static class SellerOrderFinancialSummary extends BuyerOrderFinancialSummary {
+        public BigDecimal commissionBasisAmount;
+        public String commissionBasisStatus;
+        public String commissionPricingModel;
+        public BigDecimal commissionRate;
+        public String sellerPlatformFeeModel;
+        public BigDecimal sellerPlatformFeeValue;
+        public Boolean sellerPlatformFeeActive;
+        public BigDecimal sellerProductSaleValue;
+        @Schema(description = "Stored seller charge projections", additionalProperties = Schema.AdditionalPropertiesValue.TRUE)
+        public List<Map<String,Object>> sellerCharges;
+        public BigDecimal sellerChargesTotal;
+    }
+    @Schema(name = "SellerPurchaseInvoiceItemMutationResult", description = "Invoice item acknowledgement; properties vary by operation.")
+    public static class SellerPurchaseInvoiceItemMutationResult {
+        public String itemId;
+        public String status;
+        public BigDecimal purchaseCost;
+        public BigDecimal mrp;
+        public BigDecimal sellerPrice;
+        public BigDecimal quantity;
+    }
+    @Schema(name = "SellerPurchaseInvoiceReviewResult", description = "Invoice review completion or inventory posting acknowledgement.")
+    public static class SellerPurchaseInvoiceReviewResult {
+        public String invoiceId;
+        public String status;
+        public Integer confirmedItems;
+        public Integer productsAdded;
+    }
+    @Schema(name = "SellerCommercialTermsView", description = "Current seller commercial terms including default pricing.")
+    public static class SellerCommercialTermsView {
+        public String pricingModel;
+        public BigDecimal commissionRate;
+        public BigDecimal monthlyFee;
+        public LocalDate effectiveFrom;
+    }
+
 }
