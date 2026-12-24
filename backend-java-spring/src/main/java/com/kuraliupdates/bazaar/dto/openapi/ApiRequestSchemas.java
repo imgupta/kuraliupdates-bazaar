@@ -489,4 +489,28 @@ public final class ApiRequestSchemas {
         public Boolean mobileOtpEnabled;
     }
 
+    @Schema(name = "SellerPaymentDestinationUpdate")
+    public static class SellerPaymentDestinationUpdate {
+        @Schema(description = "Seller UPI identifier") public String upiId;
+        @Schema(description = "Display name of the payee") public String payeeName;
+    }
+
+    @Schema(name = "SellerComplaintResponse")
+    public static class SellerComplaintResponse {
+        @Schema(description = "Seller response, up to 1000 characters") public String response;
+    }
+
+    @Schema(name = "SellerPaymentDecision")
+    public static class SellerPaymentDecision {
+        @Schema(description = "True to confirm payment, false to reject") public Boolean confirm;
+        @Schema(description = "Decision reason") public String reason;
+    }
+
+    @Schema(name = "SellerPaymentRefundAction")
+    public static class SellerPaymentRefundAction {
+        @Schema(description = "Refund action") public String action;
+        @Schema(description = "Refund transaction reference") public String reference;
+        @Schema(description = "Refund reason") public String reason;
+    }
+
 }
