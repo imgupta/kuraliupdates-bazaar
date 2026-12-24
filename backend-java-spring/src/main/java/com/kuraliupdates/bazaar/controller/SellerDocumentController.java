@@ -24,6 +24,8 @@ public class SellerDocumentController {
     private final SellerDocumentService documents;
 
     @PostMapping(value = "/sellers/me/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerDocumentUploadResult.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "202", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerDocumentUploadResult.class)))
     public ResponseEntity<Map<String,Object>> upload(
             @RequestHeader(value = "Authorization", required = false) String auth,
             @RequestParam String documentType, @RequestParam MultipartFile file) throws IOException {
@@ -35,12 +37,14 @@ public class SellerDocumentController {
     }
 
     @GetMapping("/sellers/me/documents")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerDocumentMetadata.class))))
     public List<Map<String,Object>> mine(
             @RequestHeader(value = "Authorization", required = false) String auth) {
         return documents.metadata(currentSeller(auth).getSellerId());
     }
 
     @GetMapping("/admin/sellers/{sellerId}/documents")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerDocumentMetadata.class))))
     public List<Map<String,Object>> adminList(@PathVariable String sellerId, Authentication auth) {
         admin(auth);
         return documents.metadata(sellerId);
@@ -63,6 +67,7 @@ public class SellerDocumentController {
     }
 
     @PostMapping("/admin/sellers/{sellerId}/documents/{documentId}/scan")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerDocumentScanResult.class)))
     public Map<String,Object> rescan(@PathVariable String sellerId, @PathVariable String documentId,
                                     Authentication auth) {
         admin(auth);
@@ -70,6 +75,7 @@ public class SellerDocumentController {
     }
 
     @PostMapping("/admin/sellers/{sellerId}/documents/{documentId}/verification")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerDocumentVerificationResult.class)))
     public Map<String,Object> verify(@PathVariable String sellerId, @PathVariable String documentId,
                                      @RequestParam String status, @RequestParam(required = false) String reason,
                                      Authentication auth) {
