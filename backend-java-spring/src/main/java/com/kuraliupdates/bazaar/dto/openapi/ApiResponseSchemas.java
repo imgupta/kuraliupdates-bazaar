@@ -1375,4 +1375,51 @@ public final class ApiResponseSchemas {
         public Boolean codEnabled;
     }
 
+
+    @Schema(name = "SellerPurchaseInvoiceDirectoryRow")
+    public static class SellerPurchaseInvoiceDirectoryRow {
+        @Schema(name = "INVOICE_ID") public String invoiceId;
+        @Schema(name = "FILE_NAME") public String fileName;
+        @Schema(name = "OCR_STATUS") public String ocrStatus;
+        @Schema(name = "INVOICE_STATUS") public String invoiceStatus;
+        @Schema(name = "CREATED_AT") public LocalDateTime createdAt;
+    }
+
+    @Schema(name = "SellerPurchaseInvoiceLineView")
+    public static class SellerPurchaseInvoiceLineView {
+        @Schema(name = "ITEM_ID") public String itemId;
+        @Schema(name = "LINE_NUMBER") public Integer lineNumber;
+        @Schema(name = "EXTRACTED_NAME") public String extractedName;
+        @Schema(name = "EXTRACTED_QUANTITY") public BigDecimal extractedQuantity;
+        @Schema(name = "UNIT") public String unit;
+        @Schema(name = "PURCHASE_UNIT_COST") public BigDecimal purchaseUnitCost;
+        @Schema(name = "MRP") public BigDecimal mrp;
+        @Schema(name = "SELLER_PRICE") public BigDecimal sellerPrice;
+        @Schema(name = "DISCOUNT_PERCENT") public BigDecimal discountPercent;
+        @Schema(name = "CONFIDENCE") public BigDecimal confidence;
+        @Schema(name = "REVIEW_STATUS") public String reviewStatus;
+    }
+
+    @Schema(name = "SellerPurchaseInvoiceDetail")
+    public static class SellerPurchaseInvoiceDetail {
+        @Schema(name = "INVOICE_ID") public String invoiceId;
+        @Schema(name = "FILE_NAME") public String fileName;
+        @Schema(name = "CONTENT_TYPE") public String contentType;
+        @Schema(name = "FILE_SIZE") public Long fileSize;
+        @Schema(name = "OCR_STATUS") public String ocrStatus;
+        @Schema(name = "INVOICE_STATUS") public String invoiceStatus;
+        @Schema(name = "CREATED_AT") public LocalDateTime createdAt;
+        @Schema(name = "items") public java.util.List<SellerPurchaseInvoiceLineView> items;
+        @Schema(name = "documentType") public String documentType;
+        @Schema(name = "reviewMessage") public String reviewMessage;
+        @Schema(name = "message") public String message;
+    }
+
+    @Schema(name = "SellerPurchaseInvoiceOcrResult")
+    public static class SellerPurchaseInvoiceOcrResult {
+        @Schema(name = "invoiceId") public String invoiceId;
+        @Schema(name = "ocrStatus") public String ocrStatus;
+        @Schema(name = "documentType") public String documentType;
+        @Schema(name = "message") public String message;
+    }
 }

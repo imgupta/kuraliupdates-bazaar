@@ -35,6 +35,14 @@ public class SellerBusinessController {
     private final SellerPurchaseInvoiceIngestionService purchaseInvoiceIngestionService;
 
     @PostMapping(value = "/sellers/me/purchase-invoices", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Seller purchase invoice uploaded", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerPurchaseInvoiceDetail.class))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid file or request", content = @io.swagger.v3.oas.annotations.media.Content),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authentication required", content = @io.swagger.v3.oas.annotations.media.Content),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Seller session or shop approval required", content = @io.swagger.v3.oas.annotations.media.Content),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Invoice state or duplicate upload conflicts", content = @io.swagger.v3.oas.annotations.media.Content),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "503", description = "File scanning service unavailable", content = @io.swagger.v3.oas.annotations.media.Content)
+    })
     public ResponseEntity<Map<String, Object>> uploadInvoice(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam("file") MultipartFile file) throws IOException {
@@ -45,12 +53,23 @@ public class SellerBusinessController {
     }
 
     @GetMapping("/sellers/me/purchase-invoices")
+    @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller purchase invoice operation completed", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerPurchaseInvoiceDirectoryRow.class)))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authentication required", content = @io.swagger.v3.oas.annotations.media.Content),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Seller session or shop approval required", content = @io.swagger.v3.oas.annotations.media.Content)
+    })
     public List<Map<String, Object>> listInvoices(@RequestHeader(value = "Authorization", required = false) String authorization) {
         SellerEntity seller = currentSeller(authorization);
         return purchaseInvoiceDirectoryService.listNeedsReview(seller.getSellerId());
     }
 
     @PostMapping("/sellers/me/purchase-invoices/{invoiceId}/retry-ocr")
+    @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller purchase invoice operation completed", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerPurchaseInvoiceOcrResult.class))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authentication required", content = @io.swagger.v3.oas.annotations.media.Content),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Seller session or shop approval required", content = @io.swagger.v3.oas.annotations.media.Content),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Invoice state or duplicate upload conflicts", content = @io.swagger.v3.oas.annotations.media.Content)
+    })
     public Map<String, Object> retryInvoiceOcr(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String invoiceId) {
@@ -59,6 +78,11 @@ public class SellerBusinessController {
     }
 
     @GetMapping("/sellers/me/purchase-invoices/{invoiceId}")
+    @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller purchase invoice operation completed", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerPurchaseInvoiceDetail.class))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authentication required", content = @io.swagger.v3.oas.annotations.media.Content),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Seller session or shop approval required", content = @io.swagger.v3.oas.annotations.media.Content)
+    })
     public Map<String,Object> getInvoice(@RequestHeader(value="Authorization", required=false) String authorization,@PathVariable String invoiceId) {
         SellerEntity seller=currentSeller(authorization);
         return purchaseInvoiceReadService.invoice(invoiceId, seller.getSellerId());
