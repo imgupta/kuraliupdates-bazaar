@@ -62,16 +62,19 @@ export const useAdminDashboardRefresh = ({
         adminApi.getAdminDailyHelpHelpers(),
         adminApi.getAdminAccounts(),
       ]);
+      const orders = await adminApi.getAdminOrders();
       setAdminSellers(remoteSellers);
       setPendingSellerApplications(remotePendingSellers);
       setAdminDeliveryAgents(remoteAgents);
       setAdminAnalytics(analytics);
       setBuyers(remoteBuyers);
-      setAdminOrders(await adminApi.getAdminOrders());
+      setAdminOrders(orders);
       setAdminSearchTrends(searchTrends);
       setDailyHelpServices(remoteDailyHelpServices);
       setDailyHelpHelpers(remoteDailyHelpHelpers);
       setAdminAccounts(remoteAccounts);
+    } catch (error) {
+      console.warn('Admin dashboard refresh failed:', error);
     } finally {
       setAdminDataLoading(false);
       setBuyersLoading(false);

@@ -149,7 +149,8 @@ export const adminApi = {
       try {
         const res = await fetch(`${API_BASE_URL}/admin/daily-help/helpers`, { headers });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return await res.json();
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
       } catch (err) {
         console.warn('Backend getAdminDailyHelpHelpers failed:', err);
         return [];
@@ -179,7 +180,8 @@ export const adminApi = {
       try {
         const res = await fetch(`${API_BASE_URL}/admin/daily-help/services`, { headers: adminAuthHeaders() });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return await res.json();
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
       } catch (err) { console.warn('Backend getAdminDailyHelpServices failed:', err); return []; }
     },
 
@@ -209,7 +211,8 @@ export const adminApi = {
       try {
         const res = await fetch(`${API_BASE_URL}/admin/sellers`, { headers: adminAuthHeaders() });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return await res.json();
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
       } catch (err) {
         console.warn('Backend getAdminSellers failed:', err);
         return [];
@@ -256,7 +259,8 @@ export const adminApi = {
           headers: adminAuthHeaders(),
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return await res.json();
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
       } catch (err) {
         console.warn('Backend getPendingSellers failed:', err);
         return [];
@@ -304,7 +308,8 @@ export const adminApi = {
           headers: adminAuthHeaders(),
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return await res.json();
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
       } catch (err) {
         console.warn('Backend getAdminBuyers failed:', err);
         return [];

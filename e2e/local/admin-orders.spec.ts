@@ -115,9 +115,11 @@ test.beforeEach(async ({ page }) => {
 async function openOrdersTab(page: import("@playwright/test").Page) {
   await page.goto("/admin");
   await expect(page.getByText("KuraliUpdates Marketplace Control", { exact: true })).toBeVisible({ timeout: 20_000 });
-  const marketplaceSummary = page.getByText("Marketplace & Merchants", { exact: true });
+  const marketplaceSummary = page.getByRole("button", { name: "Marketplace & Merchants" });
   await expect(marketplaceSummary).toBeVisible({ timeout: 20_000 });
-  await marketplaceSummary.click();
+  if (!(await marketplaceSummary.locator("..").evaluate(element => (element as HTMLDetailsElement).open))) {
+    await marketplaceSummary.click();
+  }
   await expect(page.getByRole("button", { name: /^Orders/ })).toContainText("Orders (2)", { timeout: 20_000 });
   await page.getByRole("button", { name: /^Orders/ }).click();
   await expect(page.getByRole("heading", { name: /Order management/ })).toBeVisible();
