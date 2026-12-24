@@ -1944,9 +1944,9 @@ public final class ApiResponseSchemas {
         @Schema(name = "documentType", description = "documentType returned by the service") public String documentType;
         @Schema(name = "statutoryTaxInvoice", description = "statutoryTaxInvoice returned by the service") public Boolean statutoryTaxInvoice;
         @Schema(name = "emailDelivery", description = "emailDelivery returned by the service") public String emailDelivery;
-        @Schema(name = "INVOICE_ID", description = "INVOICE_ID returned by the service") public String invoiceId;
-        @Schema(name = "STATUS", description = "STATUS returned by the service") public String STATUS;
-        @Schema(name = "TOTAL_AMOUNT", description = "TOTAL_AMOUNT returned by the service") public BigDecimal totalAmount;
+        @Schema(name = "INVOICE_ID", description = "INVOICE_ID returned by the service") public String legacyInvoiceId;
+        @Schema(name = "STATUS", description = "STATUS returned by the service") public String legacyStatus;
+        @Schema(name = "TOTAL_AMOUNT", description = "TOTAL_AMOUNT returned by the service") public BigDecimal legacyTotalAmount;
     }
 
     @Schema(name = "SellerCreditNoticeReadResult", description = "Source-derived service response projection")
