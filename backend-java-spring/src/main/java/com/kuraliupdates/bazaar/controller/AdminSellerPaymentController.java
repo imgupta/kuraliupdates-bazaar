@@ -19,7 +19,10 @@ public class AdminSellerPaymentController {
     private final SellerDirectPaymentService payments;
 
     @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful administrator response", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminPaymentDestinationRow.class)))),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Administrator session required", content = @io.swagger.v3.oas.annotations.media.Content)
+,
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Unsupported destination status", content = @io.swagger.v3.oas.annotations.media.Content)
     })
     @GetMapping
     public ResponseEntity<List<Map<String,Object>>> list(@RequestParam(required=false) String status, Authentication auth) {
@@ -28,7 +31,10 @@ public class AdminSellerPaymentController {
     }
 
     @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful administrator response", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminOrderIssueRow.class)))),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Administrator session required", content = @io.swagger.v3.oas.annotations.media.Content)
+,
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Unsupported issue status", content = @io.swagger.v3.oas.annotations.media.Content)
     })
     @GetMapping("/order-issues")
     public ResponseEntity<List<Map<String,Object>>> orderIssues(@RequestParam(required=false) String status, Authentication auth) {
@@ -37,9 +43,11 @@ public class AdminSellerPaymentController {
     }
 
     @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful administrator response", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminIssueStatusResult.class))),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Administrator session required", content = @io.swagger.v3.oas.annotations.media.Content),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid request or business input", content = @io.swagger.v3.oas.annotations.media.Content),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Seller destination or order issue not found", content = @io.swagger.v3.oas.annotations.media.Content)
+
     })
     @PatchMapping("/order-issues/{issueId}")
     public ResponseEntity<Map<String,Object>> updateIssue(@PathVariable String issueId,
@@ -50,7 +58,9 @@ public class AdminSellerPaymentController {
     }
 
     @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful administrator response", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminComplaintSuspensionPolicy.class))),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Administrator session required", content = @io.swagger.v3.oas.annotations.media.Content)
+
     })
     @GetMapping("/complaint-suspension-policy")
     public ResponseEntity<Map<String,Object>> complaintSuspensionPolicy(Authentication auth) {
@@ -59,7 +69,9 @@ public class AdminSellerPaymentController {
     }
 
     @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful administrator response", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminComplaintSuspensionAuditRow.class)))),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Administrator session required", content = @io.swagger.v3.oas.annotations.media.Content)
+
     })
     @GetMapping("/complaint-suspension-policy/history")
     public ResponseEntity<List<Map<String,Object>>> complaintSuspensionPolicyHistory(Authentication auth) {
@@ -68,8 +80,11 @@ public class AdminSellerPaymentController {
     }
 
     @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful administrator response", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminComplaintSuspensionPolicy.class))),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Administrator session required", content = @io.swagger.v3.oas.annotations.media.Content),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid request or business input", content = @io.swagger.v3.oas.annotations.media.Content)
+,
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "500", description = "Complaint suspension policy is not initialized", content = @io.swagger.v3.oas.annotations.media.Content)
     })
     @PutMapping("/complaint-suspension-policy")
     public ResponseEntity<Map<String,Object>> updateComplaintSuspensionPolicy(
@@ -108,7 +123,9 @@ public class AdminSellerPaymentController {
     }
 
     @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful administrator response", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminSellerCodSettingRow.class)))),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Administrator session required", content = @io.swagger.v3.oas.annotations.media.Content)
+
     })
     @GetMapping("/cod-settings")
     public ResponseEntity<List<Map<String,Object>>> codSettings(Authentication auth) {
@@ -117,9 +134,11 @@ public class AdminSellerPaymentController {
     }
 
     @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful administrator response", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminSellerCodUpdateResult.class))),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Administrator session required", content = @io.swagger.v3.oas.annotations.media.Content),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid request or business input", content = @io.swagger.v3.oas.annotations.media.Content),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Seller destination or order issue not found", content = @io.swagger.v3.oas.annotations.media.Content)
+
     })
     @PutMapping("/{sellerId}/cod")
     public ResponseEntity<Map<String,Object>> updateCod(@PathVariable String sellerId,
@@ -130,9 +149,12 @@ public class AdminSellerPaymentController {
     }
 
     @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful administrator response", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerPaymentDestinationView.class))),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Administrator session required", content = @io.swagger.v3.oas.annotations.media.Content),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid request or business input", content = @io.swagger.v3.oas.annotations.media.Content),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Seller destination or order issue not found", content = @io.swagger.v3.oas.annotations.media.Content)
+,
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Only verified destinations can be activated", content = @io.swagger.v3.oas.annotations.media.Content)
     })
     @PutMapping("/{sellerId}/activation")
     public ResponseEntity<Map<String,Object>> setActivation(@PathVariable String sellerId,
@@ -143,9 +165,11 @@ public class AdminSellerPaymentController {
     }
 
     @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful administrator response", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerPaymentDestinationView.class))),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Administrator session required", content = @io.swagger.v3.oas.annotations.media.Content),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid request or business input", content = @io.swagger.v3.oas.annotations.media.Content),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Seller destination or order issue not found", content = @io.swagger.v3.oas.annotations.media.Content)
+
     })
     @PostMapping("/{sellerId}/review")
     public ResponseEntity<Map<String,Object>> review(@PathVariable String sellerId,
