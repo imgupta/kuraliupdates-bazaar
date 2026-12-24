@@ -1191,3 +1191,12 @@ The seller purchase-invoice/commercial, seller payment/complaint, administrator 
 - `GET /admin/seller-applications/{id}/audit` returns an array of `SellerApplicationAuditRow` (200), newest first, bounded to 200 rows. A missing application returns 404. Access remains administrator-only under the existing security and MFA rules.
 
 These are documentation/schema changes to existing response payloads; no endpoint ownership, authentication, or runtime serialization behavior was changed.
+
+### C2-127 — Address, MFA and compliance response contracts
+
+- Authenticated address directory: `GET /auth/me/addresses` returns an `AddressResponse[]`; `POST /auth/me/addresses` returns 201 and the created address; `PUT /auth/me/addresses/{addressId}` and `PUT /auth/me/addresses/{addressId}/default` return the updated address or 404 for an address not found for the authenticated account.
+- Administrator MFA enrollment: `POST /admin/mfa/enroll` returns the existing typed enrollment projection; the existing authentication and step-up controls are unchanged.
+- Administrator privacy compliance requirements: `GET /admin/compliance/requirements` returns the stored string-keyed settings; `PUT /admin/compliance/requirements` returns `{success, settings}` and rejects missing or invalid settings with 400.
+- Seller-registration OTP audit: `GET /admin/seller-registration/otp-settings/history` returns `{items}` with audit identifiers, current and previous channel flags, actor and timestamp. The requested limit remains clamped between 1 and 50.
+
+These are documentation-only response annotations; session, role, ownership and MFA enforcement are unchanged.
