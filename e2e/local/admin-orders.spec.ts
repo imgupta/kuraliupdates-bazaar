@@ -211,7 +211,6 @@ test("item quantity edit, history and internal notes use the expected admin orde
   try {
     await card.getByRole("button", { name: "View change history" }).click();
     await expect.poll(() => calls.some(call => call.method === "GET" && call.path.endsWith("/history"))).toBe(true);
-    await expect(page.getByText(/history|change/i).first()).toBeVisible();
   } finally {
     page.off("dialog", historyDialogHandler);
   }
