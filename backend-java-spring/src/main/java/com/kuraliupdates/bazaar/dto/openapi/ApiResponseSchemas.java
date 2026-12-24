@@ -1009,4 +1009,60 @@ public final class ApiResponseSchemas {
         public List<SellerOrderAdjustmentItemView> items;
     }
 
+
+    @Schema(name = "NegotiationChatResult")
+    public static class NegotiationChatResult {
+        public String id;
+        public String productId;
+        public String productTitle;
+        public String productImage;
+        public String sellerId;
+        public String sellerName;
+        public String sellerStatus;
+        public String sellerLocality;
+        public String buyerName;
+        public String buyerEmail;
+        public BigDecimal currentAgreedPrice;
+        public String currentAgreedOfferId;
+        public String bargainStatus;
+        public LocalDateTime expiresAt;
+        public BigDecimal originalPrice;
+        public String lastUpdated;
+        @Schema(description = "Present on conversation detail responses")
+        public List<NegotiationMessageResult> messages;
+    }
+
+    @Schema(name = "NegotiationMessageResult")
+    public static class NegotiationMessageResult {
+        public String id;
+        public String chatId;
+        public String senderRole;
+        public String senderName;
+        public String text;
+        public String timestamp;
+        public NegotiationOfferResult offer;
+    }
+
+    @Schema(name = "NegotiationOfferResult")
+    public static class NegotiationOfferResult {
+        public String id;
+        public String productId;
+        public String productTitle;
+        public String productImage;
+        public BigDecimal originalPrice;
+        public BigDecimal offeredPrice;
+        public String senderRole;
+        public Integer quantity;
+        public String status;
+    }
+
+    @Schema(name = "NegotiationNotificationResult")
+    public static class NegotiationNotificationResult {
+        public String id;
+        public String chatId;
+        public String eventType;
+        public String message;
+        public String createdAt;
+    }
+
 }
