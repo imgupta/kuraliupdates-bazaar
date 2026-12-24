@@ -131,8 +131,6 @@ public class DeliveryTrackingService {
                     String email = userEmail(session.getUserId());
                     boolean buyer = "BUYER".equals(role) && order.getBuyerEmail() != null
                             && order.getBuyerEmail().equalsIgnoreCase(email);
-                    // A rider's persisted user link is authoritative. Email is only a
-                    // compatibility fallback for legacy profiles that predate USER_ID.
                     boolean rider = "DELIVERY".equals(role) && order.getDeliveryAgent() != null
                             && riderTrackingIsActive(order)
                             && matchesActiveAgentSession(order.getDeliveryAgent(), session);
@@ -167,15 +165,7 @@ public class DeliveryTrackingService {
                 || !"ACTIVE".equalsIgnoreCase(agent.getStatus())) {
             return false;
         }
-        String linkedUserId = agent.getUserId();
-        if (linkedUserId != null && !linkedUserId.isBlank()) {
-            return linkedUserId.equals(session.getUserId());
-        }
-        // Legacy delivery profiles may not yet have USER_ID populated. Keep the
-        // email fallback only for those rows; never let it override a conflicting link.
-        String authenticatedEmail = userEmail(session.getUserId());
-        return agent.getEmail() != null && !authenticatedEmail.isBlank()
-                && agent.getEmail().equalsIgnoreCase(authenticatedEmail);
+        return agent.getUserId() != null && agent.getUserId().equals(session.getUserId());
     }
 
     private boolean active(UserSessionEntity session) {
