@@ -204,8 +204,17 @@ test("item quantity edit, history and internal notes use the expected admin orde
   await card.getByRole("button", { name: "Edit item quantities" }).click();
   await expect(page.getByText("Quantities, stock and order total recalculated.")).toBeVisible();
 
-  page.once("dialog", dialog => dialog.accept());
-  await card.getByRole("button", { name: "View change history" }).click();
+  const historyDialogHandler = async (dialog: import("@playwright/test").Dialog) => {
+    await dialog.accept();
+  };
+  page.on("dialog", historyDialogHandler);
+  try {
+    await card.getByRole("button", { name: "View change history" }).click();
+    await expect.poll(() => calls.some(call => call.method === "GET" && call.path.endsWith("/history"))).toBe(true);
+    await expect(page.getByText(/history|change/i).first()).toBeVisible();
+  } finally {
+    page.off("dialog", historyDialogHandler);
+  }
 
   let notePromptHandled = false;
   const noteDialogHandler = async (dialog: import("@playwright/test").Dialog) => {
