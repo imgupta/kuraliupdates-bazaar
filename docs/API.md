@@ -1164,3 +1164,8 @@ The negotiation list, open, send and offer-response operations now document the 
 ### C2-129–130 — Admin, negotiation and seller document response coverage
 
 Root-admin return-policy list/update and account-session revocation now expose source-derived response schemas, including the numeric stored returnability flag and revoked-session count. Negotiation routes document source-backed authentication, authorization, validation, not-found and conflict responses where applicable. Seller document upload, metadata, rescan and verification operations expose explicit response projections; upload documents both 201 and 202 outcomes. Seller registration draft save and delete expose their acknowledgement fields. Dynamic draft read remains unmodeled pending an explicit additional-properties contract. Other generic response families and route error parity remain open.
+
+
+### C2-131–132 — Dynamic draft and administrator MFA contracts
+
+Seller registration draft read now explicitly permits additional sanitized draft properties alongside currentStep, updatedAt and the absent-draft exists flag. Administrator MFA status, enrollment confirmation and step-up verification now expose their exact response fields; recovery codes are documented as one-time sensitive values. Enrollment already returns its typed record. No runtime authentication behavior changed.
