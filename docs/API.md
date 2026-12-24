@@ -1200,3 +1200,10 @@ These are documentation/schema changes to existing response payloads; no endpoin
 - Seller-registration OTP audit: `GET /admin/seller-registration/otp-settings/history` returns `{items}` with audit identifiers, current and previous channel flags, actor and timestamp. The requested limit remains clamped between 1 and 50.
 
 These are documentation-only response annotations; session, role, ownership and MFA enforcement are unchanged.
+
+### C2-128 — Search, application status, document downloads and service area
+
+- Search analytics returns bodyless 202 for an accepted event and bodyless 400 when the query is not accepted.
+- Admin seller-application status updates return the updated application view; invalid input is 400, missing application 404 and invalid or concurrent state transitions 409.
+- Administrator application and seller-document downloads return binary attachments with the existing stored media type; missing documents are 404. Seller document download continues to enforce the clean-document gate.
+- Seller service-area reads and updates return the typed configuration; missing configuration returns 503. Updates retain administrator authorization and coordinate/radius validation.
