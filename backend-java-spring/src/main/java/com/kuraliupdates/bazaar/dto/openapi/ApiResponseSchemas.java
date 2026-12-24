@@ -1955,4 +1955,99 @@ public final class ApiResponseSchemas {
         @Schema(name = "read", description = "read returned by the service") public Boolean read;
     }
 
+
+    @Schema(name = "AdminFinancialSnapshotRow", description = "Source-derived immutable financial reconciliation projection")
+    public static class AdminFinancialSnapshotRow {
+        @Schema(name = "SNAPSHOT_ID", description = "SNAPSHOT_ID returned by the service") public String snapshotId;
+        @Schema(name = "ORDER_ID", description = "ORDER_ID returned by the service") public String orderId;
+        @Schema(name = "SNAPSHOT_VERSION", description = "SNAPSHOT_VERSION returned by the service") public Integer snapshotVersion;
+        @Schema(name = "CURRENCY_CODE", description = "CURRENCY_CODE returned by the service") public String currencyCode;
+        @Schema(name = "PRODUCT_SUBTOTAL", description = "PRODUCT_SUBTOTAL returned by the service") public BigDecimal productSubtotal;
+        @Schema(name = "BILL_DISCOUNT_AMOUNT", description = "BILL_DISCOUNT_AMOUNT returned by the service") public BigDecimal billDiscountAmount;
+        @Schema(name = "COUPON_DISCOUNT_AMOUNT", description = "COUPON_DISCOUNT_AMOUNT returned by the service") public BigDecimal couponDiscountAmount;
+        @Schema(name = "BUYER_DELIVERY_FEE", description = "BUYER_DELIVERY_FEE returned by the service") public BigDecimal buyerDeliveryFee;
+        @Schema(name = "BUYER_PLATFORM_FEE", description = "BUYER_PLATFORM_FEE returned by the service") public BigDecimal buyerPlatformFee;
+        @Schema(name = "PRODUCT_TAX_AMOUNT", description = "PRODUCT_TAX_AMOUNT returned by the service") public BigDecimal productTaxAmount;
+        @Schema(name = "BUYER_SERVICE_TAX_AMOUNT", description = "BUYER_SERVICE_TAX_AMOUNT returned by the service") public BigDecimal buyerServiceTaxAmount;
+        @Schema(name = "KU_TAX_PROFILE_ID", description = "KU_TAX_PROFILE_ID returned by the service") public String kuTaxProfileId;
+        @Schema(name = "KU_REGISTRATION_STATUS", description = "KU_REGISTRATION_STATUS returned by the service") public String kuRegistrationStatus;
+        @Schema(name = "KU_GSTIN", description = "KU_GSTIN returned by the service") public String kuGstin;
+        @Schema(name = "KU_LEGAL_ENTITY_NAME", description = "KU_LEGAL_ENTITY_NAME returned by the service") public String kuLegalEntityName;
+        @Schema(name = "KU_PLACE_OF_SUPPLY", description = "KU_PLACE_OF_SUPPLY returned by the service") public String kuPlaceOfSupply;
+        @Schema(name = "KU_TAX_PROFILE_APPROVED", description = "KU_TAX_PROFILE_APPROVED returned by the service") public Integer kuTaxProfileApproved;
+        @Schema(name = "SELLER_TAX_REGIME", description = "SELLER_TAX_REGIME returned by the service") public String sellerTaxRegime;
+        @Schema(name = "SELLER_GSTIN", description = "SELLER_GSTIN returned by the service") public String sellerGstin;
+        @Schema(name = "SELLER_PLACE_OF_SUPPLY", description = "SELLER_PLACE_OF_SUPPLY returned by the service") public String sellerPlaceOfSupply;
+        @Schema(name = "SELLER_TAX_PROFILE_APPROVED", description = "SELLER_TAX_PROFILE_APPROVED returned by the service") public Integer sellerTaxProfileApproved;
+        @Schema(name = "DELIVERY_SUPPLIER_MODEL", description = "DELIVERY_SUPPLIER_MODEL returned by the service") public String deliverySupplierModel;
+        @Schema(name = "DELIVERY_CLASSIFICATION_ID", description = "DELIVERY_CLASSIFICATION_ID returned by the service") public String deliveryClassificationId;
+        @Schema(name = "DELIVERY_CLASSIFICATION_APPROVED", description = "DELIVERY_CLASSIFICATION_APPROVED returned by the service") public Integer deliveryClassificationApproved;
+        @Schema(name = "COMMISSION_BASIS_AMOUNT", description = "COMMISSION_BASIS_AMOUNT returned by the service") public BigDecimal commissionBasisAmount;
+        @Schema(name = "COMMISSION_BASIS_STATUS", description = "COMMISSION_BASIS_STATUS returned by the service") public String commissionBasisStatus;
+        @Schema(name = "COMMISSION_PRICING_MODEL", description = "COMMISSION_PRICING_MODEL returned by the service") public String commissionPricingModel;
+        @Schema(name = "COMMISSION_RATE", description = "COMMISSION_RATE returned by the service") public BigDecimal commissionRate;
+        @Schema(name = "COMMISSION_TERM_ID", description = "COMMISSION_TERM_ID returned by the service") public String commissionTermId;
+        @Schema(name = "SELLER_PLATFORM_FEE_MODEL", description = "SELLER_PLATFORM_FEE_MODEL returned by the service") public String sellerPlatformFeeModel;
+        @Schema(name = "SELLER_PLATFORM_FEE_VALUE", description = "SELLER_PLATFORM_FEE_VALUE returned by the service") public BigDecimal sellerPlatformFeeValue;
+        @Schema(name = "SELLER_PLATFORM_FEE_ACTIVE", description = "SELLER_PLATFORM_FEE_ACTIVE returned by the service") public Integer sellerPlatformFeeActive;
+        @Schema(name = "SELLER_PLATFORM_FEE_RULE_ID", description = "SELLER_PLATFORM_FEE_RULE_ID returned by the service") public String sellerPlatformFeeRuleId;
+        @Schema(name = "SELLER_PLATFORM_FEE_BASIS_AMOUNT", description = "SELLER_PLATFORM_FEE_BASIS_AMOUNT returned by the service") public BigDecimal sellerPlatformFeeBasisAmount;
+        @Schema(name = "ORDER_TOTAL", description = "ORDER_TOTAL returned by the service") public BigDecimal orderTotal;
+        @Schema(name = "TAX_STATUS", description = "TAX_STATUS returned by the service") public String taxStatus;
+        @Schema(name = "RULE_SET_VERSION", description = "RULE_SET_VERSION returned by the service") public String ruleSetVersion;
+        @Schema(name = "SNAPSHOT_HASH", description = "SNAPSHOT_HASH returned by the service") public String snapshotHash;
+        @Schema(name = "CREATED_BY", description = "CREATED_BY returned by the service") public String createdBy;
+        @Schema(name = "CREATED_AT", description = "CREATED_AT returned by the service") public LocalDateTime createdAt;
+        @Schema(name = "ORDER_STATUS", description = "ORDER_STATUS returned by the service") public String orderStatus;
+        @Schema(name = "PAYMENT_STATUS", description = "PAYMENT_STATUS returned by the service") public String paymentStatus;
+        @Schema(name = "PLACED_AT", description = "PLACED_AT returned by the service") public LocalDateTime placedAt;
+    }
+
+    @Schema(name = "AdminFinancialComponentRow", description = "Source-derived immutable financial reconciliation projection")
+    public static class AdminFinancialComponentRow {
+        @Schema(name = "COMPONENT_KEY", description = "COMPONENT_KEY returned by the service") public String componentKey;
+        @Schema(name = "COMPONENT_TYPE", description = "COMPONENT_TYPE returned by the service") public String componentType;
+        @Schema(name = "SOURCE_TYPE", description = "SOURCE_TYPE returned by the service") public String sourceType;
+        @Schema(name = "SOURCE_ID", description = "SOURCE_ID returned by the service") public String sourceId;
+        @Schema(name = "PRODUCT_ID", description = "PRODUCT_ID returned by the service") public String productId;
+        @Schema(name = "DESCRIPTION", description = "DESCRIPTION returned by the service") public String DESCRIPTION;
+        @Schema(name = "BASIS_AMOUNT", description = "BASIS_AMOUNT returned by the service") public BigDecimal basisAmount;
+        @Schema(name = "RATE", description = "RATE returned by the service") public BigDecimal RATE;
+        @Schema(name = "TAX_AMOUNT", description = "TAX_AMOUNT returned by the service") public BigDecimal taxAmount;
+        @Schema(name = "AMOUNT", description = "AMOUNT returned by the service") public BigDecimal AMOUNT;
+        @Schema(name = "TAX_STATUS", description = "TAX_STATUS returned by the service") public String taxStatus;
+        @Schema(name = "TAX_RULE_ID", description = "TAX_RULE_ID returned by the service") public String taxRuleId;
+        @Schema(name = "DISPLAY_ORDER", description = "DISPLAY_ORDER returned by the service") public Integer displayOrder;
+    }
+
+    @Schema(name = "AdminFinancialLedgerRow", description = "Source-derived immutable financial reconciliation projection")
+    public static class AdminFinancialLedgerRow {
+        @Schema(name = "LEDGER_ID", description = "LEDGER_ID returned by the service") public String ledgerId;
+        @Schema(name = "ENTRY_TYPE", description = "ENTRY_TYPE returned by the service") public String entryType;
+        @Schema(name = "BASIS_AMOUNT", description = "BASIS_AMOUNT returned by the service") public BigDecimal basisAmount;
+        @Schema(name = "RATE", description = "RATE returned by the service") public BigDecimal RATE;
+        @Schema(name = "AMOUNT", description = "AMOUNT returned by the service") public BigDecimal AMOUNT;
+        @Schema(name = "DESCRIPTION", description = "DESCRIPTION returned by the service") public String DESCRIPTION;
+        @Schema(name = "CREATED_AT", description = "CREATED_AT returned by the service") public LocalDateTime createdAt;
+    }
+
+    @Schema(name = "AdminFinancialSellerChargeRow", description = "Source-derived immutable financial reconciliation projection")
+    public static class AdminFinancialSellerChargeRow {
+        @Schema(name = "CHARGE_ID", description = "CHARGE_ID returned by the service") public String chargeId;
+        @Schema(name = "CHARGE_TYPE", description = "CHARGE_TYPE returned by the service") public String chargeType;
+        @Schema(name = "BASIS_AMOUNT", description = "BASIS_AMOUNT returned by the service") public BigDecimal basisAmount;
+        @Schema(name = "RATE", description = "RATE returned by the service") public BigDecimal RATE;
+        @Schema(name = "AMOUNT", description = "AMOUNT returned by the service") public BigDecimal AMOUNT;
+        @Schema(name = "DESCRIPTION", description = "DESCRIPTION returned by the service") public String DESCRIPTION;
+        @Schema(name = "CREATED_AT", description = "CREATED_AT returned by the service") public LocalDateTime createdAt;
+    }
+
+    @Schema(name = "AdminReconciliationOrderDetail", description = "Source-derived immutable financial reconciliation projection")
+    public static class AdminReconciliationOrderDetail {
+        @Schema(name = "snapshot", description = "snapshot returned by the service") public AdminFinancialSnapshotRow snapshot;
+        @Schema(name = "components", description = "components returned by the service") public List<AdminFinancialComponentRow> components;
+        @Schema(name = "commissionLedger", description = "commissionLedger returned by the service") public List<AdminFinancialLedgerRow> commissionLedger;
+        @Schema(name = "sellerCharges", description = "sellerCharges returned by the service") public List<AdminFinancialSellerChargeRow> sellerCharges;
+    }
+
 }
