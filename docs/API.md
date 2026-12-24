@@ -1150,3 +1150,7 @@ The generated OpenAPI now binds explicit source-derived success schemas for OTP 
 ### C2-127 — Buyer estimate and delivery route/OTP response contracts
 
 Explicit OpenAPI success projections now cover buyer delivery estimate, active/inactive rider route including persisted route, stop and order fields, OTP resend acknowledgement and OTP verification completion count. Schemas mirror the existing controller and delivery service map keys; runtime payloads remain unchanged. Remaining generic response families and error parity are not yet complete.
+
+### C2-128 — Buyer unavailable-item and refund response contracts
+
+Buyer adjustment history and refund-destination submission now bind to a dedicated buyer-safe projection matching the seller order adjustment service SQL aliases and item projection. It includes masked destination only, excludes seller-only identity and encrypted destination fields, and preserves ownership/validation behavior. Other generic response and error parity remains open.

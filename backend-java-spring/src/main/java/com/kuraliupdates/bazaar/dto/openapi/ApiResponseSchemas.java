@@ -989,4 +989,24 @@ public final class ApiResponseSchemas {
         public Integer completedOrders;
     }
 
+
+
+    @Schema(name = "BuyerOrderAdjustmentView", description = "Buyer-owned unavailable-item adjustment and masked refund status; no full destination or seller-only fields.")
+    public static class BuyerOrderAdjustmentView {
+        public String batchId;
+        public String orderId;
+        public String status;
+        public String paymentMethod;
+        public BigDecimal itemValueRemoved;
+        public BigDecimal deliveryFeeRefund;
+        public BigDecimal refundAmount;
+        public BigDecimal adjustedTotalAmount;
+        public String destinationMasked;
+        public String refundReference;
+        public String reason;
+        public LocalDateTime createdAt;
+        public LocalDateTime updatedAt;
+        public List<SellerOrderAdjustmentItemView> items;
+    }
+
 }
