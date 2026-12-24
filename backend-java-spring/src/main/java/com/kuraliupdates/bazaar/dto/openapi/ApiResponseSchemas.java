@@ -35,7 +35,7 @@ public final class ApiResponseSchemas {
     public static class AdminDiagnosticsView {
         @Schema(description = "UTC ISO-8601 inspection timestamp") public String checkedAt;
         public DiagnosticDatabase database;
-        public DiagnosticIdentityCheck identityCheck;
+        @Schema(description = "identity check in the admin diagnostics view response") public DiagnosticIdentityCheck identityCheck;
         @Schema(description = "Table aliases mapped to individual count results; aliases follow the server's fixed diagnostics table allow-list.")
         public Map<String, DiagnosticTableCount> tableCounts;
         @Schema(description = "Table aliases whose count queries failed") public List<String> tableCountErrors;
@@ -988,150 +988,150 @@ public final class ApiResponseSchemas {
 
     @Schema(name = "DeliveryRouteSummary")
     public static class DeliveryRouteSummary {
-        public String routeId;
-        public String status;
-        public BigDecimal totalDistanceKm;
-        public Integer revision;
-        public LocalDateTime createdAt;
-        public LocalDateTime startedAt;
+        @Schema(description = "route id in the delivery route summary response") public String routeId;
+        @Schema(description = "Current status in the delivery route summary response") public String status;
+        @Schema(description = "total distance km in the delivery route summary response") public BigDecimal totalDistanceKm;
+        @Schema(description = "revision in the delivery route summary response") public Integer revision;
+        @Schema(description = "Creation timestamp in the delivery route summary response") public LocalDateTime createdAt;
+        @Schema(description = "started at in the delivery route summary response") public LocalDateTime startedAt;
     }
 
     @Schema(name = "DeliveryRouteStop")
     public static class DeliveryRouteStop {
-        public String stopId;
-        public Integer sequence;
-        public String type;
-        public String orderId;
-        public String buyerOrderKey;
-        public String label;
-        public String address;
-        public String locality;
-        public BigDecimal latitude;
-        public BigDecimal longitude;
-        public String status;
-        public LocalDateTime completedAt;
+        @Schema(description = "stop id in the delivery route stop response") public String stopId;
+        @Schema(description = "sequence in the delivery route stop response") public Integer sequence;
+        @Schema(description = "type in the delivery route stop response") public String type;
+        @Schema(description = "Order identifier in the delivery route stop response") public String orderId;
+        @Schema(description = "buyer order key in the delivery route stop response") public String buyerOrderKey;
+        @Schema(description = "label in the delivery route stop response") public String label;
+        @Schema(description = "address in the delivery route stop response") public String address;
+        @Schema(description = "locality in the delivery route stop response") public String locality;
+        @Schema(description = "latitude in the delivery route stop response") public BigDecimal latitude;
+        @Schema(description = "longitude in the delivery route stop response") public BigDecimal longitude;
+        @Schema(description = "Current status in the delivery route stop response") public String status;
+        @Schema(description = "completed at in the delivery route stop response") public LocalDateTime completedAt;
     }
 
     @Schema(name = "DeliveryRouteOrder")
     public static class DeliveryRouteOrder {
-        public String orderId;
-        public String buyerOrderKey;
-        public String status;
-        public String checkoutGroupId;
-        public Integer estimatedDeliveryMins;
-        public LocalDateTime placedAt;
+        @Schema(description = "Order identifier in the delivery route order response") public String orderId;
+        @Schema(description = "buyer order key in the delivery route order response") public String buyerOrderKey;
+        @Schema(description = "Current status in the delivery route order response") public String status;
+        @Schema(description = "checkout group id in the delivery route order response") public String checkoutGroupId;
+        @Schema(description = "estimated delivery mins in the delivery route order response") public Integer estimatedDeliveryMins;
+        @Schema(description = "placed at in the delivery route order response") public LocalDateTime placedAt;
     }
 
     @Schema(name = "DeliveryCurrentRouteResult", description = "Active rider route; route is absent when inactive.")
     public static class DeliveryCurrentRouteResult {
-        public Boolean active;
-        public DeliveryRouteSummary route;
-        public List<DeliveryRouteStop> stops;
-        public List<DeliveryRouteOrder> orders;
+        @Schema(description = "Whether the record is active in the delivery current route result response") public Boolean active;
+        @Schema(description = "route in the delivery current route result response") public DeliveryRouteSummary route;
+        @Schema(description = "stops in the delivery current route result response") public List<DeliveryRouteStop> stops;
+        @Schema(description = "orders in the delivery current route result response") public List<DeliveryRouteOrder> orders;
     }
 
     @Schema(name = "DeliveryOtpResendResult")
     public static class DeliveryOtpResendResult {
-        public Boolean success;
-        public String message;
+        @Schema(description = "Whether the operation succeeded in the delivery otp resend result response") public Boolean success;
+        @Schema(description = "Response message in the delivery otp resend result response") public String message;
     }
 
     @Schema(name = "DeliveryOtpVerificationResult")
     public static class DeliveryOtpVerificationResult {
-        public Boolean success;
-        public String message;
-        public Integer completedOrders;
+        @Schema(description = "Whether the operation succeeded in the delivery otp verification result response") public Boolean success;
+        @Schema(description = "Response message in the delivery otp verification result response") public String message;
+        @Schema(description = "completed orders in the delivery otp verification result response") public Integer completedOrders;
     }
 
 
 
     @Schema(name = "BuyerOrderAdjustmentView", description = "Buyer-owned unavailable-item adjustment and masked refund status; no full destination or seller-only fields.")
     public static class BuyerOrderAdjustmentView {
-        public String batchId;
-        public String orderId;
-        public String status;
-        public String paymentMethod;
-        public BigDecimal itemValueRemoved;
-        public BigDecimal deliveryFeeRefund;
-        public BigDecimal refundAmount;
-        public BigDecimal adjustedTotalAmount;
-        public String destinationMasked;
-        public String refundReference;
-        public String reason;
-        public LocalDateTime createdAt;
-        public LocalDateTime updatedAt;
-        public List<SellerOrderAdjustmentItemView> items;
+        @Schema(description = "batch id in the buyer order adjustment view response") public String batchId;
+        @Schema(description = "Order identifier in the buyer order adjustment view response") public String orderId;
+        @Schema(description = "Current status in the buyer order adjustment view response") public String status;
+        @Schema(description = "payment method in the buyer order adjustment view response") public String paymentMethod;
+        @Schema(description = "item value removed in the buyer order adjustment view response") public BigDecimal itemValueRemoved;
+        @Schema(description = "delivery fee refund in the buyer order adjustment view response") public BigDecimal deliveryFeeRefund;
+        @Schema(description = "refund amount in the buyer order adjustment view response") public BigDecimal refundAmount;
+        @Schema(description = "adjusted total amount in the buyer order adjustment view response") public BigDecimal adjustedTotalAmount;
+        @Schema(description = "destination masked in the buyer order adjustment view response") public String destinationMasked;
+        @Schema(description = "refund reference in the buyer order adjustment view response") public String refundReference;
+        @Schema(description = "reason in the buyer order adjustment view response") public String reason;
+        @Schema(description = "Creation timestamp in the buyer order adjustment view response") public LocalDateTime createdAt;
+        @Schema(description = "Last update timestamp in the buyer order adjustment view response") public LocalDateTime updatedAt;
+        @Schema(description = "Response items in the buyer order adjustment view response") public List<SellerOrderAdjustmentItemView> items;
     }
 
 
     @Schema(name = "NegotiationChatResult")
     public static class NegotiationChatResult {
-        public String id;
-        public String productId;
-        public String productTitle;
-        public String productImage;
-        public String sellerId;
-        public String sellerName;
-        public String sellerStatus;
-        public String sellerLocality;
-        public String buyerName;
-        public String buyerEmail;
-        public BigDecimal currentAgreedPrice;
-        public String currentAgreedOfferId;
-        public String bargainStatus;
-        public LocalDateTime expiresAt;
-        public BigDecimal originalPrice;
-        public String lastUpdated;
+        @Schema(description = "Identifier in the negotiation chat result response") public String id;
+        @Schema(description = "product id in the negotiation chat result response") public String productId;
+        @Schema(description = "product title in the negotiation chat result response") public String productTitle;
+        @Schema(description = "product image in the negotiation chat result response") public String productImage;
+        @Schema(description = "Seller identifier in the negotiation chat result response") public String sellerId;
+        @Schema(description = "seller name in the negotiation chat result response") public String sellerName;
+        @Schema(description = "seller status in the negotiation chat result response") public String sellerStatus;
+        @Schema(description = "seller locality in the negotiation chat result response") public String sellerLocality;
+        @Schema(description = "buyer name in the negotiation chat result response") public String buyerName;
+        @Schema(description = "buyer email in the negotiation chat result response") public String buyerEmail;
+        @Schema(description = "current agreed price in the negotiation chat result response") public BigDecimal currentAgreedPrice;
+        @Schema(description = "current agreed offer id in the negotiation chat result response") public String currentAgreedOfferId;
+        @Schema(description = "bargain status in the negotiation chat result response") public String bargainStatus;
+        @Schema(description = "expires at in the negotiation chat result response") public LocalDateTime expiresAt;
+        @Schema(description = "original price in the negotiation chat result response") public BigDecimal originalPrice;
+        @Schema(description = "last updated in the negotiation chat result response") public String lastUpdated;
         @Schema(description = "Present on conversation detail responses")
         public List<NegotiationMessageResult> messages;
     }
 
     @Schema(name = "NegotiationMessageResult")
     public static class NegotiationMessageResult {
-        public String id;
-        public String chatId;
-        public String senderRole;
-        public String senderName;
-        public String text;
-        public String timestamp;
-        public NegotiationOfferResult offer;
+        @Schema(description = "Identifier in the negotiation message result response") public String id;
+        @Schema(description = "chat id in the negotiation message result response") public String chatId;
+        @Schema(description = "sender role in the negotiation message result response") public String senderRole;
+        @Schema(description = "sender name in the negotiation message result response") public String senderName;
+        @Schema(description = "text in the negotiation message result response") public String text;
+        @Schema(description = "timestamp in the negotiation message result response") public String timestamp;
+        @Schema(description = "offer in the negotiation message result response") public NegotiationOfferResult offer;
     }
 
     @Schema(name = "NegotiationOfferResult")
     public static class NegotiationOfferResult {
-        public String id;
-        public String productId;
-        public String productTitle;
-        public String productImage;
-        public BigDecimal originalPrice;
-        public BigDecimal offeredPrice;
-        public String senderRole;
-        public Integer quantity;
-        public String status;
+        @Schema(description = "Identifier in the negotiation offer result response") public String id;
+        @Schema(description = "product id in the negotiation offer result response") public String productId;
+        @Schema(description = "product title in the negotiation offer result response") public String productTitle;
+        @Schema(description = "product image in the negotiation offer result response") public String productImage;
+        @Schema(description = "original price in the negotiation offer result response") public BigDecimal originalPrice;
+        @Schema(description = "offered price in the negotiation offer result response") public BigDecimal offeredPrice;
+        @Schema(description = "sender role in the negotiation offer result response") public String senderRole;
+        @Schema(description = "quantity in the negotiation offer result response") public Integer quantity;
+        @Schema(description = "Current status in the negotiation offer result response") public String status;
     }
 
     @Schema(name = "NegotiationNotificationResult")
     public static class NegotiationNotificationResult {
-        public String id;
-        public String chatId;
-        public String eventType;
-        public String message;
-        public String createdAt;
+        @Schema(description = "Identifier in the negotiation notification result response") public String id;
+        @Schema(description = "chat id in the negotiation notification result response") public String chatId;
+        @Schema(description = "event type in the negotiation notification result response") public String eventType;
+        @Schema(description = "Response message in the negotiation notification result response") public String message;
+        @Schema(description = "Creation timestamp in the negotiation notification result response") public String createdAt;
     }
 
 
     @Schema(name = "AdminReturnPolicyResult")
     public static class AdminReturnPolicyResult {
-        public String category;
+        @Schema(description = "category in the admin return policy result response") public String category;
         @Schema(description = "Stored numeric flag: 1 returnable, 0 not returnable")
         public Integer returnable;
-        public Integer returnWindowDays;
-        public LocalDateTime updatedAt;
+        @Schema(description = "return window days in the admin return policy result response") public Integer returnWindowDays;
+        @Schema(description = "Last update timestamp in the admin return policy result response") public LocalDateTime updatedAt;
     }
 
     @Schema(name = "AdminSessionRevocationResult")
     public static class AdminSessionRevocationResult {
-        public String userId;
+        @Schema(description = "user id in the admin session revocation result response") public String userId;
         @Schema(description = "Number of sessions revoked")
         public Integer sessionsRevoked;
     }
@@ -1139,103 +1139,103 @@ public final class ApiResponseSchemas {
 
     @Schema(name = "SellerDocumentUploadResult")
     public static class SellerDocumentUploadResult {
-        public Boolean success;
-        public String documentId;
-        public String verificationStatus;
-        public String scanStatus;
-        public String message;
+        @Schema(description = "Whether the operation succeeded in the seller document upload result response") public Boolean success;
+        @Schema(description = "document id in the seller document upload result response") public String documentId;
+        @Schema(description = "verification status in the seller document upload result response") public String verificationStatus;
+        @Schema(description = "scan status in the seller document upload result response") public String scanStatus;
+        @Schema(description = "Response message in the seller document upload result response") public String message;
     }
     @Schema(name = "SellerDocumentMetadata")
     public static class SellerDocumentMetadata {
-        public String documentId;
-        public String documentType;
-        public String fileName;
-        public String contentType;
-        public Long fileSize;
-        public String verificationStatus;
-        public String scanStatus;
-        public String scanResult;
-        public LocalDateTime scannedAt;
-        public LocalDateTime uploadedAt;
-        public LocalDateTime verifiedAt;
-        public String rejectionReason;
+        @Schema(description = "document id in the seller document metadata response") public String documentId;
+        @Schema(description = "document type in the seller document metadata response") public String documentType;
+        @Schema(description = "file name in the seller document metadata response") public String fileName;
+        @Schema(description = "content type in the seller document metadata response") public String contentType;
+        @Schema(description = "file size in the seller document metadata response") public Long fileSize;
+        @Schema(description = "verification status in the seller document metadata response") public String verificationStatus;
+        @Schema(description = "scan status in the seller document metadata response") public String scanStatus;
+        @Schema(description = "scan result in the seller document metadata response") public String scanResult;
+        @Schema(description = "scanned at in the seller document metadata response") public LocalDateTime scannedAt;
+        @Schema(description = "uploaded at in the seller document metadata response") public LocalDateTime uploadedAt;
+        @Schema(description = "verified at in the seller document metadata response") public LocalDateTime verifiedAt;
+        @Schema(description = "rejection reason in the seller document metadata response") public String rejectionReason;
     }
     @Schema(name = "SellerDocumentScanResult")
     public static class SellerDocumentScanResult {
-        public Boolean success;
-        public String scanStatus;
-        public String message;
+        @Schema(description = "Whether the operation succeeded in the seller document scan result response") public Boolean success;
+        @Schema(description = "scan status in the seller document scan result response") public String scanStatus;
+        @Schema(description = "Response message in the seller document scan result response") public String message;
     }
     @Schema(name = "SellerDocumentVerificationResult")
     public static class SellerDocumentVerificationResult {
-        public Boolean success;
-        public String verificationStatus;
+        @Schema(description = "Whether the operation succeeded in the seller document verification result response") public Boolean success;
+        @Schema(description = "verification status in the seller document verification result response") public String verificationStatus;
     }
     @Schema(name = "SellerRegistrationDraftResult")
     public static class SellerRegistrationDraftResult {
-        public Boolean exists;
-        public Boolean success;
-        public Integer currentStep;
-        public LocalDateTime updatedAt;
+        @Schema(description = "exists in the seller registration draft result response") public Boolean exists;
+        @Schema(description = "Whether the operation succeeded in the seller registration draft result response") public Boolean success;
+        @Schema(description = "current step in the seller registration draft result response") public Integer currentStep;
+        @Schema(description = "Last update timestamp in the seller registration draft result response") public LocalDateTime updatedAt;
     }
 
 
     @Schema(name = "SellerRegistrationDraftView", description = "Saved non-sensitive draft fields; absent draft returns exists=false.", additionalProperties = Schema.AdditionalPropertiesValue.TRUE)
     public static class SellerRegistrationDraftView {
-        public Boolean exists;
-        public Integer currentStep;
-        public LocalDateTime updatedAt;
+        @Schema(description = "exists in the seller registration draft view response") public Boolean exists;
+        @Schema(description = "current step in the seller registration draft view response") public Integer currentStep;
+        @Schema(description = "Last update timestamp in the seller registration draft view response") public LocalDateTime updatedAt;
     }
 
 
     @Schema(name = "AdminMfaStatusResult")
     public static class AdminMfaStatusResult {
-        public Boolean enabled;
-        public Boolean stepUpValid;
+        @Schema(description = "Whether the setting is enabled in the admin mfa status result response") public Boolean enabled;
+        @Schema(description = "step up valid in the admin mfa status result response") public Boolean stepUpValid;
     }
     @Schema(name = "AdminMfaConfirmationResult")
     public static class AdminMfaConfirmationResult {
-        public Boolean success;
+        @Schema(description = "Whether the operation succeeded in the admin mfa confirmation result response") public Boolean success;
         @Schema(description = "One-time recovery codes; store securely")
         public List<String> recoveryCodes;
     }
     @Schema(name = "AdminMfaStepUpResult")
     public static class AdminMfaStepUpResult {
-        public Boolean success;
-        public String message;
+        @Schema(description = "Whether the operation succeeded in the admin mfa step up result response") public Boolean success;
+        @Schema(description = "Response message in the admin mfa step up result response") public String message;
     }
 
 
     @Schema(name = "DeliveryLocationUpdateResult")
     public static class DeliveryLocationUpdateResult {
-        public Boolean success;
-        public String agentId;
-        public BigDecimal latitude;
-        public BigDecimal longitude;
-        public LocalDateTime updatedAt;
-        public Boolean stored;
+        @Schema(description = "Whether the operation succeeded in the delivery location update result response") public Boolean success;
+        @Schema(description = "agent id in the delivery location update result response") public String agentId;
+        @Schema(description = "latitude in the delivery location update result response") public BigDecimal latitude;
+        @Schema(description = "longitude in the delivery location update result response") public BigDecimal longitude;
+        @Schema(description = "Last update timestamp in the delivery location update result response") public LocalDateTime updatedAt;
+        @Schema(description = "stored in the delivery location update result response") public Boolean stored;
     }
 
     @Schema(name = "DeliveryOrderTrackingResult")
     public static class DeliveryOrderTrackingResult {
-        public Boolean success;
-        public String orderId;
-        public String status;
-        public BigDecimal buyerLatitude;
-        public BigDecimal buyerLongitude;
-        public String buyerAddress;
-        public String buyerLocality;
-        public String sellerName;
-        public String sellerAddress;
-        public String sellerLocality;
-        public BigDecimal sellerLatitude;
-        public BigDecimal sellerLongitude;
+        @Schema(description = "Whether the operation succeeded in the delivery order tracking result response") public Boolean success;
+        @Schema(description = "Order identifier in the delivery order tracking result response") public String orderId;
+        @Schema(description = "Current status in the delivery order tracking result response") public String status;
+        @Schema(description = "buyer latitude in the delivery order tracking result response") public BigDecimal buyerLatitude;
+        @Schema(description = "buyer longitude in the delivery order tracking result response") public BigDecimal buyerLongitude;
+        @Schema(description = "buyer address in the delivery order tracking result response") public String buyerAddress;
+        @Schema(description = "buyer locality in the delivery order tracking result response") public String buyerLocality;
+        @Schema(description = "seller name in the delivery order tracking result response") public String sellerName;
+        @Schema(description = "seller address in the delivery order tracking result response") public String sellerAddress;
+        @Schema(description = "seller locality in the delivery order tracking result response") public String sellerLocality;
+        @Schema(description = "seller latitude in the delivery order tracking result response") public BigDecimal sellerLatitude;
+        @Schema(description = "seller longitude in the delivery order tracking result response") public BigDecimal sellerLongitude;
         @Schema(description = "Only returned to the authenticated buyer at the handover stage")
         public String deliveryOtp;
-        public String agentId;
-        public String agentName;
-        public String agentVehicleType;
-        public String agentVehicleNumber;
+        @Schema(description = "agent id in the delivery order tracking result response") public String agentId;
+        @Schema(description = "agent name in the delivery order tracking result response") public String agentName;
+        @Schema(description = "agent vehicle type in the delivery order tracking result response") public String agentVehicleType;
+        @Schema(description = "agent vehicle number in the delivery order tracking result response") public String agentVehicleNumber;
         @Schema(description = "Only present while live tracking is active")
         public String agentPhone;
         @Schema(description = "Only present while live tracking is active")
@@ -1249,62 +1249,62 @@ public final class ApiResponseSchemas {
 
     @Schema(name = "BuyerOrderFinancialSummary", description = "Immutable order financial snapshot and stored components.")
     public static class BuyerOrderFinancialSummary {
-        public String orderId;
-        public String snapshotId;
-        public Integer snapshotVersion;
-        public String currency;
-        public BigDecimal productSubtotal;
-        public BigDecimal billDiscount;
-        public BigDecimal couponDiscount;
-        public BigDecimal deliveryFee;
-        public BigDecimal buyerPlatformFee;
-        public BigDecimal productGst;
-        public BigDecimal buyerServiceGst;
-        public BigDecimal buyerPayable;
-        public String taxStatus;
-        public String snapshotHash;
-        public LocalDateTime createdAt;
+        @Schema(description = "Order identifier in the buyer order financial summary response") public String orderId;
+        @Schema(description = "snapshot id in the buyer order financial summary response") public String snapshotId;
+        @Schema(description = "snapshot version in the buyer order financial summary response") public Integer snapshotVersion;
+        @Schema(description = "Currency code in the buyer order financial summary response") public String currency;
+        @Schema(description = "product subtotal in the buyer order financial summary response") public BigDecimal productSubtotal;
+        @Schema(description = "bill discount in the buyer order financial summary response") public BigDecimal billDiscount;
+        @Schema(description = "coupon discount in the buyer order financial summary response") public BigDecimal couponDiscount;
+        @Schema(description = "delivery fee in the buyer order financial summary response") public BigDecimal deliveryFee;
+        @Schema(description = "buyer platform fee in the buyer order financial summary response") public BigDecimal buyerPlatformFee;
+        @Schema(description = "product gst in the buyer order financial summary response") public BigDecimal productGst;
+        @Schema(description = "buyer service gst in the buyer order financial summary response") public BigDecimal buyerServiceGst;
+        @Schema(description = "buyer payable in the buyer order financial summary response") public BigDecimal buyerPayable;
+        @Schema(description = "tax status in the buyer order financial summary response") public String taxStatus;
+        @Schema(description = "snapshot hash in the buyer order financial summary response") public String snapshotHash;
+        @Schema(description = "Creation timestamp in the buyer order financial summary response") public LocalDateTime createdAt;
         @Schema(description = "Stored component projections", additionalProperties = Schema.AdditionalPropertiesValue.TRUE)
         public List<Map<String,Object>> components;
     }
     @Schema(name = "SellerOrderFinancialSummary", description = "Seller view of immutable financial snapshot and seller charges.")
     public static class SellerOrderFinancialSummary extends BuyerOrderFinancialSummary {
-        public BigDecimal commissionBasisAmount;
-        public String commissionBasisStatus;
-        public String commissionPricingModel;
-        public BigDecimal commissionRate;
-        public String sellerPlatformFeeModel;
-        public BigDecimal sellerPlatformFeeValue;
-        public Boolean sellerPlatformFeeActive;
-        public BigDecimal sellerProductSaleValue;
+        @Schema(description = "commission basis amount in the seller order financial summary response") public BigDecimal commissionBasisAmount;
+        @Schema(description = "commission basis status in the seller order financial summary response") public String commissionBasisStatus;
+        @Schema(description = "commission pricing model in the seller order financial summary response") public String commissionPricingModel;
+        @Schema(description = "commission rate in the seller order financial summary response") public BigDecimal commissionRate;
+        @Schema(description = "seller platform fee model in the seller order financial summary response") public String sellerPlatformFeeModel;
+        @Schema(description = "seller platform fee value in the seller order financial summary response") public BigDecimal sellerPlatformFeeValue;
+        @Schema(description = "seller platform fee active in the seller order financial summary response") public Boolean sellerPlatformFeeActive;
+        @Schema(description = "seller product sale value in the seller order financial summary response") public BigDecimal sellerProductSaleValue;
         @Schema(description = "Stored seller charge projections", additionalProperties = Schema.AdditionalPropertiesValue.TRUE)
         public List<Map<String,Object>> sellerCharges;
-        public BigDecimal sellerChargesTotal;
+        @Schema(description = "seller charges total in the seller order financial summary response") public BigDecimal sellerChargesTotal;
     }
     @Schema(name = "SellerPurchaseInvoiceItemMutationResult", description = "Invoice item acknowledgement; properties vary by operation.")
     public static class SellerPurchaseInvoiceItemMutationResult {
-        public String itemId;
-        public String status;
-        public BigDecimal purchaseCost;
-        public BigDecimal mrp;
-        public BigDecimal sellerPrice;
-        public BigDecimal discountPercent;
-        public BigDecimal estimatedGrossMargin;
+        @Schema(description = "item id in the seller purchase invoice item mutation result response") public String itemId;
+        @Schema(description = "Current status in the seller purchase invoice item mutation result response") public String status;
+        @Schema(description = "purchase cost in the seller purchase invoice item mutation result response") public BigDecimal purchaseCost;
+        @Schema(description = "mrp in the seller purchase invoice item mutation result response") public BigDecimal mrp;
+        @Schema(description = "seller price in the seller purchase invoice item mutation result response") public BigDecimal sellerPrice;
+        @Schema(description = "discount percent in the seller purchase invoice item mutation result response") public BigDecimal discountPercent;
+        @Schema(description = "estimated gross margin in the seller purchase invoice item mutation result response") public BigDecimal estimatedGrossMargin;
     }
     @Schema(name = "SellerPurchaseInvoiceReviewResult", description = "Invoice review completion or inventory posting acknowledgement.")
     public static class SellerPurchaseInvoiceReviewResult {
-        public String invoiceId;
-        public String status;
-        public Integer confirmedItems;
-        public Integer productsAdded;
-        public String message;
+        @Schema(description = "invoice id in the seller purchase invoice review result response") public String invoiceId;
+        @Schema(description = "Current status in the seller purchase invoice review result response") public String status;
+        @Schema(description = "confirmed items in the seller purchase invoice review result response") public Integer confirmedItems;
+        @Schema(description = "products added in the seller purchase invoice review result response") public Integer productsAdded;
+        @Schema(description = "Response message in the seller purchase invoice review result response") public String message;
     }
     @Schema(name = "SellerCommercialTermsView", description = "Current seller commercial terms including default pricing.")
     public static class SellerCommercialTermsView {
-        public String pricingModel;
-        public BigDecimal commissionRate;
-        public BigDecimal monthlyFee;
-        public LocalDate effectiveFrom;
+        @Schema(description = "pricing model in the seller commercial terms view response") public String pricingModel;
+        @Schema(description = "commission rate in the seller commercial terms view response") public BigDecimal commissionRate;
+        @Schema(description = "monthly fee in the seller commercial terms view response") public BigDecimal monthlyFee;
+        @Schema(description = "effective from in the seller commercial terms view response") public LocalDate effectiveFrom;
     }
 
 
@@ -1312,128 +1312,128 @@ public final class ApiResponseSchemas {
     public static class SellerPaymentDestinationView {
         @Schema(description = "Present only when no destination is configured") public Boolean configured;
         public String destinationId;
-        public String sellerId;
-        public String upiId;
-        public String payeeName;
-        public String verificationStatus;
+        @Schema(description = "Seller identifier in the seller payment destination view response") public String sellerId;
+        @Schema(description = "upi id in the seller payment destination view response") public String upiId;
+        @Schema(description = "payee name in the seller payment destination view response") public String payeeName;
+        @Schema(description = "verification status in the seller payment destination view response") public String verificationStatus;
         @Schema(description = "Database flag: 1 active, 0 inactive") public Integer active;
         public LocalDateTime verifiedAt;
-        public LocalDateTime updatedAt;
+        @Schema(description = "Last update timestamp in the seller payment destination view response") public LocalDateTime updatedAt;
     }
     @Schema(name = "SellerComplaintView", description = "Seller-owned order complaint and response deadlines.")
     public static class SellerComplaintView {
-        public String issueId;
-        public String orderId;
-        public String buyerEmail;
-        public String issueType;
-        public String description;
-        public String status;
-        public String priority;
-        public LocalDateTime firstResponseDueAt;
-        public LocalDateTime escalationDueAt;
-        public LocalDateTime escalatedAt;
-        public LocalDateTime createdAt;
+        @Schema(description = "issue id in the seller complaint view response") public String issueId;
+        @Schema(description = "Order identifier in the seller complaint view response") public String orderId;
+        @Schema(description = "buyer email in the seller complaint view response") public String buyerEmail;
+        @Schema(description = "issue type in the seller complaint view response") public String issueType;
+        @Schema(description = "description in the seller complaint view response") public String description;
+        @Schema(description = "Current status in the seller complaint view response") public String status;
+        @Schema(description = "priority in the seller complaint view response") public String priority;
+        @Schema(description = "first response due at in the seller complaint view response") public LocalDateTime firstResponseDueAt;
+        @Schema(description = "escalation due at in the seller complaint view response") public LocalDateTime escalationDueAt;
+        @Schema(description = "escalated at in the seller complaint view response") public LocalDateTime escalatedAt;
+        @Schema(description = "Creation timestamp in the seller complaint view response") public LocalDateTime createdAt;
     }
     @Schema(name = "SellerComplaintSummaryView")
     public static class SellerComplaintSummaryView {
-        public Integer unresolvedComplaintCount;
-        public Integer suspensionThreshold;
-        public Boolean complaintSuspended;
-        public Integer remainingBeforeSuspension;
+        @Schema(description = "unresolved complaint count in the seller complaint summary view response") public Integer unresolvedComplaintCount;
+        @Schema(description = "suspension threshold in the seller complaint summary view response") public Integer suspensionThreshold;
+        @Schema(description = "complaint suspended in the seller complaint summary view response") public Boolean complaintSuspended;
+        @Schema(description = "remaining before suspension in the seller complaint summary view response") public Integer remainingBeforeSuspension;
     }
     @Schema(name = "SellerComplaintResponseResult")
     public static class SellerComplaintResponseResult {
-        public String issueId;
-        public String status;
-        public String sellerResponse;
-        public LocalDateTime sellerRespondedAt;
+        @Schema(description = "issue id in the seller complaint response result response") public String issueId;
+        @Schema(description = "Current status in the seller complaint response result response") public String status;
+        @Schema(description = "seller response in the seller complaint response result response") public String sellerResponse;
+        @Schema(description = "seller responded at in the seller complaint response result response") public LocalDateTime sellerRespondedAt;
     }
     @Schema(name = "SellerDirectPaymentView", description = "Seller-owned direct UPI payment and refund projection.")
     public static class SellerDirectPaymentView {
-        public String paymentId;
-        public String orderId;
-        public String checkoutGroupId;
-        public String buyerEmail;
-        public BigDecimal expectedAmount;
-        public String upiId;
-        public String payeeName;
-        public String paymentStatus;
-        public String utrReference;
-        public LocalDateTime buyerSubmittedAt;
-        public LocalDateTime expiresAt;
-        public String refundStatus;
-        public String refundReason;
-        public BigDecimal refundAmount;
-        public String refundReference;
+        @Schema(description = "payment id in the seller direct payment view response") public String paymentId;
+        @Schema(description = "Order identifier in the seller direct payment view response") public String orderId;
+        @Schema(description = "checkout group id in the seller direct payment view response") public String checkoutGroupId;
+        @Schema(description = "buyer email in the seller direct payment view response") public String buyerEmail;
+        @Schema(description = "expected amount in the seller direct payment view response") public BigDecimal expectedAmount;
+        @Schema(description = "upi id in the seller direct payment view response") public String upiId;
+        @Schema(description = "payee name in the seller direct payment view response") public String payeeName;
+        @Schema(description = "payment status in the seller direct payment view response") public String paymentStatus;
+        @Schema(description = "utr reference in the seller direct payment view response") public String utrReference;
+        @Schema(description = "buyer submitted at in the seller direct payment view response") public LocalDateTime buyerSubmittedAt;
+        @Schema(description = "expires at in the seller direct payment view response") public LocalDateTime expiresAt;
+        @Schema(description = "refund status in the seller direct payment view response") public String refundStatus;
+        @Schema(description = "refund reason in the seller direct payment view response") public String refundReason;
+        @Schema(description = "refund amount in the seller direct payment view response") public BigDecimal refundAmount;
+        @Schema(description = "refund reference in the seller direct payment view response") public String refundReference;
     }
 
     @Schema(name = "AdminPaymentDestinationRow")
     public static class AdminPaymentDestinationRow {
-        public String destinationId;
-        public String sellerId;
-        public String storeName;
-        public String ownerName;
-        public String upiId;
-        public String payeeName;
-        public String verificationStatus;
-        public Integer active;
-        public LocalDateTime updatedAt;
+        @Schema(description = "destination id in the admin payment destination row response") public String destinationId;
+        @Schema(description = "Seller identifier in the admin payment destination row response") public String sellerId;
+        @Schema(description = "store name in the admin payment destination row response") public String storeName;
+        @Schema(description = "owner name in the admin payment destination row response") public String ownerName;
+        @Schema(description = "upi id in the admin payment destination row response") public String upiId;
+        @Schema(description = "payee name in the admin payment destination row response") public String payeeName;
+        @Schema(description = "verification status in the admin payment destination row response") public String verificationStatus;
+        @Schema(description = "Whether the record is active in the admin payment destination row response") public Integer active;
+        @Schema(description = "Last update timestamp in the admin payment destination row response") public LocalDateTime updatedAt;
     }
 
     @Schema(name = "AdminOrderIssueRow")
     public static class AdminOrderIssueRow {
-        public String issueId;
-        public String orderId;
-        public String buyerEmail;
-        public String issueType;
-        public String description;
-        public String status;
-        public String priority;
-        public LocalDateTime firstResponseDueAt;
-        public LocalDateTime escalationDueAt;
-        public LocalDateTime escalatedAt;
-        public String sellerResponse;
-        public LocalDateTime sellerRespondedAt;
-        public LocalDateTime createdAt;
-        public LocalDateTime updatedAt;
-        public String sellerId;
+        @Schema(description = "issue id in the admin order issue row response") public String issueId;
+        @Schema(description = "Order identifier in the admin order issue row response") public String orderId;
+        @Schema(description = "buyer email in the admin order issue row response") public String buyerEmail;
+        @Schema(description = "issue type in the admin order issue row response") public String issueType;
+        @Schema(description = "description in the admin order issue row response") public String description;
+        @Schema(description = "Current status in the admin order issue row response") public String status;
+        @Schema(description = "priority in the admin order issue row response") public String priority;
+        @Schema(description = "first response due at in the admin order issue row response") public LocalDateTime firstResponseDueAt;
+        @Schema(description = "escalation due at in the admin order issue row response") public LocalDateTime escalationDueAt;
+        @Schema(description = "escalated at in the admin order issue row response") public LocalDateTime escalatedAt;
+        @Schema(description = "seller response in the admin order issue row response") public String sellerResponse;
+        @Schema(description = "seller responded at in the admin order issue row response") public LocalDateTime sellerRespondedAt;
+        @Schema(description = "Creation timestamp in the admin order issue row response") public LocalDateTime createdAt;
+        @Schema(description = "Last update timestamp in the admin order issue row response") public LocalDateTime updatedAt;
+        @Schema(description = "Seller identifier in the admin order issue row response") public String sellerId;
     }
 
     @Schema(name = "AdminIssueStatusResult")
     public static class AdminIssueStatusResult {
-        public String issueId;
-        public String status;
+        @Schema(description = "issue id in the admin issue status result response") public String issueId;
+        @Schema(description = "Current status in the admin issue status result response") public String status;
     }
 
     @Schema(name = "AdminComplaintSuspensionPolicy")
     public static class AdminComplaintSuspensionPolicy {
-        public Integer threshold;
-        public String updatedBy;
-        public LocalDateTime updatedAt;
-        public Integer suspendedSellerCount;
-        public Integer unresolvedComplaintCount;
+        @Schema(description = "threshold in the admin complaint suspension policy response") public Integer threshold;
+        @Schema(description = "updated by in the admin complaint suspension policy response") public String updatedBy;
+        @Schema(description = "Last update timestamp in the admin complaint suspension policy response") public LocalDateTime updatedAt;
+        @Schema(description = "suspended seller count in the admin complaint suspension policy response") public Integer suspendedSellerCount;
+        @Schema(description = "unresolved complaint count in the admin complaint suspension policy response") public Integer unresolvedComplaintCount;
     }
 
     @Schema(name = "AdminComplaintSuspensionAuditRow")
     public static class AdminComplaintSuspensionAuditRow {
-        public String auditId;
-        public Integer previousThreshold;
-        public Integer newThreshold;
-        public String changedBy;
-        public LocalDateTime changedAt;
+        @Schema(description = "audit id in the admin complaint suspension audit row response") public String auditId;
+        @Schema(description = "previous threshold in the admin complaint suspension audit row response") public Integer previousThreshold;
+        @Schema(description = "new threshold in the admin complaint suspension audit row response") public Integer newThreshold;
+        @Schema(description = "changed by in the admin complaint suspension audit row response") public String changedBy;
+        @Schema(description = "changed at in the admin complaint suspension audit row response") public LocalDateTime changedAt;
     }
 
     @Schema(name = "AdminSellerCodSettingRow")
     public static class AdminSellerCodSettingRow {
-        public String sellerId;
-        public String storeName;
-        public Integer codEnabled;
+        @Schema(description = "Seller identifier in the admin seller cod setting row response") public String sellerId;
+        @Schema(description = "store name in the admin seller cod setting row response") public String storeName;
+        @Schema(description = "cod enabled in the admin seller cod setting row response") public Integer codEnabled;
     }
 
     @Schema(name = "AdminSellerCodUpdateResult")
     public static class AdminSellerCodUpdateResult {
-        public String sellerId;
-        public Boolean codEnabled;
+        @Schema(description = "Seller identifier in the admin seller cod update result response") public String sellerId;
+        @Schema(description = "cod enabled in the admin seller cod update result response") public Boolean codEnabled;
     }
 
 
