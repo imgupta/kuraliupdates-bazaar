@@ -67,7 +67,7 @@ public final class ApiResponseSchemas {
         @Schema(description = "Whether the session is authenticated") public Boolean authenticated;
         @Schema(description = "Legacy non-browser bearer token; omitted for first-party browser origins") public String token;
         @Schema(description = "Authenticated user profile") public com.kuraliupdates.bazaar.dto.auth.UserResponse user;
-        @Schema(description = "Saved buyer addresses") public List<com.kuraliupdates.bazaar.dto.auth.AddressResponse> addresses;
+        @Schema(description = "Saved buyer addresses") public List<com.kuraliupdates.bazaar.dto.address.AddressResponse> addresses;
         @Schema(description = "Registered roles on handoff redemption") public List<String> roles;
         @Schema(description = "Redeemed target role") public String role;
         @Schema(description = "OTP authentication message") public String message;
