@@ -118,7 +118,7 @@ class AuthRegisteredRolesTest {
         when(dailyHelpProfessionalRepository.findByUserId(userId)).thenReturn(Optional.empty());
 
         assertEquals(java.util.List.of("BUYER"), authService.registeredRoles(token));
-        verify(deliveryAgentRepository).findByEmailIgnoreCase("legacy@example.com");
+        verify(deliveryAgentRepository, never()).findByEmailIgnoreCase("legacy@example.com");
     }
 
 
