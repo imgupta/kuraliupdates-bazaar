@@ -1065,4 +1065,21 @@ public final class ApiResponseSchemas {
         public String createdAt;
     }
 
+
+    @Schema(name = "AdminReturnPolicyResult")
+    public static class AdminReturnPolicyResult {
+        public String category;
+        @Schema(description = "Stored numeric flag: 1 returnable, 0 not returnable")
+        public Integer returnable;
+        public Integer returnWindowDays;
+        public LocalDateTime updatedAt;
+    }
+
+    @Schema(name = "AdminSessionRevocationResult")
+    public static class AdminSessionRevocationResult {
+        public String userId;
+        @Schema(description = "Number of sessions revoked")
+        public Integer sessionsRevoked;
+    }
+
 }
