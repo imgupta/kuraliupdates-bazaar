@@ -1020,3 +1020,10 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 ### C2-133–135 — Financial, seller invoice and direct-payment contract follow-through
 
 Added source-derived buyer/seller order financial snapshot projections, seller purchase invoice item/review and commercial-terms projections, and seller direct-payment destination, complaint and payment projections. Explicit success/error responses now cover both financial summary routes, six seller business operations and eight seller payment/complaint operations. Dynamic financial component and charge maps remain explicitly open projections. Reconciled invoice item response fields against actual service returns. No runtime behavior or test cases changed; generated OpenAPI and exact-head build/CI validation remain required.
+
+### C2-136 — Consolidated response contract reconciliation
+
+- Source-audited all 38 operations across seller invoice/commercial, seller payment/complaint, administrator payment-destination, buyer/seller financial-summary and negotiation controllers. 37 operations bind 24 distinct explicit success projection schemas; notification acknowledgement remains a bodyless 204.
+- Updated the operation matrix with the exact source-declared HTTP status sets and success schema names for every audited operation. This is source evidence, not a claim that generated OpenAPI or browser coverage has passed.
+- Corrected the seller invoice malware-scanner-unavailable 503 annotation to use the actual application ErrorResponse envelope. Authentication/authorization responses remain body-unspecified where filters own the response.
+- The audit found no missing explicit success projection among these 38 operations. Dynamic properties inside projections and remaining non-audited controller families still require field-level reconciliation. No runtime behavior, database schema, or new test cases were changed.

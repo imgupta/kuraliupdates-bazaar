@@ -41,7 +41,7 @@ public class SellerBusinessController {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authentication required", content = @io.swagger.v3.oas.annotations.media.Content),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Seller session or shop approval required", content = @io.swagger.v3.oas.annotations.media.Content),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Invoice state or duplicate upload conflicts", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class))),
-        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "503", description = "File scanning service unavailable", content = @io.swagger.v3.oas.annotations.media.Content)
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "503", description = "File scanning service unavailable", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
     })
     public ResponseEntity<Map<String, Object>> uploadInvoice(
             @RequestHeader(value = "Authorization", required = false) String authorization,

@@ -1179,3 +1179,7 @@ Added source-derived admin return-policy and session-revocation projections, neg
 All ten administrator seller-payment routes now explicitly describe successful response projections and route-specific authorization or validation failures. The projections distinguish destination and COD database flags from Boolean mutation acknowledgements, include complaint policy counters and audit history, and expose seller-response timestamps on administrator order issues. Destination activation documents the verified-only conflict; uninitialized complaint policy documents its server error. Existing service behavior and response serialization remain unchanged.
 
 Seller direct-payment destination updates, complaint responses, payment decisions and refund actions now also expose explicit request schemas while preserving the existing Map-based runtime binding.
+
+### C2 response-contract reconciliation (38 operations)
+
+The seller purchase-invoice/commercial, seller payment/complaint, administrator payment-destination, order financial-summary and negotiation route families have source-audited explicit success projections. Negotiation notification acknowledgement returns 204 without a response body. Purchase-invoice upload documents 503 with the standard ErrorResponse envelope when malware scanning is unavailable. Authentication/authorization filter responses are intentionally documented without an assumed JSON body. See [C2 operation matrix](C2-OPERATION-CONTRACT-MATRIX.md) and C2-136 in the cleanup plan for route-level status/schema evidence.
