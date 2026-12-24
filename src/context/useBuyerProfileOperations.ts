@@ -36,7 +36,7 @@ export const useBuyerProfileOperations = ({ user, setUser, showToast }: BuyerPro
   };
 
   const createBuyerAddress = async (address: SavedAddress): Promise<SavedAddress | null> => {
-    const token = readAuthToken();
+    const token = '';
     const saved = await buyerApi.createBuyerAddress(token, address);
     if (!saved) return null;
     const next = toSavedAddress(saved);
@@ -51,7 +51,7 @@ export const useBuyerProfileOperations = ({ user, setUser, showToast }: BuyerPro
   };
 
   const updateBuyerAddress = async (address: SavedAddress): Promise<SavedAddress | null> => {
-    const token = readAuthToken();
+    const token = '';
     const saved = await buyerApi.updateBuyerAddress(token, address.id, address);
     if (!saved) return null;
     const next = toSavedAddress(saved);
@@ -65,7 +65,7 @@ export const useBuyerProfileOperations = ({ user, setUser, showToast }: BuyerPro
   };
 
   const setDefaultBuyerAddress = async (addressId: string): Promise<SavedAddress | null> => {
-    const token = readAuthToken();
+    const token = '';
     const saved = await buyerApi.setDefaultBuyerAddress(token, addressId);
     if (!saved) return null;
     const next = toSavedAddress(saved);

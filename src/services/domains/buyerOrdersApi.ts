@@ -94,9 +94,6 @@ export const buyerOrdersApi = {
           Accept: 'application/json',
           'Idempotency-Key': idempotencyKey,
           'X-Correlation-ID': correlationId,
-          ...(''
-            ? { Authorization: `Bearer ${''}` }
-            : {}),
         },
         body: requestBody,
       });
