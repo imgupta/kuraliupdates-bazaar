@@ -1754,7 +1754,7 @@ public final class ApiResponseSchemas {
         @Schema(name = "COMMISSION_BASIS_STATUS", description = "COMMISSION_BASIS_STATUS returned by the service") public String commissionBasisStatus;
         @Schema(name = "COMMISSION_NET", description = "COMMISSION_NET returned by the service") public BigDecimal commissionNet;
         @Schema(name = "SELLER_PLATFORM_CHARGES", description = "SELLER_PLATFORM_CHARGES returned by the service") public BigDecimal sellerPlatformCharges;
-        @Schema(name = "INVOICE_ID", description = "INVOICE_ID returned by the service") public String invoiceId;
+        @Schema(name = "INVOICE_ID", description = "Database invoice identifier returned on idempotent replay") public String legacyInvoiceId;
         @Schema(name = "INVOICE_STATUS", description = "INVOICE_STATUS returned by the service") public String invoiceStatus;
     }
 
@@ -1900,8 +1900,8 @@ public final class ApiResponseSchemas {
     @Schema(name = "AdminExistingInvoiceRow", description = "Source-derived service response projection")
     public static class AdminExistingInvoiceRow {
         @Schema(name = "INVOICE_ID", description = "INVOICE_ID returned by the service") public String invoiceId;
-        @Schema(name = "STATUS", description = "STATUS returned by the service") public String STATUS;
-        @Schema(name = "TOTAL_AMOUNT", description = "TOTAL_AMOUNT returned by the service") public BigDecimal totalAmount;
+        @Schema(name = "STATUS", description = "Database invoice status returned on idempotent replay") public String legacyStatus;
+        @Schema(name = "TOTAL_AMOUNT", description = "Database total amount returned on idempotent replay") public BigDecimal legacyTotalAmount;
         @Schema(name = "ISSUED_AT", description = "ISSUED_AT returned by the service") public LocalDateTime issuedAt;
     }
 
