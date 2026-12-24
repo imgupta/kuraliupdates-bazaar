@@ -34,7 +34,7 @@ public class V77__Require_immutable_role_profile_ownership extends BaseJavaMigra
             if (!columnNotNull(connection, name)) {
                 execute(connection, "ALTER TABLE " + name + " MODIFY (USER_ID NOT NULL)");
             }
-            if (!constraintExists(connection, table[1])) {
+            if (!ownerUniqueConstraintExists(connection, name)) {
                 execute(connection, "ALTER TABLE " + name + " ADD CONSTRAINT " + table[1] + " UNIQUE (USER_ID)");
             }
             if (!ownerForeignKeyExists(connection, name)) {
@@ -76,10 +76,12 @@ public class V77__Require_immutable_role_profile_ownership extends BaseJavaMigra
         }
     }
 
-    private static boolean constraintExists(Connection c, String name) throws Exception {
+    private static boolean ownerUniqueConstraintExists(Connection c, String table) throws Exception {
         try (PreparedStatement statement = c.prepareStatement(
-                "SELECT COUNT(*) FROM USER_CONSTRAINTS WHERE CONSTRAINT_NAME = ?")) {
-            statement.setString(1, name);
+                "SELECT COUNT(*) FROM USER_CONSTRAINTS uc JOIN USER_CONS_COLUMNS col ON col.CONSTRAINT_NAME = uc.CONSTRAINT_NAME " +
+                "WHERE uc.TABLE_NAME = ? AND uc.CONSTRAINT_TYPE IN ('U','P') AND col.COLUMN_NAME = 'USER_ID' " +
+                "AND (SELECT COUNT(*) FROM USER_CONS_COLUMNS allcol WHERE allcol.CONSTRAINT_NAME = uc.CONSTRAINT_NAME) = 1")) {
+            statement.setString(1, table);
             try (ResultSet result = statement.executeQuery()) {
                 return result.next() && result.getLong(1) > 0;
             }
