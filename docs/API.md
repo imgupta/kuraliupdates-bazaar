@@ -1169,3 +1169,7 @@ Root-admin return-policy list/update and account-session revocation now expose s
 ### C2-131–132 — Dynamic draft and administrator MFA contracts
 
 Seller registration draft read now explicitly permits additional sanitized draft properties alongside currentStep, updatedAt and the absent-draft exists flag. Administrator MFA status, enrollment confirmation and step-up verification now expose their exact response fields; recovery codes are documented as one-time sensitive values. Enrollment already returns its typed record. No runtime authentication behavior changed.
+
+### C2-129–131 — Admin, negotiation and delivery tracking follow-through
+
+Added source-derived admin return-policy and session-revocation projections, negotiation route error descriptions, and delivery location-update/order-tracking response projections. Tracking fields that are conditional on live status or buyer authorization are documented as such. Removed a duplicate Java response-schema declaration discovered during the implementation review. Remaining route-level error and generic response coverage still requires reconciliation; no test cases were added.
