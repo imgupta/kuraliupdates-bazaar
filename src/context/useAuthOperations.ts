@@ -162,7 +162,7 @@ export const useAuthOperations = ({
     setUser(updatedUser);
     setRoleState(effectiveRole);
     persistAuthSession(updatedUser);
-    refreshBuyerAddresses(params.token || '__COOKIE_SESSION__', updatedUser.email);
+    refreshBuyerAddresses('', updatedUser.email);
 
     return { success: true, message: `Registration and OTP verification successful! Welcome ${updatedUser.name}.`, role: effectiveRole };
   };
