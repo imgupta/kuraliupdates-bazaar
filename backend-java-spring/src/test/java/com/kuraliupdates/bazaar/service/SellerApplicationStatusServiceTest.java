@@ -37,7 +37,7 @@ class SellerApplicationStatusServiceTest {
         Map<String, Object> result = service.changeStatus("app-1", "under_review", null, "admin");
 
         assertEquals("UNDER_REVIEW", result.get("status"));
-        verify(jdbc).update(contains("SET STATUS=?"), eq("UNDER_REVIEW"), isNull(), any(), eq("app-1"));
+        verify(jdbc).update(contains("SET STATUS=?"), eq("UNDER_REVIEW"), isNull(), any(), eq("app-1"), eq("SUBMITTED"));
         verify(jdbc).update(contains("SELLER_APPLICATION_AUDIT"), any(Object[].class));
     }
 

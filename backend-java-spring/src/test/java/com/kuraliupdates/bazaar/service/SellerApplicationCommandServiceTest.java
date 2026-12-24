@@ -102,7 +102,7 @@ class SellerApplicationCommandServiceTest {
         when(readService.read("app-1", true, "token")).thenReturn(current);
         assertThrows(ApiException.class, () -> service.updateApplicant("app-1", "token",
                 Map.of("email", "attacker@example.test")));
-        verify(readService).read("app-1", true, "token");
+        verify(readService, times(2)).read("app-1", true, "token");
         verify(jdbc, never()).update(anyString(), any(Object[].class));
     }
 

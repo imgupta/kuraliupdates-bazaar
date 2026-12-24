@@ -54,7 +54,7 @@ class SellerApplicationSubmissionServiceTest {
         when(jdbc.update(anyString(), any(Object[].class))).thenReturn(1);
 
         assertEquals("SUBMITTED", service.submit("app-1", "seller", true, "token").get("status"));
-        verify(readService).read("app-1", true, "token");
+        verify(readService, times(2)).read("app-1", true, "token");
         verify(sellerLeads).markApplicationSubmitted("lead-1", "owner@example.test", "9876543210", "app-1");
     }
 
