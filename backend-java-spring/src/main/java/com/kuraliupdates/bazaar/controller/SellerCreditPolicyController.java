@@ -68,6 +68,8 @@ public class SellerCreditPolicyController {
     }
 
     @PostMapping("/sellers/me/credit-notices/{noticeId}/read")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller credit notice marked read", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerCreditNoticeReadResult.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Seller-owned credit notice not found", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
     public Map<String,Object> markNoticeRead(
             @RequestHeader(value="Authorization", required=false) String authorization,
             @PathVariable String noticeId) {

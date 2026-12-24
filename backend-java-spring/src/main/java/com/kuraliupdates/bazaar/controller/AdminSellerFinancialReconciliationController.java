@@ -78,6 +78,9 @@ public class AdminSellerFinancialReconciliationController {
     }
 
     @GetMapping("/admin/seller-billing/sellers/{sellerId}/invoices/preview")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller monthly invoice preview", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminSellerInvoicePreview.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid or open billing period", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Administrator access required", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
     public Map<String,Object> preview(@PathVariable String sellerId,
             @RequestParam LocalDate periodStart, Authentication actor) {
         requireAdmin(actor);
@@ -85,6 +88,9 @@ public class AdminSellerFinancialReconciliationController {
     }
 
     @PostMapping("/admin/seller-billing/sellers/{sellerId}/invoices")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Issued or idempotently replayed seller monthly invoice", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminSellerInvoiceIssueResult.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid or open billing period", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Administrator access required", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
     public Map<String,Object> generate(@PathVariable String sellerId,
             @RequestParam LocalDate periodStart, Authentication actor) {
         requireAdmin(actor);
@@ -92,6 +98,9 @@ public class AdminSellerFinancialReconciliationController {
     }
 
     @GetMapping("/admin/seller-billing/invoices/{invoiceId}/pdf")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Invoice PDF bytes", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = byte[].class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Administrator access required", content = @io.swagger.v3.oas.annotations.media.Content())
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Invoice not found", content = @io.swagger.v3.oas.annotations.media.Content())
     public ResponseEntity<byte[]> invoicePdf(@PathVariable String invoiceId, Authentication actor) {
         requireAdmin(actor);
         String sellerId = reconciliationReads.invoiceSellerId(invoiceId);

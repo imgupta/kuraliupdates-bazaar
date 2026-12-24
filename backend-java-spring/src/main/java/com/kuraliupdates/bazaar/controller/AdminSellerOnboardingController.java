@@ -48,6 +48,8 @@ public class AdminSellerOnboardingController {
     }
 
     @PostMapping("/{leadId}/resend-contact-otps")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Contact OTP challenge settings", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerRegistrationOtpChallenge.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Contact verification is not pending", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
     public Map<String,Object> resendContactOtps(@PathVariable String leadId) {
         return leads.resendContactOtpsByAdmin(leadId, actor());
     }

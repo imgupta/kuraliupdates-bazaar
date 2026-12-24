@@ -1829,4 +1829,130 @@ public final class ApiResponseSchemas {
         @Schema(description = "Optional notice returned for a newly issued debit note") public String message;
     }
 
+
+    @Schema(name = "AdminFinancialReportTaxComponent", description = "Source-derived service response projection")
+    public static class AdminFinancialReportTaxComponent {
+        @Schema(name = "COMPONENT_TYPE", description = "COMPONENT_TYPE returned by the service") public String componentType;
+        @Schema(name = "CONFIGURED_TAX_AMOUNT", description = "CONFIGURED_TAX_AMOUNT returned by the service") public BigDecimal configuredTaxAmount;
+        @Schema(name = "UNASSESSED_COMPONENTS", description = "UNASSESSED_COMPONENTS returned by the service") public Long unassessedComponents;
+        @Schema(name = "NOT_APPLICABLE_COMPONENTS", description = "NOT_APPLICABLE_COMPONENTS returned by the service") public Long notApplicableComponents;
+    }
+
+    @Schema(name = "AdminSellerFinancialReportSummary", description = "Source-derived service response projection")
+    public static class AdminSellerFinancialReportSummary {
+        @Schema(name = "periodStart", description = "periodStart returned by the service") public LocalDate periodStart;
+        @Schema(name = "periodEnd", description = "periodEnd returned by the service") public LocalDate periodEnd;
+        @Schema(name = "currency", description = "currency returned by the service") public String currency;
+        @Schema(name = "orderCount", description = "orderCount returned by the service") public Long orderCount;
+        @Schema(name = "snapshotOrderCount", description = "snapshotOrderCount returned by the service") public Long snapshotOrderCount;
+        @Schema(name = "legacyOrdersWithoutSnapshot", description = "legacyOrdersWithoutSnapshot returned by the service") public Long legacyOrdersWithoutSnapshot;
+        @Schema(name = "productGmv", description = "productGmv returned by the service") public BigDecimal productGmv;
+        @Schema(name = "discounts", description = "discounts returned by the service") public BigDecimal discounts;
+        @Schema(name = "commissionAccrued", description = "commissionAccrued returned by the service") public BigDecimal commissionAccrued;
+        @Schema(name = "commissionReversed", description = "commissionReversed returned by the service") public BigDecimal commissionReversed;
+        @Schema(name = "commissionRevenueNet", description = "commissionRevenueNet returned by the service") public BigDecimal commissionRevenueNet;
+        @Schema(name = "sellerPlatformFeeCharges", description = "sellerPlatformFeeCharges returned by the service") public BigDecimal sellerPlatformFeeCharges;
+        @Schema(name = "kuRevenueRecognizedFromSellerCharges", description = "kuRevenueRecognizedFromSellerCharges returned by the service") public BigDecimal kuRevenueRecognizedFromSellerCharges;
+        @Schema(name = "buyerDeliveryFees", description = "buyerDeliveryFees returned by the service") public BigDecimal buyerDeliveryFees;
+        @Schema(name = "buyerPlatformFees", description = "buyerPlatformFees returned by the service") public BigDecimal buyerPlatformFees;
+        @Schema(name = "buyerPlatformFeeRecognition", description = "buyerPlatformFeeRecognition returned by the service") public String buyerPlatformFeeRecognition;
+        @Schema(name = "deliveryRevenueRecognition", description = "deliveryRevenueRecognition returned by the service") public String deliveryRevenueRecognition;
+        @Schema(name = "taxAssessment", description = "taxAssessment returned by the service") public String taxAssessment;
+        @Schema(name = "unassessedTaxComponentCount", description = "unassessedTaxComponentCount returned by the service") public Long unassessedTaxComponentCount;
+        @Schema(name = "notApplicableTaxComponentCount", description = "notApplicableTaxComponentCount returned by the service") public Long notApplicableTaxComponentCount;
+        @Schema(name = "taxComponents", description = "taxComponents returned by the service") public List<AdminFinancialReportTaxComponent> taxComponents;
+        @Schema(name = "invoicesIssued", description = "invoicesIssued returned by the service") public BigDecimal invoicesIssued;
+        @Schema(name = "invoicePaidAmount", description = "invoicePaidAmount returned by the service") public BigDecimal invoicePaidAmount;
+        @Schema(name = "creditNotesIssued", description = "creditNotesIssued returned by the service") public BigDecimal creditNotesIssued;
+        @Schema(name = "creditNoteCount", description = "creditNoteCount returned by the service") public Long creditNoteCount;
+        @Schema(name = "invoiceOutstandingAfterCredits", description = "invoiceOutstandingAfterCredits returned by the service") public BigDecimal invoiceOutstandingAfterCredits;
+        @Schema(name = "invoiceCount", description = "invoiceCount returned by the service") public Long invoiceCount;
+        @Schema(name = "verifiedPrepaidReceipts", description = "verifiedPrepaidReceipts returned by the service") public BigDecimal verifiedPrepaidReceipts;
+        @Schema(name = "prepaidAllocated", description = "prepaidAllocated returned by the service") public BigDecimal prepaidAllocated;
+        @Schema(name = "prepaidRestored", description = "prepaidRestored returned by the service") public BigDecimal prepaidRestored;
+        @Schema(name = "sellerConfirmedReturnRefunds", description = "sellerConfirmedReturnRefunds returned by the service") public BigDecimal sellerConfirmedReturnRefunds;
+        @Schema(name = "sellerReportedAdjustmentRefunds", description = "sellerReportedAdjustmentRefunds returned by the service") public BigDecimal sellerReportedAdjustmentRefunds;
+        @Schema(name = "processedAdminRefunds", description = "processedAdminRefunds returned by the service") public BigDecimal processedAdminRefunds;
+        @Schema(name = "pendingAdminRefunds", description = "pendingAdminRefunds returned by the service") public BigDecimal pendingAdminRefunds;
+        @Schema(name = "adminCommissionRefundBasis", description = "adminCommissionRefundBasis returned by the service") public BigDecimal adminCommissionRefundBasis;
+        @Schema(name = "processedAdminRefundCount", description = "processedAdminRefundCount returned by the service") public Long processedAdminRefundCount;
+        @Schema(name = "pendingAdminRefundCount", description = "pendingAdminRefundCount returned by the service") public Long pendingAdminRefundCount;
+        @Schema(name = "processedAdminRefundsWithUnknownBasis", description = "processedAdminRefundsWithUnknownBasis returned by the service") public Long processedAdminRefundsWithUnknownBasis;
+        @Schema(name = "adminRefundProviderReferencesAreIndependentlyVerified", description = "adminRefundProviderReferencesAreIndependentlyVerified returned by the service") public Boolean adminRefundProviderReferencesAreIndependentlyVerified;
+        @Schema(name = "sellerReportedRefundsAreIndependentlyVerified", description = "sellerReportedRefundsAreIndependentlyVerified returned by the service") public Boolean sellerReportedRefundsAreIndependentlyVerified;
+        @Schema(name = "sellerConfirmedReturnRefundsAreIndependentlyVerified", description = "sellerConfirmedReturnRefundsAreIndependentlyVerified returned by the service") public Boolean sellerConfirmedReturnRefundsAreIndependentlyVerified;
+        @Schema(name = "deliveryUnresolvedOrders", description = "deliveryUnresolvedOrders returned by the service") public Long deliveryUnresolvedOrders;
+        @Schema(name = "notes", description = "notes returned by the service") public List<String> notes;
+    }
+
+    @Schema(name = "AdminInvoicePreviewLine", description = "Source-derived service response projection")
+    public static class AdminInvoicePreviewLine {
+        @Schema(name = "SOURCE_TYPE", description = "SOURCE_TYPE returned by the service") public String sourceType;
+        @Schema(name = "SOURCE_ID", description = "SOURCE_ID returned by the service") public String sourceId;
+        @Schema(name = "ORDER_ID", description = "ORDER_ID returned by the service") public String orderId;
+        @Schema(name = "DESCRIPTION", description = "DESCRIPTION returned by the service") public String DESCRIPTION;
+        @Schema(name = "BASIS_AMOUNT", description = "BASIS_AMOUNT returned by the service") public BigDecimal basisAmount;
+        @Schema(name = "RATE", description = "RATE returned by the service") public BigDecimal RATE;
+        @Schema(name = "LINE_AMOUNT", description = "LINE_AMOUNT returned by the service") public BigDecimal lineAmount;
+        @Schema(name = "CREATED_AT", description = "CREATED_AT returned by the service") public LocalDateTime createdAt;
+    }
+
+    @Schema(name = "AdminExistingInvoiceRow", description = "Source-derived service response projection")
+    public static class AdminExistingInvoiceRow {
+        @Schema(name = "INVOICE_ID", description = "INVOICE_ID returned by the service") public String invoiceId;
+        @Schema(name = "STATUS", description = "STATUS returned by the service") public String STATUS;
+        @Schema(name = "TOTAL_AMOUNT", description = "TOTAL_AMOUNT returned by the service") public BigDecimal totalAmount;
+        @Schema(name = "ISSUED_AT", description = "ISSUED_AT returned by the service") public LocalDateTime issuedAt;
+    }
+
+    @Schema(name = "AdminSellerInvoicePreview", description = "Source-derived service response projection")
+    public static class AdminSellerInvoicePreview {
+        @Schema(name = "sellerId", description = "sellerId returned by the service") public String sellerId;
+        @Schema(name = "storeName", description = "storeName returned by the service") public String storeName;
+        @Schema(name = "periodStart", description = "periodStart returned by the service") public LocalDate periodStart;
+        @Schema(name = "periodEnd", description = "periodEnd returned by the service") public LocalDate periodEnd;
+        @Schema(name = "currency", description = "currency returned by the service") public String currency;
+        @Schema(name = "lines", description = "lines returned by the service") public List<AdminInvoicePreviewLine> lines;
+        @Schema(name = "lineCount", description = "lineCount returned by the service") public Integer lineCount;
+        @Schema(name = "subtotal", description = "subtotal returned by the service") public BigDecimal subtotal;
+        @Schema(name = "taxAmount", description = "taxAmount returned by the service") public BigDecimal taxAmount;
+        @Schema(name = "taxStatus", description = "taxStatus returned by the service") public String taxStatus;
+        @Schema(name = "totalAmount", description = "totalAmount returned by the service") public BigDecimal totalAmount;
+        @Schema(name = "documentType", description = "documentType returned by the service") public String documentType;
+        @Schema(name = "statutoryTaxInvoice", description = "statutoryTaxInvoice returned by the service") public Boolean statutoryTaxInvoice;
+        @Schema(name = "emailDelivery", description = "emailDelivery returned by the service") public String emailDelivery;
+        @Schema(name = "existingInvoice", description = "existingInvoice returned by the service") public AdminExistingInvoiceRow existingInvoice;
+        @Schema(name = "canIssue", description = "canIssue returned by the service") public Boolean canIssue;
+        @Schema(name = "notice", description = "notice returned by the service") public String notice;
+    }
+
+    @Schema(name = "AdminSellerInvoiceIssueResult", description = "Source-derived service response projection")
+    public static class AdminSellerInvoiceIssueResult {
+        @Schema(name = "invoiceId", description = "invoiceId returned by the service") public String invoiceId;
+        @Schema(name = "sellerId", description = "sellerId returned by the service") public String sellerId;
+        @Schema(name = "periodStart", description = "periodStart returned by the service") public LocalDate periodStart;
+        @Schema(name = "periodEnd", description = "periodEnd returned by the service") public LocalDate periodEnd;
+        @Schema(name = "subtotal", description = "subtotal returned by the service") public BigDecimal subtotal;
+        @Schema(name = "taxAmount", description = "taxAmount returned by the service") public BigDecimal taxAmount;
+        @Schema(name = "taxStatus", description = "taxStatus returned by the service") public String taxStatus;
+        @Schema(name = "totalAmount", description = "totalAmount returned by the service") public BigDecimal totalAmount;
+        @Schema(name = "status", description = "status returned by the service") public String status;
+        @Schema(name = "paidAmount", description = "paidAmount returned by the service") public BigDecimal paidAmount;
+        @Schema(name = "outstandingAmount", description = "outstandingAmount returned by the service") public BigDecimal outstandingAmount;
+        @Schema(name = "created", description = "created returned by the service") public Boolean created;
+        @Schema(name = "idempotentReplay", description = "idempotentReplay returned by the service") public Boolean idempotentReplay;
+        @Schema(name = "documentType", description = "documentType returned by the service") public String documentType;
+        @Schema(name = "statutoryTaxInvoice", description = "statutoryTaxInvoice returned by the service") public Boolean statutoryTaxInvoice;
+        @Schema(name = "emailDelivery", description = "emailDelivery returned by the service") public String emailDelivery;
+        @Schema(name = "INVOICE_ID", description = "INVOICE_ID returned by the service") public String invoiceId;
+        @Schema(name = "STATUS", description = "STATUS returned by the service") public String STATUS;
+        @Schema(name = "TOTAL_AMOUNT", description = "TOTAL_AMOUNT returned by the service") public BigDecimal totalAmount;
+    }
+
+    @Schema(name = "SellerCreditNoticeReadResult", description = "Source-derived service response projection")
+    public static class SellerCreditNoticeReadResult {
+        @Schema(name = "noticeId", description = "noticeId returned by the service") public String noticeId;
+        @Schema(name = "read", description = "read returned by the service") public Boolean read;
+    }
+
 }

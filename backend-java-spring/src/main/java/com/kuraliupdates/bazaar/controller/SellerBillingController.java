@@ -84,6 +84,8 @@ public class SellerBillingController {
     }
 
     @GetMapping("/sellers/me/billing/invoices/{invoiceId}/pdf")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller-owned invoice PDF bytes", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = byte[].class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Seller invoice not found", content = @io.swagger.v3.oas.annotations.media.Content())
     public ResponseEntity<byte[]> downloadInvoicePdf(@RequestHeader(value="Authorization", required=false) String authorization,
             @PathVariable String invoiceId) {
         SellerEntity seller=currentSeller(authorization);

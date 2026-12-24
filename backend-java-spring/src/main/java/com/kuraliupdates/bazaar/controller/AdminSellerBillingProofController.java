@@ -26,6 +26,8 @@ public class AdminSellerBillingProofController {
     }
 
     @GetMapping("/admin/seller-billing/topups/{topupId}/proofs/{proofId}")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Top-up proof bytes", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = byte[].class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Top-up or proof not found", content = @io.swagger.v3.oas.annotations.media.Content())
     public ResponseEntity<byte[]> downloadProof(@PathVariable String topupId, @PathVariable String proofId,
             Authentication actor) {
         requireAdmin(actor);
