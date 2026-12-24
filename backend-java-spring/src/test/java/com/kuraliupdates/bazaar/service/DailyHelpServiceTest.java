@@ -400,18 +400,19 @@ class DailyHelpServiceTest {
 
     @Test
     void selfRegistrationCreatesUnverifiedOfflineProfessional() {
-        when(professionalRepository.findByPhone("9876500000")).thenReturn(Optional.empty());
+        when(professionalRepository.findByUserId("user-1")).thenReturn(Optional.empty());
         when(professionalRepository.save(any(DailyHelpProfessionalEntity.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        var response = dailyHelpService.registerProfessional(
+        var response = dailyHelpService.registerProfessional("user-1",
                 new DailyHelpProfessionalRegistrationRequest("New Helper", "9876500000", "Kurali", "4"));
 
         assertFalse(response.verified(), "self-registration must not bypass admin verification");
         assertEquals("OFFLINE", response.status());
         verify(professionalRepository).save(argThat(p -> Integer.valueOf(0).equals(p.getVerified())
                 && "OFFLINE".equals(p.getStatus())
-                && "4".equals(p.getWardNumber())));
+                && "4".equals(p.getWardNumber())
+                && "user-1".equals(p.getUserId())));
     }
 
     @Test

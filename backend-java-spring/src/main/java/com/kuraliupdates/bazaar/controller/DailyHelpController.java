@@ -77,7 +77,7 @@ public class DailyHelpController {
         if (!samePhone(user.getPhone(), request.phone())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Professional registration must match the authenticated account");
         }
-        return ResponseEntity.ok(dailyHelpService.registerProfessional(request));
+        return ResponseEntity.ok(dailyHelpService.registerProfessional(user.getUserId(), request));
     }
 
     @GetMapping("/professionals/by-phone/{phone}")
