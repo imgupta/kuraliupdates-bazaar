@@ -33,6 +33,7 @@ public class AdminFinancialConfigurationController {
     }
 
     @PostMapping("/seller-tax-profiles")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Inactive seller tax profile draft", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminSellerTaxProfileDraftResult.class)))
     public Map<String,Object> createSellerTaxProfile(@Valid @RequestBody AdminSellerTaxProfileDraftRequest request,
             Authentication actor) {
         requireAdmin(actor);
@@ -40,30 +41,35 @@ public class AdminFinancialConfigurationController {
     }
 
     @PostMapping("/tax-rules")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Inactive tax rule draft", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminFinancialDraftResult.class)))
     public Map<String,Object> createTaxRule(@Valid @RequestBody TaxRuleDraftRequest request, Authentication actor) {
         requireAdmin(actor);
         return configuration.createTaxRule(request, actor);
     }
 
     @PostMapping("/buyer-platform-fee-rules")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Inactive buyer platform fee rule draft", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminFinancialDraftResult.class)))
     public Map<String,Object> createBuyerFeeRule(@Valid @RequestBody BuyerPlatformFeeRuleDraftRequest request, Authentication actor) {
         requireAdmin(actor);
         return configuration.createBuyerFeeRule(request, actor);
     }
 
     @PostMapping("/ku-tax-profiles")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Inactive KU tax profile draft", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminFinancialDraftResult.class)))
     public Map<String,Object> createKuTaxProfile(@Valid @RequestBody KuLegalTaxProfileDraftRequest request, Authentication actor) {
         requireAdmin(actor);
         return configuration.createKuTaxProfile(request, actor);
     }
 
     @PostMapping("/delivery-classifications")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Inactive delivery financial classification draft", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminFinancialDraftResult.class)))
     public Map<String,Object> createDeliveryClassification(@Valid @RequestBody DeliveryFinancialClassificationDraftRequest request, Authentication actor) {
         requireAdmin(actor);
         return configuration.createDeliveryClassification(request, actor);
     }
 
     @PostMapping("/{configurationType}/{configurationId}/decision")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Financial configuration review decision; approval does not activate the rule", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminFinancialDecisionResult.class)))
     public Map<String,Object> decide(@PathVariable String configurationType,
             @PathVariable String configurationId, @Valid @RequestBody FinancialRuleApprovalRequest request,
             Authentication actor) {
