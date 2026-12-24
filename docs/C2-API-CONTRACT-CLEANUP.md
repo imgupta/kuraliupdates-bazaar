@@ -1016,3 +1016,7 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Added seven source-derived JDBC row schemas for tax rules, buyer/seller fee rules, seller/KU tax profiles, delivery classifications and financial audit records. Uppercase property names deliberately match the existing JDBC map keys.
 - Added the read-only financial directory response and delivery commission result, including row limits, null commission semantics, disabled rule activation and immutable existing order snapshot notice.
 - Bound both remaining admin financial configuration operations to explicit response schemas. No runtime payload, financial calculation, tests or deployment settings changed.
+
+### C2-133–135 — Financial, seller invoice and direct-payment contract follow-through
+
+Added source-derived buyer/seller order financial snapshot projections, seller purchase invoice item/review and commercial-terms projections, and seller direct-payment destination, complaint and payment projections. Explicit success/error responses now cover both financial summary routes, six seller business operations and eight seller payment/complaint operations. Dynamic financial component and charge maps remain explicitly open projections. Reconciled invoice item response fields against actual service returns. No runtime behavior or test cases changed; generated OpenAPI and exact-head build/CI validation remain required.
