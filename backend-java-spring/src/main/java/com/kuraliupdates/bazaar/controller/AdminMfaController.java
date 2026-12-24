@@ -29,6 +29,7 @@ public class AdminMfaController {
     private final AdminMfaService adminMfaService;
 
     @GetMapping("/status")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminMfaStatusResult.class)))
     public ResponseEntity<Map<String, Object>> status(
             @AuthenticationPrincipal UserEntity user,
             Authentication authentication,
@@ -55,6 +56,7 @@ public class AdminMfaController {
     }
 
     @PostMapping("/confirm")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminMfaConfirmationResult.class)))
     public ResponseEntity<Map<String, Object>> confirmEnrollment(
             @AuthenticationPrincipal UserEntity user,
             Authentication authentication,
@@ -67,6 +69,7 @@ public class AdminMfaController {
     }
 
     @PostMapping("/verify")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminMfaStepUpResult.class)))
     public ResponseEntity<Map<String, Object>> verifyStepUp(
             @AuthenticationPrincipal UserEntity user,
             Authentication authentication,
