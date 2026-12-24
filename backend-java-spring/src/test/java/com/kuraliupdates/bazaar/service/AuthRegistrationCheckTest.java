@@ -47,8 +47,6 @@ class AuthRegistrationCheckTest {
         UserEntity existing = UserEntity.builder().userId("user-buyer")
                 .email("buyer@example.com").phone("9876543210").role("BUYER").build();
         when(userRepository.findByEmail("buyer@example.com")).thenReturn(Optional.of(existing));
-        when(sellerRepository.findByEmailIgnoreCase("buyer@example.com")).thenReturn(Optional.empty());
-        when(sellerRepository.findByPhone("9876543210")).thenReturn(Optional.empty());
 
         ApiException error = assertThrows(ApiException.class,
                 () -> authService.createStagingE2eSession("buyer@example.com", "SELLER"));
@@ -88,8 +86,6 @@ class AuthRegistrationCheckTest {
                 .phone("9876543210").role("BUYER").build();
         when(userRepository.findByEmail("buyer@example.com")).thenReturn(Optional.of(existing));
         when(userRepository.findByPhone("9876543210")).thenReturn(Optional.of(existing));
-        when(sellerRepository.findByEmailIgnoreCase("buyer@example.com")).thenReturn(Optional.empty());
-        when(sellerRepository.findByPhone("9876543210")).thenReturn(Optional.empty());
 
         var result = authService.registrationCheck("buyer@example.com", "9876543210", "SELLER");
 
