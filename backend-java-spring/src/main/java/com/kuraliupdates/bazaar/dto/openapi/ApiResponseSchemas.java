@@ -1512,7 +1512,7 @@ public final class ApiResponseSchemas {
     }
 
     @Schema(name = "PrivacyConfigurationView", description = "Administrator compliance settings keyed by the stored configuration key.")
-    public static class PrivacyConfigurationView extends LinkedHashMap<String, String> {
+    public static class PrivacyConfigurationView extends java.util.LinkedHashMap<String, String> {
 
     }
 
