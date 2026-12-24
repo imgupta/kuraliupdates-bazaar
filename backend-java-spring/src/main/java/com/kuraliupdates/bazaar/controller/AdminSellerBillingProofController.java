@@ -19,6 +19,7 @@ public class AdminSellerBillingProofController {
     private final SellerBillingProofService proofs;
 
     @GetMapping("/admin/seller-billing/topups/{topupId}/proofs")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Source-derived success response", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminTopupProofRow.class))))
     public List<Map<String,Object>> listProofs(@PathVariable String topupId, Authentication actor) {
         requireAdmin(actor);
         return proofs.listProofs(topupId);

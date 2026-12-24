@@ -1541,4 +1541,182 @@ public final class ApiResponseSchemas {
         @Schema(description = "Most recent audit entries; requested limit is clamped to 1 through 50") public List<SellerRegistrationOtpAuditRow> items;
     }
 
+
+    @Schema(name = "AdminOrderHistoryRow", description = "Source-derived response projection; database column names retain their original JSON keys where applicable.")
+    public static class AdminOrderHistoryRow {
+        @Schema(name = "EVENT_TYPE", description = "EVENT_TYPE from the service projection") public String eVENTtYPE;
+        @Schema(name = "DETAILS", description = "DETAILS from the service projection") public String dETAILS;
+        @Schema(name = "ACTOR_EMAIL", description = "ACTOR_EMAIL from the service projection") public String aCTOReMAIL;
+        @Schema(name = "OCCURRED_AT", description = "OCCURRED_AT from the service projection") public LocalDateTime oCCURREDaT;
+    }
+
+    @Schema(name = "AdminOrderNoteRow", description = "Source-derived response projection; database column names retain their original JSON keys where applicable.")
+    public static class AdminOrderNoteRow {
+        @Schema(name = "NOTE_ID", description = "NOTE_ID from the service projection") public String nOTEiD;
+        @Schema(name = "NOTE_TEXT", description = "NOTE_TEXT from the service projection") public String nOTEtEXT;
+        @Schema(name = "CREATED_BY", description = "CREATED_BY from the service projection") public String cREATEDbY;
+        @Schema(name = "CREATED_AT", description = "CREATED_AT from the service projection") public LocalDateTime cREATEDaT;
+    }
+
+    @Schema(name = "AdminOrderRefundRow", description = "Source-derived response projection; database column names retain their original JSON keys where applicable.")
+    public static class AdminOrderRefundRow {
+        @Schema(name = "REFUND_ID", description = "REFUND_ID from the service projection") public String rEFUNDiD;
+        @Schema(name = "AMOUNT", description = "AMOUNT from the service projection") public BigDecimal aMOUNT;
+        @Schema(name = "COMMISSION_REFUND_BASIS", description = "COMMISSION_REFUND_BASIS from the service projection") public BigDecimal cOMMISSIONrEFUNDbASIS;
+        @Schema(name = "STATUS", description = "STATUS from the service projection") public String sTATUS;
+        @Schema(name = "REASON", description = "REASON from the service projection") public String rEASON;
+        @Schema(name = "TRANSACTION_REFERENCE", description = "TRANSACTION_REFERENCE from the service projection") public String tRANSACTIONrEFERENCE;
+        @Schema(name = "REQUESTED_BY", description = "REQUESTED_BY from the service projection") public String rEQUESTEDbY;
+        @Schema(name = "REQUESTED_AT", description = "REQUESTED_AT from the service projection") public LocalDateTime rEQUESTEDaT;
+        @Schema(name = "PROCESSED_BY", description = "PROCESSED_BY from the service projection") public String pROCESSEDbY;
+        @Schema(name = "PROCESSED_AT", description = "PROCESSED_AT from the service projection") public LocalDateTime pROCESSEDaT;
+    }
+
+    @Schema(name = "AdminTopupProofRow", description = "Source-derived response projection; database column names retain their original JSON keys where applicable.")
+    public static class AdminTopupProofRow {
+        @Schema(name = "PROOF_ID", description = "PROOF_ID from the service projection") public String pROOFiD;
+        @Schema(name = "FILE_NAME", description = "FILE_NAME from the service projection") public String fILEnAME;
+        @Schema(name = "CONTENT_TYPE", description = "CONTENT_TYPE from the service projection") public String cONTENTtYPE;
+        @Schema(name = "FILE_SIZE", description = "FILE_SIZE from the service projection") public Long fILEsIZE;
+        @Schema(name = "FILE_SHA256", description = "FILE_SHA256 from the service projection") public String fILEsHA256;
+        @Schema(name = "UPLOADED_AT", description = "UPLOADED_AT from the service projection") public LocalDateTime uPLOADEDaT;
+    }
+
+    @Schema(name = "AdminSubscriptionGenerationResult", description = "Source-derived response projection; database column names retain their original JSON keys where applicable.")
+    public static class AdminSubscriptionGenerationResult {
+        @Schema(name = "periodStart", description = "periodStart from the service projection") public LocalDate periodStart;
+        @Schema(name = "invoicesCreated", description = "invoicesCreated from the service projection") public Integer invoicesCreated;
+        @Schema(name = "message", description = "message from the service projection") public String message;
+    }
+
+    @Schema(name = "AdminOnboardingLeadRow", description = "Source-derived response projection; database column names retain their original JSON keys where applicable.")
+    public static class AdminOnboardingLeadRow {
+        @Schema(name = "leadId", description = "leadId from the service projection") public String leadId;
+        @Schema(name = "ownerName", description = "ownerName from the service projection") public String ownerName;
+        @Schema(name = "email", description = "email from the service projection") public String email;
+        @Schema(name = "phone", description = "phone from the service projection") public String phone;
+        @Schema(name = "source", description = "source from the service projection") public String source;
+        @Schema(name = "status", description = "status from the service projection") public String status;
+        @Schema(name = "emailVerified", description = "emailVerified from the service projection") public Boolean emailVerified;
+        @Schema(name = "phoneVerified", description = "phoneVerified from the service projection") public Boolean phoneVerified;
+        @Schema(name = "emailOtpRequired", description = "emailOtpRequired from the service projection") public Boolean emailOtpRequired;
+        @Schema(name = "phoneOtpRequired", description = "phoneOtpRequired from the service projection") public Boolean phoneOtpRequired;
+        @Schema(name = "emailOtpSkipped", description = "emailOtpSkipped from the service projection") public Boolean emailOtpSkipped;
+        @Schema(name = "phoneOtpSkipped", description = "phoneOtpSkipped from the service projection") public Boolean phoneOtpSkipped;
+        @Schema(name = "contactConsent", description = "contactConsent from the service projection") public Boolean contactConsent;
+        @Schema(name = "callbackRequested", description = "callbackRequested from the service projection") public Boolean callbackRequested;
+        @Schema(name = "assignedTo", description = "assignedTo from the service projection") public String assignedTo;
+        @Schema(name = "callbackAt", description = "callbackAt from the service projection") public LocalDateTime callbackAt;
+        @Schema(name = "lastContactedAt", description = "lastContactedAt from the service projection") public LocalDateTime lastContactedAt;
+        @Schema(name = "applicationId", description = "applicationId from the service projection") public String applicationId;
+        @Schema(name = "createdAt", description = "createdAt from the service projection") public LocalDateTime createdAt;
+        @Schema(name = "updatedAt", description = "updatedAt from the service projection") public LocalDateTime updatedAt;
+    }
+
+    @Schema(name = "AdminOnboardingAssigneeRow", description = "Source-derived response projection; database column names retain their original JSON keys where applicable.")
+    public static class AdminOnboardingAssigneeRow {
+        @Schema(name = "userId", description = "userId from the service projection") public String userId;
+        @Schema(name = "name", description = "name from the service projection") public String name;
+        @Schema(name = "email", description = "email from the service projection") public String email;
+    }
+
+    @Schema(name = "AdminOnboardingSummary", description = "Source-derived response projection; database column names retain their original JSON keys where applicable.")
+    public static class AdminOnboardingSummary {
+        @Schema(name = "newLeads", description = "newLeads from the service projection") public Integer newLeads;
+        @Schema(name = "awaitingVerification", description = "awaitingVerification from the service projection") public Integer awaitingVerification;
+        @Schema(name = "callbackRequested", description = "callbackRequested from the service projection") public Integer callbackRequested;
+        @Schema(name = "inProgress", description = "inProgress from the service projection") public Integer inProgress;
+        @Schema(name = "applicationsPendingReview", description = "applicationsPendingReview from the service projection") public Integer applicationsPendingReview;
+        @Schema(name = "followUpsDue", description = "followUpsDue from the service projection") public Integer followUpsDue;
+    }
+
+    @Schema(name = "AdminOnboardingActivityRow", description = "Source-derived response projection; database column names retain their original JSON keys where applicable.")
+    public static class AdminOnboardingActivityRow {
+        @Schema(name = "actor", description = "actor from the service projection") public String actor;
+        @Schema(name = "action", description = "action from the service projection") public String action;
+        @Schema(name = "details", description = "details from the service projection") public String details;
+        @Schema(name = "createdAt", description = "createdAt from the service projection") public LocalDateTime createdAt;
+    }
+
+    @Schema(name = "AdminOnboardingNoteRow", description = "Source-derived response projection; database column names retain their original JSON keys where applicable.")
+    public static class AdminOnboardingNoteRow {
+        @Schema(name = "noteId", description = "noteId from the service projection") public String noteId;
+        @Schema(name = "author", description = "author from the service projection") public String author;
+        @Schema(name = "note", description = "note from the service projection") public String note;
+        @Schema(name = "outcome", description = "outcome from the service projection") public String outcome;
+        @Schema(name = "followUpAt", description = "followUpAt from the service projection") public LocalDateTime followUpAt;
+        @Schema(name = "createdAt", description = "createdAt from the service projection") public LocalDateTime createdAt;
+    }
+
+    @Schema(name = "SellerCreditAssessment", description = "Source-derived response projection; database column names retain their original JSON keys where applicable.")
+    public static class SellerCreditAssessment {
+        @Schema(name = "enforcementMode", description = "enforcementMode from the service projection") public String enforcementMode;
+        @Schema(name = "prepaidBalance", description = "prepaidBalance from the service projection") public BigDecimal prepaidBalance;
+        @Schema(name = "unbilledCharges", description = "unbilledCharges from the service projection") public BigDecimal unbilledCharges;
+        @Schema(name = "unpaidInvoices", description = "unpaidInvoices from the service projection") public BigDecimal unpaidInvoices;
+        @Schema(name = "exposureAmount", description = "exposureAmount from the service projection") public BigDecimal exposureAmount;
+        @Schema(name = "overdueInvoiceCount", description = "overdueInvoiceCount from the service projection") public Integer overdueInvoiceCount;
+        @Schema(name = "breachReasons", description = "breachReasons from the service projection") public List<String> breachReasons;
+        @Schema(name = "breached", description = "breached from the service projection") public Boolean breached;
+        @Schema(name = "minimumPrepaidBalance", description = "minimumPrepaidBalance from the service projection") public BigDecimal minimumPrepaidBalance;
+        @Schema(name = "creditLimit", description = "creditLimit from the service projection") public BigDecimal creditLimit;
+    }
+
+    @Schema(name = "SellerCreditEnforcementResult", description = "Source-derived response projection; database column names retain their original JSON keys where applicable.")
+    public static class SellerCreditEnforcementResult {
+        @Schema(name = "enforcementMode", description = "enforcementMode from the service projection") public String enforcementMode;
+        @Schema(name = "previousMode", description = "previousMode from the service projection") public String previousMode;
+        @Schema(name = "automaticSellerPause", description = "automaticSellerPause from the service projection") public Boolean automaticSellerPause;
+    }
+
+    @Schema(name = "SellerCreditNoticeRow", description = "Source-derived response projection; database column names retain their original JSON keys where applicable.")
+    public static class SellerCreditNoticeRow {
+        @Schema(name = "NOTICE_ID", description = "NOTICE_ID from the service projection") public String nOTICEiD;
+        @Schema(name = "NOTICE_TYPE", description = "NOTICE_TYPE from the service projection") public String nOTICEtYPE;
+        @Schema(name = "REFERENCE_KEY", description = "REFERENCE_KEY from the service projection") public String rEFERENCEkEY;
+        @Schema(name = "MESSAGE", description = "MESSAGE from the service projection") public String mESSAGE;
+        @Schema(name = "BILLING_MODE", description = "BILLING_MODE from the service projection") public String bILLINGmODE;
+        @Schema(name = "ENFORCEMENT_MODE", description = "ENFORCEMENT_MODE from the service projection") public String eNFORCEMENTmODE;
+        @Schema(name = "PREPAID_BALANCE", description = "PREPAID_BALANCE from the service projection") public BigDecimal pREPAIDbALANCE;
+        @Schema(name = "UNBILLED_CHARGES", description = "UNBILLED_CHARGES from the service projection") public BigDecimal uNBILLEDcHARGES;
+        @Schema(name = "UNPAID_INVOICES", description = "UNPAID_INVOICES from the service projection") public BigDecimal uNPAIDiNVOICES;
+        @Schema(name = "EXPOSURE_AMOUNT", description = "EXPOSURE_AMOUNT from the service projection") public BigDecimal eXPOSUREaMOUNT;
+        @Schema(name = "CREATED_AT", description = "CREATED_AT from the service projection") public LocalDateTime cREATEDaT;
+        @Schema(name = "READ_AT", description = "READ_AT from the service projection") public LocalDateTime rEADaT;
+    }
+
+    @Schema(name = "AdminReconciliationSellerRow", description = "Source-derived response projection; database column names retain their original JSON keys where applicable.")
+    public static class AdminReconciliationSellerRow {
+        @Schema(name = "SELLER_ID", description = "SELLER_ID from the service projection") public String sELLERiD;
+        @Schema(name = "STORE_NAME", description = "STORE_NAME from the service projection") public String sTOREnAME;
+        @Schema(name = "OWNER_NAME", description = "OWNER_NAME from the service projection") public String oWNERnAME;
+        @Schema(name = "EMAIL", description = "EMAIL from the service projection") public String eMAIL;
+        @Schema(name = "GST_NUMBER", description = "GST_NUMBER from the service projection") public String gSTnUMBER;
+        @Schema(name = "STATUS", description = "STATUS from the service projection") public String sTATUS;
+    }
+
+    @Schema(name = "AdminReconciliationOrderPage", description = "Source-derived response projection; database column names retain their original JSON keys where applicable.")
+    public static class AdminReconciliationOrderPage {
+        @Schema(name = "items", description = "items from the service projection") public List<Map<String,Object>> items;
+        @Schema(name = "total", description = "total from the service projection") public Integer total;
+        @Schema(name = "page", description = "page from the service projection") public Integer page;
+        @Schema(name = "size", description = "size from the service projection") public Integer size;
+    }
+
+    @Schema(name = "AdminInvoiceEmailStatus", description = "Source-derived response projection; database column names retain their original JSON keys where applicable.")
+    public static class AdminInvoiceEmailStatus {
+        @Schema(name = "invoiceId", description = "invoiceId from the service projection") public String invoiceId;
+        @Schema(name = "status", description = "status from the service projection") public String status;
+        @Schema(name = "deliveryEnabled", description = "deliveryEnabled from the service projection") public Boolean deliveryEnabled;
+        @Schema(name = "sent", description = "sent from the service projection") public Boolean sent;
+        @Schema(name = "notice", description = "notice from the service projection") public String notice;
+        @Schema(name = "NOTICE_ID", description = "NOTICE_ID from the service projection") public String nOTICEiD;
+        @Schema(name = "STATUS", description = "STATUS from the service projection") public String sTATUS;
+        @Schema(name = "ATTEMPTS", description = "ATTEMPTS from the service projection") public Integer aTTEMPTS;
+        @Schema(name = "NEXT_ATTEMPT_AT", description = "NEXT_ATTEMPT_AT from the service projection") public LocalDateTime nEXTaTTEMPTaT;
+        @Schema(name = "SENT_AT", description = "SENT_AT from the service projection") public LocalDateTime sENTaT;
+        @Schema(name = "LAST_ERROR", description = "LAST_ERROR from the service projection") public String lASTeRROR;
+        @Schema(name = "CREATED_AT", description = "CREATED_AT from the service projection") public LocalDateTime cREATEDaT;
+    }
+
 }

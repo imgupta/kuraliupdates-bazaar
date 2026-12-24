@@ -19,6 +19,7 @@ public class AdminSellerOnboardingController {
     private final SellerOnboardingLeadService leads;
 
     @GetMapping
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Source-derived success response", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminOnboardingLeadRow.class))))
     public List<Map<String,Object>> list(
             @RequestParam(required=false) String status,
             @RequestParam(required=false) String search,
@@ -29,16 +30,19 @@ public class AdminSellerOnboardingController {
     }
 
     @GetMapping("/assignees")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Source-derived success response", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminOnboardingAssigneeRow.class))))
     public List<Map<String,Object>> assignees() {
         return leads.assignees();
     }
 
     @GetMapping("/summary")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Source-derived success response", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminOnboardingSummary.class)))
     public Map<String,Object> summary() {
         return leads.summary();
     }
 
     @GetMapping("/{leadId}/activity")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Source-derived success response", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminOnboardingActivityRow.class))))
     public List<Map<String,Object>> activity(@PathVariable String leadId) {
         return leads.activity(leadId);
     }
@@ -56,6 +60,7 @@ public class AdminSellerOnboardingController {
     }
 
     @GetMapping("/{leadId}/notes")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Source-derived success response", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminOnboardingNoteRow.class))))
     public List<Map<String,Object>> notes(@PathVariable String leadId) {
         return leads.notes(leadId);
     }

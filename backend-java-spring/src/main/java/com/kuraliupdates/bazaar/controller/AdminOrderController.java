@@ -59,12 +59,14 @@ public class AdminOrderController {
     }
 
     @GetMapping("/{orderId}/history")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Source-derived success response", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminOrderHistoryRow.class))))
     public List<Map<String,Object>> history(@PathVariable String orderId) {
         requireRootAdmin();
         return adminOrderReadService.history(orderId);
     }
 
     @GetMapping("/{orderId}/notes")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Source-derived success response", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminOrderNoteRow.class))))
     public List<Map<String,Object>> notes(@PathVariable String orderId) {
         requireRootAdmin();
         return adminOrderReadService.notes(orderId);
@@ -78,6 +80,7 @@ public class AdminOrderController {
     }
 
     @GetMapping("/{orderId}/refunds")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Source-derived success response", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminOrderRefundRow.class))))
     public List<Map<String,Object>> refunds(@PathVariable String orderId) {
         requireRootAdmin();
         return adminOrderReadService.refunds(orderId);

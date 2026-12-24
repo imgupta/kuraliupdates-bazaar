@@ -23,6 +23,7 @@ public class SellerCreditPolicyController {
     private final SellerRepository sellers;
 
     @GetMapping("/admin/seller-credit/sellers/{sellerId}")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Source-derived success response", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerCreditAssessment.class)))
     public Map<String,Object> getSellerPolicy(@PathVariable String sellerId, Authentication actor) {
         requireAdmin(actor);
         try {
@@ -33,6 +34,7 @@ public class SellerCreditPolicyController {
     }
 
     @PutMapping("/admin/seller-credit/sellers/{sellerId}")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Source-derived success response", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerCreditAssessment.class)))
     public Map<String,Object> updateSellerPolicy(@PathVariable String sellerId,
             @RequestBody SellerCreditPolicyService.PolicyChange request, Authentication actor) {
         requireAdmin(actor);
@@ -46,6 +48,7 @@ public class SellerCreditPolicyController {
     }
 
     @PutMapping("/admin/seller-credit/enforcement")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Source-derived success response", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerCreditEnforcementResult.class)))
     public Map<String,Object> updateEnforcement(@RequestBody EnforcementChange request, Authentication actor) {
         requireAdmin(actor);
         if (request == null) throw new ApiException(HttpStatus.BAD_REQUEST, "Enforcement configuration is required");
@@ -58,6 +61,7 @@ public class SellerCreditPolicyController {
     }
 
     @GetMapping("/sellers/me/credit-notices")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Source-derived success response", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerCreditNoticeRow.class))))
     public List<Map<String,Object>> sellerNotices(
             @RequestHeader(value="Authorization", required=false) String authorization) {
         return creditPolicies.sellerNotices(currentSeller(authorization).getSellerId());

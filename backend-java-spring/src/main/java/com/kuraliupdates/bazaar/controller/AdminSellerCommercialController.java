@@ -38,6 +38,7 @@ public class AdminSellerCommercialController {
 
 
     @PostMapping("/subscription-invoices/generate")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Source-derived success response", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminSubscriptionGenerationResult.class)))
     public Map<String,Object> generateSubscriptionInvoices(
             @RequestParam(required=false) LocalDate periodStart, Authentication authentication) {
         requireAdmin(authentication);
@@ -49,6 +50,7 @@ public class AdminSellerCommercialController {
     }
 
     @GetMapping("/subscription-invoices")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Source-derived success response", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerSubscriptionInvoiceRow.class))))
     public List<Map<String,Object>> subscriptionInvoices(
             @RequestParam(required=false) String sellerId, Authentication authentication) {
         requireAdmin(authentication);

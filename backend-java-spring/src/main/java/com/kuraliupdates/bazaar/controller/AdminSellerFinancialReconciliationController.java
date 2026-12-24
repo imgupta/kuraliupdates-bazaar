@@ -22,6 +22,7 @@ public class AdminSellerFinancialReconciliationController {
     private final SellerFinancialReconciliationReadService reconciliationReads;
 
     @GetMapping("/admin/seller-financial-reconciliation/sellers")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Source-derived success response", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminReconciliationSellerRow.class))))
     public List<Map<String,Object>> sellers(@RequestParam(required=false) String q, Authentication actor) {
         requireAdmin(actor);
         String term = q == null ? "" : q.trim().toUpperCase(Locale.ROOT);
@@ -30,6 +31,7 @@ public class AdminSellerFinancialReconciliationController {
     }
 
     @GetMapping("/admin/seller-financial-reconciliation/sellers/{sellerId}/orders")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Source-derived success response", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminReconciliationOrderPage.class)))
     public Map<String,Object> orders(@PathVariable String sellerId,
             @RequestParam LocalDate from, @RequestParam LocalDate to,
             @RequestParam(required=false) String orderStatus,
@@ -98,6 +100,7 @@ public class AdminSellerFinancialReconciliationController {
     }
 
     @GetMapping("/admin/seller-billing/invoices/{invoiceId}/email-status")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Source-derived success response", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminInvoiceEmailStatus.class)))
     public Map<String,Object> emailStatus(@PathVariable String invoiceId, Authentication actor) {
         requireAdmin(actor);
         return reconciliationReads.emailStatus(invoiceId);
