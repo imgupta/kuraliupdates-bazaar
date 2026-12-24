@@ -1133,4 +1133,22 @@ public final class ApiResponseSchemas {
         public LocalDateTime updatedAt;
     }
 
+
+    @Schema(name = "AdminMfaStatusResult")
+    public static class AdminMfaStatusResult {
+        public Boolean enabled;
+        public Boolean stepUpValid;
+    }
+    @Schema(name = "AdminMfaConfirmationResult")
+    public static class AdminMfaConfirmationResult {
+        public Boolean success;
+        @Schema(description = "One-time recovery codes; store securely")
+        public List<String> recoveryCodes;
+    }
+    @Schema(name = "AdminMfaStepUpResult")
+    public static class AdminMfaStepUpResult {
+        public Boolean success;
+        public String message;
+    }
+
 }
