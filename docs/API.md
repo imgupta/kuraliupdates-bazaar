@@ -1154,3 +1154,8 @@ Explicit OpenAPI success projections now cover buyer delivery estimate, active/i
 ### C2-128 — Buyer unavailable-item and refund response contracts
 
 Buyer adjustment history and refund-destination submission now bind to a dedicated buyer-safe projection matching the seller order adjustment service SQL aliases and item projection. It includes masked destination only, excludes seller-only identity and encrypted destination fields, and preserves ownership/validation behavior. Other generic response and error parity remains open.
+
+
+### C2-127 — Negotiation response coverage
+
+The negotiation list, open, send and offer-response operations now document the concrete chat response, including nested message and offer fields. The notifications operation documents its concrete notification array. These schemas describe existing service output without changing runtime payloads. Other generic response families and route-specific error documentation remain pending.
