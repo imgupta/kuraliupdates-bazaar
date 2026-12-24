@@ -1173,3 +1173,7 @@ Seller registration draft read now explicitly permits additional sanitized draft
 ### C2-129–131 — Admin, negotiation and delivery tracking follow-through
 
 Added source-derived admin return-policy and session-revocation projections, negotiation route error descriptions, and delivery location-update/order-tracking response projections. Tracking fields that are conditional on live status or buyer authorization are documented as such. Removed a duplicate Java response-schema declaration discovered during the implementation review. Remaining route-level error and generic response coverage still requires reconciliation; no test cases were added.
+
+### C2 — Administrator seller payment contract reconciliation
+
+All ten administrator seller-payment routes now explicitly describe successful response projections and route-specific authorization or validation failures. The projections distinguish destination and COD database flags from Boolean mutation acknowledgements, include complaint policy counters and audit history, and expose seller-response timestamps on administrator order issues. Destination activation documents the verified-only conflict; uninitialized complaint policy documents its server error. Existing service behavior and response serialization remain unchanged.
