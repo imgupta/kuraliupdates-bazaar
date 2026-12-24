@@ -177,6 +177,7 @@ public class AdminController {
 
     @GetMapping("/returns/policies")
     @Operation(summary = "List root-admin configurable item return policies")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminReturnPolicyResult.class))))
     public ResponseEntity<List<Map<String,Object>>> getReturnPolicies() {
         requireRootAdmin();
         return ResponseEntity.ok(returnPolicyService.list());
@@ -184,6 +185,7 @@ public class AdminController {
 
     @PutMapping("/returns/policies")
     @Operation(summary = "Create or update a category return policy")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminReturnPolicyResult.class)))
     public ResponseEntity<Map<String,Object>> updateReturnPolicy(@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Category returnability and return-window policy", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.ReturnPolicyUpdate.class))) @RequestBody Map<String,Object> payload) {
         com.kuraliupdates.bazaar.entity.UserEntity actor = requireRootAdmin();
         return ResponseEntity.ok(returnPolicyService.update(payload, actor.getUserId()));
@@ -263,6 +265,7 @@ public class AdminController {
     }
 
     @PostMapping("/accounts/{userId}/revoke-sessions")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminSessionRevocationResult.class)))
     public ResponseEntity<Map<String, Object>> revokeAccountSessions(@PathVariable String userId) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         Object principal = authentication == null ? null : authentication.getPrincipal();
