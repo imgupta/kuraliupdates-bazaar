@@ -1009,3 +1009,10 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Added three source-derived OpenAPI response schemas and bound them to six admin financial configuration operations: seller tax profile, tax rule, buyer platform fee, KU tax profile, delivery classification drafts and approval/rejection decisions.
 - Preserved the distinction between professional approval and activation: draft and decision responses explicitly expose the inactive state; decision replay is separately documented.
 - The generic financial configuration directory response remains unmodeled. No runtime payload, financial calculation, test case or deployment setting changed.
+
+
+### C2-125 — Financial configuration directory and delivery commission response contracts
+
+- Added seven source-derived JDBC row schemas for tax rules, buyer/seller fee rules, seller/KU tax profiles, delivery classifications and financial audit records. Uppercase property names deliberately match the existing JDBC map keys.
+- Added the read-only financial directory response and delivery commission result, including row limits, null commission semantics, disabled rule activation and immutable existing order snapshot notice.
+- Bound both remaining admin financial configuration operations to explicit response schemas. No runtime payload, financial calculation, tests or deployment settings changed.
