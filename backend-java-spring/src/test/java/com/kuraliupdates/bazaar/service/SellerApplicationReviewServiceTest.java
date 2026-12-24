@@ -24,7 +24,7 @@ class SellerApplicationReviewServiceTest {
 
     @Test
     void uploadsValidApplicationDocumentIntoQuarantineThenRecordsCleanScan() {
-        when(jdbc.queryForList(contains("SELECT APPLICATION_ID FROM SELLER_APPLICATIONS"), eq(String.class), eq("APP-1"))).thenReturn(List.of("APP-1"));
+        when(jdbc.queryForList(contains("SELECT STATUS FROM SELLER_APPLICATIONS"), eq(String.class), eq("APP-1"))).thenReturn(List.of("DRAFT"));
 
         byte[] pdf = "%PDF-1.7 test".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
         when(jdbc.queryForObject(contains("KU_COMPLIANCE_CONFIG"), eq(String.class), eq("SELLER_REGISTRATION_DOC_MALWARE_SCAN_ENABLED")))
@@ -106,7 +106,6 @@ class SellerApplicationReviewServiceTest {
     void assignmentAcceptsOnlyActiveAdministratorAndWritesActorAudit() {
         when(jdbc.queryForList(contains("SELECT APPLICATION_ID FROM SELLER_APPLICATIONS"), eq(String.class), eq("APP-1"))).thenReturn(List.of("APP-1"));
 
-        when(jdbc.queryForObject(anyString(), eq(Integer.class), eq("APP-1"))).thenReturn(1);
         when(jdbc.queryForObject(contains("IS_ADMIN=1"), eq(Integer.class), eq("reviewer-1"))).thenReturn(1);
         when(jdbc.update(anyString(), any(Object[].class))).thenReturn(1);
 
