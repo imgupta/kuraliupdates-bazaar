@@ -11,6 +11,69 @@ import java.util.Map;
 public final class ApiResponseSchemas {
     private ApiResponseSchemas() {}
 
+    @Schema(name = "AuthOtpSendResult", description = "OTP delivery acknowledgement.")
+    public static class AuthOtpSendResult {
+        @Schema(description = "Whether the request succeeded") public Boolean success;
+        @Schema(description = "Delivery acknowledgement") public String message;
+        @Schema(description = "Normalized email or phone") public String identifier;
+        @Schema(description = "OTP delivery channel") public String type;
+        @Schema(description = "OTP expiry interval") public Long expiresInSeconds;
+        @Schema(description = "Minimum resend interval") public Long resendAfterSeconds;
+    }
+
+    @Schema(name = "AuthRegistrationCheckResult", description = "Registration identity and requested-role availability.")
+    public static class AuthRegistrationCheckResult {
+        @Schema(description = "Whether the request succeeded") public Boolean success;
+        @Schema(description = "Whether the requested profile can be registered") public Boolean available;
+        @Schema(description = "Whether the identity matches an existing account") public Boolean existingAccount;
+        @Schema(description = "Registration guidance") public String message;
+    }
+
+    @Schema(name = "AuthSuccessResult", description = "Simple authentication operation acknowledgement.")
+    public static class AuthSuccessResult {
+        @Schema(description = "Whether the request succeeded") public Boolean success;
+    }
+
+    @Schema(name = "AuthLogoutResult", description = "Session logout acknowledgement.")
+    public static class AuthLogoutResult {
+        @Schema(description = "Whether the request succeeded") public Boolean success;
+        @Schema(description = "Logout confirmation") public String message;
+    }
+
+    @Schema(name = "AuthPortalHandoffResult", description = "Short-lived one-time role portal handoff.")
+    public static class AuthPortalHandoffResult {
+        @Schema(description = "Whether the request succeeded") public Boolean success;
+        @Schema(description = "One-time handoff code") public String code;
+        @Schema(description = "Authorized target role") public String role;
+        @Schema(description = "Handoff expiry interval") public Long expiresInSeconds;
+    }
+
+    @Schema(name = "AuthRolesResult", description = "Registered account roles.")
+    public static class AuthRolesResult {
+        @Schema(description = "Whether the request succeeded") public Boolean success;
+        @Schema(description = "Registered roles") public List<String> roles;
+    }
+
+    @Schema(name = "AuthOnboardingResult", description = "Onboarding status for the selected role.")
+    public static class AuthOnboardingResult {
+        @Schema(description = "Whether the request succeeded") public Boolean success;
+        @Schema(description = "Selected role") public String role;
+        @Schema(description = "Current onboarding status") public String status;
+    }
+
+    @Schema(name = "AuthSessionResult", description = "Authenticated session response. Token is omitted for first-party browser origins.")
+    public static class AuthSessionResult {
+        @Schema(description = "Whether the request succeeded") public Boolean success;
+        @Schema(description = "Whether the session is authenticated") public Boolean authenticated;
+        @Schema(description = "Legacy non-browser bearer token; omitted for first-party browser origins") public String token;
+        @Schema(description = "Authenticated user profile") public com.kuraliupdates.bazaar.dto.auth.UserResponse user;
+        @Schema(description = "Saved buyer addresses") public List<com.kuraliupdates.bazaar.dto.auth.AddressResponse> addresses;
+        @Schema(description = "Registered roles on handoff redemption") public List<String> roles;
+        @Schema(description = "Redeemed target role") public String role;
+        @Schema(description = "OTP authentication message") public String message;
+    }
+
+
     @Schema(name = "AdminAccountDirectoryItem", description = "Unified account directory row returned to root administrators.")
     public static class AdminAccountDirectoryItem {
         @Schema(description = "User identifier") public String userId;
