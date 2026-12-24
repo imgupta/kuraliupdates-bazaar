@@ -66,6 +66,12 @@ public class SellerBusinessController {
 
 
     @PostMapping("/sellers/me/purchase-invoices/{invoiceId}/items")
+    @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Manual purchase invoice item added", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerPurchaseInvoiceItemMutationResult.class))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authentication required", content = @io.swagger.v3.oas.annotations.media.Content),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Active session or resource ownership not authorized", content = @io.swagger.v3.oas.annotations.media.Content),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Requested order, invoice, or item not found", content = @io.swagger.v3.oas.annotations.media.Content)
+    })
     public Map<String, Object> addManualItem(@RequestHeader(value = "Authorization", required = false) String authorization,
                                              @PathVariable String invoiceId, @RequestBody ManualItem request) {
         SellerEntity seller = currentSeller(authorization);
@@ -75,6 +81,12 @@ public class SellerBusinessController {
     }
 
     @PutMapping("/sellers/me/purchase-invoices/{invoiceId}/items/{itemId}")
+    @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Purchase invoice item reviewed", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerPurchaseInvoiceItemMutationResult.class))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authentication required", content = @io.swagger.v3.oas.annotations.media.Content),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Active session or resource ownership not authorized", content = @io.swagger.v3.oas.annotations.media.Content),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Requested order, invoice, or item not found", content = @io.swagger.v3.oas.annotations.media.Content)
+    })
     public Map<String, Object> reviewItem(@RequestHeader(value = "Authorization", required = false) String authorization,
                                           @PathVariable String invoiceId, @PathVariable String itemId,
                                           @RequestBody ReviewItem request) {
@@ -85,6 +97,12 @@ public class SellerBusinessController {
     }
 
     @PostMapping("/sellers/me/purchase-invoices/{invoiceId}/items/{itemId}/skip")
+    @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Purchase invoice item skipped", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerPurchaseInvoiceItemMutationResult.class))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authentication required", content = @io.swagger.v3.oas.annotations.media.Content),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Active session or resource ownership not authorized", content = @io.swagger.v3.oas.annotations.media.Content),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Requested order, invoice, or item not found", content = @io.swagger.v3.oas.annotations.media.Content)
+    })
     public Map<String, Object> skipItem(@RequestHeader(value = "Authorization", required = false) String authorization,
                                         @PathVariable String invoiceId, @PathVariable String itemId) {
         SellerEntity seller = currentSeller(authorization);
@@ -92,6 +110,12 @@ public class SellerBusinessController {
     }
 
     @PostMapping("/sellers/me/purchase-invoices/{invoiceId}/post-to-inventory")
+    @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Purchase invoice posted to inventory", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerPurchaseInvoiceReviewResult.class))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authentication required", content = @io.swagger.v3.oas.annotations.media.Content),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Active session or resource ownership not authorized", content = @io.swagger.v3.oas.annotations.media.Content),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Requested order, invoice, or item not found", content = @io.swagger.v3.oas.annotations.media.Content)
+    })
     public Map<String, Object> postToInventory(@RequestHeader(value = "Authorization", required = false) String authorization,
                                                @PathVariable String invoiceId) {
         SellerEntity seller = currentSeller(authorization);
@@ -99,6 +123,12 @@ public class SellerBusinessController {
     }
 
     @PostMapping("/sellers/me/purchase-invoices/{invoiceId}/complete-review")
+    @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Purchase invoice review completed", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerPurchaseInvoiceReviewResult.class))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authentication required", content = @io.swagger.v3.oas.annotations.media.Content),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Active session or resource ownership not authorized", content = @io.swagger.v3.oas.annotations.media.Content),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Requested order, invoice, or item not found", content = @io.swagger.v3.oas.annotations.media.Content)
+    })
     public Map<String, Object> completeReview(@RequestHeader(value = "Authorization", required = false) String authorization,
                                               @PathVariable String invoiceId) {
         SellerEntity seller = currentSeller(authorization);
@@ -106,6 +136,11 @@ public class SellerBusinessController {
     }
 
     @GetMapping("/sellers/me/commercial-terms")
+    @io.swagger.v3.oas.annotations.responses.ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Current seller commercial terms", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerCommercialTermsView.class))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authentication required", content = @io.swagger.v3.oas.annotations.media.Content),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Active session or resource ownership not authorized", content = @io.swagger.v3.oas.annotations.media.Content)
+    })
     public Map<String, Object> commercialTerms(@RequestHeader(value = "Authorization", required = false) String authorization) {
         SellerEntity seller = currentSeller(authorization);
         return commercialReadService.commercialTerms(seller.getSellerId());
