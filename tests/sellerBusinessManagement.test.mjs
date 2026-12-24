@@ -31,7 +31,7 @@ test('invoice backend validates seller session, file size/type/signature and ded
 });
 test('OCR remains a draft and requires explicit seller confirmation',()=>{
  assert.match(ocr,/DOCUMENT_TEXT_DETECTION/); assert.match(ingestion,/INVOICE_STATUS/); assert.match(review,/REVIEW_STATUS='CONFIRMED'/); assert.match(inventory,/sellerService\.addProduct/);
- assert.match(inventory,/draftCount/); assert.match(inventory,/productCategory/); assert.match(inventory,/CREATED_PRODUCT_ID/);
+ assert.match(inventory,/pendingLines/); assert.match(inventory,/productCategory/); assert.match(inventory,/CREATED_PRODUCT_ID/);
 });
 test('Oracle schema stores private invoice files, review rows and seller commercial ledger',()=>{
  assert.match(migration,/CREATE TABLE SELLER_PURCHASE_INVOICES/); assert.match(migration,/FILE_DATA BLOB/); assert.match(migration,/CREATE TABLE SELLER_PURCHASE_INVOICE_ITEMS/); assert.match(migration,/CREATE TABLE SELLER_COMMERCIAL_TERMS/); assert.match(migration,/CREATE TABLE SELLER_COMMISSION_LEDGER/);
