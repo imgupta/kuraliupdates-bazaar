@@ -1246,4 +1246,64 @@ public final class ApiResponseSchemas {
         public LocalDate effectiveFrom;
     }
 
+
+    @Schema(name = "SellerPaymentDestinationView", description = "Seller payment destination; an absent destination returns configured=false.")
+    public static class SellerPaymentDestinationView {
+        @Schema(description = "Present only when no destination is configured") public Boolean configured;
+        public String destinationId;
+        public String sellerId;
+        public String upiId;
+        public String payeeName;
+        public String verificationStatus;
+        @Schema(description = "Database flag: 1 active, 0 inactive") public Integer active;
+        public LocalDateTime verifiedAt;
+        public LocalDateTime updatedAt;
+    }
+    @Schema(name = "SellerComplaintView", description = "Seller-owned order complaint and response deadlines.")
+    public static class SellerComplaintView {
+        public String issueId;
+        public String orderId;
+        public String buyerEmail;
+        public String issueType;
+        public String description;
+        public String status;
+        public String priority;
+        public LocalDateTime firstResponseDueAt;
+        public LocalDateTime escalationDueAt;
+        public LocalDateTime escalatedAt;
+        public LocalDateTime createdAt;
+    }
+    @Schema(name = "SellerComplaintSummaryView")
+    public static class SellerComplaintSummaryView {
+        public Integer unresolvedComplaintCount;
+        public Integer suspensionThreshold;
+        public Boolean complaintSuspended;
+        public Integer remainingBeforeSuspension;
+    }
+    @Schema(name = "SellerComplaintResponseResult")
+    public static class SellerComplaintResponseResult {
+        public String issueId;
+        public String status;
+        public String sellerResponse;
+        public LocalDateTime sellerRespondedAt;
+    }
+    @Schema(name = "SellerDirectPaymentView", description = "Seller-owned direct UPI payment and refund projection.")
+    public static class SellerDirectPaymentView {
+        public String paymentId;
+        public String orderId;
+        public String checkoutGroupId;
+        public String buyerEmail;
+        public BigDecimal expectedAmount;
+        public String upiId;
+        public String payeeName;
+        public String paymentStatus;
+        public String utrReference;
+        public LocalDateTime buyerSubmittedAt;
+        public LocalDateTime expiresAt;
+        public String refundStatus;
+        public String refundReason;
+        public BigDecimal refundAmount;
+        public String refundReference;
+    }
+
 }
