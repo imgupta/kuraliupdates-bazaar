@@ -11,9 +11,9 @@ import java.sql.Statement;
 /** Fail closed before enforcing one immutable owner for each role profile. */
 public class V77__Require_immutable_role_profile_ownership extends BaseJavaMigration {
     private static final String[][] TABLES = {
-        {"SELLERS", "UQ_SELLERS_USER_ID"},
-        {"DELIVERY_AGENTS", "UQ_DELIVERY_AGENT_USER_ID"},
-        {"DAILY_HELP_PROFESSIONALS", "UQ_DHP_USER_ID"}
+        {"SELLERS", "UQ_SELLERS_USER_ID", "FK_SELLERS_OWNER_USER"},
+        {"DELIVERY_AGENTS", "UQ_DELIVERY_AGENT_USER_ID", "FK_DELIVERY_OWNER_USER"},
+        {"DAILY_HELP_PROFESSIONALS", "UQ_DHP_USER_ID", "FK_DHP_OWNER_USER"}
     };
 
     @Override
@@ -36,6 +36,23 @@ public class V77__Require_immutable_role_profile_ownership extends BaseJavaMigra
             }
             if (!constraintExists(connection, table[1])) {
                 execute(connection, "ALTER TABLE " + name + " ADD CONSTRAINT " + table[1] + " UNIQUE (USER_ID)");
+            }
+            if (!ownerForeignKeyExists(connection, name)) {
+                execute(connection, "ALTER TABLE " + name + " ADD CONSTRAINT " + table[2] + " FOREIGN KEY (USER_ID) REFERENCES USERS (USER_ID)");
+            }
+        }
+    }
+
+    private static boolean ownerForeignKeyExists(Connection c, String table) throws Exception {
+        try (PreparedStatement statement = c.prepareStatement(
+                "SELECT COUNT(*) FROM USER_CONSTRAINTS fk JOIN USER_CONS_COLUMNS fkc ON fkc.CONSTRAINT_NAME = fk.CONSTRAINT_NAME " +
+                "JOIN USER_CONSTRAINTS pk ON pk.CONSTRAINT_NAME = fk.R_CONSTRAINT_NAME " +
+                "JOIN USER_CONS_COLUMNS pkc ON pkc.CONSTRAINT_NAME = pk.CONSTRAINT_NAME AND pkc.POSITION = fkc.POSITION " +
+                "WHERE fk.CONSTRAINT_TYPE = 'R' AND fk.TABLE_NAME = ? AND fkc.COLUMN_NAME = 'USER_ID' " +
+                "AND pk.TABLE_NAME = 'USERS' AND pkc.COLUMN_NAME = 'USER_ID'")) {
+            statement.setString(1, table);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() && result.getLong(1) > 0;
             }
         }
     }
