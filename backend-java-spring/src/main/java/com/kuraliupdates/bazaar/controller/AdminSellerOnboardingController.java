@@ -53,6 +53,7 @@ public class AdminSellerOnboardingController {
     }
 
     @PatchMapping("/{leadId}")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Source-derived success response", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminOnboardingLeadUpdateResult.class)))
     public Map<String,Object> update(@PathVariable String leadId, @RequestBody(required = false) Map<String,String> body) {
         requireBody(body);
         return leads.update(leadId, actor(), body.get("assignedTo"), body.get("status"),
@@ -66,6 +67,7 @@ public class AdminSellerOnboardingController {
     }
 
     @PostMapping("/{leadId}/notes")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Source-derived success response", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminOnboardingNoteResult.class)))
     public Map<String,Object> addNote(@PathVariable String leadId, @RequestBody(required = false) Map<String,String> body) {
         requireBody(body);
         return leads.addNote(leadId, actor(), body.get("note"), body.get("outcome"), body.get("followUpAt"));

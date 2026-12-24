@@ -47,6 +47,7 @@ public class AdminSellerFinancialReconciliationController {
     }
 
     @GetMapping("/admin/seller-financial-reconciliation/sellers/{sellerId}/summary")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Source-derived success response", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminReconciliationSummary.class)))
     public Map<String,Object> summary(@PathVariable String sellerId,
             @RequestParam LocalDate from, @RequestParam LocalDate to,
             @RequestParam(required=false) String orderStatus,
@@ -58,6 +59,7 @@ public class AdminSellerFinancialReconciliationController {
     }
 
     @GetMapping("/admin/seller-financial-reconciliation/sellers/{sellerId}/issues")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Source-derived success response", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminReconciliationIssueRow.class))))
     public List<Map<String,Object>> issues(@PathVariable String sellerId,
             @RequestParam LocalDate from, @RequestParam LocalDate to,
             @RequestParam(required=false) String orderStatus,

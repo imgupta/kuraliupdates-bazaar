@@ -1650,6 +1650,15 @@ public final class ApiResponseSchemas {
 
     @Schema(name = "SellerCreditAssessment", description = "Source-derived response projection; database column names retain their original JSON keys where applicable.")
     public static class SellerCreditAssessment {
+        @Schema(name = "SELLER_ID", description = "Database policy field returned alongside the computed assessment") public String policySellerId;
+        @Schema(name = "BILLING_MODE", description = "Database policy field returned alongside the computed assessment") public String policyBillingMode;
+        @Schema(name = "MIN_PREPAID_BALANCE", description = "Database policy field returned alongside the computed assessment") public BigDecimal policyMinPrepaidBalance;
+        @Schema(name = "CREDIT_LIMIT", description = "Database policy field returned alongside the computed assessment") public BigDecimal policyCreditLimit;
+        @Schema(name = "DUE_DAYS", description = "Database policy field returned alongside the computed assessment") public Integer policyDueDays;
+        @Schema(name = "GRACE_DAYS", description = "Database policy field returned alongside the computed assessment") public Integer policyGraceDays;
+        @Schema(name = "POSTPAID_APPROVED", description = "Database policy field returned alongside the computed assessment") public Integer policyPostpaidApproved;
+        @Schema(name = "ADMIN_PAUSED", description = "Database policy field returned alongside the computed assessment") public Integer policyAdminPaused;
+        @Schema(name = "PAUSE_REASON", description = "Database policy field returned alongside the computed assessment") public String policyPauseReason;
         @Schema(name = "enforcementMode", description = "enforcementMode from the service projection") public String enforcementMode;
         @Schema(name = "prepaidBalance", description = "prepaidBalance from the service projection") public BigDecimal prepaidBalance;
         @Schema(name = "unbilledCharges", description = "unbilledCharges from the service projection") public BigDecimal unbilledCharges;
@@ -1697,7 +1706,8 @@ public final class ApiResponseSchemas {
 
     @Schema(name = "AdminReconciliationOrderPage", description = "Source-derived response projection; database column names retain their original JSON keys where applicable.")
     public static class AdminReconciliationOrderPage {
-        @Schema(name = "items", description = "items from the service projection") public List<Map<String,Object>> items;
+        @Schema(description = "Source-derived financial order rows") public List<AdminReconciliationOrderRow> typedItems;
+        @Schema(name = "items", description = "items from the service projection") public List<AdminReconciliationOrderRow> items;
         @Schema(name = "total", description = "total from the service projection") public Integer total;
         @Schema(name = "page", description = "page from the service projection") public Integer page;
         @Schema(name = "size", description = "size from the service projection") public Integer size;
@@ -1717,6 +1727,88 @@ public final class ApiResponseSchemas {
         @Schema(name = "SENT_AT", description = "SENT_AT from the service projection") public LocalDateTime sENTaT;
         @Schema(name = "LAST_ERROR", description = "LAST_ERROR from the service projection") public String lASTeRROR;
         @Schema(name = "CREATED_AT", description = "CREATED_AT from the service projection") public LocalDateTime cREATEDaT;
+    }
+
+
+    @Schema(name = "AdminReconciliationOrderRow", description = "Source-derived service response projection")
+    public static class AdminReconciliationOrderRow {
+        @Schema(name = "ORDER_ID", description = "ORDER_ID returned by the service") public String orderId;
+        @Schema(name = "PLACED_AT", description = "PLACED_AT returned by the service") public LocalDateTime placedAt;
+        @Schema(name = "ORDER_STATUS", description = "ORDER_STATUS returned by the service") public String orderStatus;
+        @Schema(name = "PAYMENT_STATUS", description = "PAYMENT_STATUS returned by the service") public String paymentStatus;
+        @Schema(name = "LEGACY_SUBTOTAL", description = "LEGACY_SUBTOTAL returned by the service") public BigDecimal legacySubtotal;
+        @Schema(name = "LEGACY_TOTAL", description = "LEGACY_TOTAL returned by the service") public BigDecimal legacyTotal;
+        @Schema(name = "SNAPSHOT_ID", description = "SNAPSHOT_ID returned by the service") public String snapshotId;
+        @Schema(name = "SNAPSHOT_VERSION", description = "SNAPSHOT_VERSION returned by the service") public Integer snapshotVersion;
+        @Schema(name = "CURRENCY_CODE", description = "CURRENCY_CODE returned by the service") public String currencyCode;
+        @Schema(name = "PRODUCT_SUBTOTAL", description = "PRODUCT_SUBTOTAL returned by the service") public BigDecimal productSubtotal;
+        @Schema(name = "BILL_DISCOUNT_AMOUNT", description = "BILL_DISCOUNT_AMOUNT returned by the service") public BigDecimal billDiscountAmount;
+        @Schema(name = "COUPON_DISCOUNT_AMOUNT", description = "COUPON_DISCOUNT_AMOUNT returned by the service") public BigDecimal couponDiscountAmount;
+        @Schema(name = "BUYER_DELIVERY_FEE", description = "BUYER_DELIVERY_FEE returned by the service") public BigDecimal buyerDeliveryFee;
+        @Schema(name = "BUYER_PLATFORM_FEE", description = "BUYER_PLATFORM_FEE returned by the service") public BigDecimal buyerPlatformFee;
+        @Schema(name = "PRODUCT_TAX_AMOUNT", description = "PRODUCT_TAX_AMOUNT returned by the service") public BigDecimal productTaxAmount;
+        @Schema(name = "BUYER_SERVICE_TAX_AMOUNT", description = "BUYER_SERVICE_TAX_AMOUNT returned by the service") public BigDecimal buyerServiceTaxAmount;
+        @Schema(name = "ORDER_TOTAL", description = "ORDER_TOTAL returned by the service") public BigDecimal orderTotal;
+        @Schema(name = "TAX_STATUS", description = "TAX_STATUS returned by the service") public String taxStatus;
+        @Schema(name = "SNAPSHOT_HASH", description = "SNAPSHOT_HASH returned by the service") public String snapshotHash;
+        @Schema(name = "COMMISSION_BASIS_AMOUNT", description = "COMMISSION_BASIS_AMOUNT returned by the service") public BigDecimal commissionBasisAmount;
+        @Schema(name = "COMMISSION_BASIS_STATUS", description = "COMMISSION_BASIS_STATUS returned by the service") public String commissionBasisStatus;
+        @Schema(name = "COMMISSION_NET", description = "COMMISSION_NET returned by the service") public BigDecimal commissionNet;
+        @Schema(name = "SELLER_PLATFORM_CHARGES", description = "SELLER_PLATFORM_CHARGES returned by the service") public BigDecimal sellerPlatformCharges;
+        @Schema(name = "INVOICE_ID", description = "INVOICE_ID returned by the service") public String invoiceId;
+        @Schema(name = "INVOICE_STATUS", description = "INVOICE_STATUS returned by the service") public String invoiceStatus;
+    }
+
+    @Schema(name = "AdminReconciliationSummary", description = "Source-derived service response projection")
+    public static class AdminReconciliationSummary {
+        @Schema(name = "ORDER_COUNT", description = "ORDER_COUNT returned by the service") public Long orderCount;
+        @Schema(name = "PRODUCT_SUBTOTAL", description = "PRODUCT_SUBTOTAL returned by the service") public BigDecimal productSubtotal;
+        @Schema(name = "PRODUCT_TAX_AMOUNT", description = "PRODUCT_TAX_AMOUNT returned by the service") public BigDecimal productTaxAmount;
+        @Schema(name = "BUYER_DELIVERY_FEE", description = "BUYER_DELIVERY_FEE returned by the service") public BigDecimal buyerDeliveryFee;
+        @Schema(name = "BUYER_PLATFORM_FEE", description = "BUYER_PLATFORM_FEE returned by the service") public BigDecimal buyerPlatformFee;
+        @Schema(name = "BUYER_SERVICE_TAX_AMOUNT", description = "BUYER_SERVICE_TAX_AMOUNT returned by the service") public BigDecimal buyerServiceTaxAmount;
+        @Schema(name = "COMMISSION_NET", description = "COMMISSION_NET returned by the service") public BigDecimal commissionNet;
+        @Schema(name = "SELLER_PLATFORM_CHARGES", description = "SELLER_PLATFORM_CHARGES returned by the service") public BigDecimal sellerPlatformCharges;
+        @Schema(name = "MISSING_SNAPSHOT_COUNT", description = "MISSING_SNAPSHOT_COUNT returned by the service") public Long missingSnapshotCount;
+        @Schema(name = "TAX_REVIEW_COUNT", description = "TAX_REVIEW_COUNT returned by the service") public Long taxReviewCount;
+        @Schema(name = "COMMISSION_BASIS_ISSUE_COUNT", description = "COMMISSION_BASIS_ISSUE_COUNT returned by the service") public Long commissionBasisIssueCount;
+        @Schema(name = "ORDER_TOTAL_MISMATCH_COUNT", description = "ORDER_TOTAL_MISMATCH_COUNT returned by the service") public Long orderTotalMismatchCount;
+    }
+
+    @Schema(name = "AdminReconciliationIssueRow", description = "Source-derived service response projection")
+    public static class AdminReconciliationIssueRow {
+        @Schema(name = "ORDER_ID", description = "ORDER_ID returned by the service") public String orderId;
+        @Schema(name = "PLACED_AT", description = "PLACED_AT returned by the service") public LocalDateTime placedAt;
+        @Schema(name = "ORDER_STATUS", description = "ORDER_STATUS returned by the service") public String orderStatus;
+        @Schema(name = "SNAPSHOT_ID", description = "SNAPSHOT_ID returned by the service") public String snapshotId;
+        @Schema(name = "TAX_STATUS", description = "TAX_STATUS returned by the service") public String taxStatus;
+        @Schema(name = "COMMISSION_BASIS_STATUS", description = "COMMISSION_BASIS_STATUS returned by the service") public String commissionBasisStatus;
+        @Schema(name = "ISSUE_CODE", description = "ISSUE_CODE returned by the service") public String issueCode;
+        @Schema(name = "ISSUE_DESCRIPTION", description = "ISSUE_DESCRIPTION returned by the service") public String issueDescription;
+    }
+
+    @Schema(name = "AdminOnboardingLeadUpdateResult", description = "Source-derived service response projection")
+    public static class AdminOnboardingLeadUpdateResult {
+        @Schema(name = "leadId", description = "leadId returned by the service") public String leadId;
+        @Schema(name = "ownerName", description = "ownerName returned by the service") public String ownerName;
+        @Schema(name = "email", description = "email returned by the service") public String email;
+        @Schema(name = "phone", description = "phone returned by the service") public String phone;
+        @Schema(name = "emailVerified", description = "emailVerified returned by the service") public Boolean emailVerified;
+        @Schema(name = "phoneVerified", description = "phoneVerified returned by the service") public Boolean phoneVerified;
+        @Schema(name = "emailOtpRequired", description = "emailOtpRequired returned by the service") public Boolean emailOtpRequired;
+        @Schema(name = "phoneOtpRequired", description = "phoneOtpRequired returned by the service") public Boolean phoneOtpRequired;
+        @Schema(name = "emailOtpSkipped", description = "emailOtpSkipped returned by the service") public Boolean emailOtpSkipped;
+        @Schema(name = "phoneOtpSkipped", description = "phoneOtpSkipped returned by the service") public Boolean phoneOtpSkipped;
+        @Schema(name = "contactConsent", description = "contactConsent returned by the service") public Boolean contactConsent;
+        @Schema(name = "status", description = "status returned by the service") public String status;
+        @Schema(name = "assignedTo", description = "assignedTo returned by the service") public String assignedTo;
+        @Schema(name = "callbackAt", description = "callbackAt returned by the service") public String callbackAt;
+        @Schema(name = "applicationId", description = "applicationId returned by the service") public String applicationId;
+    }
+
+    @Schema(name = "AdminOnboardingNoteResult", description = "Source-derived service response projection")
+    public static class AdminOnboardingNoteResult {
+        @Schema(name = "success", description = "success returned by the service") public Boolean success;
     }
 
 }
