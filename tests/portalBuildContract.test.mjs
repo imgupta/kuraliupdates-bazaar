@@ -60,8 +60,9 @@ test('production browser API calls stay on the first-party origin', () => {
 test('cookie-session registration accepts browser responses without a JavaScript bearer token', () => {
   const operations = read('src/context/useAuthOperations.ts');
   assert.match(operations, /if \(!params\.serverUser\)/);
-  assert.match(operations, /persistAuthToken\(params\.token \|\| '__COOKIE_SESSION__'\)/);
-  assert.match(operations, /refreshBuyerAddresses\(params\.token \|\| '__COOKIE_SESSION__'/);
+  assert.match(operations, /persistAuthSession\(updatedUser\)/);
+  assert.match(operations, /refreshBuyerAddresses\('', updatedUser\.email\)/);
+  assert.doesNotMatch(operations, /persistAuthToken|__COOKIE_SESSION__/);
 });
 
 test('secure API transport adds CSRF and pseudonymous device headers only to first-party API requests', () => {
