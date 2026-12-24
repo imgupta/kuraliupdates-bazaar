@@ -207,15 +207,22 @@ test("item quantity edit, history and internal notes use the expected admin orde
   page.once("dialog", dialog => dialog.accept());
   await card.getByRole("button", { name: "View change history" }).click();
 
-  let noteDialogCount = 0;
-  const noteDialogHandler = (dialog: import("@playwright/test").Dialog) => {
-    noteDialogCount++;
-    void dialog.accept(noteDialogCount === 1 ? "Private test note" : "");
+  let notePromptHandled = false;
+  const noteDialogHandler = async (dialog: import("@playwright/test").Dialog) => {
+    if (dialog.type() === "prompt" && !notePromptHandled) {
+      notePromptHandled = true;
+      await dialog.accept("Private test note");
+    } else {
+      await dialog.accept();
+    }
   };
   page.on("dialog", noteDialogHandler);
-  await card.getByRole("button", { name: "Internal notes" }).click();
-  page.off("dialog", noteDialogHandler);
-
+  try {
+    await card.getByRole("button", { name: "Internal notes" }).click();
+    await expect.poll(() => calls.some(call => call.method === "GET" && call.path.endsWith("/notes"))).toBe(true);
+  } finally {
+    page.off("dialog", noteDialogHandler);
+  }
 
   expect(calls.some(call => call.method === "PUT" && call.path.endsWith("/items") && call.body?.items?.[0]?.quantity === 3)).toBe(true);
   expect(calls.some(call => call.method === "GET" && call.path.endsWith("/history"))).toBe(true);
@@ -241,13 +248,22 @@ test("paid order refund request and provider-reference processing preserve the e
 
   // View refunds first displays the returned rows, then asks for the actual
   // payment-provider reference before recording the processed transition.
-  page.removeAllListeners("dialog");
-  let promptCount = 0;
-  page.on("dialog", dialog => {
-    promptCount++;
-    void dialog.accept(promptCount === 1 ? "" : "PAYMENT-REF-LOCAL-001");
-  });
-  await card.getByRole("button", { name: "View / reconcile refunds" }).click();
+  let referencePromptHandled = false;
+  const reconcileDialogHandler = async (dialog: import("@playwright/test").Dialog) => {
+    if (dialog.type() === "prompt" && !referencePromptHandled) {
+      referencePromptHandled = true;
+      await dialog.accept("PAYMENT-REF-LOCAL-001");
+    } else {
+      await dialog.accept();
+    }
+  };
+  page.on("dialog", reconcileDialogHandler);
+  try {
+    await card.getByRole("button", { name: "View / reconcile refunds" }).click();
+    await expect.poll(() => calls.some(call => call.method === "POST" && call.path.endsWith("/processed"))).toBe(true);
+  } finally {
+    page.off("dialog", reconcileDialogHandler);
+  }
 
   expect(calls.some(call => call.method === "POST" && call.path.endsWith("/refunds")
     && call.body?.amount === "50" && call.body?.commissionRefundBasis === "40"
