@@ -34,7 +34,7 @@ export interface UserProfile {
  */
 export const mapServerUser = (serverUser: any, previous: UserProfile): UserProfile => ({
   ...previous,
-  userId: serverUser.userId ?? previous.userId,
+  ...(serverUser.userId !== undefined ? { userId: serverUser.userId ?? previous.userId } : {}),
   sellerId: serverUser.sellerId ?? previous.sellerId,
   deliveryAgentId: serverUser.deliveryAgentId ?? previous.deliveryAgentId,
   email: serverUser.email ?? previous.email,
