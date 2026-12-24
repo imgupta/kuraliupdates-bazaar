@@ -19,6 +19,7 @@ public interface OrderRepository extends JpaRepository<OrderEntity, String> {
 
     @Query("""
             select o from OrderEntity o
+              left join fetch o.seller
              where o.status = 'READY_FOR_PICKUP'
                and upper(o.fulfilmentMode) <> 'STORE_PICKUP'
                and o.deliveryAgent is null
