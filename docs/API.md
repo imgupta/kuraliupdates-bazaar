@@ -1218,3 +1218,11 @@ These are documentation-only response annotations; session, role, ownership and 
 - Commercial terms, subscription invoice generation/payment and debit-note issuance now have explicit success projections. Debit notes retain idempotency, outstanding balance and tax-assessment notices.
 
 These changes document existing service results; they do not change financial calculations, authorization, transactions or persisted data.
+
+### C2-130 — Remaining financial reconciliation and response-field descriptions
+
+The administrator seller financial reconciliation detail response contains the immutable order snapshot, ordered financial components, seller commission ledger and seller charges. Snapshot fields follow the V67 database definition and the additional order status/payment status/placement fields selected by the read service. Component and ledger arrays preserve the exact selected database-column names.
+
+The administrator financial report summary and seller monthly invoice preview/issuance responses now have explicit projections, including the separate tax-component array and the idempotent issuance response variants. Binary proof and invoice downloads are documented as byte responses. The onboarding OTP resend and seller credit-notice acknowledgement reuse their existing service result shapes.
+
+All named response projection properties have explicit descriptions. These are documentation-only changes and do not alter serialization or database state.
