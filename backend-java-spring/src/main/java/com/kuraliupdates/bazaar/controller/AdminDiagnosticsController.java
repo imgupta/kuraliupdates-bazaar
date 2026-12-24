@@ -21,6 +21,7 @@ public class AdminDiagnosticsController {
 
     @GetMapping
     @Operation(summary = "Inspect database connectivity, table counts and Flyway history without changing data")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Read-only diagnostics; individual probes report degraded or error status without failing the whole response", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminDiagnosticsView.class)))
     public Map<String, Object> getDiagnostics(Authentication authentication) {
         String signedInEmail = authentication != null && authentication.getPrincipal() instanceof UserEntity user
                 ? user.getEmail() : null;
