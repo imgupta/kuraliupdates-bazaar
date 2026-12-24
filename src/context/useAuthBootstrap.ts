@@ -43,30 +43,16 @@ export const useAuthBootstrap = ({
     // Do not race it against restoration of an older browser token.
     if (!hasPortalHandoff) {
       {
-        // A cached profile without a server-issued token must never unlock a portal.
-        if (hasStoredAuthSession()) {
-          clearStoredAuthState();
-          setUser({
-            email: '', name: '', avatarUrl: '', phone: '',
-            locality: 'Main Bazaar & Clock Tower', role: 'buyer',
-            isSignedIn: false, phoneVerified: false, emailVerified: false,
-          });
-          setRoleState('buyer');
-          setRegisteredRoles(['buyer']);
-        }
-        setAuthInitializing(false);
-      }
-      {
         authApi.getMe('').then(res => {
           if (!res.authenticated || !res.user) {
             throw new Error('Stored authentication token is no longer valid');
           }
-          // Successful validation upgraded legacy bearer sessions to HttpOnly cookies.
           const u = res.user;
           const effectiveRole: UserRole = (u.role?.toLowerCase() as UserRole) || 'buyer';
           const hadStoredSession = hasStoredAuthSession();
           setUser(prev => ({
             ...prev,
+            ...mapServerUser(u, prev),
             email: u.email,
             name: u.name,
             phone: u.phone,

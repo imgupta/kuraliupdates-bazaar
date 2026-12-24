@@ -84,12 +84,7 @@ export const Header: React.FC<HeaderProps> = ({ searchQuery, setSearchQuery, sel
           showToast('This account does not have access to that profile.', 'error');
           return;
         }
-        const token = localStorage.getItem('kurali_auth_token');
-        if (!token) {
-          showToast('Your session has expired. Please sign in again.', 'error');
-          return;
-        }
-        const handoff = await authApi.createPortalHandoff(token, targetRole);
+        const handoff = await authApi.createPortalHandoff('', targetRole);
         if (!handoff) {
           showToast('Could not securely open that profile. Please try again.', 'error');
           return;

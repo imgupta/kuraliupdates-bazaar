@@ -7,7 +7,6 @@ import {
   clearStoredAuthState,
   persistAuthSession,
   persistAuthToken,
-  readAuthToken,
 } from '../auth/authSessionStorage';
 
 type AuthOperationsOptions = {
@@ -98,8 +97,7 @@ export const useAuthOperations = ({
     setUser(updatedUser);
     setRoleState(effectiveRole);
     persistAuthSession(updatedUser);
-    persistAuthToken(params.token || '__COOKIE_SESSION__');
-    refreshBuyerAddresses(params.token || '__COOKIE_SESSION__', updatedUser.email);
+    refreshBuyerAddresses('', updatedUser.email);
 
     return {
       success: true,
@@ -170,10 +168,7 @@ export const useAuthOperations = ({
   };
 
   const logout = () => {
-    const token = readAuthToken();
-    if (token) {
-      authApi.logout(token);
-    }
+    void authApi.logout('');
     clearStoredAuthState();
     setUser({
       email: '',
