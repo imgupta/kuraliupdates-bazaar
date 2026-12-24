@@ -63,12 +63,19 @@ public class PrivacyComplianceController {
     }
 
     @GetMapping("/admin/compliance/requirements")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Stored compliance settings keyed by configuration name", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.PrivacyConfigurationView.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authenticated account required", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Administrator role required", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
     public Map<String, String> config(Authentication auth) {
         requireAdmin(auth);
         return privacy.config();
     }
 
     @PutMapping("/admin/compliance/requirements")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Compliance settings updated", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.PrivacyConfigurationUpdateResult.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Missing, unsupported or invalid compliance setting", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authenticated account required", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Administrator role required", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
     public Map<String, Object> configure(@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Map of allowed compliance setting keys to string values", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.PrivacyComplianceConfigurationUpdate.class))) @RequestBody Map<String, String> values, Authentication auth) {
         UserEntity admin = requireAdmin(auth);
         if (values == null || values.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one compliance setting is required");

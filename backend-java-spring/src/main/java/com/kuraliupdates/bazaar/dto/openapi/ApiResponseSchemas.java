@@ -1510,4 +1510,35 @@ public final class ApiResponseSchemas {
         @Schema(name = "PERIOD_END") public LocalDate periodEnd;
         @Schema(name = "CREATED_AT") public LocalDateTime createdAt;
     }
+
+    @Schema(name = "PrivacyConfigurationView", description = "Administrator compliance settings keyed by the stored configuration key.")
+    public static class PrivacyConfigurationView extends LinkedHashMap<String, String> {
+
+    }
+
+
+    @Schema(name = "PrivacyConfigurationUpdateResult", description = "Compliance settings update acknowledgement.")
+    public static class PrivacyConfigurationUpdateResult {
+        @Schema(description = "Update completed") public Boolean success;
+        @Schema(description = "Current stored compliance settings") public Map<String, String> settings;
+    }
+
+
+    @Schema(name = "SellerRegistrationOtpAuditRow", description = "Audit record for seller registration OTP channel settings.")
+    public static class SellerRegistrationOtpAuditRow {
+        @Schema(description = "Audit identifier") public String auditId;
+        @Schema(description = "Email OTP setting after change") public Boolean emailOtpEnabled;
+        @Schema(description = "Mobile OTP setting after change") public Boolean mobileOtpEnabled;
+        @Schema(description = "Email OTP setting before change") public Boolean previousEmailOtpEnabled;
+        @Schema(description = "Mobile OTP setting before change") public Boolean previousMobileOtpEnabled;
+        @Schema(description = "Administrator who changed the settings") public String changedBy;
+        @Schema(description = "Audit timestamp") public java.time.LocalDateTime changedAt;
+    }
+
+
+    @Schema(name = "SellerRegistrationOtpHistory", description = "Seller registration OTP settings audit history.")
+    public static class SellerRegistrationOtpHistory {
+        @Schema(description = "Most recent audit entries; requested limit is clamped to 1 through 50") public List<SellerRegistrationOtpAuditRow> items;
+    }
+
 }

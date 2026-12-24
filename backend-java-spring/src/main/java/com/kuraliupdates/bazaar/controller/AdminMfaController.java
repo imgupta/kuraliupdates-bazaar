@@ -51,6 +51,8 @@ public class AdminMfaController {
     }
 
     @PostMapping("/enroll")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "MFA enrollment details for the authenticated administrator", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.service.AdminMfaService.Enrollment.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authenticated administrator session required", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
     public ResponseEntity<AdminMfaService.Enrollment> beginEnrollment(@AuthenticationPrincipal UserEntity user) {
         return ResponseEntity.ok(adminMfaService.beginEnrollment(user.getUserId(), user.getEmail()));
     }

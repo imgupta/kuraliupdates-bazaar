@@ -28,6 +28,9 @@ public class SellerRegistrationOtpConfigController {
     public Map<String, Object> adminSettings() { return config.get(); }
 
     @GetMapping("/admin/seller-registration/otp-settings/history")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Recent seller registration OTP settings changes", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerRegistrationOtpHistory.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authenticated administrator session required", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Administrator role required", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
     public Map<String, Object> adminHistory(@RequestParam(defaultValue = "20") int limit) {
         return Map.of("items", config.history(limit));
     }

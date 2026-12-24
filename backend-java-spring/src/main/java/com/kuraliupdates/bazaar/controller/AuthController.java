@@ -227,6 +227,8 @@ public class AuthController {
     }
 
     @GetMapping("/me/addresses")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Addresses owned by the authenticated account", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.address.AddressResponse.class))))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authenticated account session required", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
     public ResponseEntity<List<AddressResponse>> getAddresses(
             @RequestHeader(value = "Authorization", required = false) String authorization) {
         UserResponse user = authService.currentUser(bearerToken(authorization));
@@ -234,6 +236,9 @@ public class AuthController {
     }
 
     @PostMapping("/me/addresses")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Address created for the authenticated account", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.address.AddressResponse.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authenticated account session required", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Address request failed validation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
     public ResponseEntity<AddressResponse> createAddress(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @Valid @RequestBody AddressRequest request) {
@@ -242,6 +247,10 @@ public class AuthController {
     }
 
     @PutMapping("/me/addresses/{addressId}")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Updated address owned by the authenticated account", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.address.AddressResponse.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authenticated account session required", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Address not found for the authenticated account", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Address request failed validation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
     public ResponseEntity<AddressResponse> updateAddress(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String addressId,
@@ -253,6 +262,9 @@ public class AuthController {
     }
 
     @PutMapping("/me/addresses/{addressId}/default")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Default address selected for the authenticated account", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.address.AddressResponse.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authenticated account session required", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Address not found for the authenticated account", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
     public ResponseEntity<AddressResponse> setDefaultAddress(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String addressId) {
