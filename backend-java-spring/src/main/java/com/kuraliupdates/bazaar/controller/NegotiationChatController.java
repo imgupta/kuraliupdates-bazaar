@@ -62,7 +62,6 @@ public class NegotiationChatController {
     @PostMapping("/notifications/{notificationId}/read")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authenticated session required", content = @io.swagger.v3.oas.annotations.media.Content)
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Active role or notification ownership required", content = @io.swagger.v3.oas.annotations.media.Content)
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Notification not found", content = @io.swagger.v3.oas.annotations.media.Content)
     public ResponseEntity<Void> markNotificationRead(
             @PathVariable String notificationId,
             @RequestHeader(value = "X-Active-Role", defaultValue = "BUYER") String role,
