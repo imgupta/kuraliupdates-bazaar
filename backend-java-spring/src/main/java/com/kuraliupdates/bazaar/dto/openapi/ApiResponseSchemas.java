@@ -1227,7 +1227,8 @@ public final class ApiResponseSchemas {
         public BigDecimal purchaseCost;
         public BigDecimal mrp;
         public BigDecimal sellerPrice;
-        public BigDecimal quantity;
+        public BigDecimal discountPercent;
+        public BigDecimal estimatedGrossMargin;
     }
     @Schema(name = "SellerPurchaseInvoiceReviewResult", description = "Invoice review completion or inventory posting acknowledgement.")
     public static class SellerPurchaseInvoiceReviewResult {
@@ -1235,6 +1236,7 @@ public final class ApiResponseSchemas {
         public String status;
         public Integer confirmedItems;
         public Integer productsAdded;
+        public String message;
     }
     @Schema(name = "SellerCommercialTermsView", description = "Current seller commercial terms including default pricing.")
     public static class SellerCommercialTermsView {
