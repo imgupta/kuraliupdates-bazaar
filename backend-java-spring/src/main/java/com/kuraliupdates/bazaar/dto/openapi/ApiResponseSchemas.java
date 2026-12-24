@@ -1151,4 +1151,45 @@ public final class ApiResponseSchemas {
         public String message;
     }
 
+
+    @Schema(name = "DeliveryLocationUpdateResult")
+    public static class DeliveryLocationUpdateResult {
+        public Boolean success;
+        public String agentId;
+        public BigDecimal latitude;
+        public BigDecimal longitude;
+        public LocalDateTime updatedAt;
+        public Boolean stored;
+    }
+
+    @Schema(name = "DeliveryOrderTrackingResult")
+    public static class DeliveryOrderTrackingResult {
+        public Boolean success;
+        public String orderId;
+        public String status;
+        public BigDecimal buyerLatitude;
+        public BigDecimal buyerLongitude;
+        public String buyerAddress;
+        public String buyerLocality;
+        public String sellerName;
+        public String sellerAddress;
+        public String sellerLocality;
+        public BigDecimal sellerLatitude;
+        public BigDecimal sellerLongitude;
+        @Schema(description = "Only returned to the authenticated buyer at the handover stage")
+        public String deliveryOtp;
+        public String agentId;
+        public String agentName;
+        public String agentVehicleType;
+        public String agentVehicleNumber;
+        @Schema(description = "Only present while live tracking is active")
+        public String agentPhone;
+        @Schema(description = "Only present while live tracking is active")
+        public BigDecimal agentLatitude;
+        @Schema(description = "Only present while live tracking is active")
+        public BigDecimal agentLongitude;
+        @Schema(description = "Only present while live tracking is active")
+        public LocalDateTime agentLocationUpdatedAt;
+    }
+
 }
