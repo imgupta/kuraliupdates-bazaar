@@ -6,7 +6,7 @@ import { API_BASE_URL } from '../http/apiConfig';
 export const dailyHelpProviderApi = {
   async getDailyHelpProfessionalSlots(professionalId: string, date: string): Promise<DailyHelpSlot[]> {
       try {
-        const token = localStorage.getItem('kurali_auth_token');
+        const token = '';
         const res = await fetch(`${API_BASE_URL}/daily-help/professionals/${encodeURIComponent(professionalId)}/slots?date=${encodeURIComponent(date)}`, {
           headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         });
@@ -20,7 +20,7 @@ export const dailyHelpProviderApi = {
 
   async createDailyHelpProfessionalSlot(professionalId: string, slotDate: string, startTime: string, endTime: string): Promise<DailyHelpSlot | null> {
       try {
-        const token = localStorage.getItem('kurali_auth_token');
+        const token = '';
         const res = await fetch(`${API_BASE_URL}/daily-help/professionals/${encodeURIComponent(professionalId)}/slots`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -37,7 +37,7 @@ export const dailyHelpProviderApi = {
 
   async cancelDailyHelpProfessionalSlot(professionalId: string, slotId: string): Promise<DailyHelpSlot | null> {
       try {
-        const token = localStorage.getItem('kurali_auth_token');
+        const token = '';
         const res = await fetch(`${API_BASE_URL}/daily-help/professionals/${encodeURIComponent(professionalId)}/slots/${encodeURIComponent(slotId)}`, {
           method: 'DELETE',
           headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -52,8 +52,8 @@ export const dailyHelpProviderApi = {
     },
 
   async registerDailyHelpProfessional(payload: DailyHelpProfessionalRegistrationRequest): Promise<DailyHelpProfessional | null> {
-      const token = localStorage.getItem('kurali_auth_token');
-      if (!token) throw new Error('Your session has expired. Sign in again before creating a Daily Help profile.');
+      const token = '';
+
       const res = await fetch(`${API_BASE_URL}/daily-help/professionals/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` },
@@ -66,7 +66,7 @@ export const dailyHelpProviderApi = {
 
   async getDailyHelpProfessionalByPhone(phone: string): Promise<DailyHelpProfessional | null> {
       try {
-        const token = localStorage.getItem('kurali_auth_token');
+        const token = '';
         const res = await fetch(`${API_BASE_URL}/daily-help/professionals/by-phone/${encodeURIComponent(phone)}`, {
           headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         });
@@ -84,7 +84,7 @@ export const dailyHelpProviderApi = {
       locality?: string
     ): Promise<DailyHelpProfessional | null> {
       try {
-        const token = localStorage.getItem('kurali_auth_token');
+        const token = '';
         const res = await fetch(`${API_BASE_URL}/daily-help/professionals/${encodeURIComponent(professionalId)}/availability`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -100,7 +100,7 @@ export const dailyHelpProviderApi = {
 
   async getDailyHelpProfessionalAvailableJobs(professionalId: string): Promise<DailyHelpBooking[]> {
       try {
-        const token = localStorage.getItem('kurali_auth_token');
+        const token = '';
         const res = await fetch(`${API_BASE_URL}/daily-help/professionals/${encodeURIComponent(professionalId)}/jobs/available`, {
           headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         });
@@ -114,7 +114,7 @@ export const dailyHelpProviderApi = {
 
   async acceptDailyHelpJob(professionalId: string, bookingId: string): Promise<DailyHelpBooking | null> {
       try {
-        const token = localStorage.getItem('kurali_auth_token');
+        const token = '';
         const res = await fetch(`${API_BASE_URL}/daily-help/professionals/${encodeURIComponent(professionalId)}/jobs/${encodeURIComponent(bookingId)}/accept`, {
           method: 'POST',
           headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -129,7 +129,7 @@ export const dailyHelpProviderApi = {
 
   async getDailyHelpProfessionalJobs(professionalId: string): Promise<DailyHelpBooking[]> {
       try {
-        const token = localStorage.getItem('kurali_auth_token');
+        const token = '';
         const res = await fetch(`${API_BASE_URL}/daily-help/professionals/${encodeURIComponent(professionalId)}/jobs`, {
           headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         });
@@ -143,7 +143,7 @@ export const dailyHelpProviderApi = {
 
   async getDailyHelpProfessionalEarnings(professionalId: string): Promise<DailyHelpProfessionalEarnings | null> {
       try {
-        const token = localStorage.getItem('kurali_auth_token');
+        const token = '';
         const res = await fetch(`${API_BASE_URL}/daily-help/professionals/${encodeURIComponent(professionalId)}/earnings`, {
           headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         });
@@ -157,7 +157,7 @@ export const dailyHelpProviderApi = {
 
   async updateDailyHelpBookingStatus(bookingId: string, professionalId: string, status: 'ARRIVING' | 'READY_TO_START'): Promise<DailyHelpBooking | null> {
       try {
-        const token = localStorage.getItem('kurali_auth_token');
+        const token = '';
         const res = await fetch(`${API_BASE_URL}/daily-help/bookings/${encodeURIComponent(bookingId)}/status`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -173,7 +173,7 @@ export const dailyHelpProviderApi = {
 
   async startDailyHelpBooking(bookingId: string, professionalId: string, otp: string): Promise<DailyHelpBooking | null> {
       try {
-        const token = localStorage.getItem('kurali_auth_token');
+        const token = '';
         const res = await fetch(`${API_BASE_URL}/daily-help/bookings/${encodeURIComponent(bookingId)}/start`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -189,7 +189,7 @@ export const dailyHelpProviderApi = {
 
   async completeDailyHelpBooking(bookingId: string, professionalId: string, payload: { otp?: string; overrideReason?: string }): Promise<DailyHelpBooking | null> {
       try {
-        const token = localStorage.getItem('kurali_auth_token');
+        const token = '';
         const res = await fetch(`${API_BASE_URL}/daily-help/bookings/${encodeURIComponent(bookingId)}/complete`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },

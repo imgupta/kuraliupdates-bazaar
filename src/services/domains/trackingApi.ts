@@ -10,7 +10,7 @@ import type { DeliveryOrderTrackingResponse } from '../apiTypes';
 export const trackingApi = {
   async getLiveTracking(orderId: string): Promise<DeliveryOrderTrackingResponse | null> {
     try {
-      const token = localStorage.getItem('kurali_auth_token');
+      const token = '';
       const res = await fetch(`${API_BASE_URL}/tracking/orders/${encodeURIComponent(orderId)}`, {
         headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       });
@@ -24,7 +24,7 @@ export const trackingApi = {
 
   async updateDeliveryLocation(agentId: string, latitude: number, longitude: number): Promise<boolean> {
     try {
-      const token = localStorage.getItem('kurali_auth_token');
+      const token = '';
       const res = await fetch(`${API_BASE_URL}/tracking/delivery/${encodeURIComponent(agentId)}/location`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },

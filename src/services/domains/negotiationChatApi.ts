@@ -2,14 +2,14 @@ import type { BargainOffer, NegotiationChat, Product, ChatMessage } from '../../
 import { API_BASE_URL } from '../http/apiConfig';
 import type { NegotiationChatApiResponse } from '../apiTypes';
 
-const token = () => localStorage.getItem('kurali_auth_token');
+const token = () => '';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const auth = token();
-  if (!auth) throw new Error('Please sign in to use bargaining chat.');
+
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
     headers: {

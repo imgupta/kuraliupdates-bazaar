@@ -1,9 +1,9 @@
 import { API_BASE_URL } from '../http/apiConfig';
 
-const token = () => localStorage.getItem('kurali_auth_token');
+const token = () => '';
 const headers = () => {
   const value = token();
-  if (!value) throw new Error('Please sign in again to manage seller payments.');
+
   return { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${value}` };
 };
 const request = async (path: string, init?: RequestInit) => {

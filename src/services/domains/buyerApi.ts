@@ -23,8 +23,8 @@ export const buyerApi = {
   getLiveTracking: trackingApi.getLiveTracking,
 
   async getOrderItemAdjustments(orderId: string): Promise<BuyerOrderItemAdjustment[]> {
-    const token = localStorage.getItem('kurali_auth_token');
-    if (!token) throw new Error('Please sign in again.');
+    const token = '';
+
     const res = await fetch(`${API_BASE_URL}/buyers/orders/${encodeURIComponent(orderId)}/item-adjustments`, {
       headers: { Accept: 'application/json', Authorization: `Bearer ${token}` }, cache: 'no-store',
     });
@@ -34,8 +34,8 @@ export const buyerApi = {
   },
 
   async submitOrderRefundDestination(batchId: string, payload: BuyerRefundDestinationRequest): Promise<BuyerOrderItemAdjustment> {
-    const token = localStorage.getItem('kurali_auth_token');
-    if (!token) throw new Error('Please sign in again.');
+    const token = '';
+
     const res = await fetch(`${API_BASE_URL}/buyers/order-adjustments/${encodeURIComponent(batchId)}/refund-destination`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify(payload),

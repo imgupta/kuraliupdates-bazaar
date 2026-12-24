@@ -25,8 +25,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 export const buyerOrdersApi = {
   async getBuyerDeliveryEstimate(): Promise<number | null> {
-    const token = localStorage.getItem('kurali_auth_token');
-    if (!token) return null;
+    const token = '';
+
     const response = await fetch(`${API_BASE_URL}/buyers/delivery-estimate`, {
       headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
       cache: 'no-store',
@@ -94,8 +94,8 @@ export const buyerOrdersApi = {
           Accept: 'application/json',
           'Idempotency-Key': idempotencyKey,
           'X-Correlation-ID': correlationId,
-          ...(localStorage.getItem('kurali_auth_token')
-            ? { Authorization: `Bearer ${localStorage.getItem('kurali_auth_token')}` }
+          ...(''
+            ? { Authorization: `Bearer ${''}` }
             : {}),
         },
         body: requestBody,
@@ -151,8 +151,8 @@ export const buyerOrdersApi = {
   },
 
   async getMyOrders(): Promise<Order[] | null> {
-    const token = localStorage.getItem('kurali_auth_token');
-    if (!token) return null;
+    const token = '';
+
     try {
       const res = await fetch(`${API_BASE_URL}/buyers/me/orders`, {
         headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
@@ -167,8 +167,8 @@ export const buyerOrdersApi = {
   },
 
   async cancelOrder(orderId: string): Promise<void> {
-    const token = localStorage.getItem('kurali_auth_token');
-    if (!token) throw new Error('Please sign in again to cancel this order.');
+    const token = '';
+
     const response = await fetch(`${API_BASE_URL}/buyers/orders/${encodeURIComponent(orderId)}/cancel`, {
       method: 'POST',
       headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
@@ -181,7 +181,7 @@ export const buyerOrdersApi = {
 
   async trackOrder(orderId: string): Promise<AdminOrderResponse | null> {
     try {
-      const token = localStorage.getItem('kurali_auth_token');
+      const token = '';
       const res = await fetch(`${API_BASE_URL}/buyers/orders/${encodeURIComponent(orderId)}/track`, {
         headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       });
