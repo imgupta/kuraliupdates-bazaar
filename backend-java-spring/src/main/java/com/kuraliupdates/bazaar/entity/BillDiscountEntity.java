@@ -23,7 +23,7 @@ public class BillDiscountEntity {
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "SELLER_ID", nullable = false)
-    @io.swagger.v3.oas.annotations.media.Schema(description = "seller in the bill discount response") private SellerEntity seller;
+    private SellerEntity seller;
 
     @Column(name = "MIN_BILL_AMOUNT", nullable = false, precision = 10, scale = 2)
     @io.swagger.v3.oas.annotations.media.Schema(description = "min bill amount in the bill discount response") private BigDecimal minBillAmount;
