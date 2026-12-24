@@ -60,6 +60,7 @@ public class NegotiationChatController {
     }
 
     @PostMapping("/notifications/{notificationId}/read")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "204", description = "Notification marked read", content = @io.swagger.v3.oas.annotations.media.Content)
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authenticated session required", content = @io.swagger.v3.oas.annotations.media.Content)
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Active role or notification ownership required", content = @io.swagger.v3.oas.annotations.media.Content)
     public ResponseEntity<Void> markNotificationRead(
