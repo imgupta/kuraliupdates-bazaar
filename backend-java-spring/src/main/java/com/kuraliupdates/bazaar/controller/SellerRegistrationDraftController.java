@@ -16,6 +16,7 @@ public class SellerRegistrationDraftController {
     private final SellerRegistrationDraftService draftService;
 
     @GetMapping
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Saved draft or exists=false", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerRegistrationDraftView.class)))
     public Map<String, Object> get(@RequestHeader(value = "Authorization", required = false) String authorization) {
         var user = authService.requireUser(bearer(authorization));
         return draftService.get(user.getUserId());
