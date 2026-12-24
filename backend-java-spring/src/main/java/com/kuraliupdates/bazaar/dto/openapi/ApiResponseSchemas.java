@@ -1306,4 +1306,73 @@ public final class ApiResponseSchemas {
         public String refundReference;
     }
 
+    @Schema(name = "AdminPaymentDestinationRow")
+    public static class AdminPaymentDestinationRow {
+        public String destinationId;
+        public String sellerId;
+        public String storeName;
+        public String ownerName;
+        public String upiId;
+        public String payeeName;
+        public String verificationStatus;
+        public Integer active;
+        public LocalDateTime updatedAt;
+    }
+
+    @Schema(name = "AdminOrderIssueRow")
+    public static class AdminOrderIssueRow {
+        public String issueId;
+        public String orderId;
+        public String buyerEmail;
+        public String issueType;
+        public String description;
+        public String status;
+        public String priority;
+        public LocalDateTime firstResponseDueAt;
+        public LocalDateTime escalationDueAt;
+        public LocalDateTime escalatedAt;
+        public String sellerResponse;
+        public LocalDateTime sellerRespondedAt;
+        public LocalDateTime createdAt;
+        public LocalDateTime updatedAt;
+        public String sellerId;
+    }
+
+    @Schema(name = "AdminIssueStatusResult")
+    public static class AdminIssueStatusResult {
+        public String issueId;
+        public String status;
+    }
+
+    @Schema(name = "AdminComplaintSuspensionPolicy")
+    public static class AdminComplaintSuspensionPolicy {
+        public Integer threshold;
+        public String updatedBy;
+        public LocalDateTime updatedAt;
+        public Integer suspendedSellerCount;
+        public Integer unresolvedComplaintCount;
+    }
+
+    @Schema(name = "AdminComplaintSuspensionAuditRow")
+    public static class AdminComplaintSuspensionAuditRow {
+        public String auditId;
+        public Integer previousThreshold;
+        public Integer newThreshold;
+        public String changedBy;
+        public LocalDateTime changedAt;
+    }
+
+    @Schema(name = "AdminSellerCodSettingRow")
+    public static class AdminSellerCodSettingRow {
+        public String sellerId;
+        public String storeName;
+        public Integer codEnabled;
+    }
+
+    @Schema(name = "AdminSellerCodUpdateResult")
+    public static class AdminSellerCodUpdateResult {
+        public String sellerId;
+        public Boolean codEnabled;
+    }
+
 }
