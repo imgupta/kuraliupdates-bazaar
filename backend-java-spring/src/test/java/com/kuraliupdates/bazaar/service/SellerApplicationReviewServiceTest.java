@@ -24,6 +24,8 @@ class SellerApplicationReviewServiceTest {
 
     @Test
     void uploadsValidApplicationDocumentIntoQuarantineThenRecordsCleanScan() {
+        when(jdbc.queryForList(contains("SELECT APPLICATION_ID FROM SELLER_APPLICATIONS"), eq(String.class), eq("APP-1"))).thenReturn(List.of("APP-1"));
+
         byte[] pdf = "%PDF-1.7 test".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
         when(jdbc.queryForObject(contains("KU_COMPLIANCE_CONFIG"), eq(String.class), eq("SELLER_REGISTRATION_DOC_MALWARE_SCAN_ENABLED")))
                 .thenReturn("true");
@@ -44,6 +46,8 @@ class SellerApplicationReviewServiceTest {
 
     @Test
     void malwareScannerFailureLeavesDocumentInScanFailedState() {
+        when(jdbc.queryForList(contains("SELECT APPLICATION_ID FROM SELLER_APPLICATIONS"), eq(String.class), eq("APP-1"))).thenReturn(List.of("APP-1"));
+
         byte[] pdf = "%PDF-1.7 test".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
         when(jdbc.queryForObject(contains("KU_COMPLIANCE_CONFIG"), eq(String.class), any(Object[].class)))
                 .thenReturn("true");
@@ -78,6 +82,8 @@ class SellerApplicationReviewServiceTest {
 
     @Test
     void rejectsAssignmentToInactiveAdministrator() {
+        when(jdbc.queryForList(contains("SELECT APPLICATION_ID FROM SELLER_APPLICATIONS"), eq(String.class), eq("APP-1"))).thenReturn(List.of("APP-1"));
+
         when(jdbc.queryForObject(contains("IS_ADMIN=1"), eq(Integer.class), eq("inactive"))).thenReturn(0);
         ApiException error = assertThrows(ApiException.class, () -> service.assign("APP-1", "inactive", "admin"));
         assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
@@ -98,6 +104,8 @@ class SellerApplicationReviewServiceTest {
 
     @Test
     void assignmentAcceptsOnlyActiveAdministratorAndWritesActorAudit() {
+        when(jdbc.queryForList(contains("SELECT APPLICATION_ID FROM SELLER_APPLICATIONS"), eq(String.class), eq("APP-1"))).thenReturn(List.of("APP-1"));
+
         when(jdbc.queryForObject(anyString(), eq(Integer.class), eq("APP-1"))).thenReturn(1);
         when(jdbc.queryForObject(contains("IS_ADMIN=1"), eq(Integer.class), eq("reviewer-1"))).thenReturn(1);
         when(jdbc.update(anyString(), any(Object[].class))).thenReturn(1);

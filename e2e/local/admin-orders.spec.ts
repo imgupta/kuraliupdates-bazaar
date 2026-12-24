@@ -59,7 +59,7 @@ test.beforeEach(async ({ page }) => {
       status, contentType: "application/json", body: JSON.stringify(body),
     });
 
-    if (request.method() === "GET" && path.endsWith("/auth/refresh")) return json(200, { success: true });
+    if (request.method() === "POST" && path.endsWith("/auth/refresh")) return json(200, { success: true });
     if (request.method() === "GET" && path.endsWith("/auth/me")) {
       return json(200, { authenticated: true, user: {
         userId: "LOCAL-ROOT-ADMIN", email: rootAdminEmail, name: "Local Synthetic Root Admin",
