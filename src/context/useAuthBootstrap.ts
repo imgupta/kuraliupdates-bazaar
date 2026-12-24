@@ -7,8 +7,6 @@ import {
   clearStoredAuthState,
   hasStoredAuthSession,
   persistAuthSession,
-  persistAuthToken,
-  readAuthToken,
 } from '../auth/authSessionStorage';
 
 type AuthBootstrapOptions = {
@@ -44,8 +42,7 @@ export const useAuthBootstrap = ({
     // A one-time portal handoff is validated by the dedicated exchange below.
     // Do not race it against restoration of an older browser token.
     if (!hasPortalHandoff) {
-      const savedToken = readAuthToken();
-      if (!savedToken) {
+      {
         // A cached profile without a server-issued token must never unlock a portal.
         if (hasStoredAuthSession()) {
           clearStoredAuthState();
@@ -58,13 +55,13 @@ export const useAuthBootstrap = ({
           setRegisteredRoles(['buyer']);
         }
         setAuthInitializing(false);
-      } else {
-        authApi.getMe(savedToken).then(res => {
+      }
+      {
+        authApi.getMe('').then(res => {
           if (!res.authenticated || !res.user) {
             throw new Error('Stored authentication token is no longer valid');
           }
           // Successful validation upgraded legacy bearer sessions to HttpOnly cookies.
-          persistAuthToken('__COOKIE_SESSION__');
           const u = res.user;
           const effectiveRole: UserRole = (u.role?.toLowerCase() as UserRole) || 'buyer';
           const hadStoredSession = hasStoredAuthSession();
@@ -79,7 +76,7 @@ export const useAuthBootstrap = ({
               const fromServer = Array.isArray(res.addresses)
                 ? res.addresses.map(toSavedAddress).filter((address: SavedAddress) => Boolean(address.id))
                 : [];
-              return fromServer.length > 0 ? fromServer : (prev.savedAddresses || []);
+              return fromServer;
             })(),
             addressLine1: u.addressLine1 || prev.addressLine1,
             landmark: u.landmark || prev.landmark,
@@ -118,7 +115,6 @@ export const useAuthBootstrap = ({
     const url = new URL(window.location.href);
     const code = url.searchParams.get('sso_code') || new URLSearchParams(url.hash.slice(1)).get('sso_code');
     if (!code) {
-      setAuthInitializing(false);
       return;
     }
 
@@ -171,7 +167,6 @@ export const useAuthBootstrap = ({
         isAdmin: roles.includes('admin'),
         registeredRoles: roles,
       };
-      persistAuthToken(result.token || '__COOKIE_SESSION__');
       persistAuthSession(profile);
       setUser(profile);
       setRoleState(targetRole);
@@ -198,12 +193,11 @@ export const useAuthBootstrap = ({
 
   useEffect(() => {
     if (authInitializing) return;
-    const token = readAuthToken();
-    if (!user.isSignedIn || !token) {
+    if (!user.isSignedIn) {
       setRegisteredRoles(['buyer']);
       return;
     }
-    authApi.getRegisteredRoles(token).then(roles => {
+    authApi.getRegisteredRoles('').then(roles => {
       const normalized = roles
         .map(r => r.toLowerCase() as UserRole)
         .filter(r => ['buyer', 'seller', 'delivery', 'professional', 'admin'].includes(r));

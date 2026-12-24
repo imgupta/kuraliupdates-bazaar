@@ -1,6 +1,5 @@
 import { API_BASE_URL } from './apiConfig';
 
-const COOKIE_SESSION_MARKER = '__COOKIE_SESSION__';
 const CSRF_COOKIE = '__Host-ku_csrf';
 const CSRF_HEADER = 'X-KU-CSRF';
 const DEVICE_STORAGE_KEY = 'kurali_device_id';
@@ -152,7 +151,6 @@ const releaseCrossTabRefreshLock = (): void => {
 const refreshSessionIfNeeded = async (
   originalFetch: typeof fetch,
   apiPath: string,
-  legacyToken: string | null,
 ): Promise<boolean> => {
   const now = Date.now();
   if (refreshInFlight) return refreshInFlight;
@@ -172,11 +170,6 @@ const refreshSessionIfNeeded = async (
     if (csrf) headers.set(CSRF_HEADER, csrf);
     const deviceId = readDeviceId();
     if (deviceId) headers.set(DEVICE_HEADER, deviceId);
-    // A one-time compatibility bridge lets an older localStorage bearer session
-    // be rotated into the HttpOnly cookie without exposing the new token.
-    if (legacyToken && legacyToken !== COOKIE_SESSION_MARKER) {
-      headers.set('Authorization', 'Bearer ' + legacyToken);
-    }
     const response = await originalFetch(new URL(apiPath + '/auth/refresh', window.location.origin), {
       method: 'POST',
       headers,
@@ -222,18 +215,16 @@ export const installSecureApiFetch = (): void => {
     const headers = new Headers(input instanceof Request ? input.headers : undefined);
     new Headers(init?.headers).forEach((value, key) => headers.set(key, value));
 
-    let storedToken: string | null = null;
-    try { storedToken = localStorage.getItem('kurali_auth_token'); } catch { /* storage may be blocked */ }
     const suffix = requestUrl.pathname.slice(apiPath.length) || '/';
     const skipRefresh = new Set([
       '/auth/send-otp', '/auth/verify-otp', '/auth/registration-check',
       '/auth/csrf', '/auth/refresh', '/auth/logout', '/auth/portal-handoff/redeem',
     ]);
-    if (storedToken && !skipRefresh.has(suffix)) {
-      await refreshSessionIfNeeded(originalFetch, apiPath, storedToken);
+    // Browser requests never transport bearer credentials, including stale caller headers.
+    headers.delete('Authorization');
+    if (lastSessionRefreshAt && !skipRefresh.has(suffix)) {
+      await refreshSessionIfNeeded(originalFetch, apiPath);
     }
-
-    if (storedToken === COOKIE_SESSION_MARKER) headers.delete('Authorization');
 
     const deviceId = readDeviceId();
     if (deviceId) headers.set(DEVICE_HEADER, deviceId);
