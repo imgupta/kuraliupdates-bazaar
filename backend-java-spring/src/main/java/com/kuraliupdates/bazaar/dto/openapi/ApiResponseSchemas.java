@@ -658,4 +658,36 @@ public final class ApiResponseSchemas {
         @Schema(description = "Notice that draft remains inactive pending review") public String notice;
     }
 
+
+    @Schema(name = "AdminFinancialDraftResult", description = "Inactive financial configuration draft; approval is separate from activation.")
+    public static class AdminFinancialDraftResult {
+        @Schema(description = "Draft identifier") public String configurationId;
+        @Schema(description = "Financial configuration category") public String configurationType;
+        @Schema(description = "DRAFT on creation") public String reviewStatus;
+        @Schema(description = "Whether professional review approved the draft") public Boolean approved;
+        @Schema(description = "Whether the configuration is active") public Boolean active;
+    }
+
+    @Schema(name = "AdminSellerTaxProfileDraftResult", description = "Inactive seller tax profile version; no tax treatment is activated by this response.")
+    public static class AdminSellerTaxProfileDraftResult {
+        @Schema(description = "Tax profile version identifier") public String profileVersionId;
+        @Schema(description = "Seller identifier") public String sellerId;
+        @Schema(description = "Requested seller tax regime") public String taxRegime;
+        @Schema(description = "DRAFT on creation") public String reviewStatus;
+        @Schema(description = "Approval state") public Boolean approved;
+        @Schema(description = "Activation state") public Boolean active;
+        @Schema(description = "Explanation of inactive draft behavior") public String notice;
+    }
+
+    @Schema(name = "AdminFinancialDecisionResult", description = "Financial draft review decision; approval does not activate rules.")
+    public static class AdminFinancialDecisionResult {
+        @Schema(description = "Reviewed draft identifier") public String configurationId;
+        @Schema(description = "Financial configuration category") public String configurationType;
+        @Schema(description = "APPROVED or REJECTED") public String reviewStatus;
+        @Schema(description = "Approval state") public Boolean approved;
+        @Schema(description = "Activation state; remains false") public Boolean active;
+        @Schema(description = "True only when repeating an already recorded decision") public Boolean idempotentReplay;
+        @Schema(description = "Inactive rule explanation on a new decision") public String notice;
+    }
+
 }
