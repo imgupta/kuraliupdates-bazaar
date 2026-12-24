@@ -246,7 +246,13 @@ export const adminApi = {
       try {
         const res = await fetch(`${API_BASE_URL}/admin/analytics/demand-trends`, { headers: adminAuthHeaders() });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return await res.json();
+        const data = await res.json();
+        if (!data || Array.isArray(data) || typeof data !== 'object' ||
+            !Array.isArray(data.categories) || !Array.isArray(data.localities)) {
+          console.warn('Backend getAdminAnalytics returned an invalid analytics projection');
+          return null;
+        }
+        return data;
       } catch (err) {
         console.warn('Backend getAdminAnalytics failed:', err);
         return null;
