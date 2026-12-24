@@ -156,10 +156,10 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
     if (!/^\d{4}$/.test(pickupOtp) || pickupSubmitting) return;
     setPickupSubmitting(true);
     try {
-      const token = localStorage.getItem('kurali_auth_token');
+      const token = '';
       const response = await fetch(`${API_BASE_URL}/buyers/orders/${encodeURIComponent(trackingOrderId)}/confirm-pickup`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json',  },
         body: JSON.stringify({ otp: pickupOtp }),
       });
       const body = await response.json().catch(() => ({}));

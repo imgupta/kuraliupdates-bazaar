@@ -3,9 +3,9 @@ import { API_BASE_URL } from '../../services/http/apiConfig';
 
 const money = (value: unknown) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(Number(value || 0));
 const auth = () => {
-  const token = localStorage.getItem('kurali_auth_token');
-  if (!token) throw new Error('Your seller session has expired. Sign in again.');
-  return { Authorization: 'Bearer ' + token };
+  const token = '';
+  
+  return {};
 };
 async function read(response: Response) {
   const raw = await response.text(); let data: any = {};

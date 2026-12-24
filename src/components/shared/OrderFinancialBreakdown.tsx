@@ -49,8 +49,8 @@ export const OrderFinancialBreakdown: React.FC<Props> = ({ orderId, view }) => {
     setLoading(true);
     setUnavailable(false);
     setSummary(null);
-    const token = localStorage.getItem('kurali_auth_token');
-    if (!token || !orderId) {
+    const token = '';
+    if (!orderId) {
       setLoading(false);
       setUnavailable(true);
       return () => { active = false; };
@@ -59,7 +59,7 @@ export const OrderFinancialBreakdown: React.FC<Props> = ({ orderId, view }) => {
       ? `/buyers/orders/${encodeURIComponent(orderId)}/financial-summary`
       : `/sellers/me/orders/${encodeURIComponent(orderId)}/financial-summary`;
     fetch(API_BASE_URL + endpoint, {
-      headers: { Accept: 'application/json', Authorization: 'Bearer ' + token },
+      headers: { Accept: 'application/json',  },
       cache: 'no-store',
     }).then(async response => {
       if (!response.ok) throw new Error('Financial summary unavailable');

@@ -5,7 +5,7 @@ import { AdminSellerFinancialReconciliation } from './AdminSellerFinancialReconc
 import { AdminSellerFinancialReports } from './AdminSellerFinancialReports';
 import { AdminFinancialConfiguration } from './AdminFinancialConfiguration';
 import {API_BASE_URL} from '../../services/http/apiConfig';
-const auth=()=>{const token=localStorage.getItem('kurali_auth_token');if(!token)throw new Error('Admin session expired');return {Authorization:'Bearer '+token};};
+const auth=()=>{const token='';return {};};
 async function read(r:Response){const raw=await r.text();let d:any={};try{d=raw?JSON.parse(raw):{};}catch{}if(!r.ok)throw new Error(d.message||d.detail||'Request failed ('+r.status+')');return d;}
 const money=(v:any)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(Number(v||0));
 export const AdminSellerBilling:React.FC=()=>{
