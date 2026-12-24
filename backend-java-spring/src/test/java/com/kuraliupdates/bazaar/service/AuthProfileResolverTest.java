@@ -39,20 +39,11 @@ class AuthProfileResolverTest {
     }
 
     @Test
-    void deliveryEmailFallbackIsOnlyAllowedForLegacyUnlinkedProfiles() {
-        UserEntity user = UserEntity.builder()
-                .userId("user-1")
-                .email("rider@example.com")
-                .build();
-        DeliveryAgentEntity legacy = DeliveryAgentEntity.builder()
-                .agentId("agent-legacy")
-                .email("rider@example.com")
-                .userId(null)
-                .build();
+    void deliveryEmailCannotGrantUnlinkedProfileOwnership() {
+        UserEntity user = UserEntity.builder().userId("user-1").email("rider@example.com").build();
         when(deliveryAgentRepository.findByUserId("user-1")).thenReturn(Optional.empty());
-        when(deliveryAgentRepository.findByEmailIgnoreCase("rider@example.com")).thenReturn(Optional.of(legacy));
-
-        assertSame(legacy, AuthProfileResolver.findDeliveryProfile(user, deliveryAgentRepository).orElseThrow());
+        assertTrue(AuthProfileResolver.findDeliveryProfile(user, deliveryAgentRepository).isEmpty());
+        verifyNoMoreInteractions(deliveryAgentRepository);
     }
 
     @Test
@@ -64,30 +55,19 @@ class AuthProfileResolverTest {
     }
 
     @Test
-    void sellerContactFallbackCannotResolveAProfileLinkedToAnotherAccount() {
-        UserEntity user = UserEntity.builder().userId("user-1")
-                .email("same@example.com").phone("9876543210").build();
-        SellerEntity linkedToOtherAccount = SellerEntity.builder().sellerId("seller-other")
-                .userId("user-2").email("same@example.com").phone("9876543210").build();
+    void sellerContactCannotResolveAnotherAccount() {
+        UserEntity user = UserEntity.builder().userId("user-1").email("same@example.com").phone("9876543210").build();
         when(sellerRepository.findByUserId("user-1")).thenReturn(Optional.empty());
-        when(sellerRepository.findByEmailIgnoreCase("same@example.com"))
-                .thenReturn(Optional.of(linkedToOtherAccount));
-        when(sellerRepository.findByPhone("9876543210")).thenReturn(Optional.of(linkedToOtherAccount));
-
         assertTrue(AuthProfileResolver.findSellerProfile(user, sellerRepository).isEmpty());
+        verifyNoMoreInteractions(sellerRepository);
     }
 
     @Test
-    void sellerContactFallbackStillResolvesAnUnlinkedLegacyProfile() {
-        UserEntity user = UserEntity.builder().userId("user-1")
-                .email("legacy@example.com").phone("9876543210").build();
-        SellerEntity legacy = SellerEntity.builder().sellerId("seller-legacy")
-                .userId(null).email("legacy@example.com").build();
+    void sellerEmailCannotGrantUnlinkedProfileOwnership() {
+        UserEntity user = UserEntity.builder().userId("user-1").email("same@example.com").phone("9876543210").build();
         when(sellerRepository.findByUserId("user-1")).thenReturn(Optional.empty());
-        when(sellerRepository.findByEmailIgnoreCase("legacy@example.com")).thenReturn(Optional.of(legacy));
-
-        assertSame(legacy, AuthProfileResolver.findSellerProfile(user, sellerRepository).orElseThrow());
-        verify(sellerRepository, never()).findByPhone(anyString());
+        assertTrue(AuthProfileResolver.findSellerProfile(user, sellerRepository).isEmpty());
+        verifyNoMoreInteractions(sellerRepository);
     }
 
     @Test
@@ -99,26 +79,19 @@ class AuthProfileResolverTest {
     }
 
     @Test
-    void dailyHelpPhoneFallbackAcceptsOnlyUnlinkedLegacyProfiles() {
+    void dailyHelpPhoneCannotGrantUnlinkedProfileOwnership() {
         UserEntity user = UserEntity.builder().userId("user-1").phone("9876543210").build();
-        DailyHelpProfessionalEntity legacy = DailyHelpProfessionalEntity.builder()
-                .professionalId("professional-legacy").userId(null).phone("9876543210").build();
         when(dailyHelpProfessionalRepository.findByUserId("user-1")).thenReturn(Optional.empty());
-        when(dailyHelpProfessionalRepository.findByPhone("9876543210")).thenReturn(Optional.of(legacy));
-
-        assertSame(legacy, AuthProfileResolver.findProfessionalProfile(user, dailyHelpProfessionalRepository).orElseThrow());
+        assertTrue(AuthProfileResolver.findProfessionalProfile(user, dailyHelpProfessionalRepository).isEmpty());
+        verifyNoMoreInteractions(dailyHelpProfessionalRepository);
     }
 
     @Test
-    void dailyHelpPhoneFallbackCannotResolveAProfileLinkedToAnotherAccount() {
+    void dailyHelpPhoneCannotResolveAnotherAccount() {
         UserEntity user = UserEntity.builder().userId("user-1").phone("9876543210").build();
-        DailyHelpProfessionalEntity linkedToOtherAccount = DailyHelpProfessionalEntity.builder()
-                .professionalId("professional-other").userId("user-2").phone("9876543210").build();
         when(dailyHelpProfessionalRepository.findByUserId("user-1")).thenReturn(Optional.empty());
-        when(dailyHelpProfessionalRepository.findByPhone("9876543210"))
-                .thenReturn(Optional.of(linkedToOtherAccount));
-
         assertTrue(AuthProfileResolver.findProfessionalProfile(user, dailyHelpProfessionalRepository).isEmpty());
+        verifyNoMoreInteractions(dailyHelpProfessionalRepository);
     }
 
     @Test
@@ -130,14 +103,11 @@ class AuthProfileResolverTest {
     }
 
     @Test
-    void sellerPhoneFallbackStillResolvesAnUnlinkedLegacyProfile() {
-        UserEntity user = UserEntity.builder().userId("user-1").phone("9876543210").build();
-        SellerEntity legacy = SellerEntity.builder().sellerId("seller-phone-legacy")
-                .userId(null).phone("9876543210").build();
+    void sellerPhoneCannotGrantUnlinkedProfileOwnership() {
+        UserEntity user = UserEntity.builder().userId("user-1").email("same@example.com").phone("9876543210").build();
         when(sellerRepository.findByUserId("user-1")).thenReturn(Optional.empty());
-        when(sellerRepository.findByPhone("9876543210")).thenReturn(Optional.of(legacy));
-
-        assertSame(legacy, AuthProfileResolver.findSellerProfile(user, sellerRepository).orElseThrow());
+        assertTrue(AuthProfileResolver.findSellerProfile(user, sellerRepository).isEmpty());
+        verifyNoMoreInteractions(sellerRepository);
     }
 
     @Test
