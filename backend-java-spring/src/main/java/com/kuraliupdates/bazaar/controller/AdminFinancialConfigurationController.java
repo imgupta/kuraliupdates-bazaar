@@ -19,6 +19,7 @@ public class AdminFinancialConfigurationController {
     private final AdminFinancialConfigurationService configuration;
 
     @GetMapping
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Read-only financial configuration directory; approval does not activate rules", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminFinancialConfigurationDirectory.class)))
     public Map<String,Object> list(Authentication actor) {
         requireAdmin(actor);
         return configuration.list();
@@ -26,6 +27,7 @@ public class AdminFinancialConfigurationController {
 
     @PostMapping("/delivery-commission")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Configured delivery commission rate", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminDeliveryCommissionResult.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Configured delivery commission rate for future order snapshots", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminDeliveryCommissionResult.class)))
     public Map<String,Object> configureDeliveryCommission(@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Delivery commission rate with audit reason and evidence reference", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AdminDeliveryCommissionUpdate.class))) @RequestBody Map<String,Object> request,
             Authentication actor) {
         requireAdmin(actor);
