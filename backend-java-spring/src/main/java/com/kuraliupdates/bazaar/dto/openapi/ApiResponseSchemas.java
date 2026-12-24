@@ -690,4 +690,176 @@ public final class ApiResponseSchemas {
         @Schema(description = "Inactive rule explanation on a new decision") public String notice;
     }
 
+
+    @Schema(name = "AdminTaxRuleRow", description = "Uppercase JDBC column labels from the financial configuration directory.")
+    public static class AdminTaxRuleRow {
+        @Schema(description = "tax rule id") public String TAX_RULE_ID;
+        @Schema(description = "tax category code") public String TAX_CATEGORY_CODE;
+        @Schema(description = "charge code") public String CHARGE_CODE;
+        @Schema(description = "component type") public String COMPONENT_TYPE;
+        @Schema(description = "supply type") public String SUPPLY_TYPE;
+        @Schema(description = "tax applicability") public String TAX_APPLICABILITY;
+        @Schema(description = "tax rate") public BigDecimal TAX_RATE;
+        @Schema(description = "price mode") public String PRICE_MODE;
+        @Schema(description = "jurisdiction mode") public String JURISDICTION_MODE;
+        @Schema(description = "effective from") public LocalDate EFFECTIVE_FROM;
+        @Schema(description = "effective to") public LocalDate EFFECTIVE_TO;
+        @Schema(description = "approved") public Integer APPROVED;
+        @Schema(description = "active") public Integer ACTIVE;
+        @Schema(description = "review status") public String REVIEW_STATUS;
+        @Schema(description = "change reason") public String CHANGE_REASON;
+        @Schema(description = "evidence reference") public String EVIDENCE_REFERENCE;
+        @Schema(description = "approved by") public String APPROVED_BY;
+        @Schema(description = "approved at") public LocalDateTime APPROVED_AT;
+        @Schema(description = "created by") public String CREATED_BY;
+        @Schema(description = "created at") public LocalDateTime CREATED_AT;
+    }
+
+    @Schema(name = "AdminBuyerFeeRuleRow", description = "Uppercase JDBC column labels from the financial configuration directory.")
+    public static class AdminBuyerFeeRuleRow {
+        @Schema(description = "rule id") public String RULE_ID;
+        @Schema(description = "scope") public String SCOPE;
+        @Schema(description = "scope reference") public String SCOPE_REFERENCE;
+        @Schema(description = "fee model") public String FEE_MODEL;
+        @Schema(description = "fee value") public BigDecimal FEE_VALUE;
+        @Schema(description = "fee basis") public String FEE_BASIS;
+        @Schema(description = "tax category code") public String TAX_CATEGORY_CODE;
+        @Schema(description = "effective from") public LocalDate EFFECTIVE_FROM;
+        @Schema(description = "effective to") public LocalDate EFFECTIVE_TO;
+        @Schema(description = "approved") public Integer APPROVED;
+        @Schema(description = "active") public Integer ACTIVE;
+        @Schema(description = "review status") public String REVIEW_STATUS;
+        @Schema(description = "change reason") public String CHANGE_REASON;
+        @Schema(description = "evidence reference") public String EVIDENCE_REFERENCE;
+        @Schema(description = "approved by") public String APPROVED_BY;
+        @Schema(description = "approved at") public LocalDateTime APPROVED_AT;
+        @Schema(description = "updated by") public String UPDATED_BY;
+        @Schema(description = "updated at") public LocalDateTime UPDATED_AT;
+    }
+
+    @Schema(name = "AdminSellerFeeRuleRow", description = "Uppercase JDBC column labels from the financial configuration directory.")
+    public static class AdminSellerFeeRuleRow {
+        @Schema(description = "rule id") public String RULE_ID;
+        @Schema(description = "seller id") public String SELLER_ID;
+        @Schema(description = "fee model") public String FEE_MODEL;
+        @Schema(description = "fee value") public BigDecimal FEE_VALUE;
+        @Schema(description = "effective from") public LocalDate EFFECTIVE_FROM;
+        @Schema(description = "active") public Integer ACTIVE;
+        @Schema(description = "approved") public Integer APPROVED;
+        @Schema(description = "review status") public String REVIEW_STATUS;
+        @Schema(description = "change reason") public String CHANGE_REASON;
+        @Schema(description = "evidence reference") public String EVIDENCE_REFERENCE;
+        @Schema(description = "approved by") public String APPROVED_BY;
+        @Schema(description = "approved at") public LocalDateTime APPROVED_AT;
+        @Schema(description = "updated by") public String UPDATED_BY;
+        @Schema(description = "updated at") public LocalDateTime UPDATED_AT;
+    }
+
+    @Schema(name = "AdminSellerTaxProfileRow", description = "Uppercase JDBC column labels from the financial configuration directory.")
+    public static class AdminSellerTaxProfileRow {
+        @Schema(description = "profile version id") public String PROFILE_VERSION_ID;
+        @Schema(description = "seller id") public String SELLER_ID;
+        @Schema(description = "store name") public String STORE_NAME;
+        @Schema(description = "tax regime") public String TAX_REGIME;
+        @Schema(description = "legal name") public String LEGAL_NAME;
+        @Schema(description = "state code") public String STATE_CODE;
+        @Schema(description = "place of supply") public String PLACE_OF_SUPPLY;
+        @Schema(description = "effective from") public LocalDate EFFECTIVE_FROM;
+        @Schema(description = "effective to") public LocalDate EFFECTIVE_TO;
+        @Schema(description = "approved") public Integer APPROVED;
+        @Schema(description = "active") public Integer ACTIVE;
+        @Schema(description = "review status") public String REVIEW_STATUS;
+        @Schema(description = "change reason") public String CHANGE_REASON;
+        @Schema(description = "evidence reference") public String EVIDENCE_REFERENCE;
+        @Schema(description = "created by") public String CREATED_BY;
+        @Schema(description = "created at") public LocalDateTime CREATED_AT;
+        @Schema(description = "approved by") public String APPROVED_BY;
+        @Schema(description = "approved at") public LocalDateTime APPROVED_AT;
+    }
+
+    @Schema(name = "AdminKuTaxProfileRow", description = "Uppercase JDBC column labels from the financial configuration directory.")
+    public static class AdminKuTaxProfileRow {
+        @Schema(description = "profile id") public String PROFILE_ID;
+        @Schema(description = "profile key") public String PROFILE_KEY;
+        @Schema(description = "effective from") public LocalDate EFFECTIVE_FROM;
+        @Schema(description = "effective to") public LocalDate EFFECTIVE_TO;
+        @Schema(description = "legal entity name") public String LEGAL_ENTITY_NAME;
+        @Schema(description = "registration status") public String REGISTRATION_STATUS;
+        @Schema(description = "place of supply") public String PLACE_OF_SUPPLY;
+        @Schema(description = "state code") public String STATE_CODE;
+        @Schema(description = "invoice series prefix") public String INVOICE_SERIES_PREFIX;
+        @Schema(description = "einvoice assessment") public String EINVOICE_ASSESSMENT;
+        @Schema(description = "eway bill assessment") public String EWAY_BILL_ASSESSMENT;
+        @Schema(description = "approved") public Integer APPROVED;
+        @Schema(description = "active") public Integer ACTIVE;
+        @Schema(description = "review status") public String REVIEW_STATUS;
+        @Schema(description = "change reason") public String CHANGE_REASON;
+        @Schema(description = "evidence reference") public String EVIDENCE_REFERENCE;
+        @Schema(description = "approved by") public String APPROVED_BY;
+        @Schema(description = "approved at") public LocalDateTime APPROVED_AT;
+        @Schema(description = "updated by") public String UPDATED_BY;
+        @Schema(description = "updated at") public LocalDateTime UPDATED_AT;
+    }
+
+    @Schema(name = "AdminDeliveryClassificationRow", description = "Uppercase JDBC column labels from the financial configuration directory.")
+    public static class AdminDeliveryClassificationRow {
+        @Schema(description = "classification id") public String CLASSIFICATION_ID;
+        @Schema(description = "classification key") public String CLASSIFICATION_KEY;
+        @Schema(description = "effective from") public LocalDate EFFECTIVE_FROM;
+        @Schema(description = "effective to") public LocalDate EFFECTIVE_TO;
+        @Schema(description = "supplier model") public String SUPPLIER_MODEL;
+        @Schema(description = "collector") public String COLLECTOR;
+        @Schema(description = "beneficiary") public String BENEFICIARY;
+        @Schema(description = "revenue recognition") public String REVENUE_RECOGNITION;
+        @Schema(description = "delivery price mode") public String DELIVERY_PRICE_MODE;
+        @Schema(description = "supplier reference") public String SUPPLIER_REFERENCE;
+        @Schema(description = "service tax category code") public String SERVICE_TAX_CATEGORY_CODE;
+        @Schema(description = "service classification code") public String SERVICE_CLASSIFICATION_CODE;
+        @Schema(description = "approved") public Integer APPROVED;
+        @Schema(description = "active") public Integer ACTIVE;
+        @Schema(description = "review status") public String REVIEW_STATUS;
+        @Schema(description = "change reason") public String CHANGE_REASON;
+        @Schema(description = "evidence reference") public String EVIDENCE_REFERENCE;
+        @Schema(description = "approved by") public String APPROVED_BY;
+        @Schema(description = "approved at") public LocalDateTime APPROVED_AT;
+        @Schema(description = "updated by") public String UPDATED_BY;
+        @Schema(description = "updated at") public LocalDateTime UPDATED_AT;
+    }
+
+    @Schema(name = "AdminFinancialAuditRow", description = "Uppercase JDBC column labels from the financial configuration directory.")
+    public static class AdminFinancialAuditRow {
+        @Schema(description = "audit id") public String AUDIT_ID;
+        @Schema(description = "configuration type") public String CONFIGURATION_TYPE;
+        @Schema(description = "configuration id") public String CONFIGURATION_ID;
+        @Schema(description = "action") public String ACTION;
+        @Schema(description = "actor") public String ACTOR;
+        @Schema(description = "reason") public String REASON;
+        @Schema(description = "evidence reference") public String EVIDENCE_REFERENCE;
+        @Schema(description = "safe state json") public String SAFE_STATE_JSON;
+        @Schema(description = "created at") public LocalDateTime CREATED_AT;
+    }
+
+    @Schema(name = "AdminFinancialConfigurationDirectory", description = "Read-only financial configuration directory. Approval is not activation.")
+    public static class AdminFinancialConfigurationDirectory {
+        @Schema(description = "Most recent 100 tax rules") public List<AdminTaxRuleRow> taxRules;
+        @Schema(description = "Most recent 100 buyer fee rules") public List<AdminBuyerFeeRuleRow> buyerPlatformFeeRules;
+        @Schema(description = "Most recent 100 seller fee rules") public List<AdminSellerFeeRuleRow> sellerPlatformFeeRules;
+        @Schema(description = "Most recent 100 seller tax profiles") public List<AdminSellerTaxProfileRow> sellerTaxProfiles;
+        @Schema(description = "Most recent 50 KU tax profiles") public List<AdminKuTaxProfileRow> kuTaxProfiles;
+        @Schema(description = "Most recent 50 delivery classifications") public List<AdminDeliveryClassificationRow> deliveryClassifications;
+        @Schema(description = "Most recent 100 financial audit records") public List<AdminFinancialAuditRow> audit;
+        @Schema(description = "Configured KU delivery commission rate, null when unconfigured") public BigDecimal deliveryCommissionRate;
+        @Schema(description = "CONFIGURED or UNCONFIGURED") public String deliveryCommissionStatus;
+        @Schema(description = "Financial rule activation is disabled") public Boolean activationEnabled;
+        @Schema(description = "Approval and activation notice") public String notice;
+    }
+
+    @Schema(name = "AdminDeliveryCommissionResult", description = "Delivery commission configuration result; existing order snapshots remain unchanged.")
+    public static class AdminDeliveryCommissionResult {
+        @Schema(description = "CONFIGURED") public String status;
+        @Schema(description = "Configured percentage rate") public BigDecimal rate;
+        @Schema(description = "Rate is active for future orders") public Boolean active;
+        @Schema(description = "Existing order snapshot behavior") public String notice;
+    }
+
 }
