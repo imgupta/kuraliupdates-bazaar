@@ -127,7 +127,10 @@ async function openOrdersTab(page: import("@playwright/test").Page) {
   // Native <summary> accessibility mapping differs between Chromium/Playwright
   // versions. Locate the actual summary and scope all navigation to its details.
   const marketplaceSummary = page.locator('nav[aria-label="Admin sections"] summary[aria-label="Marketplace & Merchants"]');
-  const marketplaceGroup = page.locator('nav[aria-label="Admin sections"] details').filter({ has: marketplaceSummary });
+  // Derive the parent from the already-scoped summary. A nested has locator
+  // is evaluated relative to each details element, so repeating the nav
+  // ancestor inside that locator can never match.
+  const marketplaceGroup = marketplaceSummary.locator("..");
   await expect(marketplaceSummary).toBeVisible({ timeout: 20_000 });
   if (!(await marketplaceGroup.evaluate(element => (element as HTMLDetailsElement).open))) {
     await marketplaceSummary.click();
