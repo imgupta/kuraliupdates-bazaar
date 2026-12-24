@@ -1226,3 +1226,9 @@ The administrator seller financial reconciliation detail response contains the i
 The administrator financial report summary and seller monthly invoice preview/issuance responses now have explicit projections, including the separate tax-component array and the idempotent issuance response variants. Binary proof and invoice downloads are documented as byte responses. The onboarding OTP resend and seller credit-notice acknowledgement reuse their existing service result shapes.
 
 All named response projection properties have explicit descriptions. These are documentation-only changes and do not alter serialization or database state.
+
+### C2-131 — Repository-wide response-property descriptions
+
+Native response records across address, administration, authentication, Daily Help, delivery, financial configuration, order and product domains now describe each record component. Nested analytics metrics, delivery-job items and product seller summaries are included. The shared error response describes its success flag, message, machine-readable code and timestamp. Existing directly returned seller, delivery-agent and discount response entities have source-backed field descriptions; Jackson-ignored relationships remain ignored.
+
+The operation matrix records source reconciliation for all 289 method/path rows. Generated OpenAPI and CI outcomes must still be checked on the exact PR head before merge.
