@@ -68,6 +68,7 @@ export const useAuthOperations = ({
     const displayName = params.serverUser.name || params.name || (isEmail ? trimmedEmail.split('@')[0] : 'Kurali User');
 
     const updatedUser: UserProfile = {
+      userId: params.serverUser.userId,
       email: params.serverUser.email || trimmedEmail || undefined,
       name: displayName,
       avatarUrl: params.serverUser.avatarUrl || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayName)}&backgroundColor=0284c7,f59e0b,10b981`,
@@ -140,6 +141,7 @@ export const useAuthOperations = ({
     let deliveryAgentId: string | undefined;
 
     const updatedUser: UserProfile = {
+      userId: params.serverUser.userId,
       email: trimmedEmail || undefined, name: params.serverUser.name || params.name,
       avatarUrl: params.serverUser.avatarUrl || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(params.name)}&backgroundColor=0284c7,f59e0b,10b981`,
       phone: cleanPhone || undefined, locality: params.serverUser.locality || params.locality,
