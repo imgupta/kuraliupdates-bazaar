@@ -917,13 +917,6 @@ public final class ApiResponseSchemas {
         @Schema(description = "Approval and activation notice") public String notice;
     }
 
-    @Schema(name = "AdminDeliveryCommissionResult", description = "Delivery commission configuration result; existing order snapshots remain unchanged.")
-    public static class AdminDeliveryCommissionResult {
-        @Schema(description = "CONFIGURED") public String status;
-        @Schema(description = "Configured percentage rate") public BigDecimal rate;
-        @Schema(description = "Rate is active for future orders") public Boolean active;
-        @Schema(description = "Existing order snapshot behavior") public String notice;
-    }
 
 
 
