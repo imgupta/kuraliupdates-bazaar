@@ -1183,3 +1183,11 @@ Seller direct-payment destination updates, complaint responses, payment decision
 ### C2 response-contract reconciliation (38 operations)
 
 The seller purchase-invoice/commercial, seller payment/complaint, administrator payment-destination, order financial-summary and negotiation route families have source-audited explicit success projections. Negotiation notification acknowledgement returns 204 without a response body. Purchase-invoice upload documents 503 with the standard ErrorResponse envelope when malware scanning is unavailable. Authentication/authorization filter responses are intentionally documented without an assumed JSON body. See [C2 operation matrix](C2-OPERATION-CONTRACT-MATRIX.md) and C2-136 in the cleanup plan for route-level status/schema evidence.
+
+### C2 — Diagnostics, health and seller application audit response projections
+
+- `GET /admin/diagnostics` returns `AdminDiagnosticsView` (200). The schema explicitly models database status, current-admin identity lookup (boolean or `UNKNOWN`), fixed server-selected table-count aliases, individual nullable counts, failed aliases, and recent Flyway history. Probe failures remain represented in the response; the endpoint remains read-only and administrator-protected.
+- `GET /health/live` returns `SystemHealthProbe` (200), without database access. `GET /health` and `/health/ready` return the same projection with database readiness and deployment commit: 200 when the connection is valid, 503 when unavailable. SQL exception details are not exposed. Probe-specific fields are absent when not applicable.
+- `GET /admin/seller-applications/{id}/audit` returns an array of `SellerApplicationAuditRow` (200), newest first, bounded to 200 rows. A missing application returns 404. Access remains administrator-only under the existing security and MFA rules.
+
+These are documentation/schema changes to existing response payloads; no endpoint ownership, authentication, or runtime serialization behavior was changed.
