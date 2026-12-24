@@ -11,6 +11,17 @@ import java.util.Map;
 public final class ApiResponseSchemas {
     private ApiResponseSchemas() {}
 
+    @Schema(name = "SystemHealthProbe", description = "Process liveness or database readiness response; fields differ by probe.")
+    public static class SystemHealthProbe {
+        @Schema(description = "Service identifier", example = "kuraliupdates-bazaar-api") public String service;
+        @Schema(description = "UP or DEGRADED", allowableValues = {"UP", "DEGRADED"}) public String status;
+        @Schema(description = "Present only on the process liveness endpoint", example = "liveness") public String probe;
+        @Schema(description = "Render deployment commit; present only on readiness endpoints") public String commit;
+        @Schema(description = "Database readiness; omitted on liveness", allowableValues = {"UP", "UNAVAILABLE"}) public String database;
+        @Schema(description = "Unix epoch milliseconds") public Long timestamp;
+    }
+
+
     @Schema(name = "AdminDiagnosticsView", description = "Read-only database, identity, table-count and Flyway diagnostics.")
     public static class AdminDiagnosticsView {
         @Schema(description = "UTC ISO-8601 inspection timestamp") public String checkedAt;
