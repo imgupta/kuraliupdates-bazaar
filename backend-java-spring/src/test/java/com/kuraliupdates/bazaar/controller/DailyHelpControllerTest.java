@@ -58,7 +58,7 @@ class DailyHelpControllerTest {
         UserEntity user = user("9876500000", "BUYER");
         Authentication authentication = authentication(user);
         DailyHelpProfessionalResponse registered = profile("DHP-OWN", "9876500000");
-        when(dailyHelpService.registerProfessional(any())).thenReturn(registered);
+        when(dailyHelpService.registerProfessional(eq(user.getUserId()), any())).thenReturn(registered);
         when(dailyHelpService.getProfessionalByPhone("9876500000")).thenReturn(registered);
 
         var registration = new com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpProfessionalRegistrationRequest(
