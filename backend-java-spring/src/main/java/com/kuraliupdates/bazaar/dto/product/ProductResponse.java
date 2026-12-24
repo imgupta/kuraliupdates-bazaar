@@ -44,12 +44,12 @@ public record ProductResponse(
     }
 
     public record SellerSummary(
-            String sellerId,
-            String name,
-            String locality,
-            BigDecimal distanceKm,
-            BigDecimal rating,
-        BigDecimal baseDeliveryFee,
-        BigDecimal minOrderForFreeDelivery
+            @io.swagger.v3.oas.annotations.media.Schema(description = "Seller identifier in the seller summary response") String sellerId,
+            @io.swagger.v3.oas.annotations.media.Schema(description = "Name in the seller summary response") String name,
+            @io.swagger.v3.oas.annotations.media.Schema(description = "Locality in the seller summary response") String locality,
+            @io.swagger.v3.oas.annotations.media.Schema(description = "Distance in kilometers in the seller summary response") BigDecimal distanceKm,
+            @io.swagger.v3.oas.annotations.media.Schema(description = "Rating in the seller summary response") BigDecimal rating,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Base delivery fee in the seller summary response") BigDecimal baseDeliveryFee,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Minimum order value for free delivery in the seller summary response") BigDecimal minOrderForFreeDelivery
     ) {}
 }

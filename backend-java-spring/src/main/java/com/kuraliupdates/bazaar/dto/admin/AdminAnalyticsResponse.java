@@ -15,16 +15,16 @@ public record AdminAnalyticsResponse(
         @io.swagger.v3.oas.annotations.media.Schema(description = "localities in the admin analytics response response") List<LocalityMetric> localities
 ) {
     public record CategoryMetric(
-            String category,
-            long productCount,
-            long orderCount,
-            BigDecimal revenue
+            @io.swagger.v3.oas.annotations.media.Schema(description = "category in the category metric response") String category,
+            @io.swagger.v3.oas.annotations.media.Schema(description = "product count in the category metric response") long productCount,
+            @io.swagger.v3.oas.annotations.media.Schema(description = "order count in the category metric response") long orderCount,
+            @io.swagger.v3.oas.annotations.media.Schema(description = "revenue in the category metric response") BigDecimal revenue
     ) {}
 
     public record LocalityMetric(
-            String locality,
-            long sellerCount,
-            long productCount,
-            long orderCount
+            @io.swagger.v3.oas.annotations.media.Schema(description = "Locality in the locality metric response") String locality,
+            @io.swagger.v3.oas.annotations.media.Schema(description = "seller count in the locality metric response") long sellerCount,
+            @io.swagger.v3.oas.annotations.media.Schema(description = "product count in the locality metric response") long productCount,
+            @io.swagger.v3.oas.annotations.media.Schema(description = "order count in the locality metric response") long orderCount
     ) {}
 }

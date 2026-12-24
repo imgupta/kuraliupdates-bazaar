@@ -60,7 +60,7 @@ public record DeliveryJobResponse(
         );
     }
 
-    public record DeliveryJobItemResponse(String productId, String title, Integer quantity) {
+    public record DeliveryJobItemResponse(@io.swagger.v3.oas.annotations.media.Schema(description = "product id in the delivery job item response response") String productId, @io.swagger.v3.oas.annotations.media.Schema(description = "title in the delivery job item response response") String title, @io.swagger.v3.oas.annotations.media.Schema(description = "quantity in the delivery job item response response") Integer quantity) {
         private static DeliveryJobItemResponse from(OrderItemEntity item) {
             return new DeliveryJobItemResponse(
                     item.getProduct() == null ? null : item.getProduct().getProductId(),
