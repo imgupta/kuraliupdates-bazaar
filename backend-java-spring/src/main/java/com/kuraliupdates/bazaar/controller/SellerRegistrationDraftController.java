@@ -22,6 +22,7 @@ public class SellerRegistrationDraftController {
     }
 
     @PutMapping
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerRegistrationDraftResult.class)))
     public Map<String, Object> save(@RequestHeader(value = "Authorization", required = false) String authorization,
                                     @RequestBody Map<String, Object> payload) {
         var user = authService.requireUser(bearer(authorization));
@@ -30,6 +31,7 @@ public class SellerRegistrationDraftController {
     }
 
     @DeleteMapping
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AuthSuccessResult.class)))
     public Map<String, Object> delete(@RequestHeader(value = "Authorization", required = false) String authorization) {
         var user = authService.requireUser(bearer(authorization));
         draftService.delete(user.getUserId());
