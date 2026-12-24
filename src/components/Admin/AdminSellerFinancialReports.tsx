@@ -22,13 +22,13 @@ export const AdminSellerFinancialReports: React.FC = () => {
 
   const load = async () => {
     if (!from || !to || to < from) { setError('Choose a valid report date range.'); return; }
-    const token = localStorage.getItem('kurali_auth_token');
-    if (!token) { setError('Admin session expired. Sign in again.'); return; }
+    const token = '';
+    
     setBusy(true); setError('');
     try {
       const params = new URLSearchParams({ from, to });
       const result = await read(await fetch(API_BASE_URL + '/admin/seller-financial-reports/summary?' + params.toString(), {
-        headers: { Authorization: 'Bearer ' + token }, cache: 'no-store',
+        headers: {  }, cache: 'no-store',
       }));
       setReport(result);
     } catch (e: any) { setError(e.message || 'Unable to load financial report.'); }

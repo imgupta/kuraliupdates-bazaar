@@ -6,8 +6,6 @@ import { toSavedAddress, type SavedAddress } from '../entities/address';
 import {
   clearStoredAuthState,
   persistAuthSession,
-  persistAuthToken,
-  readAuthToken,
 } from '../auth/authSessionStorage';
 
 type AuthOperationsOptions = {
@@ -63,28 +61,20 @@ export const useAuthOperations = ({
     const trimmedEmail = isEmail ? rawId.toLowerCase() : (params.email?.trim().toLowerCase() || '');
     const cleanPhone = !isEmail ? rawId : (params.phone?.trim() || '');
 
-    const existingSeller = sellers.find(
-      s => (trimmedEmail && s.email.toLowerCase() === trimmedEmail) ||
-           (cleanPhone && s.phone.replace(/\D/g, '') === cleanPhone.replace(/\D/g, ''))
-    );
-    const existingAgent = deliveryAgents.find(
-      a => (trimmedEmail && (a.email || '').toLowerCase() === trimmedEmail) ||
-           (cleanPhone && a.phone.replace(/\D/g, '') === cleanPhone.replace(/\D/g, ''))
-    );
-
     const serverRole = (params.serverUser.role?.toLowerCase() as UserRole) || 'buyer';
     const effectiveRole: UserRole = Number(params.serverUser.isAdmin) === 1 || serverRole === 'admin'
       ? 'admin'
       : serverRole;
-    const displayName = params.serverUser.name || params.name || existingSeller?.ownerName || existingAgent?.name || (isEmail ? trimmedEmail.split('@')[0] : 'Kurali User');
+    const displayName = params.serverUser.name || params.name || (isEmail ? trimmedEmail.split('@')[0] : 'Kurali User');
 
     const updatedUser: UserProfile = {
+      userId: params.serverUser.userId,
       email: params.serverUser.email || trimmedEmail || undefined,
       name: displayName,
       avatarUrl: params.serverUser.avatarUrl || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayName)}&backgroundColor=0284c7,f59e0b,10b981`,
       phone: params.serverUser.phone || cleanPhone || undefined,
-      locality: params.serverUser.locality || params.locality || existingSeller?.locality || existingAgent?.currentLocality || 'Main Bazaar & Clock Tower',
-      address: params.serverUser.address || params.address || existingSeller?.address || '',
+      locality: params.serverUser.locality || params.locality || 'Main Bazaar & Clock Tower',
+      address: params.serverUser.address || params.address || '',
       addressLine1: params.serverUser.addressLine1 || undefined,
       landmark: params.serverUser.landmark || undefined,
       formattedAddress: params.serverUser.formattedAddress || undefined,
@@ -93,16 +83,9 @@ export const useAuthOperations = ({
       longitude: params.serverUser.longitude ?? undefined,
       // The verify-OTP response already carries UserResponse.addresses. Use it immediately,
       // and retain same-account client addresses when older data is not in the backend yet.
-      savedAddresses: (() => {
-        const fromServer = Array.isArray(params.serverUser.addresses)
-          ? params.serverUser.addresses.map(toSavedAddress).filter((address: SavedAddress) => Boolean(address.id))
-          : [];
-        const sameAccount = (user.email || '').toLowerCase() === (params.serverUser.email || trimmedEmail || '').toLowerCase()
-          || Boolean(cleanPhone && (user.phone || '').replace(/\D/g, '') === cleanPhone.replace(/\D/g, ''));
-        return fromServer.length > 0 ? fromServer : (sameAccount ? user.savedAddresses || [] : []);
-      })(),
-      sellerId: existingSeller?.id,
-      deliveryAgentId: existingAgent?.id,
+      savedAddresses: Array.isArray(params.serverUser.addresses) ? params.serverUser.addresses.map(toSavedAddress).filter((address: SavedAddress) => Boolean(address.id)) : [],
+      sellerId: params.serverUser.sellerId,
+      deliveryAgentId: params.serverUser.deliveryAgentId,
       role: effectiveRole,
       isSignedIn: true,
       phoneVerified: Boolean(params.serverUser.phone),
@@ -114,8 +97,7 @@ export const useAuthOperations = ({
     setUser(updatedUser);
     setRoleState(effectiveRole);
     persistAuthSession(updatedUser);
-    persistAuthToken(params.token || '__COOKIE_SESSION__');
-    refreshBuyerAddresses(params.token || '__COOKIE_SESSION__', updatedUser.email);
+    refreshBuyerAddresses('', updatedUser.email);
 
     return {
       success: true,
@@ -159,6 +141,7 @@ export const useAuthOperations = ({
     let deliveryAgentId: string | undefined;
 
     const updatedUser: UserProfile = {
+      userId: params.serverUser.userId,
       email: trimmedEmail || undefined, name: params.serverUser.name || params.name,
       avatarUrl: params.serverUser.avatarUrl || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(params.name)}&backgroundColor=0284c7,f59e0b,10b981`,
       phone: cleanPhone || undefined, locality: params.serverUser.locality || params.locality,
@@ -169,15 +152,8 @@ export const useAuthOperations = ({
       placeId: params.serverUser.placeId || params.placeId,
       latitude: params.serverUser.latitude ?? params.latitude,
       longitude: params.serverUser.longitude ?? params.longitude,
-      savedAddresses: (() => {
-        const fromServer = Array.isArray(params.serverUser.addresses)
-          ? params.serverUser.addresses.map(toSavedAddress).filter((address: SavedAddress) => Boolean(address.id))
-          : [];
-        const sameAccount = (user.email || '').toLowerCase() === trimmedEmail
-          || Boolean(cleanPhone && (user.phone || '').replace(/\D/g, '') === cleanPhone);
-        return fromServer.length > 0 ? fromServer : (sameAccount ? user.savedAddresses || [] : []);
-      })(),
-      sellerId, deliveryAgentId,
+      savedAddresses: Array.isArray(params.serverUser.addresses) ? params.serverUser.addresses.map(toSavedAddress).filter((address: SavedAddress) => Boolean(address.id)) : [],
+      sellerId: params.serverUser.sellerId || sellerId, deliveryAgentId: params.serverUser.deliveryAgentId || deliveryAgentId,
       role: effectiveRole, isSignedIn: true, phoneVerified: Boolean(cleanPhone),
       emailVerified: Boolean(trimmedEmail), isAdmin: Number(params.serverUser.isAdmin) === 1 || effectiveRole === 'admin',
       authMethod: 'otp',
@@ -186,17 +162,13 @@ export const useAuthOperations = ({
     setUser(updatedUser);
     setRoleState(effectiveRole);
     persistAuthSession(updatedUser);
-    persistAuthToken(params.token || '__COOKIE_SESSION__');
-    refreshBuyerAddresses(params.token || '__COOKIE_SESSION__', updatedUser.email);
+    refreshBuyerAddresses('', updatedUser.email);
 
     return { success: true, message: `Registration and OTP verification successful! Welcome ${updatedUser.name}.`, role: effectiveRole };
   };
 
   const logout = () => {
-    const token = readAuthToken();
-    if (token) {
-      authApi.logout(token);
-    }
+    void authApi.logout('');
     clearStoredAuthState();
     setUser({
       email: '',

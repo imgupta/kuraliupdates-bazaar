@@ -60,16 +60,24 @@ for (const name of migrationObjects.keys()) {
   runtimeReferences.set(name, refs);
 }
 
+// Flyway versions are dot-separated integer sequences, not decimal numbers.
+// V1_10 sorts after V1_9 and is distinct from V1_1.
 const versionOf = file => {
-  const match = path.basename(file).match(/^V(\d+(?:_\d+)?)[_]/i);
-  return match ? Number(match[1].replace('_', '.')) : null;
+  const match = path.basename(file).match(/^V(\d+(?:[_.]\d+)*)__/i);
+  return match ? match[1].split(/[_.]/).map(part => String(Number(part))).join('.') : null;
 };
-const versions = migrations.map(versionOf).filter(value => value !== null).sort((a, b) => a - b);
-const versionCounts = new Map();
-for (const version of versions) versionCounts.set(version, (versionCounts.get(version) || 0) + 1);
-const duplicateMigrationVersions = [...versionCounts.entries()]
-  .filter(([, count]) => count > 1)
-  .map(([version]) => version);
+const compareVersions = (a, b) => {
+  const left = a.split('.').map(Number);
+  const right = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(left.length, right.length); i++) {
+    const difference = (left[i] || 0) - (right[i] || 0);
+    if (difference) return difference;
+  }
+  return 0;
+};
+const versions = migrations.map(versionOf).filter(value => value !== null).sort(compareVersions);
+const duplicateMigrationVersions = versions.filter((version, index) =>
+  index > 0 && compareVersions(version, versions[index - 1]) === 0);
 const unversionedMigrations = migrations.filter(file => versionOf(file) === null).map(relative);
 const pom = read(path.join(repositoryRoot, 'backend-java-spring/pom.xml'));
 const resourceRoot = path.join(repositoryRoot, 'backend-java-spring/src/main/resources');
@@ -138,10 +146,10 @@ const report = {
 };
 
 if (process.argv.includes('--check')) {
-  const hasVersion = version => versions.includes(version);
+  const hasVersion = version => versions.some(candidate => compareVersions(candidate, version) === 0);
   const failures = [];
   if (migrations.length < 59) failures.push('Expected at least 59 tracked migration source files.');
-  if (!hasVersion(14) || !hasVersion(22.1) || !hasVersion(71)) failures.push('Expected migration coverage for V14, V22.1 and V71.');
+  if (!hasVersion('14') || !hasVersion('22.1') || !hasVersion('71')) failures.push('Expected migration coverage for V14, V22.1 and V71.');
   if (!report.checks.requiredObjectsPresent) failures.push('Required order/route objects are missing from migration source.');
   if (!report.checks.deliveryRouteTablesReferencedByDeliveryService) failures.push('DeliveryService route-table SQL references are incomplete.');
   if (!report.checks.ordersMappedByOrderEntity) failures.push('OrderEntity @Table mapping for ORDERS was not found.');

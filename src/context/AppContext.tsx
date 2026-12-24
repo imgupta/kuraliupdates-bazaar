@@ -103,7 +103,7 @@ const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ children })
 
   // Current Seller
   const currentSeller = sellers.find(
-    s => s.id === user.sellerId || (user.email && s.email.toLowerCase() === user.email.toLowerCase()) || (user.phone && s.phone === user.phone)
+    s => Boolean(user.sellerId) && s.id === user.sellerId
   );
 
   const marketplaceOperations = useMarketplaceOperations({

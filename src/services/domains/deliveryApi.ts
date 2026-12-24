@@ -72,8 +72,8 @@ export const toDeliveryOrderViewModel = (
 export const deliveryApi = {
   async getCurrentDeliveryAgent(): Promise<DeliveryAgentProfile | null> {
     try {
-      const token = localStorage.getItem('kurali_auth_token');
-      if (!token) return null;
+      const token = '';
+
       const res = await fetch(`${API_BASE_URL}/delivery/me`, { headers: authHeaders(token) });
       if (!res.ok) return null;
       return await res.json() as DeliveryAgentProfile;
@@ -84,8 +84,8 @@ export const deliveryApi = {
   },
 
   async setAvailability(available: boolean): Promise<DeliveryAgentProfile> {
-    const token = localStorage.getItem('kurali_auth_token');
-    if (!token) throw new Error('Your delivery session has expired. Please sign in again.');
+    const token = '';
+
     const res = await fetch(`${API_BASE_URL}/delivery/me/availability`, {
       method: 'PUT',
       headers: { ...authHeaders(token), 'Content-Type': 'application/json' },
@@ -97,8 +97,8 @@ export const deliveryApi = {
   },
 
   async getDeliveryAvailableJobs(): Promise<Order[]> {
-    const token = localStorage.getItem('kurali_auth_token');
-    if (!token) throw new Error('Your delivery session has expired. Please sign in again.');
+    const token = '';
+
     const res = await fetch(`${API_BASE_URL}/delivery/jobs/available`, {
       headers: authHeaders(token), cache: 'no-store',
     });
@@ -109,8 +109,8 @@ export const deliveryApi = {
   },
 
   async getCurrentRoute(): Promise<DeliveryRouteResponse> {
-    const token = localStorage.getItem('kurali_auth_token');
-    if (!token) throw new Error('Your delivery session has expired. Please sign in again.');
+    const token = '';
+
     const res = await fetch(`${API_BASE_URL}/delivery/route`, {
       headers: authHeaders(token), cache: 'no-store',
     });
@@ -120,8 +120,8 @@ export const deliveryApi = {
   },
 
   async getMyAssignedJobs(): Promise<Order[]> {
-    const token = localStorage.getItem('kurali_auth_token');
-    if (!token) return [];
+    const token = '';
+
     const res = await fetch(`${API_BASE_URL}/delivery/jobs/mine`, {
       headers: authHeaders(token), cache: 'no-store',
     });
@@ -132,8 +132,8 @@ export const deliveryApi = {
   },
 
   async claimDeliveryJob(orderId: string, agentId: string): Promise<void> {
-    const token = localStorage.getItem('kurali_auth_token');
-    if (!token) throw new Error('Your delivery session has expired. Please sign in again.');
+    const token = '';
+
     const res = await fetch(
       `${API_BASE_URL}/delivery/jobs/${encodeURIComponent(orderId)}/claim?agentId=${encodeURIComponent(agentId)}`,
       { method: 'POST', headers: authHeaders(token) }
@@ -143,8 +143,8 @@ export const deliveryApi = {
   },
 
   async claimDeliveryCheckoutGroup(checkoutGroupId: string, agentId: string): Promise<void> {
-    const token = localStorage.getItem('kurali_auth_token');
-    if (!token) throw new Error('Your delivery session has expired. Please sign in again.');
+    const token = '';
+
     const res = await fetch(
       `${API_BASE_URL}/delivery/jobs/checkout/${encodeURIComponent(checkoutGroupId)}/claim?agentId=${encodeURIComponent(agentId)}`,
       { method: 'POST', headers: authHeaders(token) }
@@ -154,8 +154,8 @@ export const deliveryApi = {
   },
 
   async confirmSellerPickup(orderId: string): Promise<DeliveryJobResponse> {
-    const token = localStorage.getItem('kurali_auth_token');
-    if (!token) throw new Error('Your delivery session has expired. Please sign in again.');
+    const token = '';
+
     const res = await fetch(`${API_BASE_URL}/delivery/jobs/${encodeURIComponent(orderId)}/confirm-pickup`, {
       method: 'POST', headers: authHeaders(token),
     });
@@ -166,8 +166,8 @@ export const deliveryApi = {
 
   async verifyDeliveryOtp(orderId: string, otp: string): Promise<{ success: boolean; message: string }> {
     try {
-      const token = localStorage.getItem('kurali_auth_token');
-      if (!token) return { success: false, message: 'Your session has expired.' };
+      const token = '';
+
       const res = await fetch(`${API_BASE_URL}/delivery/jobs/${encodeURIComponent(orderId)}/verify-otp`, {
         method: 'POST',
         headers: { ...authHeaders(token), 'Content-Type': 'application/json' },
@@ -182,8 +182,8 @@ export const deliveryApi = {
   },
 
   async resendDeliveryOtp(orderId: string): Promise<{ success: boolean; message: string }> {
-    const token = localStorage.getItem('kurali_auth_token');
-    if (!token) throw new Error('Your delivery session has expired. Please sign in again.');
+    const token = '';
+
     const res = await fetch(`${API_BASE_URL}/delivery/jobs/${encodeURIComponent(orderId)}/resend-otp`, {
       method: 'POST', headers: authHeaders(token),
     });

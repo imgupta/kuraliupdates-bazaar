@@ -42,10 +42,8 @@ class DeliveryTrackingServiceTest {
     @Test
     void locationUpdateRejectsOutOfRangeCoordinates() {
         when(sessionRepository.findBySessionToken(AuthService.hashSessionToken("token"))).thenReturn(Optional.of(session("user-1")));
-        when(userRepository.findById("user-1")).thenReturn(Optional.of(
-                UserEntity.builder().userId("user-1").email("rider@example.com").build()));
         when(deliveryAgentRepository.findById("AGENT-1")).thenReturn(Optional.of(
-                DeliveryAgentEntity.builder().agentId("AGENT-1").email("rider@example.com").status("ACTIVE").build()));
+                DeliveryAgentEntity.builder().agentId("AGENT-1").userId("user-1").email("rider@example.com").status("ACTIVE").build()));
 
         ApiException error = assertThrows(ApiException.class,
                 () -> trackingService.updateLocation("AGENT-1", 91.0, 76.5, "token"));
@@ -184,8 +182,6 @@ class DeliveryTrackingServiceTest {
     @Test
     void deliveryLocationCannotBeUpdatedThroughAnotherRidersSession() {
         when(sessionRepository.findBySessionToken(AuthService.hashSessionToken("token"))).thenReturn(Optional.of(session("user-1")));
-        when(userRepository.findById("user-1")).thenReturn(Optional.of(
-                UserEntity.builder().userId("user-1").email("other-rider@example.com").build()));
         when(deliveryAgentRepository.findById("AGENT-1")).thenReturn(Optional.of(
                 DeliveryAgentEntity.builder().agentId("AGENT-1").email("rider@example.com")
                         .status("ACTIVE").build()));

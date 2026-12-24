@@ -18,7 +18,7 @@ public class DeliveryAgentEntity {
     @Column(name = "AGENT_ID", length = 64)
     @io.swagger.v3.oas.annotations.media.Schema(description = "Delivery agent identifier in the delivery agent response") private String agentId;
 
-    @Column(name = "USER_ID", length = 64)
+    @Column(name = "USER_ID", nullable = false, unique = true, length = 64)
     @io.swagger.v3.oas.annotations.media.Schema(description = "User account identifier in the delivery agent response") private String userId;
 
     @Column(name = "FULL_NAME", nullable = false)

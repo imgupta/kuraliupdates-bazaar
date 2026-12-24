@@ -5,8 +5,4 @@
  */
 export const API_BASE_URL = '/api/v1';
 
-export const adminAuthHeaders = (): Record<string, string> => {
-  let token: string | null = null;
-  try { token = localStorage.getItem('kurali_auth_token'); } catch { /* storage may be blocked */ }
-  return { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) };
-};
+export const adminAuthHeaders = (): Record<string, string> => ({ Accept: 'application/json' });

@@ -14,6 +14,7 @@ export interface UserProfile {
   placeId?: string;
   latitude?: number;
   longitude?: number;
+  userId?: string;
   sellerId?: string;
   deliveryAgentId?: string;
   role: UserRole;
@@ -33,6 +34,9 @@ export interface UserProfile {
  */
 export const mapServerUser = (serverUser: any, previous: UserProfile): UserProfile => ({
   ...previous,
+  ...(serverUser.userId !== undefined ? { userId: serverUser.userId ?? previous.userId } : {}),
+  sellerId: serverUser.sellerId ?? previous.sellerId,
+  deliveryAgentId: serverUser.deliveryAgentId ?? previous.deliveryAgentId,
   email: serverUser.email ?? previous.email,
   name: serverUser.name ?? previous.name,
   phone: serverUser.phone ?? previous.phone,

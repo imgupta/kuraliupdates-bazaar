@@ -58,8 +58,8 @@ class DailyHelpControllerTest {
         UserEntity user = user("9876500000", "BUYER");
         Authentication authentication = authentication(user);
         DailyHelpProfessionalResponse registered = profile("DHP-OWN", "9876500000");
-        when(dailyHelpService.registerProfessional(any())).thenReturn(registered);
-        when(dailyHelpService.getProfessionalByPhone("9876500000")).thenReturn(registered);
+        when(dailyHelpService.registerProfessional(eq(user.getUserId()), any())).thenReturn(registered);
+        when(dailyHelpService.getProfessionalByUserId(user.getUserId())).thenReturn(registered);
 
         var registration = new com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpProfessionalRegistrationRequest(
                 "Helper", "9876500000", "Kurali", "Ward 1");
@@ -67,14 +67,14 @@ class DailyHelpControllerTest {
         assertEquals("DHP-OWN", controller.professionalByPhone("9876500000", authentication).getBody().professionalId());
 
         assertThrows(ApiException.class, () -> controller.professionalByPhone("9876511111", authentication));
-        verify(dailyHelpService, never()).getProfessionalByPhone("9876511111");
+        verify(dailyHelpService, times(1)).getProfessionalByUserId(user.getUserId());
     }
 
     @Test
     void buyerPrimaryAccountCanAccessOnlyItsOwnProfessionalSlots() {
         UserEntity user = user("98765-00000", "BUYER");
         Authentication authentication = authentication(user);
-        when(dailyHelpService.getProfessionalByPhone("98765-00000"))
+        when(dailyHelpService.getProfessionalByUserId("USER-1"))
                 .thenReturn(profile("DHP-OWN", "9876500000"));
         when(dailyHelpService.getProfessionalSlots("DHP-OWN", LocalDate.now())).thenReturn(List.of());
 
@@ -88,7 +88,7 @@ class DailyHelpControllerTest {
     void accountCannotAccessAnotherProfessionalsSlotsByChangingPathId() {
         UserEntity user = user("9876500000", "BUYER");
         Authentication authentication = authentication(user);
-        when(dailyHelpService.getProfessionalByPhone("9876500000"))
+        when(dailyHelpService.getProfessionalByUserId("USER-1"))
                 .thenReturn(profile("DHP-OWN", "9876500000"));
 
         ApiException error = assertThrows(ApiException.class,
@@ -101,7 +101,7 @@ class DailyHelpControllerTest {
     @Test
     void wrongProfessionalProfileIdCannotReadJobsOrEarnings() {
         Authentication authentication = authentication(user("9876500000", "BUYER"));
-        when(dailyHelpService.getProfessionalByPhone("9876500000"))
+        when(dailyHelpService.getProfessionalByUserId("USER-1"))
                 .thenReturn(profile("DHP-OWN", "9876500000"));
 
         assertEquals(HttpStatus.FORBIDDEN, assertThrows(ApiException.class,
@@ -119,7 +119,7 @@ class DailyHelpControllerTest {
     @Test
     void wrongProfessionalProfileIdCannotAcceptOrCompleteJobs() {
         Authentication authentication = authentication(user("9876500000", "BUYER"));
-        when(dailyHelpService.getProfessionalByPhone("9876500000"))
+        when(dailyHelpService.getProfessionalByUserId("USER-1"))
                 .thenReturn(profile("DHP-OWN", "9876500000"));
 
         assertEquals(HttpStatus.FORBIDDEN, assertThrows(ApiException.class,
@@ -134,7 +134,7 @@ class DailyHelpControllerTest {
     @Test
     void wrongProfessionalProfileIdCannotCancelAnotherProfilesSlot() {
         Authentication authentication = authentication(user("9876500000", "BUYER"));
-        when(dailyHelpService.getProfessionalByPhone("9876500000"))
+        when(dailyHelpService.getProfessionalByUserId("USER-1"))
                 .thenReturn(profile("DHP-OWN", "9876500000"));
 
         ApiException error = assertThrows(ApiException.class,
@@ -147,7 +147,7 @@ class DailyHelpControllerTest {
     @Test
     void wrongProfessionalProfileIdCannotUpdateAvailabilityOrCreateSlots() {
         Authentication authentication = authentication(user("9876500000", "BUYER"));
-        when(dailyHelpService.getProfessionalByPhone("9876500000"))
+        when(dailyHelpService.getProfessionalByUserId("USER-1"))
                 .thenReturn(profile("DHP-OWN", "9876500000"));
 
         assertEquals(HttpStatus.FORBIDDEN, assertThrows(ApiException.class,
@@ -167,7 +167,7 @@ class DailyHelpControllerTest {
     @Test
     void wrongProfessionalProfileIdInBookingMutationBodyCannotChangeStatusOrStartService() {
         Authentication authentication = authentication(user("9876500000", "BUYER"));
-        when(dailyHelpService.getProfessionalByPhone("9876500000"))
+        when(dailyHelpService.getProfessionalByUserId("USER-1"))
                 .thenReturn(profile("DHP-OWN", "9876500000"));
 
         assertEquals(HttpStatus.FORBIDDEN, assertThrows(ApiException.class,

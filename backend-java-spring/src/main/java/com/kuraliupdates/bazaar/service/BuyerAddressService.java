@@ -28,44 +28,11 @@ public class BuyerAddressService {
     private final UserAddressRepository addressRepository;
     private final UserRepository userRepository;
 
-    /**
-     * Return normalized saved addresses. Older versions also stored the primary address
-     * directly on USERS; lazily normalize that value if no saved-address rows exist.
-     * This is intentionally idempotent and never overwrites existing address rows.
-     */
+    /** Return canonical server-owned saved addresses without creating records during reads. */
+    @Transactional(readOnly = true)
     public List<AddressResponse> findByUserId(String userId) {
-        List<UserAddressEntity> addresses = new ArrayList<>(addressRepository.findByUserIdOrderByIsDefaultDescUpdatedAtDesc(userId));
-        if (addresses.isEmpty()) {
-            // Serialize legacy-address normalization with create/update/default operations.
-            userRepository.findLockedByUserId(userId).ifPresent(user -> {
-                List<UserAddressEntity> refreshed = addressRepository.findByUserIdOrderByIsDefaultDescUpdatedAtDesc(userId);
-                if (!refreshed.isEmpty()) {
-                    addresses.addAll(refreshed);
-                    return;
-                }
-                if (!hasText(user.getAddressLine1()) && !hasText(user.getAddress())) return;
-                String addressLine1 = hasText(user.getAddressLine1())
-                        ? user.getAddressLine1().trim()
-                        : user.getAddress().trim();
-                LocalDateTime now = LocalDateTime.now();
-                UserAddressEntity legacyAddress = UserAddressEntity.builder()
-                        .addressId("addr-" + UUID.randomUUID().toString().replace("-", ""))
-                        .userId(userId)
-                        .label("Home")
-                        .addressLine1(addressLine1)
-                        .landmark(Strings.trim(user.getLandmark()))
-                        .formattedAddress(Strings.trim(user.getFormattedAddress()))
-                        .placeId(Strings.trim(user.getPlaceId()))
-                        .latitude(user.getLatitude())
-                        .longitude(user.getLongitude())
-                        .isDefault(1)
-                        .createdAt(now)
-                        .updatedAt(now)
-                        .build();
-                addresses.add(addressRepository.save(legacyAddress));
-            });
-        }
-        return addresses.stream().map(AddressResponse::from).toList();
+        return addressRepository.findByUserIdOrderByIsDefaultDescUpdatedAtDesc(userId)
+                .stream().map(AddressResponse::from).toList();
     }
 
     public AddressResponse create(String userId, AddressRequest request) {

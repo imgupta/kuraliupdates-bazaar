@@ -432,9 +432,15 @@ public class DailyHelpService {
         return DailyHelpBookingResponse.from(bookingRepository.save(booking), false);
     }
     @Transactional
-    public DailyHelpProfessionalResponse registerProfessional(DailyHelpProfessionalRegistrationRequest request) {
+    public DailyHelpProfessionalResponse registerProfessional(String userId, DailyHelpProfessionalRegistrationRequest request) {
+        if (userId == null || userId.isBlank()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Professional registration requires an authenticated account");
+        }
         String phone = request.phone().trim().replaceAll("\\D", "");
-        Optional<DailyHelpProfessionalEntity> existing = professionalRepository.findByPhone(phone);
+        Optional<DailyHelpProfessionalEntity> existing = professionalRepository.findByUserId(userId);
+        if (existing.isEmpty() && professionalRepository.findByPhone(phone).isPresent()) {
+            throw new ApiException(HttpStatus.CONFLICT, "Phone is already associated with another professional profile");
+        }
         if (existing.isPresent()) {
             DailyHelpProfessionalEntity professional = existing.get();
             professional.setFullName(request.name().trim());
@@ -446,6 +452,7 @@ public class DailyHelpService {
         LocalDateTime now = LocalDateTime.now();
         DailyHelpProfessionalEntity professional = DailyHelpProfessionalEntity.builder()
                 .professionalId("DHP-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase())
+                .userId(userId)
                 .fullName(request.name().trim())
                 .phone(phone)
                 .rating(BigDecimal.ZERO)
@@ -468,8 +475,11 @@ public class DailyHelpService {
     }
 
     @Transactional(readOnly = true)
-    public DailyHelpProfessionalResponse getProfessionalByPhone(String phone) {
-        return professionalRepository.findByPhone(phone.trim().replaceAll("\\D", ""))
+    public DailyHelpProfessionalResponse getProfessionalByUserId(String userId) {
+        if (userId == null || userId.isBlank()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Authenticated account is required");
+        }
+        return professionalRepository.findByUserId(userId)
                 .map(DailyHelpProfessionalResponse::from)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Daily Help professional profile not found"));
     }

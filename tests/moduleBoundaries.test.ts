@@ -118,7 +118,7 @@ test('authentication session storage is centralized outside the application cont
   for (const key of ['kurali_auth_session', 'kurali_auth_token', 'kurali_role', 'kurali_user']) {
     assert.ok(sessionStorage.includes(key), `session storage module should own ${key}`);
   }
-  for (const operation of ['readStoredAuthSession', 'readStoredRole', 'readAuthToken', 'persistAuthSession', 'persistAuthToken', 'removeAuthSession', 'removeAuthToken', 'clearStoredAuthState', 'hasStoredAuthSession']) {
+  for (const operation of ['readStoredAuthSession', 'readStoredRole', 'persistAuthSession', 'removeAuthSession', 'removeAuthToken', 'clearStoredAuthState', 'hasStoredAuthSession']) {
     assert.ok(sessionStorage.includes(`export const ${operation}`), `session storage module should export ${operation}`);
   }
   assert.ok(sessionStorage.includes('readStoredAuthSession'));
@@ -136,9 +136,9 @@ test('authentication actions and logout are isolated from AppContext orchestrati
   for (const operation of ['loginWithGoogle', 'loginWithOtp', 'registerUserWithOtp', 'logout']) {
     assert.ok(authOperations.includes(`const ${operation}`), `auth operations should own ${operation}`);
   }
-  assert.ok(authOperations.includes("persistAuthToken(params.token || '__COOKIE_SESSION__')"));
+  assert.doesNotMatch(authOperations, /persistAuthToken|readAuthToken|__COOKIE_SESSION__/);
   assert.ok(authOperations.includes('clearStoredAuthState()'));
-  assert.ok(authOperations.includes("refreshBuyerAddresses(params.token || '__COOKIE_SESSION__', updatedUser.email)"));
+  assert.ok(authOperations.includes("refreshBuyerAddresses('', updatedUser.email)"));
   assert.ok(appContext.includes('useAuthOperations({'));
   assert.doesNotMatch(appContext, /const loginWithOtp =|const registerUserWithOtp =|const logout =/);
 });

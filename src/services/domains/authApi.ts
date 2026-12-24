@@ -13,7 +13,7 @@ export const authApi = {
       const query = role ? `?role=${encodeURIComponent(role)}` : '';
       const res = await fetch(`${API_BASE_URL}/auth/onboarding-status${query}`, {
         cache: 'no-store',
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+        headers: { Accept: 'application/json' },
       });
       const data = await res.json().catch(() => ({ success: false }));
       if (!res.ok) return { success: false, message: data.message || 'Unable to load onboarding status' };
@@ -151,7 +151,7 @@ export const authApi = {
       const res = await fetch(`${API_BASE_URL}/sellers/me/documents`, {
         method: 'POST',
         cache: 'no-store',
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+        headers: { Accept: 'application/json' },
         body,
       });
       const data = await res.json().catch(() => ({}));
@@ -171,7 +171,7 @@ export const authApi = {
       const res = await fetch(`${API_BASE_URL}/auth/me`, {
         signal: controller.signal,
         cache: 'no-store',
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+        headers: { Accept: 'application/json' },
       });
       if (res.ok) {
         return await res.json();
@@ -191,9 +191,8 @@ export const authApi = {
         cache: 'no-store',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ token }),
+          },
+        body: JSON.stringify({}),
       });
     } catch (err) {
       // ignore network errors on logout
@@ -206,7 +205,7 @@ export const authApi = {
       const res = await fetch(`${API_BASE_URL}/auth/portal-handoff`, {
         method: 'POST',
         cache: 'no-store',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json', },
         body: JSON.stringify({ role: role.toUpperCase() }),
       });
       if (!res.ok) return null;
@@ -238,7 +237,7 @@ export const authApi = {
     try {
       const res = await fetch(`${API_BASE_URL}/auth/me/roles`, {
         cache: 'no-store',
-        headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+        headers: { Accept: 'application/json', },
       });
       if (!res.ok) return ['BUYER'];
       const data = await res.json();

@@ -77,7 +77,7 @@ public class DailyHelpController {
         if (!samePhone(user.getPhone(), request.phone())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Professional registration must match the authenticated account");
         }
-        return ResponseEntity.ok(dailyHelpService.registerProfessional(request));
+        return ResponseEntity.ok(dailyHelpService.registerProfessional(user.getUserId(), request));
     }
 
     @GetMapping("/professionals/by-phone/{phone}")
@@ -86,7 +86,7 @@ public class DailyHelpController {
         if (!samePhone(user.getPhone(), phone)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "You can only access your own professional profile");
         }
-        return ResponseEntity.ok(dailyHelpService.getProfessionalByPhone(user.getPhone()));
+        return ResponseEntity.ok(dailyHelpService.getProfessionalByUserId(user.getUserId()));
     }
 
     @PostMapping("/professionals/{professionalId}/availability")
@@ -232,9 +232,9 @@ public class DailyHelpController {
         UserEntity user = requireUser(authentication);
         requireRole(authentication, "PROFESSIONAL");
         // A user may own multiple marketplace profiles. Authorization for Daily Help
-        // is based on the authenticated phone -> professional profile mapping, not
+        // is based on the immutable authenticated user ID -> professional profile mapping, not
         // the primary USERS.ROLE value.
-        DailyHelpProfessionalResponse profile = dailyHelpService.getProfessionalByPhone(user.getPhone());
+        DailyHelpProfessionalResponse profile = dailyHelpService.getProfessionalByUserId(user.getUserId());
         if (profile == null || !profile.professionalId().equals(professionalId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "You can only manage your own professional account");
         }

@@ -1,7 +1,7 @@
 import { API_BASE_URL } from '../http/apiConfig';
 const headers = () => {
-  const token = localStorage.getItem('kurali_auth_token');
-  if (!token) throw new Error('Please sign in again.');
+  const token = '';
+
   return { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 };
 const call = async (path: string, init?: RequestInit) => {

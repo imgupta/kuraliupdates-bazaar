@@ -1,0 +1,13 @@
+-- Materialize the historical USERS primary address once, before removing read-time normalization.
+-- Existing canonical rows always win; rerunning the statement cannot create duplicates.
+INSERT INTO USER_ADDRESSES (
+    ADDRESS_ID, USER_ID, LABEL, ADDRESS_LINE1, LANDMARK, FORMATTED_ADDRESS,
+    PLACE_ID, LATITUDE, LONGITUDE, IS_DEFAULT, CREATED_AT, UPDATED_AT
+)
+SELECT 'addr-' || RAWTOHEX(SYS_GUID()), u.USER_ID, 'Home',
+       COALESCE(TRIM(u.ADDRESS_LINE1), TRIM(u.ADDRESS)),
+       TRIM(u.LANDMARK), TRIM(u.FORMATTED_ADDRESS), TRIM(u.PLACE_ID),
+       u.LATITUDE, u.LONGITUDE, 1, SYSTIMESTAMP, SYSTIMESTAMP
+FROM USERS u
+WHERE (TRIM(u.ADDRESS_LINE1) IS NOT NULL OR TRIM(u.ADDRESS) IS NOT NULL)
+  AND NOT EXISTS (SELECT 1 FROM USER_ADDRESSES a WHERE a.USER_ID = u.USER_ID);

@@ -2,9 +2,9 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { API_BASE_URL } from '../../services/http/apiConfig';
 
 const auth = () => {
-  const token = localStorage.getItem('kurali_auth_token');
-  if (!token) throw new Error('Admin session expired. Sign in again.');
-  return { Authorization: 'Bearer ' + token };
+  const token = '';
+  
+  return {};
 };
 async function read(response: Response) {
   const raw = await response.text();

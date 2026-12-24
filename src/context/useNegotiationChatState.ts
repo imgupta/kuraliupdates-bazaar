@@ -29,7 +29,7 @@ export const useNegotiationChatState = ({ role, user, products, updateExistingBa
     // A different signed-in role/account must not inherit transition history.
     lastSeenStatusRef.current.clear();
     const refresh = async (notify: boolean) => {
-      if (!['buyer', 'seller'].includes(role) || requestInFlight || !localStorage.getItem('kurali_auth_token')) return;
+      if (!['buyer', 'seller'].includes(role) || requestInFlight) return;
       requestInFlight = true;
       try {
         const activeRole = role === 'seller' ? 'seller' : 'buyer';

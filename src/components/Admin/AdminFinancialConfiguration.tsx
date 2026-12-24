@@ -67,9 +67,9 @@ const initialDraft: Record<string, string> = {
 };
 
 const tokenHeaders = () => {
-  const token = localStorage.getItem('kurali_auth_token');
-  if (!token) throw new Error('Admin session expired. Sign in again.');
-  return { Authorization: 'Bearer ' + token };
+  const token = '';
+  
+  return {};
 };
 
 async function readJson(response: Response) {

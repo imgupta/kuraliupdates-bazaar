@@ -777,6 +777,8 @@ export interface AddressRequest {
 
 export interface UserResponse {
   userId: string;
+  sellerId?: string;
+  deliveryAgentId?: string;
   email: string;
   phone: string;
   name: string;

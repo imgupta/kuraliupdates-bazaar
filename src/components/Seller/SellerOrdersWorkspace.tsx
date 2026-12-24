@@ -68,8 +68,8 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
   const [revealedDestinations, setRevealedDestinations] = useState<Record<string,any>>({});
   const [revealingBatchId, setRevealingBatchId] = useState<string | null>(null);
   const [orderCharges,setOrderCharges]=useState<Record<string,any[]>>({});
-  useEffect(()=>{let cancelled=false;const token=localStorage.getItem('kurali_auth_token');if(!token)return;
-    fetch(API_BASE_URL+'/sellers/me/billing',{headers:{Authorization:'Bearer '+token},cache:'no-store'})
+  useEffect(()=>{let cancelled=false;const token='';
+    fetch(API_BASE_URL+'/sellers/me/billing',{headers:{},cache:'no-store'})
       .then(async response=>{if(!response.ok)throw new Error('Billing unavailable');return response.json();})
       .then(data=>{if(cancelled)return;const grouped:Record<string,any[]>={};(data.orderCharges||[]).forEach((charge:any)=>{const key=String(charge.ORDER_ID);(grouped[key] ||= []).push(charge);});setOrderCharges(grouped);})
       .catch(()=>{if(!cancelled)setOrderCharges({});});

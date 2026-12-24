@@ -13,7 +13,7 @@ import java.util.List;
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class SellerEntity {
     @Id @Column(name = "SELLER_ID", length = 64) @io.swagger.v3.oas.annotations.media.Schema(description = "Seller identifier in the seller response") private String sellerId;
-    @Column(name = "USER_ID", length = 64) @io.swagger.v3.oas.annotations.media.Schema(description = "User account identifier in the seller response") private String userId;
+    @Column(name = "USER_ID", nullable = false, unique = true, length = 64) @io.swagger.v3.oas.annotations.media.Schema(description = "User account identifier in the seller response") private String userId;
     @Column(name = "STORE_NAME", nullable = false, length = 255) @io.swagger.v3.oas.annotations.media.Schema(description = "store name in the seller response") private String storeName;
     @Column(name = "OWNER_NAME", nullable = false, length = 150) @io.swagger.v3.oas.annotations.media.Schema(description = "owner name in the seller response") private String ownerName;
     @Column(name = "EMAIL", nullable = false, unique = true, length = 255) @io.swagger.v3.oas.annotations.media.Schema(description = "Email address in the seller response") private String email;

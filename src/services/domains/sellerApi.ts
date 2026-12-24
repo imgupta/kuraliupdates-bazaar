@@ -38,8 +38,8 @@ export const sellerApi = {
     },
 
   async getSellerRegistrationDraft(): Promise<SellerRegistrationDraftResponse> {
-    const token = localStorage.getItem('kurali_auth_token');
-    if (!token) throw new Error('Sign in to resume your seller registration.');
+    const token = '';
+
     const res = await fetch(`${API_BASE_URL}/sellers/me/draft`, { headers: { Accept: 'application/json', Authorization: `Bearer ${token}` }, cache: 'no-store' });
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || `Unable to load saved seller draft (HTTP ${res.status})`);
@@ -47,8 +47,8 @@ export const sellerApi = {
   },
 
   async saveSellerRegistrationDraft(draft: SellerRegistrationDraftPayload): Promise<SellerRegistrationDraftSaveResponse> {
-    const token = localStorage.getItem('kurali_auth_token');
-    if (!token) throw new Error('Sign in to save your seller registration.');
+    const token = '';
+
     const res = await fetch(`${API_BASE_URL}/sellers/me/draft`, { method: 'PUT', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(draft) });
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || `Unable to save seller draft (HTTP ${res.status})`);
@@ -56,15 +56,15 @@ export const sellerApi = {
   },
 
   async deleteSellerRegistrationDraft(): Promise<void> {
-    const token = localStorage.getItem('kurali_auth_token');
-    if (!token) throw new Error('Sign in to manage your seller registration.');
+    const token = '';
+
     const res = await fetch(`${API_BASE_URL}/sellers/me/draft`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
     if (!res.ok) throw new Error(`Unable to delete saved seller draft (HTTP ${res.status})`);
   },
 
   async getMySellerDocuments(): Promise<AdminSellerDocumentMetadata[]> {
-    const token = localStorage.getItem('kurali_auth_token');
-    if (!token) return [];
+    const token = '';
+
     const res = await fetch(`${API_BASE_URL}/sellers/me/documents`, { headers: { Accept: 'application/json', Authorization: `Bearer ${token}` }, cache: 'no-store' });
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || `Unable to load seller documents (HTTP ${res.status})`);
@@ -72,8 +72,8 @@ export const sellerApi = {
   },
 
   async getSellerOnboardingStatus(): Promise<SellerOnboardingStatusResponse> {
-    const token = localStorage.getItem('kurali_auth_token');
-    if (!token) throw new Error('Your seller session has expired.');
+    const token = '';
+
     const res = await fetch(`${API_BASE_URL}/auth/onboarding-status?role=SELLER`, { headers: { Accept: 'application/json', Authorization: `Bearer ${token}` }, cache: 'no-store' });
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || `Unable to load seller application status (HTTP ${res.status})`);
@@ -81,8 +81,8 @@ export const sellerApi = {
   },
 
   async uploadMySellerDocument(documentType: string, file: File): Promise<SellerDocumentUploadResponse> {
-    const token = localStorage.getItem('kurali_auth_token');
-    if (!token) throw new Error('Your seller session has expired.');
+    const token = '';
+
     const form = new FormData();
     form.append('documentType', documentType);
     form.append('file', file);
@@ -93,8 +93,8 @@ export const sellerApi = {
   },
 
   async getCurrentSeller(): Promise<SellerProfileResponse | null> {
-      const token = localStorage.getItem('kurali_auth_token');
-      if (!token) return null;
+      const token = '';
+
       try {
         const res = await fetch(`${API_BASE_URL}/sellers/me`, { headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -104,8 +104,8 @@ export const sellerApi = {
 
 
   async updateMyAddress(payload: { address: string; locality: string; latitude: number; longitude: number }): Promise<SellerProfileResponse> {
-    const token = localStorage.getItem('kurali_auth_token');
-    if (!token) throw new Error('Your seller session has expired. Please sign in again.');
+    const token = '';
+
     const res = await fetch(`${API_BASE_URL}/sellers/me/address`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` },
@@ -117,8 +117,8 @@ export const sellerApi = {
   },
 
   async setStoreAvailability(open: boolean): Promise<SellerProfileResponse> {
-      const token = localStorage.getItem('kurali_auth_token');
-      if (!token) throw new Error('Your seller session has expired. Please sign in again.');
+      const token = '';
+
       const res = await fetch(`${API_BASE_URL}/sellers/me/availability`, { method: 'PUT', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ open }) });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`);
@@ -126,8 +126,8 @@ export const sellerApi = {
     },
 
   async getSellerProducts(): Promise<SellerProductResponse[]> {
-      const token = localStorage.getItem('kurali_auth_token');
-      if (!token) return [];
+      const token = '';
+
       try {
         const res = await fetch(`${API_BASE_URL}/sellers/me/products`, { headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -136,8 +136,8 @@ export const sellerApi = {
     },
 
   async createSellerProduct(product: SellerProductRequest): Promise<SellerProductResponse | null> {
-      const token = localStorage.getItem('kurali_auth_token');
-      if (!token) throw new Error('Your seller session has expired. Please sign in again.');
+      const token = '';
+
       const res = await fetch(`${API_BASE_URL}/sellers/me/products`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(product),
       });
@@ -147,8 +147,8 @@ export const sellerApi = {
     },
 
   async updateSellerProduct(productId: string, product: SellerProductRequest): Promise<SellerProductResponse | null> {
-      const token = localStorage.getItem('kurali_auth_token');
-      if (!token) throw new Error('Your seller session has expired. Please sign in again.');
+      const token = '';
+
       const res = await fetch(`${API_BASE_URL}/sellers/me/products/${encodeURIComponent(productId)}`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(product),
       });
@@ -158,8 +158,8 @@ export const sellerApi = {
     },
 
   async deleteSellerProduct(productId: string): Promise<boolean> {
-      const token = localStorage.getItem('kurali_auth_token');
-      if (!token) return false;
+      const token = '';
+
       const res = await fetch(`${API_BASE_URL}/sellers/me/products/${encodeURIComponent(productId)}`, {
         method: 'DELETE', headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
       });
@@ -168,8 +168,8 @@ export const sellerApi = {
     },
 
   async getSellerOrders(): Promise<AdminOrderResponse[]> {
-      const token = localStorage.getItem('kurali_auth_token');
-      if (!token) return [];
+      const token = '';
+
       try {
         const res = await fetch(`${API_BASE_URL}/sellers/me/orders`, { headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -178,8 +178,8 @@ export const sellerApi = {
     },
 
   async updateSellerOrderStatus(orderId: string, status: string): Promise<AdminOrderResponse | null> {
-      const token = localStorage.getItem('kurali_auth_token');
-      if (!token) throw new Error('Your seller session has expired. Please sign in again.');
+      const token = '';
+
       const res = await fetch(`${API_BASE_URL}/sellers/me/orders/${encodeURIComponent(orderId)}/status?status=${encodeURIComponent(status)}`, {
         method: 'POST', headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
       });
@@ -189,8 +189,8 @@ export const sellerApi = {
     },
 
   async getSellerOrderAdjustments(): Promise<SellerOrderAdjustmentCase[]> {
-      const token = localStorage.getItem('kurali_auth_token');
-      if (!token) throw new Error('Your seller session has expired. Please sign in again.');
+      const token = '';
+
       const res = await fetch(`${API_BASE_URL}/sellers/me/order-adjustments`, { headers: { Accept: 'application/json', Authorization: `Bearer ${token}` }, cache: 'no-store' });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.message || `Unable to load order adjustments (HTTP ${res.status})`);
@@ -198,8 +198,8 @@ export const sellerApi = {
     },
 
   async createSellerOrderAdjustment(orderId: string, items: Array<{ itemId: string; unavailableQuantity: number }>, reason: string, idempotencyKey: string): Promise<SellerOrderAdjustmentCase> {
-      const token = localStorage.getItem('kurali_auth_token');
-      if (!token) throw new Error('Your seller session has expired. Please sign in again.');
+      const token = '';
+
       const res = await fetch(`${API_BASE_URL}/sellers/me/orders/${encodeURIComponent(orderId)}/unavailable-items`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}`, 'Idempotency-Key': idempotencyKey },
         body: JSON.stringify({ items, reason }),
@@ -210,8 +210,8 @@ export const sellerApi = {
     },
 
   async revealSellerOrderRefundDestination(batchId: string): Promise<SellerOrderRefundDestinationRevealResponse> {
-      const token = localStorage.getItem('kurali_auth_token');
-      if (!token) throw new Error('Your seller session has expired. Please sign in again.');
+      const token = '';
+
       const res = await fetch(`${API_BASE_URL}/sellers/me/order-adjustments/${encodeURIComponent(batchId)}/refund/destination`, { method: 'POST', headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.message || `Unable to reveal refund destination (HTTP ${res.status})`);
@@ -219,8 +219,8 @@ export const sellerApi = {
     },
 
   async startSellerOrderRefund(batchId: string, destinationVersion: string): Promise<SellerOrderAdjustmentCase> {
-      const token = localStorage.getItem('kurali_auth_token');
-      if (!token) throw new Error('Your seller session has expired. Please sign in again.');
+      const token = '';
+
       const res = await fetch(`${API_BASE_URL}/sellers/me/order-adjustments/${encodeURIComponent(batchId)}/refund/start`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ destinationVersion }) });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.message || `Unable to start refund (HTTP ${res.status})`);
@@ -228,8 +228,8 @@ export const sellerApi = {
     },
 
   async completeSellerOrderRefund(batchId: string, reference: string): Promise<SellerOrderAdjustmentCase> {
-      const token = localStorage.getItem('kurali_auth_token');
-      if (!token) throw new Error('Your seller session has expired. Please sign in again.');
+      const token = '';
+
       const res = await fetch(`${API_BASE_URL}/sellers/me/order-adjustments/${encodeURIComponent(batchId)}/refund/complete`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ reference }),
       });
@@ -239,8 +239,8 @@ export const sellerApi = {
     },
 
   async failSellerOrderRefund(batchId: string, reason: string, confirmsNoTransfer: boolean): Promise<SellerOrderAdjustmentCase> {
-      const token = localStorage.getItem('kurali_auth_token');
-      if (!token) throw new Error('Your seller session has expired. Please sign in again.');
+      const token = '';
+
       const res = await fetch(`${API_BASE_URL}/sellers/me/order-adjustments/${encodeURIComponent(batchId)}/refund/failed`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ reason, confirmsNoTransfer }),
       });
@@ -250,8 +250,8 @@ export const sellerApi = {
     },
 
   async getSellerDiscounts(): Promise<SellerDiscountResponse[]> {
-      const token = localStorage.getItem('kurali_auth_token');
-      if (!token) return [];
+      const token = '';
+
       try {
         const res = await fetch(`${API_BASE_URL}/sellers/me/discounts`, { headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -260,8 +260,8 @@ export const sellerApi = {
     },
 
   async createSellerDiscount(payload: SellerDiscountRequest): Promise<SellerDiscountResponse> {
-      const token = localStorage.getItem('kurali_auth_token');
-      if (!token) throw new Error('Your seller session has expired.');
+      const token = '';
+
       const res = await fetch(`${API_BASE_URL}/sellers/me/discounts`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(payload) });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`);
@@ -269,8 +269,8 @@ export const sellerApi = {
     },
 
   async deleteSellerDiscount(ruleId: string): Promise<boolean> {
-      const token = localStorage.getItem('kurali_auth_token');
-      if (!token) return false;
+      const token = '';
+
       const res = await fetch(`${API_BASE_URL}/sellers/me/discounts/${encodeURIComponent(ruleId)}`, { method: 'DELETE', headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } });
       if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || `HTTP ${res.status}`);
       return true;

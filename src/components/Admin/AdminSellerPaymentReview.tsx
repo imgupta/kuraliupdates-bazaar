@@ -11,16 +11,16 @@ export const AdminSellerPaymentReview: React.FC = () => {
   const load=async()=>{
     setBusy(true);
     try {
-      const token=localStorage.getItem('kurali_auth_token');
-      const response=await fetch(`${API_BASE_URL}/admin/payment-destinations?status=ALL`,{headers:{Accept:'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},cache:'no-store'});
+      const token='';
+      const response=await fetch(`${API_BASE_URL}/admin/payment-destinations?status=ALL`,{headers:{Accept:'application/json',},cache:'no-store'});
       const data=await response.json().catch(()=>[]);
       if(!response.ok) throw new Error(data?.message||`Unable to load payment destinations (HTTP ${response.status})`);
       setRecords(Array.isArray(data)?data:[]);
-      const codResponse=await fetch(`${API_BASE_URL}/admin/payment-destinations/cod-settings`,{headers:{Accept:'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},cache:'no-store'});
+      const codResponse=await fetch(`${API_BASE_URL}/admin/payment-destinations/cod-settings`,{headers:{Accept:'application/json',},cache:'no-store'});
       const codData=await codResponse.json().catch(()=>[]);
       if(!codResponse.ok) throw new Error(codData?.message||`Unable to load COD settings (HTTP ${codResponse.status})`);
       setCodSettings(Array.isArray(codData)?codData:[]);
-      const issueResponse=await fetch(`${API_BASE_URL}/admin/payment-destinations/order-issues?status=ALL`,{headers:{Accept:'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},cache:'no-store'});
+      const issueResponse=await fetch(`${API_BASE_URL}/admin/payment-destinations/order-issues?status=ALL`,{headers:{Accept:'application/json',},cache:'no-store'});
       const issueData=await issueResponse.json().catch(()=>[]);
       if(!issueResponse.ok) throw new Error(issueData?.message||`Unable to load order issues (HTTP ${issueResponse.status})`);
       setIssues(Array.isArray(issueData)?issueData:[]);setError('');
@@ -31,9 +31,9 @@ export const AdminSellerPaymentReview: React.FC = () => {
   const updateCod=async(sellerId:string,enabled:boolean)=>{
     setBusy(true);
     try{
-      const token=localStorage.getItem('kurali_auth_token');
+      const token='';
       const response=await fetch(`${API_BASE_URL}/admin/payment-destinations/${encodeURIComponent(sellerId)}/cod`,{
-        method:'PUT',headers:{'Content-Type':'application/json',Accept:'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},
+        method:'PUT',headers:{'Content-Type':'application/json',Accept:'application/json',},
         body:JSON.stringify({enabled}),
       });
       const data=await response.json().catch(()=>({}));
@@ -45,9 +45,9 @@ export const AdminSellerPaymentReview: React.FC = () => {
   const updateIssue=async(issueId:string,status:string)=>{
     setBusy(true);
     try{
-      const token=localStorage.getItem('kurali_auth_token');
+      const token='';
       const response=await fetch(`${API_BASE_URL}/admin/payment-destinations/order-issues/${encodeURIComponent(issueId)}`,{
-        method:'PATCH',headers:{'Content-Type':'application/json',Accept:'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},
+        method:'PATCH',headers:{'Content-Type':'application/json',Accept:'application/json',},
         body:JSON.stringify({status}),
       });
       const data=await response.json().catch(()=>({}));
@@ -59,8 +59,8 @@ export const AdminSellerPaymentReview: React.FC = () => {
   const activate=async(sellerId:string,active:boolean)=>{
     setBusy(true);
     try{
-      const token=localStorage.getItem('kurali_auth_token');
-      const response=await fetch(`${API_BASE_URL}/admin/payment-destinations/${encodeURIComponent(sellerId)}/activation`,{method:'PUT',headers:{'Content-Type':'application/json',Accept:'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},body:JSON.stringify({active})});
+      const token='';
+      const response=await fetch(`${API_BASE_URL}/admin/payment-destinations/${encodeURIComponent(sellerId)}/activation`,{method:'PUT',headers:{'Content-Type':'application/json',Accept:'application/json',},body:JSON.stringify({active})});
       const data=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(data?.message||`UPI activation update failed (HTTP ${response.status})`);
       await load();
@@ -70,9 +70,9 @@ export const AdminSellerPaymentReview: React.FC = () => {
   const review=async(sellerId:string,approve:boolean)=>{
     setBusy(true);
     try{
-      const token=localStorage.getItem('kurali_auth_token');
+      const token='';
       const response=await fetch(`${API_BASE_URL}/admin/payment-destinations/${encodeURIComponent(sellerId)}/review`,{
-        method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},
+        method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json',},
         body:JSON.stringify({approve,activate:approve,reason:approve?'Verified against seller ownership evidence':'Payment destination rejected by admin'}),
       });
       const data=await response.json().catch(()=>({}));

@@ -14,7 +14,7 @@ export const dailyHelpApi = {
 
   async createDailyHelpBooking(payload: DailyHelpBookingRequest): Promise<DailyHelpBooking | null> {
       try {
-        const token = localStorage.getItem('kurali_auth_token');
+        const token = '';
         const res = await fetch(`${API_BASE_URL}/daily-help/bookings`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -47,7 +47,7 @@ export const dailyHelpApi = {
 
   async getDailyHelpBookings(buyerPhone: string): Promise<DailyHelpBooking[]> {
       try {
-        const token = localStorage.getItem('kurali_auth_token');
+        const token = '';
         const res = await fetch(`${API_BASE_URL}/daily-help/bookings?buyerPhone=${encodeURIComponent(buyerPhone)}`, {
           headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         });
@@ -63,7 +63,7 @@ export const dailyHelpApi = {
 
   async getLatestDailyHelpBooking(buyerPhone: string): Promise<DailyHelpBooking | null> {
       try {
-        const token = localStorage.getItem('kurali_auth_token');
+        const token = '';
         const res = await fetch(`${API_BASE_URL}/daily-help/bookings/latest?buyerPhone=${encodeURIComponent(buyerPhone)}`, {
           headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         });
@@ -76,7 +76,7 @@ export const dailyHelpApi = {
     },
 
   async cancelDailyHelpBooking(bookingId: string): Promise<DailyHelpBooking> {
-      const token = localStorage.getItem('kurali_auth_token');
+      const token = '';
       const res = await fetch(`${API_BASE_URL}/daily-help/bookings/${encodeURIComponent(bookingId)}/cancel`, {
         method: 'POST',
         headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -88,7 +88,7 @@ export const dailyHelpApi = {
 
   async getDailyHelpBooking(bookingId: string): Promise<DailyHelpBooking | null> {
       try {
-        const token = localStorage.getItem('kurali_auth_token');
+        const token = '';
         const res = await fetch(`${API_BASE_URL}/daily-help/bookings/${encodeURIComponent(bookingId)}`, {
           headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         });

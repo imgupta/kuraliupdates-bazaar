@@ -12,9 +12,9 @@ import {
 } from '../../features/seller/sellerBillingActions';
 
 const authHeaders = (): Record<string, string> => {
-  const token = localStorage.getItem('kurali_auth_token');
-  if (!token) throw new Error('Your seller session has expired. Sign in again.');
-  return { Authorization: 'Bearer ' + token };
+  const token = '';
+  
+  return {};
 };
 
 const dateLabel = (value?: string | null): string => {
