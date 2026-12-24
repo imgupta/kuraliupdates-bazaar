@@ -43,7 +43,8 @@ public class SellerPaymentController {
     @GetMapping("/complaints")
     @io.swagger.v3.oas.annotations.responses.ApiResponses({
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller-owned complaints", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerComplaintView.class)))),
-        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Seller authentication required", content = @io.swagger.v3.oas.annotations.media.Content)
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Seller authentication required", content = @io.swagger.v3.oas.annotations.media.Content),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Seller profile or operation not authorized", content = @io.swagger.v3.oas.annotations.media.Content)
     })
     public ResponseEntity<java.util.List<Map<String,Object>>> complaints(@RequestHeader(value="Authorization",required=false) String authorization) {
         return ResponseEntity.ok(payments.sellerOrderIssues(currentSeller(authorization).getSellerId()));
@@ -78,7 +79,8 @@ public class SellerPaymentController {
     @GetMapping("/payments")
     @io.swagger.v3.oas.annotations.responses.ApiResponses({
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller-owned direct payments", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerDirectPaymentView.class)))),
-        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Seller authentication required", content = @io.swagger.v3.oas.annotations.media.Content)
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Seller authentication required", content = @io.swagger.v3.oas.annotations.media.Content),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Seller profile or operation not authorized", content = @io.swagger.v3.oas.annotations.media.Content)
     })
     public ResponseEntity<java.util.List<Map<String,Object>>> payments(@RequestHeader(value="Authorization",required=false) String authorization) {
         return ResponseEntity.ok(payments.sellerPayments(currentSeller(authorization).getSellerId()));
