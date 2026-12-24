@@ -48,6 +48,10 @@ public class SellerApplicationReviewController {
     }
 
     @GetMapping("/{id}/documents/{documentId}/download")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Application document bytes with stored media type and attachment disposition", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = byte[].class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authenticated administrator session required", content = @io.swagger.v3.oas.annotations.media.Content())
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Administrator access required", content = @io.swagger.v3.oas.annotations.media.Content())
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Application or document not found", content = @io.swagger.v3.oas.annotations.media.Content())
     public ResponseEntity<byte[]> download(@PathVariable String id, @PathVariable String documentId) {
         Map<String,Object> file = service.download(id, documentId);
         MediaType type;

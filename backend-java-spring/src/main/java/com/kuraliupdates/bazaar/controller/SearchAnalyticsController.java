@@ -16,6 +16,8 @@ public class SearchAnalyticsController {
     private final SearchAnalyticsService searchAnalyticsService;
 
     @PostMapping("/search")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "202", description = "Search event accepted", content = @io.swagger.v3.oas.annotations.media.Content())
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Search query was not accepted", content = @io.swagger.v3.oas.annotations.media.Content())
     public ResponseEntity<Void> recordSearch(@RequestBody SearchEventRequest request,
                                              Authentication authentication,
                                              HttpServletRequest servletRequest) {

@@ -51,6 +51,10 @@ public class SellerDocumentController {
     }
 
     @GetMapping("/admin/sellers/{sellerId}/documents/{documentId}")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Clean seller document bytes with stored media type and attachment disposition", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = byte[].class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authenticated administrator session required", content = @io.swagger.v3.oas.annotations.media.Content())
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Administrator role required or document is not clean", content = @io.swagger.v3.oas.annotations.media.Content())
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Seller or document not found", content = @io.swagger.v3.oas.annotations.media.Content())
     public ResponseEntity<byte[]> download(@PathVariable String sellerId, @PathVariable String documentId,
                                            Authentication auth) {
         admin(auth);
