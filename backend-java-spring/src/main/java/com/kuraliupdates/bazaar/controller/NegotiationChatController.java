@@ -22,6 +22,8 @@ public class NegotiationChatController {
 
     @GetMapping
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Negotiation response", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.NegotiationChatResult.class))))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authenticated session required", content = @io.swagger.v3.oas.annotations.media.Content)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Active role not authorized", content = @io.swagger.v3.oas.annotations.media.Content)
     public ResponseEntity<List<Map<String, Object>>> list(@RequestParam(defaultValue = "BUYER") String role, Authentication authentication) {
         UserEntity user = requireUser(authentication);
         requireRole(authentication, role);
@@ -30,6 +32,11 @@ public class NegotiationChatController {
 
     @PostMapping
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Negotiation response", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.NegotiationChatResult.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid product, opening message or verified email", content = @io.swagger.v3.oas.annotations.media.Content)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authenticated session required", content = @io.swagger.v3.oas.annotations.media.Content)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Buyer role required", content = @io.swagger.v3.oas.annotations.media.Content)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Product not found", content = @io.swagger.v3.oas.annotations.media.Content)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Product or bargain state prevents opening", content = @io.swagger.v3.oas.annotations.media.Content)
     public ResponseEntity<Map<String, Object>> open(
             @RequestBody OpenChatRequest request,
             @RequestHeader(value = "X-E2E-Run-Id", required = false) String runId,
@@ -43,6 +50,8 @@ public class NegotiationChatController {
 
     @GetMapping("/notifications")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Negotiation response", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.NegotiationNotificationResult.class))))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authenticated session required", content = @io.swagger.v3.oas.annotations.media.Content)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Active role not authorized", content = @io.swagger.v3.oas.annotations.media.Content)
     public ResponseEntity<List<Map<String, Object>>> notifications(
             @RequestParam(defaultValue = "BUYER") String role, Authentication authentication) {
         UserEntity user = requireUser(authentication);
@@ -51,6 +60,9 @@ public class NegotiationChatController {
     }
 
     @PostMapping("/notifications/{notificationId}/read")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authenticated session required", content = @io.swagger.v3.oas.annotations.media.Content)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Active role or notification ownership required", content = @io.swagger.v3.oas.annotations.media.Content)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Notification not found", content = @io.swagger.v3.oas.annotations.media.Content)
     public ResponseEntity<Void> markNotificationRead(
             @PathVariable String notificationId,
             @RequestHeader(value = "X-Active-Role", defaultValue = "BUYER") String role,
@@ -63,6 +75,11 @@ public class NegotiationChatController {
 
     @PostMapping("/{chatId}/messages")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Negotiation response", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.NegotiationChatResult.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid message or offer", content = @io.swagger.v3.oas.annotations.media.Content)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authenticated session required", content = @io.swagger.v3.oas.annotations.media.Content)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Active role or participant ownership required", content = @io.swagger.v3.oas.annotations.media.Content)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Conversation not found", content = @io.swagger.v3.oas.annotations.media.Content)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Conversation state prevents messaging", content = @io.swagger.v3.oas.annotations.media.Content)
     public ResponseEntity<Map<String, Object>> send(@PathVariable String chatId, @RequestHeader(value = "X-Active-Role", defaultValue = "BUYER") String role, @RequestBody SendMessageRequest request, Authentication authentication) {
         UserEntity user = requireUser(authentication);
         requireRole(authentication, role);
@@ -71,6 +88,11 @@ public class NegotiationChatController {
 
     @PostMapping("/{chatId}/offers/{offerId}/respond")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Negotiation response", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.NegotiationChatResult.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid offer response", content = @io.swagger.v3.oas.annotations.media.Content)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authenticated session required", content = @io.swagger.v3.oas.annotations.media.Content)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Active role or participant ownership required", content = @io.swagger.v3.oas.annotations.media.Content)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Conversation or offer not found", content = @io.swagger.v3.oas.annotations.media.Content)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Offer or conversation state prevents response", content = @io.swagger.v3.oas.annotations.media.Content)
     public ResponseEntity<Map<String, Object>> respond(@PathVariable String chatId, @PathVariable String offerId, @RequestHeader(value = "X-Active-Role", defaultValue = "BUYER") String role, @RequestBody RespondOfferRequest request, Authentication authentication) {
         UserEntity user = requireUser(authentication);
         requireRole(authentication, role);
