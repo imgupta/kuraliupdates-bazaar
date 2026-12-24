@@ -75,7 +75,7 @@ test.beforeEach(async ({ page }) => {
     }
     if (request.method() === "GET" && url.pathname.endsWith("/auth/me")) {
       return json(200, {
-        authenticated: (request.headers()["cookie"] || "").includes("__Host-ku_session=local-synthetic-session") || request.headers()["authorization"] === "Bearer local-synthetic-session",
+        authenticated: (request.headers()["cookie"] || "").includes("__Host-ku_session=local-synthetic-session"),
         user: {
           userId: "local-buyer-1",
           email: "buyer@example.test",
@@ -132,7 +132,7 @@ test("empty login submission is rejected before an OTP request", async ({ page }
   expect(otpRequests).toBe(0);
 });
 
-test("synthetic OTP login stores a server-issued session and restores it after refresh", async ({ page }) => {
+test("synthetic OTP login establishes an HttpOnly session and restores it after refresh", async ({ page }) => {
   let verified = false;
   let restored = false;
   page.on("request", request => {
@@ -147,14 +147,14 @@ test("synthetic OTP login stores a server-issued session and restores it after r
   await page.locator('input[autocomplete="one-time-code"]').fill("123456");
   await page.getByRole("button", { name: /verify & continue/i }).click();
 
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("kurali_auth_token")))
-    .toBe("__COOKIE_SESSION__");
+  await expect.poll(async () => (await page.context().cookies()).some(cookie => cookie.name === "__Host-ku_session")).toBe(true);
+  expect(await page.evaluate(() => localStorage.getItem("kurali_auth_token"))).toBeNull();
   expect(verified).toBe(true);
 
   await page.reload();
   await expect.poll(() => restored).toBe(true);
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("kurali_auth_token")))
-    .toBe("__COOKIE_SESSION__");
+  await expect.poll(async () => (await page.context().cookies()).some(cookie => cookie.name === "__Host-ku_session")).toBe(true);
+  expect(await page.evaluate(() => localStorage.getItem("kurali_auth_token"))).toBeNull();
 });
 
 test("logout invalidates the synthetic session and clears browser authentication", async ({ page }) => {
@@ -245,8 +245,8 @@ test("role switching requests an authenticated one-time handoff and puts its cod
   await page.getByRole("button", { name: /send 6-digit otp/i }).click();
   await page.locator('input[autocomplete="one-time-code"]').fill("123456");
   await page.getByRole("button", { name: /verify & continue/i }).click();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("kurali_auth_token")))
-    .toBe("__COOKIE_SESSION__");
+  await expect.poll(async () => (await page.context().cookies()).some(cookie => cookie.name === "__Host-ku_session")).toBe(true);
+  expect(await page.evaluate(() => localStorage.getItem("kurali_auth_token"))).toBeNull();
   await expect(page.getByRole("button", { name: /seller portal/i })).toBeVisible();
 
   await page.getByRole("button", { name: /seller portal/i }).click();
@@ -259,8 +259,8 @@ test("role switching requests an authenticated one-time handoff and puts its cod
   // Exercise the real portal bootstrap on localhost using the same synthetic fragment.
   await page.goto("http://127.0.0.1:4173/#sso_code=local-synthetic-handoff");
   await expect.poll(() => redeemedCode).toBe("local-synthetic-handoff");
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("kurali_auth_token")))
-    .toBe("__COOKIE_SESSION__");
+  await expect.poll(async () => (await page.context().cookies()).some(cookie => cookie.name === "__Host-ku_session")).toBe(true);
+  expect(await page.evaluate(() => localStorage.getItem("kurali_auth_token"))).toBeNull();
   await expect.poll(() => page.evaluate(() => localStorage.getItem("kurali_role")))
     .toBe("seller");
   await expect(page).not.toHaveURL(/sso_code=/);
