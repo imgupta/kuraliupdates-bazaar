@@ -21,6 +21,9 @@ public class AdminSellerCommercialController {
     private final SellerSubscriptionBillingService subscriptionBilling;
 
     @PutMapping("/{sellerId}/commercial-terms")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Saved seller commercial terms", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminSellerCommercialTermsResult.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid or missing commercial terms", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Administrator access required", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
     public Map<String,Object> updateTerms(@PathVariable String sellerId,
             @RequestBody CommercialTermsRequest request, Authentication authentication) {
         requireAdmin(authentication);
@@ -58,6 +61,10 @@ public class AdminSellerCommercialController {
     }
 
     @PostMapping("/{sellerId}/subscription-invoices/{invoiceId}/record-payment")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Subscription invoice after recording external payment", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerSubscriptionInvoiceRow.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid payment method, reference or invoice state", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Administrator access required", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Payment reference already recorded", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
     public Map<String,Object> recordSubscriptionPayment(@PathVariable String sellerId,
             @PathVariable String invoiceId, @RequestBody SubscriptionPaymentRequest request,
             Authentication authentication) {

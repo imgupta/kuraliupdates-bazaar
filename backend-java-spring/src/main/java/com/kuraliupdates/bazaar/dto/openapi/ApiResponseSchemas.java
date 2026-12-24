@@ -1810,4 +1810,19 @@ public final class ApiResponseSchemas {
         @Schema(name = "success", description = "success returned by the service") public Boolean success;
     }
 
+
+    @Schema(name = "AdminSellerCommercialTermsResult", description = "Saved seller commercial terms returned by the administrator update operation")
+    public static class AdminSellerCommercialTermsResult extends SellerCommercialTermsView {
+        @Schema(description = "Seller whose terms were saved") public String sellerId;
+    }
+
+    @Schema(name = "AdminSellerDebitNoteResult", description = "Issued or idempotently replayed seller billing debit note")
+    public static class AdminSellerDebitNoteResult {
+        @Schema(description = "Debit note identifier") public String debitNoteId;
+        @Schema(description = "Invoice identifier") public String invoiceId;
+        @Schema(description = "Debit note amount") public BigDecimal amount;
+        @Schema(description = "ISSUED status") public String status;
+        @Schema(description = "Whether the result was replayed") public Boolean idempotentReplay;
+    }
+
 }
