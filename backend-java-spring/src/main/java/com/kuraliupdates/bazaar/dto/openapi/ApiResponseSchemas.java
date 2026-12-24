@@ -1082,4 +1082,47 @@ public final class ApiResponseSchemas {
         public Integer sessionsRevoked;
     }
 
+
+    @Schema(name = "SellerDocumentUploadResult")
+    public static class SellerDocumentUploadResult {
+        public Boolean success;
+        public String documentId;
+        public String verificationStatus;
+        public String scanStatus;
+        public String message;
+    }
+    @Schema(name = "SellerDocumentMetadata")
+    public static class SellerDocumentMetadata {
+        public String documentId;
+        public String documentType;
+        public String fileName;
+        public String contentType;
+        public Long fileSize;
+        public String verificationStatus;
+        public String scanStatus;
+        public String scanResult;
+        public LocalDateTime scannedAt;
+        public LocalDateTime uploadedAt;
+        public LocalDateTime verifiedAt;
+        public String rejectionReason;
+    }
+    @Schema(name = "SellerDocumentScanResult")
+    public static class SellerDocumentScanResult {
+        public Boolean success;
+        public String scanStatus;
+        public String message;
+    }
+    @Schema(name = "SellerDocumentVerificationResult")
+    public static class SellerDocumentVerificationResult {
+        public Boolean success;
+        public String verificationStatus;
+    }
+    @Schema(name = "SellerRegistrationDraftResult")
+    public static class SellerRegistrationDraftResult {
+        public Boolean exists;
+        public Boolean success;
+        public Integer currentStep;
+        public LocalDateTime updatedAt;
+    }
+
 }
