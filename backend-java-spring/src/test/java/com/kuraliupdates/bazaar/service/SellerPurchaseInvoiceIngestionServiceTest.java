@@ -37,6 +37,7 @@ class SellerPurchaseInvoiceIngestionServiceTest {
 
     @Test
     void validPurchaseBillIsScannedHashedStoredAndParsedIntoDraftLines() {
+        when(jdbc.queryForList(contains("STATUS FROM SELLERS"), eq(String.class), eq("seller-1"))).thenReturn(List.of("APPROVED"));
         byte[] bytes = pdf();
         when(jdbc.queryForObject(contains("KU_COMPLIANCE_CONFIG"), eq(String.class), eq("SELLER_BILL_MALWARE_SCAN_ENABLED")))
                 .thenReturn("true");
@@ -45,7 +46,7 @@ class SellerPurchaseInvoiceIngestionServiceTest {
         when(parser.parse("Invoice OCR")).thenReturn(new SellerInvoiceLineParser.ParseResult("PURCHASE_INVOICE",
                 List.of(new SellerInvoiceLineParser.Candidate("Milk", java.math.BigDecimal.ONE,
                         "piece", new java.math.BigDecimal("20.00"), new java.math.BigDecimal("90")))));
-        when(jdbc.queryForList(contains("FOR UPDATE"), eq(String.class), eq("seller-1"))).thenReturn(List.of());
+        when(jdbc.queryForList(contains("INVOICE_ID FROM SELLER_PURCHASE_INVOICES"), eq(String.class), eq("seller-1"))).thenReturn(List.of());
         Map<String, Object> response = new java.util.LinkedHashMap<>();
         when(invoiceReadService.invoice(anyString(), eq("seller-1"))).thenReturn(response);
 
@@ -66,12 +67,13 @@ class SellerPurchaseInvoiceIngestionServiceTest {
 
     @Test
     void previousReviewDraftsAreLockedAndReplacedBeforeNewInvoiceInsert() {
+        when(jdbc.queryForList(contains("STATUS FROM SELLERS"), eq(String.class), eq("seller-1"))).thenReturn(List.of("APPROVED"));
         byte[] bytes = pdf();
         when(jdbc.queryForObject(contains("KU_COMPLIANCE_CONFIG"), eq(String.class), any(Object[].class)))
                 .thenReturn("false");
         when(ocr.extractPdfText(bytes)).thenReturn("");
         when(parser.parse("")).thenReturn(new SellerInvoiceLineParser.ParseResult("UNKNOWN", List.of()));
-        when(jdbc.queryForList(contains("FOR UPDATE"), eq(String.class), eq("seller-1"))).thenReturn(List.of("old-invoice"));
+        when(jdbc.queryForList(contains("INVOICE_ID FROM SELLER_PURCHASE_INVOICES"), eq(String.class), eq("seller-1"))).thenReturn(List.of("old-invoice"));
         when(invoiceReadService.invoice(anyString(), eq("seller-1"))).thenReturn(new java.util.LinkedHashMap<>());
 
         service.upload(seller(), "bill.pdf", "application/pdf", bytes.length, bytes);

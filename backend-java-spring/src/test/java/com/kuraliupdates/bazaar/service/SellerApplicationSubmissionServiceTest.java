@@ -31,6 +31,7 @@ class SellerApplicationSubmissionServiceTest {
 
     @Test
     void adminSubmissionRequiresAgreementAndCleanShopFrontAndAuditsTransition() {
+        when(jdbc.queryForList(contains("STATUS FROM SELLER_APPLICATIONS"), eq(String.class), eq("app-1"))).thenReturn(List.of("IN_PROGRESS"));
         when(readService.read("app-1", false, null)).thenReturn(application(true, "lead-1"));
         when(jdbc.queryForList(contains("SELLER_APPLICATION_DOCUMENTS"), eq("app-1"))).thenReturn(List.of(
                 Map.of("DOCUMENT_TYPE", "SHOP_FRONT_PHOTO", "SCAN_STATUS", "CLEAN")));
@@ -46,6 +47,7 @@ class SellerApplicationSubmissionServiceTest {
 
     @Test
     void sellerSubmissionRequiresVerifiedLeadAndSellerAgreement() {
+        when(jdbc.queryForList(contains("STATUS FROM SELLER_APPLICATIONS"), eq(String.class), eq("app-1"))).thenReturn(List.of("IN_PROGRESS"));
         when(readService.read("app-1", true, "token")).thenReturn(application(true, "lead-1"));
         when(jdbc.queryForList(anyString(), eq("app-1"))).thenReturn(List.of(
                 Map.of("DOCUMENT_TYPE", "SHOP_FRONT_PHOTO", "SCAN_STATUS", "CLEAN")));
@@ -58,6 +60,8 @@ class SellerApplicationSubmissionServiceTest {
 
     @Test
     void missingCleanDocumentAndMissingSellerLeadPreventSubmission() {
+        when(jdbc.queryForList(contains("STATUS FROM SELLER_APPLICATIONS"), eq(String.class), eq("app-1"))).thenReturn(List.of("IN_PROGRESS"));
+        when(jdbc.queryForList(contains("STATUS FROM SELLER_APPLICATIONS"), eq(String.class), eq("app-2"))).thenReturn(List.of("IN_PROGRESS"));
         when(readService.read("app-1", false, null)).thenReturn(application(true, "lead-1"));
         when(jdbc.queryForList(anyString(), eq("app-1"))).thenReturn(List.of());
 
@@ -71,10 +75,12 @@ class SellerApplicationSubmissionServiceTest {
 
     @Test
     void adminSubmissionCannotBypassSellerAgreementAcceptance() {
+        when(jdbc.queryForList(contains("STATUS FROM SELLER_APPLICATIONS"), eq(String.class), eq("app-1"))).thenReturn(List.of("IN_PROGRESS"));
         when(readService.read("app-1", false, null)).thenReturn(application(false, "lead-1"));
 
         assertThrows(ApiException.class, () -> service.submit("app-1", "admin", false, null));
 
-        verifyNoInteractions(jdbc, sellerLeads);
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+        verifyNoInteractions(sellerLeads);
     }
 }

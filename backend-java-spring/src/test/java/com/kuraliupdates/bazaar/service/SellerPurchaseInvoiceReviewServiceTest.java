@@ -22,7 +22,7 @@ class SellerPurchaseInvoiceReviewServiceTest {
 
     @Test
     void manualItemRequiresOwnedDraftAndAddsPendingLine() {
-        when(jdbc.queryForObject(contains("INVOICE_STATUS='NEEDS_REVIEW'"), eq(Integer.class), any(Object[].class))).thenReturn(1);
+        when(jdbc.queryForList(contains("INVOICE_STATUS FROM SELLER_PURCHASE_INVOICES"), eq(String.class), eq("invoice-1"), eq("seller-1"))).thenReturn(List.of("NEEDS_REVIEW"));
         when(jdbc.queryForObject(contains("MAX(LINE_NUMBER)"), eq(Integer.class), any(Object[].class))).thenReturn(3);
 
         Map<String, Object> result = service.addManualItem("invoice-1", "seller-1", "  Milk  ",
@@ -36,6 +36,7 @@ class SellerPurchaseInvoiceReviewServiceTest {
 
     @Test
     void itemReviewCalculatesDiscountAndEstimatedMargin() {
+        when(jdbc.queryForList(contains("INVOICE_STATUS FROM SELLER_PURCHASE_INVOICES"), eq(String.class), eq("invoice-1"), eq("seller-1"))).thenReturn(List.of("NEEDS_REVIEW"));
         when(jdbc.queryForMap(anyString(), any(Object[].class))).thenReturn(Map.of(
                 "ITEM_ID", "item-1", "PURCHASE_UNIT_COST", new BigDecimal("60.00"),
                 "MRP", new BigDecimal("100.00")));
@@ -51,6 +52,7 @@ class SellerPurchaseInvoiceReviewServiceTest {
 
     @Test
     void skipItemIsSellerScopedAndRequiresPendingLine() {
+        when(jdbc.queryForList(contains("INVOICE_STATUS FROM SELLER_PURCHASE_INVOICES"), eq(String.class), eq("invoice-1"), eq("seller-1"))).thenReturn(List.of("NEEDS_REVIEW"));
         when(jdbc.update(contains("REVIEW_STATUS='SKIPPED'"), any(Object[].class))).thenReturn(1);
 
         assertEquals("SKIPPED", service.skipItem("invoice-1", "seller-1", "item-1").get("status"));
@@ -60,8 +62,9 @@ class SellerPurchaseInvoiceReviewServiceTest {
 
     @Test
     void completeReviewRequiresOwnedDraftAndNoPendingLines() {
+        when(jdbc.queryForList(contains("INVOICE_STATUS FROM SELLER_PURCHASE_INVOICES"), eq(String.class), eq("invoice-1"), eq("seller-1"))).thenReturn(List.of("NEEDS_REVIEW"));
         when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class)))
-                .thenReturn(1, 0, 2);
+                .thenReturn(0, 2);
         when(jdbc.update(anyString(), any(Object[].class))).thenReturn(1);
 
         Map<String, Object> result = service.completeReview("invoice-1", "seller-1");
@@ -73,8 +76,9 @@ class SellerPurchaseInvoiceReviewServiceTest {
 
     @Test
     void reviewCompletionRejectsPendingOrEmptyConfirmedLines() {
+        when(jdbc.queryForList(contains("INVOICE_STATUS FROM SELLER_PURCHASE_INVOICES"), eq(String.class), eq("invoice-1"), eq("seller-1"))).thenReturn(List.of("NEEDS_REVIEW"));
         when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class)))
-                .thenReturn(1, 1, 0);
+                .thenReturn(1, 0);
         assertThrows(ApiException.class, () -> service.completeReview("invoice-1", "seller-1"));
         verify(jdbc, never()).update(anyString(), any(Object[].class));
     }

@@ -42,8 +42,10 @@ class SellerPurchaseInvoiceInventoryServiceTest {
 
     @Test
     void postingCreatesProductsLinksLinesAndCompletesOwnedDraft() {
-        when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class))).thenReturn(1);
-        when(jdbc.queryForList(anyString(), any(Object[].class))).thenReturn(List.of(line(new BigDecimal("5"))));
+        when(jdbc.queryForList(contains("STATUS FROM SELLERS"), eq(String.class), eq("seller-1"))).thenReturn(List.of("APPROVED"));
+        when(jdbc.queryForList(contains("INVOICE_STATUS FROM SELLER_PURCHASE_INVOICES"), eq(String.class), eq("invoice-1"), eq("seller-1"))).thenReturn(List.of("NEEDS_REVIEW"));
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class))).thenReturn(0);
+        when(jdbc.queryForList(contains("SELECT i."), any(Object[].class))).thenReturn(List.of(line(new BigDecimal("5"))));
         when(sellerService.addProduct(eq("seller-token"), any())).thenReturn(product());
         when(jdbc.update(anyString(), any(Object[].class))).thenReturn(1);
 
@@ -60,8 +62,10 @@ class SellerPurchaseInvoiceInventoryServiceTest {
 
     @Test
     void fractionalStockQuantityIsRejectedBeforeProductCreation() {
-        when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class))).thenReturn(1);
-        when(jdbc.queryForList(anyString(), any(Object[].class))).thenReturn(List.of(line(new BigDecimal("1.5"))));
+        when(jdbc.queryForList(contains("STATUS FROM SELLERS"), eq(String.class), eq("seller-1"))).thenReturn(List.of("APPROVED"));
+        when(jdbc.queryForList(contains("INVOICE_STATUS FROM SELLER_PURCHASE_INVOICES"), eq(String.class), eq("invoice-1"), eq("seller-1"))).thenReturn(List.of("NEEDS_REVIEW"));
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class))).thenReturn(0);
+        when(jdbc.queryForList(contains("SELECT i."), any(Object[].class))).thenReturn(List.of(line(new BigDecimal("1.5"))));
 
         assertThrows(ApiException.class,
                 () -> service.postToInventory("Bearer seller-token", seller(), "invoice-1"));
@@ -72,8 +76,10 @@ class SellerPurchaseInvoiceInventoryServiceTest {
 
     @Test
     void missingBearerTokenOrNoConfirmedLinesCannotPostInventory() {
-        when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class))).thenReturn(1);
-        when(jdbc.queryForList(anyString(), any(Object[].class))).thenReturn(List.of());
+        when(jdbc.queryForList(contains("STATUS FROM SELLERS"), eq(String.class), eq("seller-1"))).thenReturn(List.of("APPROVED"));
+        when(jdbc.queryForList(contains("INVOICE_STATUS FROM SELLER_PURCHASE_INVOICES"), eq(String.class), eq("invoice-1"), eq("seller-1"))).thenReturn(List.of("NEEDS_REVIEW"));
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class))).thenReturn(0);
+        when(jdbc.queryForList(contains("SELECT i."), any(Object[].class))).thenReturn(List.of());
 
         assertThrows(ApiException.class,
                 () -> service.postToInventory("Bearer seller-token", seller(), "invoice-1"));
@@ -86,8 +92,10 @@ class SellerPurchaseInvoiceInventoryServiceTest {
 
     @Test
     void changedLineLinkPreventsInvoiceCompletion() {
-        when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class))).thenReturn(1);
-        when(jdbc.queryForList(anyString(), any(Object[].class))).thenReturn(List.of(line(new BigDecimal("5"))));
+        when(jdbc.queryForList(contains("STATUS FROM SELLERS"), eq(String.class), eq("seller-1"))).thenReturn(List.of("APPROVED"));
+        when(jdbc.queryForList(contains("INVOICE_STATUS FROM SELLER_PURCHASE_INVOICES"), eq(String.class), eq("invoice-1"), eq("seller-1"))).thenReturn(List.of("NEEDS_REVIEW"));
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class))).thenReturn(0);
+        when(jdbc.queryForList(contains("SELECT i."), any(Object[].class))).thenReturn(List.of(line(new BigDecimal("5"))));
         when(sellerService.addProduct(eq("seller-token"), any())).thenReturn(product());
         when(jdbc.update(contains("CREATED_PRODUCT_ID"), any(Object[].class))).thenReturn(0);
 

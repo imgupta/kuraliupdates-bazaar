@@ -28,6 +28,7 @@ class SellerApplicationStatusServiceTest {
 
     @Test
     void submittedApplicationCanMoveToReviewAndAuditIsRecorded() {
+        when(jdbc.queryForList(contains("STATUS FROM SELLER_APPLICATIONS"), eq(String.class), eq("app-1"))).thenReturn(List.of("SUBMITTED"));
         Map<String, Object> app = application("SUBMITTED", "", "");
         Map<String, Object> updated = application("UNDER_REVIEW", "", "");
         when(readService.read("app-1", false, null)).thenReturn(app, updated);
@@ -42,6 +43,7 @@ class SellerApplicationStatusServiceTest {
 
     @Test
     void approvalRequiresCleanAndVerifiedShopFrontAndConditionalTaxDocuments() {
+        when(jdbc.queryForList(contains("STATUS FROM SELLER_APPLICATIONS"), eq(String.class), eq("app-1"))).thenReturn(List.of("UNDER_REVIEW"));
         Map<String, Object> app = application("UNDER_REVIEW", "GST-1", "FSSAI-1");
         when(readService.read("app-1", false, null)).thenReturn(app, app);
         when(jdbc.queryForList(anyString(), eq("app-1"))).thenReturn(List.of(
@@ -58,6 +60,7 @@ class SellerApplicationStatusServiceTest {
 
     @Test
     void invalidTransitionAndMissingRejectionReasonAreRejectedBeforeWrites() {
+        when(jdbc.queryForList(contains("STATUS FROM SELLER_APPLICATIONS"), eq(String.class), eq("app-1"))).thenReturn(List.of("APPROVED"));
         assertThrows(ApiException.class, () -> service.changeStatus("app-1", "REJECTED", " ", "admin"));
         when(readService.read("app-1", false, null)).thenReturn(application("APPROVED", "", ""));
 
@@ -68,6 +71,7 @@ class SellerApplicationStatusServiceTest {
 
     @Test
     void approvalRejectsMissingOrUnverifiedRequiredDocuments() {
+        when(jdbc.queryForList(contains("STATUS FROM SELLER_APPLICATIONS"), eq(String.class), eq("app-1"))).thenReturn(List.of("UNDER_REVIEW"));
         when(readService.read("app-1", false, null)).thenReturn(application("UNDER_REVIEW", "", ""));
         when(jdbc.queryForList(anyString(), eq("app-1"))).thenReturn(List.of());
 

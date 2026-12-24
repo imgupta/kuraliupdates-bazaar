@@ -75,6 +75,7 @@ class SellerApplicationCommandServiceTest {
 
     @Test
     void adminUpdatePreservesVerifiedContactsAndReopensActionRequiredApplication() throws Exception {
+        when(jdbc.queryForList(contains("STATUS FROM SELLER_APPLICATIONS"), eq(String.class), eq("app-1"))).thenReturn(List.of("DRAFT"));
         Map<String, Object> current = Map.of("applicationId", "app-1", "status", "ACTION_REQUIRED",
                 "details", Map.of("ownerName", "Owner", "email", "owner@example.test",
                         "phone", "9876543210", "shopName", "Old Shop", "leadId", "lead-1"));
@@ -94,6 +95,7 @@ class SellerApplicationCommandServiceTest {
 
     @Test
     void applicantUpdateUsesTokenAndCannotChangeVerifiedContactDetails() throws Exception {
+        when(jdbc.queryForList(contains("STATUS FROM SELLER_APPLICATIONS"), eq(String.class), eq("app-1"))).thenReturn(List.of("IN_PROGRESS"));
         Map<String, Object> current = Map.of("applicationId", "app-1", "status", "IN_PROGRESS",
                 "details", Map.of("ownerName", "Owner", "email", "owner@example.test",
                         "phone", "9876543210", "shopName", "Old Shop", "leadId", "lead-1"));
@@ -101,7 +103,7 @@ class SellerApplicationCommandServiceTest {
         assertThrows(ApiException.class, () -> service.updateApplicant("app-1", "token",
                 Map.of("email", "attacker@example.test")));
         verify(readService).read("app-1", true, "token");
-        verifyNoInteractions(jdbc);
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
     }
 
     @Test
