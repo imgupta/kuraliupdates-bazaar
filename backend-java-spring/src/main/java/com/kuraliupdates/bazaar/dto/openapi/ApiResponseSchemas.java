@@ -11,6 +11,15 @@ import java.util.Map;
 public final class ApiResponseSchemas {
     private ApiResponseSchemas() {}
 
+    @Schema(name = "SellerApplicationAuditRow", description = "Administrator-only seller application audit event, ordered newest first.")
+    public static class SellerApplicationAuditRow {
+        @Schema(description = "Stored audit actor", nullable = true) public String actor;
+        @Schema(description = "Audit action", nullable = true) public String action;
+        @Schema(description = "Stored audit details", nullable = true) public String details;
+        @Schema(description = "Database audit timestamp", nullable = true) public LocalDateTime createdAt;
+    }
+
+
     @Schema(name = "SystemHealthProbe", description = "Process liveness or database readiness response; fields differ by probe.")
     public static class SystemHealthProbe {
         @Schema(description = "Service identifier", example = "kuraliupdates-bazaar-api") public String service;
