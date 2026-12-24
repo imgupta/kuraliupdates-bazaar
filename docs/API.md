@@ -1177,3 +1177,5 @@ Added source-derived admin return-policy and session-revocation projections, neg
 ### C2 — Administrator seller payment contract reconciliation
 
 All ten administrator seller-payment routes now explicitly describe successful response projections and route-specific authorization or validation failures. The projections distinguish destination and COD database flags from Boolean mutation acknowledgements, include complaint policy counters and audit history, and expose seller-response timestamps on administrator order issues. Destination activation documents the verified-only conflict; uninitialized complaint policy documents its server error. Existing service behavior and response serialization remain unchanged.
+
+Seller direct-payment destination updates, complaint responses, payment decisions and refund actions now also expose explicit request schemas while preserving the existing Map-based runtime binding.
