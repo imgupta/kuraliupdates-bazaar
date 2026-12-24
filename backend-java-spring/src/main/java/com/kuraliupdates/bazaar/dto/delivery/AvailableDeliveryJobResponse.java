@@ -10,18 +10,18 @@ import java.time.LocalDateTime;
  * Exact buyer contact/address/location is withheld until assignment succeeds.
  */
 public record AvailableDeliveryJobResponse(
-        String orderId,
-        String deliveryLocality,
-        String sellerName,
-        String sellerAddress,
-        String sellerLocality,
-        String checkoutGroupId,
-        String fulfilmentStatus,
-        String fulfilmentMode,
-        String status,
-        BigDecimal distanceKm,
-        Integer estimatedDeliveryMins,
-        LocalDateTime placedAt
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Order identifier in the available delivery job response response") String orderId,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "delivery locality in the available delivery job response response") String deliveryLocality,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "seller name in the available delivery job response response") String sellerName,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "seller address in the available delivery job response response") String sellerAddress,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "seller locality in the available delivery job response response") String sellerLocality,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "checkout group id in the available delivery job response response") String checkoutGroupId,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "fulfilment status in the available delivery job response response") String fulfilmentStatus,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "fulfilment mode in the available delivery job response response") String fulfilmentMode,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Current status in the available delivery job response response") String status,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "distance km in the available delivery job response response") BigDecimal distanceKm,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "estimated delivery mins in the available delivery job response response") Integer estimatedDeliveryMins,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "placed at in the available delivery job response response") LocalDateTime placedAt
 ) {
     public static AvailableDeliveryJobResponse from(OrderEntity order) {
         return new AvailableDeliveryJobResponse(
