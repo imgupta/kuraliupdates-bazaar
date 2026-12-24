@@ -1002,3 +1002,10 @@ Operation-level tracking for all 289 expanded method/path operations is maintain
 - Added 17 source-derived response models and bound them to 15 seller billing, payment-instruction, prepaid top-up, proof, review, adjustment, credit-note, invoice and platform-fee draft operations.
 - Kept Map projection casing accurate: top-level billing summary keys are camelCase while nested SQL query rows retain uppercase column labels. Payment instruction account data remains masked; proof response is metadata/digest only. Invoice projections are explicitly commercial statements, not statutory tax invoices. Platform fee proposal remains inactive until separately reviewed.
 - No runtime payloads, billing calculations, tests or deployment settings changed.
+
+
+### C2-124 — Admin financial configuration response contracts
+
+- Added three source-derived OpenAPI response schemas and bound them to six admin financial configuration operations: seller tax profile, tax rule, buyer platform fee, KU tax profile, delivery classification drafts and approval/rejection decisions.
+- Preserved the distinction between professional approval and activation: draft and decision responses explicitly expose the inactive state; decision replay is separately documented.
+- The generic financial configuration directory response remains unmodeled. No runtime payload, financial calculation, test case or deployment setting changed.
