@@ -24,6 +24,8 @@ public class SellerDocumentController {
     private final SellerDocumentService documents;
 
     @PostMapping(value = "/sellers/me/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerDocumentUploadResult.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "202", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerDocumentUploadResult.class)))
     public ResponseEntity<Map<String,Object>> upload(
             @RequestHeader(value = "Authorization", required = false) String auth,
             @RequestParam String documentType, @RequestParam MultipartFile file) throws IOException {
@@ -35,32 +37,41 @@ public class SellerDocumentController {
     }
 
     @GetMapping("/sellers/me/documents")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerDocumentMetadata.class))))
     public List<Map<String,Object>> mine(
             @RequestHeader(value = "Authorization", required = false) String auth) {
         return documents.metadata(currentSeller(auth).getSellerId());
     }
 
     @GetMapping("/admin/sellers/{sellerId}/documents")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerDocumentMetadata.class))))
     public List<Map<String,Object>> adminList(@PathVariable String sellerId, Authentication auth) {
         admin(auth);
         return documents.metadata(sellerId);
     }
 
     @GetMapping("/admin/sellers/{sellerId}/documents/{documentId}")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Clean seller document bytes with stored media type and attachment disposition", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = byte[].class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authenticated administrator session required", content = @io.swagger.v3.oas.annotations.media.Content())
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Administrator role required or document is not clean", content = @io.swagger.v3.oas.annotations.media.Content())
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Seller or document not found", content = @io.swagger.v3.oas.annotations.media.Content())
     public ResponseEntity<byte[]> download(@PathVariable String sellerId, @PathVariable String documentId,
                                            Authentication auth) {
         admin(auth);
         SellerDocumentEntity document = documents.findDocument(sellerId, documentId);
         documents.requireClean(document);
+        String safeFileName = Optional.ofNullable(document.getFileName()).orElse("document")
+                .replaceAll("[^A-Za-z0-9._-]", "_");
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(document.getContentType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment().filename(document.getFileName()).build().toString())
+                        ContentDisposition.attachment().filename(safeFileName).build().toString())
                 .header(HttpHeaders.CACHE_CONTROL, "no-store, private")
                 .header("X-Content-Type-Options", "nosniff")
                 .body(document.getDocumentData());
     }
 
     @PostMapping("/admin/sellers/{sellerId}/documents/{documentId}/scan")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerDocumentScanResult.class)))
     public Map<String,Object> rescan(@PathVariable String sellerId, @PathVariable String documentId,
                                     Authentication auth) {
         admin(auth);
@@ -68,11 +79,20 @@ public class SellerDocumentController {
     }
 
     @PostMapping("/admin/sellers/{sellerId}/documents/{documentId}/verification")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerDocumentVerificationResult.class)))
     public Map<String,Object> verify(@PathVariable String sellerId, @PathVariable String documentId,
                                      @RequestParam String status, @RequestParam(required = false) String reason,
                                      Authentication auth) {
         admin(auth);
-        return documents.verify(sellerId, documentId, status, reason, auth.getName());
+        return documents.verify(sellerId, documentId, status, reason, actorUserId(auth));
+    }
+
+    private String actorUserId(Authentication auth) {
+        if (auth == null || !(auth.getPrincipal() instanceof UserEntity user)
+                || user.getUserId() == null || user.getUserId().isBlank()) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Authenticated administrator session is required");
+        }
+        return user.getUserId();
     }
 
     private SellerEntity currentSeller(String authorization) {

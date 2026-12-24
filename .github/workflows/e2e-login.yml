@@ -56,10 +56,18 @@ jobs:
         run: bun run quality:audit
       - name: TypeScript complexity inventory
         run: bun run quality:complexity
-      - name: Install Playwright test runner
-        run: bun add --dev @playwright/test
+      # Run production compile/type checks before installing browser tooling. A browser
+      # fixture failure must never hide TypeScript or production build failures.
       - name: TypeScript checks
         run: bun run lint
+      - name: Shared application production build
+        run: bun run build
+      - name: Install Playwright test runner
+        run: bun add --dev @playwright/test
+      - name: Install Chromium for isolated local browser contracts
+        run: bunx playwright install --with-deps chromium
+      - name: Run local mocked browser contract suite
+        run: bunx playwright test --config=playwright.local.config.ts
       - name: Shared UI formatter regression tests
         run: node --import tsx --test tests/sharedFormatters.test.ts
       - name: Database-independent API smoke runner regression tests
@@ -133,8 +141,6 @@ jobs:
       - name: Delivery OTP input validator regression
         run: |
           node --input-type=module -e "import fs from 'node:fs'; const src=fs.readFileSync('src/features/delivery/DeliveryPortal.tsx','utf8'); if (!src.includes('/^\\\\d{4}$/.test(enteredOtp.trim())')) { console.error('Delivery OTP validator must accept exactly four digits.'); process.exit(1); } if (src.includes('/^\\\\\\\\d{4}$/.test(enteredOtp.trim())')) { console.error('Delivery OTP validator is over-escaped.'); process.exit(1); }"
-      - name: Shared application production build
-        run: bun run build
       - name: Portal build-impact policy regression tests
         run: node --test tests/portalBuildImpact.test.mjs
       - name: Vercel ignore-build decision regression tests
@@ -157,9 +163,14 @@ jobs:
           cache: maven
       - name: Audit Flyway and runtime schema ownership references
         run: node scripts/audit-schema-ownership.mjs --check
+      # Keep production Java/TypeScript compilation as independent PR evidence;
+      # test fixture outcomes must not gate whether source code compiles.
+      - name: Compile backend production sources
+        working-directory: backend-java-spring
+        run: mvn --batch-mode --no-transfer-progress -DskipTests compile
       - name: Run focused regressions
         working-directory: backend-java-spring
-        run: mvn --batch-mode --no-transfer-progress -Dtest=AdminDiagnosticsServiceTest,DailyHelpConfigurationServiceTest,DeliveryConfigurationServiceTest,SellerApplicationReviewServiceTest,SellerBillingProofServiceTest,SellerDocumentServiceTest,SellerFinancialReconciliationReadServiceTest,PrivacyComplianceServiceTest,ReturnPolicyServiceTest,DeliveryServiceTest,OrderRepositoryDispatchableJobsTest,SellerReturnServiceTest,DeliveryTrackingServiceTest,SellerInvoiceOcrServiceTest,SellerInvoiceLineParserTest,SellerSubscriptionBillingServiceTest,SellerCommercialLedgerServiceTest,HealthControllerTest,BuyerAddressServiceTest,DailyHelpServiceTest,DailyHelpSchedulingServiceTest,NegotiationChatServiceTest,AuthRegistrationCheckTest,AuthProfileResolverTest,E2eRunCleanupServiceTest,E2eRunTaggingTest,E2eFixtureServiceTest,ApiRateLimitServiceTest,SearchAnalyticsControllerTest,SellerOnboardingLeadControllerTest,SellerOnboardingLeadServiceTest test
+        run: mvn --batch-mode --no-transfer-progress -Dtest=AdminControllerSecurityTest,AdminControllerOperationContractTest,AdminSellerFinancialReportsControllerTest,SellerFinancialReportServiceTest,OrderFinancialReadControllerTest,OrderFinancialReadServiceTest,AdminSellerFinancialReconciliationControllerTest,SellerFinancialReconciliationReadServiceTest,SellerBillingInvoiceServiceTest,AdminSellerCommercialControllerTest,SellerCommercialTermsServiceTest,SellerSubscriptionBillingServiceTest,HealthControllerRouteTest,AdminMfaControllerTest,AdminMfaFilterTest,AdminMfaServiceTest,AdminFinancialConfigurationControllerTest,AdminFinancialConfigurationServiceTest,SellerBillingControllerContractTest,SellerBusinessControllerContractTest,AdminDiagnosticsServiceTest,AdminAccountManagementServiceTest,AdminSellerOperationsServiceTest,AdminAnalyticsServiceTest,AdminSellerLocationReviewServiceTest,AdminOrderReadServiceTest,AdminOrderSupportServiceTest,AdminOrderFulfillmentServiceTest,AdminOrderItemServiceTest,AdminOrderRefundCommissionBasisTest,SellerBillingInstructionsServiceTest,SearchAnalyticsServiceTest,SellerBillingSummaryServiceTest,SellerPrepaidTopupReviewServiceTest,SellerPrepaidAdjustmentServiceTest,SellerPrepaidTopupProofServiceTest,SellerBillingCreditNoteTest,SellerPrepaidTopupDirectoryServiceTest,SellerPrepaidTopupServiceTest,SellerBillingInvoiceServiceTest,SellerCommercialReadServiceTest,SellerPurchaseInvoiceDirectoryServiceTest,SellerApplicationDirectoryServiceTest,SellerApplicationReadServiceTest,SellerApplicationSubmissionServiceTest,SellerApplicationStatusServiceTest,SellerApplicationCommandServiceTest,SellerPurchaseInvoiceReadServiceTest,SellerPurchaseInvoiceReviewServiceTest,SellerPurchaseInvoiceInventoryServiceTest,SellerPurchaseInvoiceIngestionServiceTest,DailyHelpConfigurationServiceTest,DeliveryConfigurationServiceTest,SellerApplicationReviewControllerTest,SellerApplicationReviewServiceTest,AdminSellerPaymentControllerTest,SellerPaymentControllerTest,SellerDirectPaymentServiceTest,AdminSellerBillingDebitNoteControllerTest,AdminSellerBillingProofControllerTest,SellerBillingDebitNoteServiceTest,SellerBillingProofServiceTest,SellerDocumentControllerTest,SellerDocumentServiceTest,SellerFinancialReconciliationReadServiceTest,PrivacyComplianceControllerTest,PrivacyComplianceServiceTest,ReturnPolicyServiceTest,DeliveryControllerTest,DeliveryControllerRoleTest,DeliveryTrackingControllerSecurityTest,DeliveryServiceTest,OrderRepositoryDispatchableJobsTest,SellerReturnControllerTest,SellerReturnServiceTest,SellerReturnServiceOwnershipTest,SellerReturnServiceRefundGuardTest,DeliveryTrackingServiceTest,SellerInvoiceOcrServiceTest,SellerInvoiceLineParserTest,SellerSubscriptionBillingServiceTest,SellerCommercialLedgerServiceTest,HealthControllerTest,BuyerPaymentControllerTest,BuyerControllerOrderAuthorizationTest,OrderBuyerAccessPolicyTest,OrderServiceTest,SellerCreditPolicyControllerTest,SellerCreditPolicyServiceTest,SellerControllerAuthorizationTest,SellerOrderAdjustmentServiceTest,BuyerAddressServiceTest,DailyHelpControllerTest,DailyHelpServiceTest,DailyHelpSchedulingServiceTest,NegotiationChatControllerAuthorizationTest,NegotiationChatServiceTest,AuthControllerContractTest,AuthControllerAddressTest,AuthControllerPortalHandoffTest,AuthServiceProfileUpdateTest,AuthServicePortalSessionTest,AuthRegisteredRolesTest,AuthRegistrationCheckTest,AuthProfileResolverTest,E2eAuthControllerTest,E2eFixtureControllerTest,E2eOtpControllerTest,E2eRunCleanupControllerTest,E2eRunCleanupServiceTest,E2eRunTaggingTest,E2eFixtureServiceTest,ApiRateLimitServiceTest,SearchAnalyticsControllerTest,AdminSellerOnboardingControllerTest,AdminSellerOnboardingControllerSecurityTest,SellerApplicationControllerTest,SellerBillingCompletionControllerTest,SellerRegistrationDraftControllerSecurityTest,SellerRegistrationDraftServiceTest,SellerRegistrationOtpConfigControllerTest,SellerRegistrationOtpConfigControllerSecurityTest,SellerRegistrationOtpConfigServiceTest,SellerServiceAreaControllerTest,SellerServiceAreaServiceTest,SellerOnboardingLeadControllerTest,SpringdocOpenApiContractTest,SellerOnboardingLeadServiceTest test
         env:
           ORACLE_JDBC_URL: jdbc:oracle:thin:@ci-only.invalid
           ORACLE_USERNAME: ci-placeholder-user

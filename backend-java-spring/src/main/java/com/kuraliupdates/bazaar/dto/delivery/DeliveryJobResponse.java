@@ -13,26 +13,26 @@ import java.util.List;
  * internal place IDs, delivery OTP and payout snapshots.
  */
 public record DeliveryJobResponse(
-        String orderId,
-        String buyerName,
-        String buyerPhone,
-        String deliveryAddress,
-        String deliveryLocality,
-        BigDecimal deliveryLatitude,
-        BigDecimal deliveryLongitude,
-        String sellerName,
-        String sellerAddress,
-        String sellerLocality,
-        String checkoutGroupId,
-        String fulfilmentStatus,
-        String fulfilmentMode,
-        String status,
-        String deliveryAgentId,
-        BigDecimal distanceKm,
-        Integer estimatedDeliveryMins,
-        LocalDateTime placedAt,
-        LocalDateTime updatedAt,
-        List<DeliveryJobItemResponse> items
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Order identifier in the delivery job response response") String orderId,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "buyer name in the delivery job response response") String buyerName,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "buyer phone in the delivery job response response") String buyerPhone,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "delivery address in the delivery job response response") String deliveryAddress,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "delivery locality in the delivery job response response") String deliveryLocality,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "delivery latitude in the delivery job response response") BigDecimal deliveryLatitude,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "delivery longitude in the delivery job response response") BigDecimal deliveryLongitude,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "seller name in the delivery job response response") String sellerName,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "seller address in the delivery job response response") String sellerAddress,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "seller locality in the delivery job response response") String sellerLocality,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "checkout group id in the delivery job response response") String checkoutGroupId,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "fulfilment status in the delivery job response response") String fulfilmentStatus,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "fulfilment mode in the delivery job response response") String fulfilmentMode,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Current status in the delivery job response response") String status,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "delivery agent id in the delivery job response response") String deliveryAgentId,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "distance km in the delivery job response response") BigDecimal distanceKm,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "estimated delivery mins in the delivery job response response") Integer estimatedDeliveryMins,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "placed at in the delivery job response response") LocalDateTime placedAt,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Last update timestamp in the delivery job response response") LocalDateTime updatedAt,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Response items in the delivery job response response") List<DeliveryJobItemResponse> items
 ) {
     public static DeliveryJobResponse from(OrderEntity order) {
         return new DeliveryJobResponse(
@@ -60,7 +60,7 @@ public record DeliveryJobResponse(
         );
     }
 
-    public record DeliveryJobItemResponse(String productId, String title, Integer quantity) {
+    public record DeliveryJobItemResponse(@io.swagger.v3.oas.annotations.media.Schema(description = "product id in the delivery job item response response") String productId, @io.swagger.v3.oas.annotations.media.Schema(description = "title in the delivery job item response response") String title, @io.swagger.v3.oas.annotations.media.Schema(description = "quantity in the delivery job item response response") Integer quantity) {
         private static DeliveryJobItemResponse from(OrderItemEntity item) {
             return new DeliveryJobItemResponse(
                     item.getProduct() == null ? null : item.getProduct().getProductId(),

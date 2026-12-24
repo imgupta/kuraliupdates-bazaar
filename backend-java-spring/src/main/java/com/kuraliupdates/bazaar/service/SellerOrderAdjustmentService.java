@@ -184,24 +184,27 @@ public class SellerOrderAdjustmentService {
         String status = str(batch,"STATUS");
         if (!Set.of("REFUND_DETAILS_REQUIRED","REFUND_READY").contains(status))
             throw new ApiException(HttpStatus.CONFLICT, "Refund destination can no longer be changed for this adjustment");
-        String type = clean(String.valueOf(request.getOrDefault("type","")), 12).toUpperCase(Locale.ROOT);
+        String type = requestText(request, "type").toUpperCase(Locale.ROOT);
         Map<String,String> details = new LinkedHashMap<>();
         String masked;
         if ("UPI".equals(type)) {
-            String upi = clean(String.valueOf(request.getOrDefault("upiId","")), 128).toLowerCase(Locale.ROOT);
-            if (!upi.matches("[a-z0-9._-]{2,256}@[a-z0-9.-]{2,64}"))
+            String upi = requestText(request, "upiId").toLowerCase(Locale.ROOT);
+            if (upi.length() > 128 || !upi.matches("[a-z0-9._-]{2,256}@[a-z0-9.-]{2,64}"))
                 throw new ApiException(HttpStatus.BAD_REQUEST, "Enter a valid UPI ID");
             details.put("upiId", upi); masked = maskUpi(upi);
         } else if ("GPAY".equals(type)) {
-            String phone = clean(String.valueOf(request.getOrDefault("mobileNumber","")), 20).replaceAll("[^0-9]","");
-            if (!phone.matches("[6-9][0-9]{9}"))
+            String rawPhone = requestText(request, "mobileNumber");
+            String phone = rawPhone.replaceAll("[^0-9]","");
+            if (rawPhone.length() > 20 || !phone.matches("[6-9][0-9]{9}"))
                 throw new ApiException(HttpStatus.BAD_REQUEST, "Enter a valid 10-digit GPay-linked mobile number");
             details.put("mobileNumber", phone); masked = "******" + phone.substring(6);
         } else if ("BANK".equals(type)) {
-            String holder = clean(String.valueOf(request.getOrDefault("accountHolderName","")), 150);
-            String account = clean(String.valueOf(request.getOrDefault("accountNumber","")), 34).replaceAll("\\s","");
-            String ifsc = clean(String.valueOf(request.getOrDefault("ifsc","")), 11).toUpperCase(Locale.ROOT);
-            if (holder.isBlank() || !account.matches("[0-9]{6,34}") || !ifsc.matches("[A-Z]{4}0[A-Z0-9]{6}"))
+            String holder = requestText(request, "accountHolderName");
+            String account = requestText(request, "accountNumber").replaceAll("\\s","");
+            String ifsc = requestText(request, "ifsc").toUpperCase(Locale.ROOT);
+            if (holder.isBlank() || holder.length() > 150 || account.length() > 34
+                    || !account.matches("[0-9]{6,34}") || ifsc.length() != 11
+                    || !ifsc.matches("[A-Z]{4}0[A-Z0-9]{6}"))
                 throw new ApiException(HttpStatus.BAD_REQUEST, "Enter a valid account holder name, account number and IFSC");
             details.put("accountHolderName", holder); details.put("accountNumber", account); details.put("ifsc", ifsc);
             masked = "A/C ending " + account.substring(account.length()-4) + " · " + ifsc;
@@ -373,6 +376,14 @@ public class SellerOrderAdjustmentService {
         } catch (Exception ex) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Quantity values must be whole numbers");
         }
+    }
+    private String requestText(Map<String,Object> request, String key) {
+        Object value = request.get(key);
+        if (value == null) return "";
+        if (!(value instanceof String text)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Refund destination " + key + " must be text");
+        }
+        return text.trim();
     }
     private String clean(String value, int max) { String v=value==null?"":value.trim(); return v.substring(0,Math.min(v.length(),max)); }
     private String maskUpi(String value) { int at=value.indexOf('@'); return value.substring(0,Math.min(2,at)) + "****" + value.substring(at); }

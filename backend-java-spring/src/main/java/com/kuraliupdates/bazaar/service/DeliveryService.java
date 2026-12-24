@@ -46,6 +46,7 @@ public class DeliveryService {
     }
 
     @Transactional(readOnly = true)
+    // Resolve the agent profile from the authenticated account; caller-supplied agent IDs are never authority.
     public DeliveryAgentEntity currentAgent(com.kuraliupdates.bazaar.entity.UserEntity user) {
         return findAgentForUser(user);
     }

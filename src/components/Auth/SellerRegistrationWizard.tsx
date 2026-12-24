@@ -259,7 +259,7 @@ export const SellerRegistrationWizard: React.FC = () => {
     if (typeof draft.weeklyClosedDay === 'string') setWeeklyClosedDay(draft.weeklyClosedDay);
     if (typeof draft.agreementAccepted === 'boolean') setAgreementAccepted(draft.agreementAccepted);
     const savedStep = Number(draft.currentStep);
-    if (Number.isInteger(savedStep) && savedStep >= 1 && savedStep <= 5) setStep(savedStep as Step);
+    if (Number.isInteger(savedStep) && savedStep >= 1 && savedStep <= 4) setStep(savedStep as Step);
     setDraftNotice('Your saved details have been restored. Re-select any document files before submitting; files are never stored in a draft.');
     return true;
   };

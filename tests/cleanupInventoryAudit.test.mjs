@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 
@@ -23,6 +24,7 @@ test('route manifest expands class prefixes and multi-path mappings', () => {
 test('controller and route consumer/security/test crosswalk covers the full inventory', () => {
   assert.ok(result.stdout.includes('Controllers reconciled: **41/41**'));
   assert.ok(result.stdout.includes('Route rows linked to controller crosswalk: **289/289**'));
+  assert.ok(result.stdout.includes('C2 operation-level contract matrix rows reconciled: **289/289**'));
   assert.ok(result.stdout.includes('Frontend domain API modules inventoried: **18/18**'));
 });
 
@@ -37,4 +39,38 @@ test('persisted route manifest is complete and unique', () => {
     return columns[1] + ' ' + columns[2].replaceAll('`', '');
   });
   assert.equal(new Set(routeKeys).size, 289);
+});
+
+test('C2 operation matrix has no unresolved ownership, DTO, validation or backend-test evidence markers', () => {
+  const matrix = readFileSync('docs/C2-OPERATION-CONTRACT-MATRIX.md', 'utf8');
+  const lines = matrix.split(String.fromCharCode(10));
+  const header = lines.find(line => line.startsWith('| Method |'));
+  assert.ok(header, 'C2 operation matrix header must exist');
+  const columns = header.split('|').map(value => value.trim());
+  const isRouteRow = (line) => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
+    .some(method => line.startsWith('| ' + method + ' |'));
+  const rows = lines.filter(isRouteRow);
+  assert.equal(rows.length, 289);
+  for (const name of ['Resource ownership', 'Request/response contract', 'Validation evidence', 'Backend test evidence']) {
+    const index = columns.indexOf(name);
+    assert.notEqual(index, -1, 'missing evidence column ' + name);
+    const unresolved = rows.filter(row => /^PENDING:/i.test(row.split('|')[index]?.trim() || ''));
+    assert.deepEqual(unresolved, [], name + ' must not contain unresolved PENDING markers');
+  }
+});
+
+test('all ten admin order operations have isolated local browser evidence', () => {
+  const matrix = readFileSync('docs/C2-OPERATION-CONTRACT-MATRIX.md', 'utf8');
+  const browserTest = 'e2e/local/admin-orders.spec.ts';
+  assert.ok(existsSync(browserTest), 'local admin order browser suite must exist');
+  const isRouteRow = (line) => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
+    .some(method => line.startsWith('| ' + method + ' |'));
+  const rows = matrix.split(String.fromCharCode(10)).filter(line => isRouteRow(line)
+    && line.includes('AdminOrderController.'));
+  assert.equal(rows.length, 10);
+  for (const row of rows) {
+    const cells = row.split('|').map(value => value.trim());
+    assert.ok(cells[10].includes(browserTest), 'admin order operation missing browser evidence: ' + cells[3]);
+    assert.doesNotMatch(cells[10], /^PENDING:/i, 'admin order browser evidence still pending: ' + cells[3]);
+  }
 });

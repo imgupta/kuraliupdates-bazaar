@@ -7,21 +7,21 @@ import java.util.Arrays;
 import java.util.List;
 
 public record ProductResponse(
-        String productId,
-        String sellerId,
-        SellerSummary seller,
-        String title,
-        String category,
-        String description,
-        String imageUrl,
-        BigDecimal mrp,
-        BigDecimal sellerPrice,
-        BigDecimal additionalDiscountPercent,
-        BigDecimal effectivePrice,
-        Integer stock,
-        String unit,
-        List<String> tags,
-        Integer isFeatured
+        @io.swagger.v3.oas.annotations.media.Schema(description = "product id in the product response response") String productId,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Seller identifier in the product response response") String sellerId,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "seller in the product response response") SellerSummary seller,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "title in the product response response") String title,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "category in the product response response") String category,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "description in the product response response") String description,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "image url in the product response response") String imageUrl,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "mrp in the product response response") BigDecimal mrp,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "seller price in the product response response") BigDecimal sellerPrice,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "additional discount percent in the product response response") BigDecimal additionalDiscountPercent,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "effective price in the product response response") BigDecimal effectivePrice,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "stock in the product response response") Integer stock,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "unit in the product response response") String unit,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "tags in the product response response") List<String> tags,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "is featured in the product response response") Integer isFeatured
 ) {
     public static ProductResponse from(ProductEntity product) {
         var seller = product.getSeller();
@@ -44,12 +44,12 @@ public record ProductResponse(
     }
 
     public record SellerSummary(
-            String sellerId,
-            String name,
-            String locality,
-            BigDecimal distanceKm,
-            BigDecimal rating,
-        BigDecimal baseDeliveryFee,
-        BigDecimal minOrderForFreeDelivery
+            @io.swagger.v3.oas.annotations.media.Schema(description = "Seller identifier in the seller summary response") String sellerId,
+            @io.swagger.v3.oas.annotations.media.Schema(description = "Name in the seller summary response") String name,
+            @io.swagger.v3.oas.annotations.media.Schema(description = "Locality in the seller summary response") String locality,
+            @io.swagger.v3.oas.annotations.media.Schema(description = "Distance in kilometers in the seller summary response") BigDecimal distanceKm,
+            @io.swagger.v3.oas.annotations.media.Schema(description = "Rating in the seller summary response") BigDecimal rating,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Base delivery fee in the seller summary response") BigDecimal baseDeliveryFee,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Minimum order value for free delivery in the seller summary response") BigDecimal minOrderForFreeDelivery
     ) {}
 }

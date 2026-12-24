@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { adminApi } from '../../services/domains/adminApi';
+import type { AdminOrderIssueStatusResponse } from '../../services/apiTypes';
 
 export const AdminComplaintsTab: React.FC = () => {
   const [rows,setRows]=useState<any[]>([]);
@@ -37,7 +38,7 @@ export const AdminComplaintsTab: React.FC = () => {
     } catch(e:any) { setError(e?.message||'Unable to update suspension policy'); }
     finally { setPolicyBusy(false); }
   };
-  const update=async(id:string,status:string)=>{setBusy(id);try{await adminApi.updateOrderIssue(id,status);await load();}catch(e:any){setError(e?.message||'Unable to update complaint');}finally{setBusy(null);}};
+  const update=async(id:string,status:AdminOrderIssueStatusResponse['status'])=>{setBusy(id);try{await adminApi.updateOrderIssue(id,status);await load();}catch(e:any){setError(e?.message||'Unable to update complaint');}finally{setBusy(null);}};
   return <section className="space-y-4">
     <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-3">

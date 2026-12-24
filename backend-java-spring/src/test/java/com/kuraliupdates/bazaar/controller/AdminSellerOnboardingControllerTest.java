@@ -14,6 +14,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.*;
 
 class AdminSellerOnboardingControllerTest {
@@ -23,6 +24,36 @@ class AdminSellerOnboardingControllerTest {
     @AfterEach
     void clearSecurityContext() {
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void leadListAssigneesSummaryActivityAndNotesReadsDelegateToService() {
+        List<Map<String,Object>> leadsResult = List.of(Map.of("leadId", "lead-1"));
+        List<Map<String,Object>> assignees = List.of(Map.of("userId", "admin-1"));
+        List<Map<String,Object>> activity = List.of(Map.of("action", "CREATED"));
+        List<Map<String,Object>> notes = List.of(Map.of("note", "Call back"));
+        Map<String,Object> summary = Map.of("open", 2);
+        when(leads.list("CONTACT_VERIFIED", "Kurali", 1, 25, true)).thenReturn(leadsResult);
+        when(leads.assignees()).thenReturn(assignees);
+        when(leads.summary()).thenReturn(summary);
+        when(leads.activity("lead-1")).thenReturn(activity);
+        when(leads.notes("lead-1")).thenReturn(notes);
+
+        assertSame(leadsResult, controller.list("CONTACT_VERIFIED", "Kurali", 1, 25, true));
+        assertSame(assignees, controller.assignees());
+        assertSame(summary, controller.summary());
+        assertSame(activity, controller.activity("lead-1"));
+        assertSame(notes, controller.notes("lead-1"));
+    }
+
+    @Test
+    void resendContactOtpsUsesAuthenticatedAdminActor() {
+        authenticateAdmin("admin-user-4");
+        Map<String,Object> expected = Map.of("leadId", "lead-1", "status", "OTP_SENT");
+        when(leads.resendContactOtpsByAdmin("lead-1", "admin-user-4")).thenReturn(expected);
+
+        assertSame(expected, controller.resendContactOtps("lead-1"));
+        verify(leads).resendContactOtpsByAdmin("lead-1", "admin-user-4");
     }
 
     @Test

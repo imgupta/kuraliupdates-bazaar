@@ -53,6 +53,19 @@ class SellerRegistrationDraftControllerSecurityTest {
     }
 
     @Test
+    void emptyDraftBodyIsRejectedBeforeDraftPersistence() throws Exception {
+        when(authService.requireUser("buyer-session")).thenReturn(user("owner-1", "BUYER"));
+
+        mockMvc.perform(put("/sellers/me/draft")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer buyer-session")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(drafts);
+    }
+
+    @Test
     void writeAndDeleteUseAuthenticatedAccountId() throws Exception {
         when(authService.requireUser("buyer-session")).thenReturn(user("owner-1", "BUYER"));
         when(drafts.save(eq("owner-1"), anyMap())).thenReturn(Map.of("success", true, "currentStep", 2));

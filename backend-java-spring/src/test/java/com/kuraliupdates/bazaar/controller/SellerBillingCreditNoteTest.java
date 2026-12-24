@@ -1,10 +1,12 @@
 package com.kuraliupdates.bazaar.controller;
 
+import com.kuraliupdates.bazaar.entity.UserEntity;
 import com.kuraliupdates.bazaar.repository.SellerRepository;
 import com.kuraliupdates.bazaar.service.AuthService;
+import com.kuraliupdates.bazaar.service.SellerBillingCreditNoteService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -25,12 +27,18 @@ class SellerBillingCreditNoteTest {
     @Mock private SellerRepository sellers;
     @Mock private JdbcTemplate jdbc;
     @Mock private Authentication actor;
-    @InjectMocks private SellerBillingCompletionController controller;
+    private SellerBillingCompletionController controller;
+
+    @BeforeEach
+    void setUp() {
+        SellerBillingCreditNoteService creditNoteService = new SellerBillingCreditNoteService(jdbc);
+        controller = new SellerBillingCompletionController(authService, sellers, null, null, null, null, creditNoteService);
+    }
 
     private void admin() {
         when(actor.isAuthenticated()).thenReturn(true);
         doReturn(List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))).when(actor).getAuthorities();
-        when(actor.getName()).thenReturn("admin-1");
+        when(actor.getPrincipal()).thenReturn(UserEntity.builder().userId("admin-1").email("admin@example.test").role("ADMIN").build());
     }
 
     private void invoiceRows() {

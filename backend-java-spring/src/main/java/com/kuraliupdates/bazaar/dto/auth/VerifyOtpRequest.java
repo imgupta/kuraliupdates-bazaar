@@ -4,12 +4,12 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Pattern;
 
 public record VerifyOtpRequest(
-        String identifier,
-        String otp,
-        String type,
-        String mode,
-        String name,
-        String role,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Email address or mobile number being verified", example = "buyer@example.in") String identifier,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Six-digit OTP for the selected contact channel", example = "123456") String otp,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Contact channel: EMAIL or PHONE", allowableValues = {"EMAIL", "PHONE"}, example = "EMAIL") String type,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "OTP flow purpose, such as LOGIN or registration", example = "LOGIN") String mode,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Account holder name for registration") String name,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Registration role", allowableValues = {"BUYER", "SELLER", "DELIVERY", "DAILY_HELP"}, example = "BUYER") String role,
         String locality,
         String address,
         String addressLine1,
@@ -18,13 +18,13 @@ public record VerifyOtpRequest(
         String placeId,
         Double latitude,
         Double longitude,
-        @Email(message = "Please enter a valid email address")
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Email contact for registration", example = "buyer@example.in") @Email(message = "Please enter a valid email address")
         String email,
-        @Pattern(regexp = "\\d{10}", message = "Please enter a valid 10-digit mobile number")
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Ten-digit Indian mobile number", pattern = "^[0-9]{10}$", example = "9876543210") @Pattern(regexp = "\\d{10}", message = "Please enter a valid 10-digit mobile number")
         String phone,
-        String emailOtp,
-        String phoneOtp,
-        String leadId,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Email OTP when email verification is enabled") String emailOtp,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Mobile OTP when phone verification is enabled") String phoneOtp,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Verified seller registration lead reference when required for seller onboarding") String leadId,
         String storeName,
         String category,
         String vehicleType,
@@ -44,6 +44,6 @@ public record VerifyOtpRequest(
         String closingTime,
         String weeklyClosedDay,
         Integer preparationMinutes,
-        Boolean agreementAccepted,
-        String agreementVersion
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Explicit acceptance of the seller agreement when registering as a seller") Boolean agreementAccepted,
+        @io.swagger.v3.oas.annotations.media.Schema(description = "Version of the seller agreement accepted") String agreementVersion
 ) {}

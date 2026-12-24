@@ -247,8 +247,8 @@ const AdminDashboardContent: React.FC = () => {
             <button onClick={()=>setActiveAdminTab('seller-payment-review')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab==='seller-payment-review'?'bg-teal-50 text-teal-800':'text-slate-600 hover:bg-slate-50'}`}>Seller payment methods & UPI verification</button>
           </div>
         </details>
-        <details open={['approvals', 'stores', 'buyers'].includes(activeAdminTab)} className="group rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3.5 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+        <details open={['approvals', 'stores', 'buyers', 'orders', 'complaints'].includes(activeAdminTab)} className="group rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <summary role="button" aria-label="Marketplace & Merchants" className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3.5 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
             <span className="flex min-w-0 items-center gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700"><Store className="h-5 w-5" /></span>
               <span><span className="block text-sm font-extrabold text-slate-900">Marketplace & Merchants</span><span className="mt-0.5 block text-[11px] text-slate-500">Approvals, stores and buyers</span></span>

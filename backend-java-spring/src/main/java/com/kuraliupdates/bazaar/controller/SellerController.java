@@ -10,15 +10,12 @@ import com.kuraliupdates.bazaar.entity.SellerEntity;
 import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.service.SellerService;
 import com.kuraliupdates.bazaar.service.SellerOrderAdjustmentService;
-import com.kuraliupdates.bazaar.repository.ProductRepository;
-import com.kuraliupdates.bazaar.repository.SellerRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -27,8 +24,6 @@ import java.util.List;
 @RequiredArgsConstructor
 @Tag(name = "Seller API", description = "Authenticated seller store, inventory, orders and pricing operations")
 public class SellerController {
-    private final SellerRepository sellerRepository;
-    private final ProductRepository productRepository;
     private final SellerService sellerService;
     private final AuthService authService;
     private final SellerOrderAdjustmentService orderAdjustmentService;
@@ -42,10 +37,10 @@ public class SellerController {
 
 
     public record SellerAddressUpdateRequest(
-            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 500) String address,
-            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 150) String locality,
-            @jakarta.validation.constraints.NotNull @jakarta.validation.constraints.DecimalMin("-90.0") @jakarta.validation.constraints.DecimalMax("90.0") java.math.BigDecimal latitude,
-            @jakarta.validation.constraints.NotNull @jakarta.validation.constraints.DecimalMin("-180.0") @jakarta.validation.constraints.DecimalMax("180.0") java.math.BigDecimal longitude) {}
+            @io.swagger.v3.oas.annotations.media.Schema(description = "Shop postal address", requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, maxLength = 500) @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 500) String address,
+            @io.swagger.v3.oas.annotations.media.Schema(description = "Shop locality", requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, maxLength = 150) @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 150) String locality,
+            @io.swagger.v3.oas.annotations.media.Schema(description = "Latitude in decimal degrees", requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, minimum = "-90", maximum = "90") @jakarta.validation.constraints.NotNull @jakarta.validation.constraints.DecimalMin("-90.0") @jakarta.validation.constraints.DecimalMax("90.0") java.math.BigDecimal latitude,
+            @io.swagger.v3.oas.annotations.media.Schema(description = "Longitude in decimal degrees", requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED, minimum = "-180", maximum = "180") @jakarta.validation.constraints.NotNull @jakarta.validation.constraints.DecimalMin("-180.0") @jakarta.validation.constraints.DecimalMax("180.0") java.math.BigDecimal longitude) {}
 
     @PutMapping("/me/address")
     @Operation(summary = "Update the authenticated seller's shop address and map pin; resets location verification")
@@ -60,7 +55,7 @@ public class SellerController {
     @Operation(summary = "Open or close the authenticated seller store")
     public ResponseEntity<SellerEntity> updateStoreAvailability(
             @RequestHeader(value = "Authorization", required = false) String authorization,
-            @RequestBody java.util.Map<String, Boolean> payload) {
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller store open/closed flag", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerStoreAvailabilityUpdate.class))) @RequestBody java.util.Map<String, Boolean> payload) {
         Boolean open = payload == null ? null : payload.get("open");
         if (open == null) throw new com.kuraliupdates.bazaar.exception.ApiException(org.springframework.http.HttpStatus.BAD_REQUEST, "The open flag is required");
         return ResponseEntity.ok(sellerService.updateStoreAvailability(bearerToken(authorization), open));
@@ -100,7 +95,6 @@ public class SellerController {
     }
 
     @GetMapping("/me/orders")
-    @Transactional(readOnly = true)
     @Operation(summary = "Get orders for the authenticated seller")
     public ResponseEntity<List<OrderResponse>> getMyOrders(
             @RequestHeader(value = "Authorization", required = false) String authorization) {
@@ -109,6 +103,7 @@ public class SellerController {
 
     @GetMapping("/me/order-adjustments")
     @Operation(summary = "List this seller's unavailable-item adjustments and seller-executed refunds")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller unavailable-item adjustment and refund history; destination details remain masked", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerOrderAdjustmentBatchView.class))))
     public ResponseEntity<List<java.util.Map<String,Object>>> getMyOrderAdjustments(
             @RequestHeader(value = "Authorization", required = false) String authorization) {
         return ResponseEntity.ok(orderAdjustmentService.sellerCases(bearerToken(authorization)));
@@ -116,11 +111,12 @@ public class SellerController {
 
     @PostMapping("/me/orders/{orderId}/unavailable-items")
     @Operation(summary = "Mark one or more order item quantities unavailable after seller acceptance")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Created unavailable-item adjustment batch", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerOrderAdjustmentBatchView.class)))
     public ResponseEntity<java.util.Map<String,Object>> markOrderItemsUnavailable(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String orderId,
             @RequestHeader("Idempotency-Key") String idempotencyKey,
-            @RequestBody java.util.Map<String,Object> payload) {
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Unavailable order item selections and reason; use a unique Idempotency-Key header", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerUnavailableItemsRequest.class))) @RequestBody java.util.Map<String,Object> payload) {
         Object rawItems = payload == null ? null : payload.get("items");
         if (!(rawItems instanceof List<?> items))
             return ResponseEntity.<java.util.Map<String,Object>>badRequest().build();
@@ -135,6 +131,7 @@ public class SellerController {
 
     @PostMapping("/me/order-adjustments/{batchId}/refund/destination")
     @Operation(summary = "Reveal buyer refund destination after an explicit seller action; access is audited")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Audited buyer refund destination reveal; includes the submitted destination details", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerRefundDestinationRevealView.class)))
     public ResponseEntity<java.util.Map<String,Object>> revealOrderRefundDestination(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String batchId) {
@@ -142,28 +139,31 @@ public class SellerController {
     }
 
     @PostMapping("/me/order-adjustments/{batchId}/refund/start")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller refund moved to transfer-pending state", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerOrderAdjustmentBatchView.class)))
     public ResponseEntity<java.util.Map<String,Object>> startExternalOrderRefund(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String batchId,
-            @RequestBody java.util.Map<String,String> payload) {
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Buyer refund destination version returned by reveal", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerRefundStartRequest.class))) @RequestBody java.util.Map<String,String> payload) {
         return ResponseEntity.ok(orderAdjustmentService.startRefund(bearerToken(authorization), batchId,
                 payload == null ? null : payload.get("destinationVersion")));
     }
 
     @PostMapping("/me/order-adjustments/{batchId}/refund/complete")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller refund completion recorded with external reference", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerOrderAdjustmentBatchView.class)))
     public ResponseEntity<java.util.Map<String,Object>> completeExternalOrderRefund(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String batchId,
-            @RequestBody java.util.Map<String,String> payload) {
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "External bank/UPI refund reference", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerRefundCompletionRequest.class))) @RequestBody java.util.Map<String,String> payload) {
         return ResponseEntity.ok(orderAdjustmentService.completeRefund(bearerToken(authorization), batchId,
                 payload == null ? null : payload.get("reference")));
     }
 
     @PostMapping("/me/order-adjustments/{batchId}/refund/failed")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Seller refund failure recorded after confirmation that no transfer occurred", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerOrderAdjustmentBatchView.class)))
     public ResponseEntity<java.util.Map<String,Object>> failExternalOrderRefund(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable String batchId,
-            @RequestBody java.util.Map<String,Object> payload) {
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller confirmation that no external refund transfer occurred", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerRefundFailureRequest.class))) @RequestBody java.util.Map<String,Object> payload) {
         return ResponseEntity.ok(orderAdjustmentService.refundFailed(bearerToken(authorization), batchId,
                 payload != null && Boolean.TRUE.equals(payload.get("confirmsNoTransfer")),
                 payload == null ? null : String.valueOf(payload.getOrDefault("reason", ""))));

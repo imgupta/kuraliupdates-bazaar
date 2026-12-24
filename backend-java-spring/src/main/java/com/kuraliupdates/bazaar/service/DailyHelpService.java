@@ -461,6 +461,13 @@ public class DailyHelpService {
     }
 
     @Transactional(readOnly = true)
+    public List<DailyHelpProfessionalResponse> getAllProfessionalsForAdmin() {
+        return professionalRepository.findAll().stream()
+                .map(DailyHelpProfessionalResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public DailyHelpProfessionalResponse getProfessionalByPhone(String phone) {
         return professionalRepository.findByPhone(phone.trim().replaceAll("\\D", ""))
                 .map(DailyHelpProfessionalResponse::from)
@@ -483,7 +490,9 @@ public class DailyHelpService {
     public DailyHelpProfessionalResponse updateProfessionalAvailability(
             String professionalId, DailyHelpProfessionalAvailabilityRequest request) {
         DailyHelpProfessionalEntity professional = getProfessionalEntity(professionalId);
-        String status = request.status().trim().toUpperCase();
+        String status = request.status().trim().toUpperCase(java.util.Locale.ROOT);
+        // Keep the legacy mobile provider alias at the boundary; OFFLINE remains the canonical stored state.
+        if ("UNAVAILABLE".equals(status)) status = "OFFLINE";
         if (!List.of("AVAILABLE", "OFFLINE").contains(status)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Availability must be AVAILABLE or OFFLINE");
         }

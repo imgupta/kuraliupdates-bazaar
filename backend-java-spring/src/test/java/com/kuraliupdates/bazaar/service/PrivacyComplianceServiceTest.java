@@ -73,6 +73,66 @@ class PrivacyComplianceServiceTest {
     }
 
     @Test
+    void noticeMetadataReturnsSafeDefaultsWhenContactsAreNotConfigured() {
+        Map<String,Object> result = service.noticeMetadata();
+
+        assertEquals("2026-11-16-v1", result.get("version"));
+        assertEquals("NOT_CONFIGURED", result.get("privacyContact"));
+        assertEquals("NOT_CONFIGURED", result.get("grievanceContact"));
+        assertEquals("DRAFT_CONTACTS_REQUIRE_CONFIGURATION", result.get("publicationStatus"));
+        verify(jdbc).query(eq("SELECT CONFIG_KEY,CONFIG_VALUE FROM KU_COMPLIANCE_CONFIG"),
+                any(org.springframework.jdbc.core.RowCallbackHandler.class));
+    }
+
+    @Test
+    void adminQueueValidatesStatusAndUsesOldestFirstReadProjection() {
+        when(jdbc.query(contains("WHERE STATUS=? ORDER BY REQUESTED_AT"),
+                any(org.springframework.jdbc.core.RowMapper.class), eq("OPEN"))).thenReturn(java.util.List.of());
+        assertTrue(service.queue("open").isEmpty());
+        verify(jdbc).query(contains("WHERE STATUS=? ORDER BY REQUESTED_AT"),
+                any(org.springframework.jdbc.core.RowMapper.class), eq("OPEN"));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> service.queue("CANCELLED"));
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+    }
+
+    @Test
+    void adminRequestUpdateAuditsValidReviewTransition() {
+        when(jdbc.update(startsWith("UPDATE KU_PRIVACY_REQUESTS"), any(Object[].class))).thenReturn(1);
+
+        Map<String,Object> result = service.update("request-1",
+                Map.of("status", "IN_REVIEW", "resolutionNote", "Assigned for identity verification"), "admin-1");
+
+        assertEquals("IN_REVIEW", result.get("status"));
+        verify(jdbc).update(startsWith("UPDATE KU_PRIVACY_REQUESTS"), any(Object[].class));
+        verify(jdbc).update(startsWith("INSERT INTO KU_SECURITY_AUDIT_EVENTS"), any(Object[].class));
+    }
+
+    @Test
+    void complianceConfigurationUpdatesOnlyAllowlistedValuesAndAuditsActor() {
+        Map<String,String> values = Map.of("MINIMUM_REGISTRATION_AGE", "18", "SELLER_GST_REQUIRED", "false");
+
+        Map<String,Object> result = service.configure(values, "admin-1");
+
+        assertEquals(true, result.get("success"));
+        assertTrue(result.containsKey("settings"));
+        verify(jdbc, times(2)).update(startsWith("UPDATE KU_COMPLIANCE_CONFIG"), any(Object[].class));
+        verify(jdbc).update(startsWith("INSERT INTO KU_SECURITY_AUDIT_EVENTS"), any(Object[].class));
+    }
+
+    @Test
+    void complianceConfigurationRejectsInvalidBooleanAndAgeBeforeAnyWrite() {
+        ResponseStatusException boolError = assertThrows(ResponseStatusException.class,
+                () -> service.configure(Map.of("SELLER_GST_REQUIRED", "yes"), "admin-1"));
+        assertEquals(HttpStatus.BAD_REQUEST, boolError.getStatusCode());
+        ResponseStatusException ageError = assertThrows(ResponseStatusException.class,
+                () -> service.configure(Map.of("MINIMUM_REGISTRATION_AGE", "17"), "admin-1"));
+        assertEquals(HttpStatus.BAD_REQUEST, ageError.getStatusCode());
+        verifyNoInteractions(jdbc);
+    }
+
+    @Test
     void minorRegistrationCannotBeEnabled() {
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
             () -> service.configure(Map.of("ALLOW_MINOR_REGISTRATION", "true"), "admin-1"));

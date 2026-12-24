@@ -17,11 +17,17 @@ public class SellerServiceAreaController {
     private final SellerServiceAreaService service;
 
     @GetMapping
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "503", description = "Seller service-area configuration is not available", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Current seller service-area configuration", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.service.SellerServiceAreaService.ServiceAreaView.class)))
     public SellerServiceAreaService.ServiceAreaView getConfiguration() {
         return service.getConfiguration();
     }
 
     @PutMapping
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "503", description = "Seller service-area configuration is not available", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Updated seller service-area configuration", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.service.SellerServiceAreaService.ServiceAreaView.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid service-area coordinates or radius", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Administrator role required", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
     public SellerServiceAreaService.ServiceAreaView updateConfiguration(
             @RequestBody UpdateServiceAreaRequest request, Authentication authentication) {
         if (authentication == null || authentication.getAuthorities().stream()

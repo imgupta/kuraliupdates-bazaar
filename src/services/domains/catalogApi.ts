@@ -15,8 +15,8 @@ export const catalogApi = {
       clearTimeout(timeoutId);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return await res.json();
-    } catch (err: any) {
-      console.warn('Backend probe:', err.message || err);
+    } catch (err: unknown) {
+      console.warn('Backend probe:', err instanceof Error ? err.message : err);
       return {
         status: 'STANDALONE',
         service: 'kuraliupdates-bazaar-api',

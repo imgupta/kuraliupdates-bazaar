@@ -17,6 +17,10 @@ public class DeliveryTrackingController {
     private final DeliveryTrackingService trackingService;
 
     @PostMapping("/delivery/{agentId}/location")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Location update acknowledgement", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.DeliveryLocationUpdateResult.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid coordinates or request", content = @io.swagger.v3.oas.annotations.media.Content)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Valid delivery session required", content = @io.swagger.v3.oas.annotations.media.Content)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Delivery partner not found", content = @io.swagger.v3.oas.annotations.media.Content)
     public ResponseEntity<Map<String, Object>> updateDeliveryLocation(
             @PathVariable String agentId,
             @Valid @RequestBody LocationRequest request,
@@ -26,6 +30,9 @@ public class DeliveryTrackingController {
     }
 
     @GetMapping("/orders/{orderId}")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Authorized order tracking projection", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.DeliveryOrderTrackingResult.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Not authorized to track this order", content = @io.swagger.v3.oas.annotations.media.Content)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Order not found", content = @io.swagger.v3.oas.annotations.media.Content)
     public ResponseEntity<Map<String, Object>> getOrderTracking(
             @PathVariable String orderId,
             @RequestHeader(value = "Authorization", required = false) String authorization) {

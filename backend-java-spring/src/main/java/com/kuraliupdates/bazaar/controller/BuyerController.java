@@ -40,6 +40,7 @@ public class BuyerController {
 
     @GetMapping("/delivery-estimate")
     @Operation(summary = "Get the configured buyer delivery estimate; null means no ETA promise is configured")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.BuyerDeliveryEstimateResult.class)))
     public ResponseEntity<java.util.Map<String, Object>> getBuyerDeliveryEstimate(Authentication authentication) {
         requireBuyer(authentication);
         return ResponseEntity.ok(java.util.Map.of("estimatedDeliveryMins",
@@ -130,6 +131,7 @@ public class BuyerController {
 
     @GetMapping("/orders/{orderId}/item-adjustments")
     @Operation(summary = "Get unavailable-item and refund status for an order owned by the buyer")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Buyer-owned adjustments and masked refund status", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.BuyerOrderAdjustmentView.class))))
     public ResponseEntity<List<java.util.Map<String,Object>>> itemAdjustments(
             @PathVariable String orderId, Authentication authentication) {
         return ResponseEntity.ok(orderAdjustmentService.buyerCases(orderId, requireBuyer(authentication)));
@@ -137,6 +139,7 @@ public class BuyerController {
 
     @PostMapping("/order-adjustments/{batchId}/refund-destination")
     @Operation(summary = "Submit encrypted UPI, GPay or bank details for a seller-executed refund")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Updated adjustment with masked refund destination", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.BuyerOrderAdjustmentView.class)))
     public ResponseEntity<java.util.Map<String,Object>> submitRefundDestination(
             @PathVariable String batchId, @RequestBody java.util.Map<String,Object> payload,
             Authentication authentication) {

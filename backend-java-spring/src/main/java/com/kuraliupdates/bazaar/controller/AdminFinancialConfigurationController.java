@@ -10,7 +10,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
-import java.math.BigDecimal;
 
 /** Thin admin boundary; financial configuration writes and audit transactions live in the service. */
 @RestController
@@ -20,28 +19,23 @@ public class AdminFinancialConfigurationController {
     private final AdminFinancialConfigurationService configuration;
 
     @GetMapping
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Read-only financial configuration directory; approval does not activate rules", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminFinancialConfigurationDirectory.class)))
     public Map<String,Object> list(Authentication actor) {
         requireAdmin(actor);
         return configuration.list();
     }
 
     @PostMapping("/delivery-commission")
-    public Map<String,Object> configureDeliveryCommission(@RequestBody Map<String,Object> request,
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Configured delivery commission rate", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminDeliveryCommissionResult.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Configured delivery commission rate for future order snapshots", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminDeliveryCommissionResult.class)))
+    public Map<String,Object> configureDeliveryCommission(@io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Delivery commission rate with audit reason and evidence reference", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AdminDeliveryCommissionUpdate.class))) @RequestBody Map<String,Object> request,
             Authentication actor) {
         requireAdmin(actor);
-        BigDecimal rate;
-        try {
-            rate = new BigDecimal(String.valueOf(request.get("rate")));
-        } catch (RuntimeException invalid) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "A numeric delivery commission rate is required");
-        }
-        return configuration.configureDeliveryCommission(rate,
-                request.get("changeReason") == null ? null : String.valueOf(request.get("changeReason")),
-                request.get("evidenceReference") == null ? null : String.valueOf(request.get("evidenceReference")),
-                actor);
+        return configuration.configureDeliveryCommission(request, actor);
     }
 
     @PostMapping("/seller-tax-profiles")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Inactive seller tax profile draft", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminSellerTaxProfileDraftResult.class)))
     public Map<String,Object> createSellerTaxProfile(@Valid @RequestBody AdminSellerTaxProfileDraftRequest request,
             Authentication actor) {
         requireAdmin(actor);
@@ -49,30 +43,35 @@ public class AdminFinancialConfigurationController {
     }
 
     @PostMapping("/tax-rules")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Inactive tax rule draft", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminFinancialDraftResult.class)))
     public Map<String,Object> createTaxRule(@Valid @RequestBody TaxRuleDraftRequest request, Authentication actor) {
         requireAdmin(actor);
         return configuration.createTaxRule(request, actor);
     }
 
     @PostMapping("/buyer-platform-fee-rules")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Inactive buyer platform fee rule draft", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminFinancialDraftResult.class)))
     public Map<String,Object> createBuyerFeeRule(@Valid @RequestBody BuyerPlatformFeeRuleDraftRequest request, Authentication actor) {
         requireAdmin(actor);
         return configuration.createBuyerFeeRule(request, actor);
     }
 
     @PostMapping("/ku-tax-profiles")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Inactive KU tax profile draft", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminFinancialDraftResult.class)))
     public Map<String,Object> createKuTaxProfile(@Valid @RequestBody KuLegalTaxProfileDraftRequest request, Authentication actor) {
         requireAdmin(actor);
         return configuration.createKuTaxProfile(request, actor);
     }
 
     @PostMapping("/delivery-classifications")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Inactive delivery financial classification draft", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminFinancialDraftResult.class)))
     public Map<String,Object> createDeliveryClassification(@Valid @RequestBody DeliveryFinancialClassificationDraftRequest request, Authentication actor) {
         requireAdmin(actor);
         return configuration.createDeliveryClassification(request, actor);
     }
 
     @PostMapping("/{configurationType}/{configurationId}/decision")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Financial configuration review decision; approval does not activate the rule", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminFinancialDecisionResult.class)))
     public Map<String,Object> decide(@PathVariable String configurationType,
             @PathVariable String configurationId, @Valid @RequestBody FinancialRuleApprovalRequest request,
             Authentication actor) {

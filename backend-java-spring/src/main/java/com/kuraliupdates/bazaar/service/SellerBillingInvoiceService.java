@@ -1,6 +1,8 @@
 package com.kuraliupdates.bazaar.service;
 
 import lombok.RequiredArgsConstructor;
+import com.kuraliupdates.bazaar.exception.ApiException;
+import org.springframework.http.HttpStatus;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -378,6 +380,33 @@ public class SellerBillingInvoiceService {
 
     private String safePdf(String value) {
         return value==null?"":value.replaceAll("[^\\x20-\\x7E]","?");
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> sellerInvoiceDetail(String invoiceId, String sellerId) {
+        List<Map<String, Object>> lines = invoiceLines(invoiceId, sellerId);
+        if (lines.isEmpty()) {
+            Integer exists = jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM SELLER_BILLING_INVOICES WHERE INVOICE_ID=? AND SELLER_ID=?",
+                    Integer.class, invoiceId, sellerId);
+            if (exists == null || exists == 0) throw new ApiException(HttpStatus.NOT_FOUND, "Invoice not found");
+        }
+        Map<String, Object> invoice = jdbc.queryForMap("""
+            SELECT I.INVOICE_ID,I.PERIOD_START,I.PERIOD_END,I.SUBTOTAL,I.TAX_AMOUNT,I.TOTAL_AMOUNT,I.PAID_AMOUNT,
+                   I.DOCUMENT_TYPE,I.TAX_STATUS,I.STATUTORY_ENABLED,I.ISSUER_TYPE,
+                   NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
+                        WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0) CREDIT_NOTE_AMOUNT,
+                   NVL((SELECT SUM(DN.AMOUNT) FROM SELLER_BILLING_DEBIT_NOTES DN
+                        WHERE DN.INVOICE_ID=I.INVOICE_ID AND DN.STATUS='ISSUED'),0) DEBIT_NOTE_AMOUNT,
+                   GREATEST(0,(I.TOTAL_AMOUNT-I.PAID_AMOUNT
+                       -NVL((SELECT SUM(CN.AMOUNT) FROM SELLER_BILLING_CREDIT_NOTES CN
+                             WHERE CN.INVOICE_ID=I.INVOICE_ID AND CN.STATUS='ISSUED'),0)
+                       +NVL((SELECT SUM(DN.AMOUNT) FROM SELLER_BILLING_DEBIT_NOTES DN
+                             WHERE DN.INVOICE_ID=I.INVOICE_ID AND DN.STATUS='ISSUED'),0))) OUTSTANDING_AMOUNT,
+                   I.STATUS,I.DUE_DATE,I.ISSUED_AT
+            FROM SELLER_BILLING_INVOICES I WHERE I.INVOICE_ID=? AND I.SELLER_ID=?
+            """, invoiceId, sellerId);
+        return Map.of("invoice", invoice, "lines", lines);
     }
 
     @Transactional(readOnly=true)

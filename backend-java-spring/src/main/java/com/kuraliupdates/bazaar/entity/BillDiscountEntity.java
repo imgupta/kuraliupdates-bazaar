@@ -18,7 +18,7 @@ public class BillDiscountEntity {
 
     @Id
     @Column(name = "RULE_ID", length = 64)
-    private String ruleId;
+    @io.swagger.v3.oas.annotations.media.Schema(description = "Discount rule identifier in the bill discount response") private String ruleId;
 
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
@@ -26,17 +26,17 @@ public class BillDiscountEntity {
     private SellerEntity seller;
 
     @Column(name = "MIN_BILL_AMOUNT", nullable = false, precision = 10, scale = 2)
-    private BigDecimal minBillAmount;
+    @io.swagger.v3.oas.annotations.media.Schema(description = "min bill amount in the bill discount response") private BigDecimal minBillAmount;
 
     @Column(name = "DISCOUNT_PCT", precision = 5, scale = 2)
-    private BigDecimal discountPercentage;
+    @io.swagger.v3.oas.annotations.media.Schema(description = "discount percentage in the bill discount response") private BigDecimal discountPercentage;
 
     @Column(name = "FLAT_DISCOUNT", precision = 10, scale = 2)
-    private BigDecimal flatDiscount;
+    @io.swagger.v3.oas.annotations.media.Schema(description = "flat discount in the bill discount response") private BigDecimal flatDiscount;
 
     @Column(name = "DESCRIPTION", nullable = false)
-    private String description;
+    @io.swagger.v3.oas.annotations.media.Schema(description = "description in the bill discount response") private String description;
 
     @Column(name = "CREATED_AT")
-    private LocalDateTime createdAt;
+    @io.swagger.v3.oas.annotations.media.Schema(description = "Creation timestamp in the bill discount response") private LocalDateTime createdAt;
 }

@@ -30,7 +30,9 @@ interface Props {
 }
 
 export const MarketTrendsVisualization: React.FC<Props> = ({ analytics, searchTrends = [], loading }) => {
-  if (loading || !analytics) {
+  // Keep malformed or partially deployed API projections from crashing the
+  // entire admin workspace while its navigation and other tabs remain usable.
+  if (loading || !analytics || !Array.isArray(analytics.categories) || !Array.isArray(analytics.localities)) {
     return (
       <div className="bg-white rounded-3xl p-10 border border-slate-200 text-center text-xs text-slate-500">
         Loading live database analytics...

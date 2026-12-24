@@ -68,6 +68,30 @@ class SellerOnboardingLeadControllerTest {
     }
 
     @Test
+    void malformedLeadIdsAreRejectedBeforeRateLimitOrServiceAccess() {
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ApiException.class,
+                () -> controller.sendContactOtps("not-a-uuid")).getStatus());
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ApiException.class,
+                () -> controller.verifyContact("not-a-uuid", Map.of())).getStatus());
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ApiException.class,
+                () -> controller.callback("not-a-uuid", Map.of("consent", true))).getStatus());
+
+        verifyNoInteractions(rateLimit, leads);
+    }
+
+    @Test
+    void missingContactOtpBodyAndOversizedLeadFieldsAreRejectedBeforeRateLimit() {
+        String leadId = "11111111-1111-4111-8111-111111111111";
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ApiException.class,
+                () -> controller.verifyContact(leadId, null)).getStatus());
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ApiException.class,
+                () -> controller.start(Map.of("ownerName", "x".repeat(151),
+                        "email", "owner@example.com", "phone", "9876500000"))).getStatus());
+
+        verifyNoInteractions(rateLimit, leads);
+    }
+
+    @Test
     void leadOtpBudgetRejectionStopsOtpSendBeforeServiceInvocation() {
         String leadId = "11111111-1111-4111-8111-111111111111";
         doThrow(new ApiException(HttpStatus.TOO_MANY_REQUESTS, "rate limited"))

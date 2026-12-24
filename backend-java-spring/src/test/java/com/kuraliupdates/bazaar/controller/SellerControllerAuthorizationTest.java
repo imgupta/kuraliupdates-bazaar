@@ -11,6 +11,7 @@ import com.kuraliupdates.bazaar.repository.ProductRepository;
 import com.kuraliupdates.bazaar.repository.SellerRepository;
 import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.service.SellerService;
+import com.kuraliupdates.bazaar.service.SellerOrderAdjustmentService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -31,6 +32,7 @@ class SellerControllerAuthorizationTest {
     @Mock private ProductRepository productRepository;
     @Mock private SellerService sellerService;
     @Mock private AuthService authService;
+    @Mock private SellerOrderAdjustmentService orderAdjustmentService;
     @InjectMocks private SellerController controller;
 
     @Test
@@ -103,6 +105,52 @@ class SellerControllerAuthorizationTest {
         verify(sellerService).getDiscounts("seller-session");
         verify(sellerService).addDiscount("seller-session", null);
         verify(sellerService).deleteDiscount("seller-session", "DISCOUNT-1");
+    }
+
+    @Test
+    void orderAdjustmentAndExternalRefundActionsUseTheSellerSessionToken() {
+        List<java.util.Map<String,Object>> cases = List.of(java.util.Map.of("batchId", "batch-1"));
+        java.util.Map<String,Object> items = java.util.Map.of("items",
+                List.of(java.util.Map.of("itemId", "item-1", "quantity", 1)),
+                "reason", "Out of stock");
+        when(orderAdjustmentService.sellerCases("seller-session")).thenReturn(cases);
+        when(orderAdjustmentService.create(eq("seller-session"), eq("ORDER-1"), anyList(),
+                eq("Out of stock"), eq("idem-12345678"))).thenReturn(java.util.Map.of("batchId", "batch-1"));
+        when(orderAdjustmentService.revealRefundDestination("seller-session", "batch-1"))
+                .thenReturn(java.util.Map.of("destinationVersion", "v1"));
+        when(orderAdjustmentService.startRefund("seller-session", "batch-1", "v1"))
+                .thenReturn(java.util.Map.of("status", "REFUND_PENDING"));
+        when(orderAdjustmentService.completeRefund("seller-session", "batch-1", "REF123456"))
+                .thenReturn(java.util.Map.of("status", "REFUND_REPORTED"));
+        when(orderAdjustmentService.refundFailed("seller-session", "batch-1", true, "No transfer"))
+                .thenReturn(java.util.Map.of("status", "REFUND_FAILED"));
+
+        assertEquals(cases, controller.getMyOrderAdjustments(AUTHORIZATION).getBody());
+        assertEquals("batch-1", controller.markOrderItemsUnavailable(AUTHORIZATION, "ORDER-1",
+                "idem-12345678", items).getBody().get("batchId"));
+        assertEquals("v1", controller.revealOrderRefundDestination(AUTHORIZATION, "batch-1").getBody().get("destinationVersion"));
+        assertEquals("REFUND_PENDING", controller.startExternalOrderRefund(AUTHORIZATION, "batch-1",
+                java.util.Map.of("destinationVersion", "v1")).getBody().get("status"));
+        assertEquals("REFUND_REPORTED", controller.completeExternalOrderRefund(AUTHORIZATION, "batch-1",
+                java.util.Map.of("reference", "REF123456")).getBody().get("status"));
+        assertEquals("REFUND_FAILED", controller.failExternalOrderRefund(AUTHORIZATION, "batch-1",
+                java.util.Map.of("confirmsNoTransfer", true, "reason", "No transfer")).getBody().get("status"));
+
+        verify(orderAdjustmentService).sellerCases("seller-session");
+        verify(orderAdjustmentService).create(eq("seller-session"), eq("ORDER-1"), anyList(),
+                eq("Out of stock"), eq("idem-12345678"));
+        verify(orderAdjustmentService).revealRefundDestination("seller-session", "batch-1");
+        verify(orderAdjustmentService).startRefund("seller-session", "batch-1", "v1");
+        verify(orderAdjustmentService).completeRefund("seller-session", "batch-1", "REF123456");
+        verify(orderAdjustmentService).refundFailed("seller-session", "batch-1", true, "No transfer");
+    }
+
+    @Test
+    void unavailableItemMutationRejectsMalformedItemListsBeforeServiceAccess() {
+        var response = controller.markOrderItemsUnavailable(AUTHORIZATION, "ORDER-1",
+                "idem-12345678", java.util.Map.of("items", List.of("not-an-item")));
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        verifyNoInteractions(orderAdjustmentService);
     }
 
     @Test

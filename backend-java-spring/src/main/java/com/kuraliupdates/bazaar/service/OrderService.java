@@ -207,12 +207,11 @@ public class OrderService {
             // Capture only after combined delivery allocation and final checkout totals are persisted.
             orderFinancialSnapshotService.capture(saved);
         }
-        List<OrderPlacementResponse> originalPlacements = new ArrayList<>(placed);
         placed.clear();
-        for (int i = 0; i < savedOrders.size(); i++) {
+        for (OrderEntity saved : savedOrders) {
             String pickupOtp = "STORE_PICKUP".equals(fulfilmentMode)
-                    ? originalPlacements.get(i).deliveryOtp() : "";
-            placed.add(new OrderPlacementResponse(OrderResponse.from(savedOrders.get(i)), pickupOtp));
+                    ? Objects.toString(saved.getDeliveryOtp(), "") : "";
+            placed.add(new OrderPlacementResponse(OrderResponse.from(saved), pickupOtp));
         }
         storeCheckoutRequest(idempotencyKey, buyer.getUserId(), requestHash, null, checkoutGroupId);
         return new com.kuraliupdates.bazaar.dto.order.MultiSellerOrderPlacementResponse(checkoutGroupId, List.copyOf(placed));

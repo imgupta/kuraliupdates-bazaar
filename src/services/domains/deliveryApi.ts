@@ -14,6 +14,12 @@ import type {
 import { trackingApi } from './trackingApi';
 
 const authHeaders = (token: string) => ({ Accept: 'application/json', Authorization: `Bearer ${token}` });
+const responseErrorMessage = (value: unknown): string | undefined => {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const record = value as Record<string, unknown>;
+  return typeof record.message === 'string' ? record.message
+    : typeof record.error === 'string' ? record.error : undefined;
+};
 
 export const toDeliveryOrderViewModel = (
   job: DeliveryJobResponse | AvailableDeliveryJobResponse,
@@ -97,7 +103,7 @@ export const deliveryApi = {
       headers: authHeaders(token), cache: 'no-store',
     });
     const data: unknown = await res.json().catch(() => null);
-    if (!res.ok) throw new Error((data as any)?.message || (data as any)?.error || `Unable to load available delivery jobs (HTTP ${res.status})`);
+    if (!res.ok) throw new Error(responseErrorMessage(data) || `Unable to load available delivery jobs (HTTP ${res.status})`);
     const jobs = Array.isArray(data) ? data as AvailableDeliveryJobResponse[] : [];
     return jobs.map(toDeliveryOrderViewModel);
   },
@@ -120,7 +126,7 @@ export const deliveryApi = {
       headers: authHeaders(token), cache: 'no-store',
     });
     const data: unknown = await res.json().catch(() => []);
-    if (!res.ok) throw new Error((data as any)?.message || (data as any)?.error || `Unable to load assigned deliveries (HTTP ${res.status})`);
+    if (!res.ok) throw new Error(responseErrorMessage(data) || `Unable to load assigned deliveries (HTTP ${res.status})`);
     const jobs = Array.isArray(data) ? data as DeliveryJobResponse[] : [];
     return jobs.map(toDeliveryOrderViewModel);
   },
@@ -169,9 +175,9 @@ export const deliveryApi = {
       });
       const data = await res.json().catch(() => ({}));
       return { success: res.ok && data.success !== false, message: data.message || (res.ok ? 'OTP verified' : 'Unable to verify OTP') };
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.warn('Backend verifyDeliveryOtp failed:', err);
-      return { success: false, message: err.message || 'Failed to verify OTP' };
+      return { success: false, message: err instanceof Error ? err.message : 'Failed to verify OTP' };
     }
   },
 
