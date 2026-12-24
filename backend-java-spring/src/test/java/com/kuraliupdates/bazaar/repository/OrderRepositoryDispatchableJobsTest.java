@@ -34,7 +34,7 @@ class OrderRepositoryDispatchableJobsTest {
     @BeforeEach
     void createSeller() {
         seller = SellerEntity.builder()
-                .sellerId("SELLER-1").storeName("Test Store").ownerName("Owner")
+                .sellerId("SELLER-1").userId("SELLER-USER-1").storeName("Test Store").ownerName("Owner")
                 .email("seller@example.com").phone("9876543210").category("GROCERY")
                 .address("1 Test Street").locality("Kurali").status("APPROVED")
                 .build();
@@ -82,7 +82,7 @@ class OrderRepositoryDispatchableJobsTest {
     @Test
     void withholdsMultiSellerCheckoutWhenAnySiblingIsAssignedOrStorePickup() {
         DeliveryAgentEntity agent = DeliveryAgentEntity.builder()
-                .agentId("AGENT-1").fullName("Rider").phone("9876500001")
+                .agentId("AGENT-1").userId("AGENT-USER-1").fullName("Rider").phone("9876500001")
                 .email("rider@example.com").vehicleType("Bike").vehicleNumber("PB01AA0001")
                 .licenseNumber("LIC-1").currentLocality("Kurali").status("ACTIVE")
                 .build();
