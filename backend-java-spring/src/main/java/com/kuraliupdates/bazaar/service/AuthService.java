@@ -122,7 +122,7 @@ public class AuthService {
 
     @Transactional
     public UserResponse currentUser(String token) {
-        return UserResponse.from(requireUser(token), addressService.findByUserId(getUserId(token)));
+        return profileResponse(requireUser(token));
     }
 
     @Transactional
@@ -150,7 +150,7 @@ public class AuthService {
         if (request.longitude() != null) user.setLongitude(toDecimal(request.longitude()));
 
         userRepository.save(user);
-        return UserResponse.from(user, addressService.findByUserId(user.getUserId()));
+        return profileResponse(user);
     }
 
     @Transactional(readOnly = true)
@@ -319,7 +319,7 @@ public class AuthService {
         if (!registeredRoles(user).contains(activeRole)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "This account is not authorized for that profile");
         }
-        return new AuthResult(createSession(user, activeRole, firstPartyBrowserSession), UserResponse.from(user, addressService.findByUserId(user.getUserId())), "Welcome, " + user.getName() + "!");
+        return new AuthResult(createSession(user, activeRole, firstPartyBrowserSession), profileResponse(user), "Welcome, " + user.getName() + "!");
     }
 
     private AuthResult register(VerifyOtpRequest req, boolean firstPartyBrowserSession) {
@@ -380,7 +380,7 @@ public class AuthService {
             }
 
             return new AuthResult(createSession(existingUser, role, firstPartyBrowserSession),
-                    UserResponse.from(existingUser, addressService.findByUserId(existingUser.getUserId())),
+                    profileResponse(existingUser),
                     "Your " + roleLabel(role) + " profile has been added to your existing account.");
         }
         String locality = req.locality() == null || req.locality().isBlank()
@@ -407,7 +407,7 @@ public class AuthService {
         if ("SELLER".equals(role)) {
             sellerOnboardingLeadService.markApplicationSubmitted(req.leadId(), email, phone, user.getUserId());
         }
-        return new AuthResult(createSession(user, role, firstPartyBrowserSession), UserResponse.from(user, addressService.findByUserId(user.getUserId())), "Welcome, " + user.getName() + "!");
+        return new AuthResult(createSession(user, role, firstPartyBrowserSession), profileResponse(user), "Welcome, " + user.getName() + "!");
     }
 
     private void validateRegistration(VerifyOtpRequest req, String email, String phone) {
@@ -602,7 +602,7 @@ public class AuthService {
         user.setLastLogin(LocalDateTime.now());
         userRepository.save(user);
         return new AuthResult(createStagingE2eSessionToken(user, e2eRunId, role),
-                UserResponse.from(user, addressService.findByUserId(user.getUserId())),
+                profileResponse(user),
                 "Staging E2E session issued");
     }
 
@@ -657,6 +657,12 @@ public class AuthService {
 
     private String defaultString(String value) {
         return value == null ? "" : value.trim();
+    }
+
+    private UserResponse profileResponse(UserEntity user) {
+        String sellerId = sellerRepository.findByUserId(user.getUserId()).map(SellerEntity::getSellerId).orElse(null);
+        String deliveryId = deliveryAgentRepository.findByUserId(user.getUserId()).map(DeliveryAgentEntity::getAgentId).orElse(null);
+        return UserResponse.from(user, addressService.findByUserId(user.getUserId()), sellerId, deliveryId);
     }
 
     public record OtpSendResult(String identifier, String type, int expiresInSeconds, int resendAfterSeconds) {}

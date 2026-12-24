@@ -23,15 +23,27 @@ public record UserResponse(
         @io.swagger.v3.oas.annotations.media.Schema(description = "Verification flag in the user response response") Integer isVerified,
         @io.swagger.v3.oas.annotations.media.Schema(description = "Administrator flag in the user response response") Integer isAdmin,
         @io.swagger.v3.oas.annotations.media.Schema(description = "avatar url in the user response response") String avatarUrl,
-        @io.swagger.v3.oas.annotations.media.Schema(description = "addresses in the user response response") List<AddressResponse> addresses
+        @io.swagger.v3.oas.annotations.media.Schema(description = "addresses in the user response response") List<AddressResponse> addresses,
+        String sellerId,
+        String deliveryAgentId
 ) {
+    public UserResponse(String userId, String email, String phone, String name, String role, String locality, String address,
+            String addressLine1, String landmark, String formattedAddress, String placeId, BigDecimal latitude, BigDecimal longitude,
+            Integer isVerified, Integer isAdmin, String avatarUrl, List<AddressResponse> addresses) {
+        this(userId, email, phone, name, role, locality, address, addressLine1, landmark, formattedAddress, placeId,
+                latitude, longitude, isVerified, isAdmin, avatarUrl, addresses, null, null);
+    }
     public static UserResponse from(UserEntity user, List<AddressResponse> addresses) {
+        return from(user, addresses, null, null);
+    }
+
+    public static UserResponse from(UserEntity user, List<AddressResponse> addresses, String sellerId, String deliveryAgentId) {
         return new UserResponse(
                 user.getUserId(), user.getEmail(), user.getPhone(), user.getName(),
                 user.getRole(), user.getLocality(), user.getAddress(), user.getAddressLine1(),
                 user.getLandmark(), user.getFormattedAddress(), user.getPlaceId(),
                 user.getLatitude(), user.getLongitude(), user.getIsVerified(), user.getIsAdmin(),
-                user.getAvatarUrl(), addresses
+                user.getAvatarUrl(), addresses, sellerId, deliveryAgentId
         );
     }
 }
