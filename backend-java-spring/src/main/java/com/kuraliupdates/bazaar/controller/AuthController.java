@@ -40,6 +40,8 @@ public class AuthController {
     private final PortalHandoffService portalHandoffService;
 
     @PostMapping("/send-otp")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "OTP delivery acknowledged", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AuthOtpSendResult.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid OTP identifier or channel", content = @io.swagger.v3.oas.annotations.media.Content)
     public ResponseEntity<Map<String, Object>> sendOtp(@Valid @RequestBody SendOtpRequest request) {
         log.info("auth.event=otp_send_started type={} mode={}", safeLabel(request.type()), safeLabel(request.mode()));
         AuthService.OtpSendResult result =
@@ -57,6 +59,9 @@ public class AuthController {
     }
 
     @PostMapping("/registration-check")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Registration eligibility", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AuthRegistrationCheckResult.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid or missing registration identifiers", content = @io.swagger.v3.oas.annotations.media.Content)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Identity conflict or role already registered", content = @io.swagger.v3.oas.annotations.media.Content)
     public ResponseEntity<Map<String, Object>> registrationCheck(
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Email, phone and role used for registration eligibility check", required = false, content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AuthRegistrationCheck.class))) @RequestBody(required = false) Map<String, String> request) {
         if (request == null) {
@@ -67,11 +72,14 @@ public class AuthController {
     }
 
     @GetMapping("/csrf")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "CSRF bootstrap acknowledged", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AuthSuccessResult.class)))
     public ResponseEntity<Map<String, Object>> csrfBootstrap() {
         return ResponseEntity.ok(Map.of("success", true));
     }
 
     @PostMapping("/verify-otp")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Authenticated session", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AuthSessionResult.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid OTP request", content = @io.swagger.v3.oas.annotations.media.Content)
     public ResponseEntity<Map<String, Object>> verifyOtp(@Valid @RequestBody VerifyOtpRequest request,
                                                          HttpServletRequest httpRequest) {
         String mode = request.mode() == null ? "LOGIN" : request.mode().trim().toUpperCase(java.util.Locale.ROOT);
@@ -85,6 +93,8 @@ public class AuthController {
 
     /** Rotate the browser session credential before its idle window expires. */
     @PostMapping("/refresh")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Refreshed authenticated session", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AuthSessionResult.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Session cannot be refreshed", content = @io.swagger.v3.oas.annotations.media.Content)
     public ResponseEntity<Map<String, Object>> refreshSession(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             HttpServletRequest httpRequest) {
@@ -107,6 +117,9 @@ public class AuthController {
      * in the redirect URL.
      */
     @PostMapping("/portal-handoff")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "One-time handoff created", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AuthPortalHandoffResult.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authentication required", content = @io.swagger.v3.oas.annotations.media.Content)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Requested role is not registered", content = @io.swagger.v3.oas.annotations.media.Content)
     public ResponseEntity<Map<String, Object>> createPortalHandoff(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Target registered role for portal handoff", required = false, content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AuthPortalHandoffCreate.class))) @RequestBody(required = false) Map<String, String> body) {
@@ -128,6 +141,9 @@ public class AuthController {
 
     /** Redeems a handoff code once and returns the authenticated session to the target portal. */
     @PostMapping("/portal-handoff/redeem")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Portal handoff redeemed", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AuthSessionResult.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Missing handoff code", content = @io.swagger.v3.oas.annotations.media.Content)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Expired or already used handoff", content = @io.swagger.v3.oas.annotations.media.Content)
     public ResponseEntity<Map<String, Object>> redeemPortalHandoff(
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "One-time portal handoff code", required = false, content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AuthPortalHandoffRedeem.class))) @RequestBody(required = false) Map<String, String> body,
             HttpServletRequest httpRequest) {
@@ -155,6 +171,8 @@ public class AuthController {
     }
 
     @GetMapping("/me/roles")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Registered account roles", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AuthRolesResult.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authentication required", content = @io.swagger.v3.oas.annotations.media.Content)
     public ResponseEntity<Map<String, Object>> registeredRoles(
             @RequestHeader(value = "Authorization", required = false) String authorization) {
         return ResponseEntity.ok(Map.of(
@@ -164,6 +182,8 @@ public class AuthController {
     }
 
     @GetMapping("/onboarding-status")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Role onboarding status", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AuthOnboardingResult.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authentication required", content = @io.swagger.v3.oas.annotations.media.Content)
     public ResponseEntity<Map<String, Object>> onboardingStatus(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam(value = "role", required = false) String role) {
@@ -177,6 +197,8 @@ public class AuthController {
     }
 
     @GetMapping("/me")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Current authenticated user", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AuthSessionResult.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authentication required", content = @io.swagger.v3.oas.annotations.media.Content)
     public ResponseEntity<Map<String, Object>> currentUser(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             HttpServletRequest request) {
@@ -195,6 +217,8 @@ public class AuthController {
     }
 
     @PutMapping("/me")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Updated authenticated user", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AuthSessionResult.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "Authentication required", content = @io.swagger.v3.oas.annotations.media.Content)
     public ResponseEntity<Map<String, Object>> updateCurrentUser(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @Valid @RequestBody ProfileUpdateRequest request) {
@@ -239,6 +263,7 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Session logout acknowledged", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AuthLogoutResult.class)))
     public ResponseEntity<Map<String, Object>> logout(
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Optional legacy bearer token; browser clients use the HttpOnly session cookie", required = false, content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.AuthLogout.class))) @RequestBody(required = false) Map<String, String> body) {
