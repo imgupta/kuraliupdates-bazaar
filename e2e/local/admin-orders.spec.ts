@@ -75,6 +75,15 @@ test.beforeEach(async ({ page }) => {
     if (request.method() === "GET" && path.endsWith("/health")) return json(200, { status: "UP", database: "synthetic" });
     if (request.method() === "GET" && path.endsWith("/buyers/products/search")) return json(200, []);
 
+    // Match the real dashboard response contract; an array here previously
+    // caused MarketTrendsVisualization to crash after asynchronous refresh.
+    if (request.method() === "GET" && path.endsWith("/admin/analytics/demand-trends")) {
+      return json(200, {
+        totalStores: 0, approvedStores: 0, totalProducts: 0, totalOrders: 2,
+        totalGmv: 370, totalBuyers: 2, activeDeliveryAgents: 0,
+        categories: [], localities: [],
+      });
+    }
     if (request.method() === "GET" && path.endsWith("/admin/orders")) return json(200, orders);
     if (path.endsWith("/admin/orders/LOCAL-PAID-ORDER") && request.method() === "PATCH") {
       const payload = request.postDataJSON();
