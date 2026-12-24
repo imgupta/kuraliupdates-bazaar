@@ -19,7 +19,7 @@ public class SellerApplicationReviewController {
 
     @GetMapping("/{id}/audit")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Up to 200 audit events ordered newest first", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SellerApplicationAuditRow.class))))
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Seller application does not exist", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.ErrorResponse.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "Seller application does not exist")
     public List<Map<String,Object>> audit(@PathVariable String id) {
         return service.audit(id);
     }
