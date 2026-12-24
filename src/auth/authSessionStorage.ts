@@ -37,14 +37,8 @@ export const readStoredRole = (): UserRole => {
 /** Whether any session value was stored, including legacy or incomplete values. */
 export const hasStoredAuthSession = (): boolean => Boolean(safeStorageGet(AUTH_SESSION_KEY));
 
-export const readAuthToken = (): string | null => null;
-
 export const persistAuthSession = (profile: UserProfile): void => {
   safeStorageSet(AUTH_SESSION_KEY, JSON.stringify(profile));
-};
-
-export const persistAuthToken = (_token: string): void => {
-  safeStorageRemove(AUTH_TOKEN_KEY);
 };
 
 export const removeAuthToken = (): void => {

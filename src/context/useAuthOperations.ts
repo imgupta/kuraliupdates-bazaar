@@ -6,7 +6,6 @@ import { toSavedAddress, type SavedAddress } from '../entities/address';
 import {
   clearStoredAuthState,
   persistAuthSession,
-  persistAuthToken,
 } from '../auth/authSessionStorage';
 
 type AuthOperationsOptions = {
@@ -161,7 +160,6 @@ export const useAuthOperations = ({
     setUser(updatedUser);
     setRoleState(effectiveRole);
     persistAuthSession(updatedUser);
-    persistAuthToken(params.token || '__COOKIE_SESSION__');
     refreshBuyerAddresses(params.token || '__COOKIE_SESSION__', updatedUser.email);
 
     return { success: true, message: `Registration and OTP verification successful! Welcome ${updatedUser.name}.`, role: effectiveRole };
