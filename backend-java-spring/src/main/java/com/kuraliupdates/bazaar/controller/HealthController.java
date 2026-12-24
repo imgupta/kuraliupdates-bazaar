@@ -31,6 +31,7 @@ public class HealthController {
      */
     @GetMapping("/health/live")
     @Operation(summary = "API process liveness; does not inspect database connectivity")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Process is live; database connectivity is not checked", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SystemHealthProbe.class)))
     public ResponseEntity<Map<String, Object>> checkLiveness() {
         Map<String, Object> response = new HashMap<>();
         response.put("service", "kuraliupdates-bazaar-api");
@@ -43,6 +44,8 @@ public class HealthController {
     /** Database readiness check; Flyway has already completed before the web server starts. */
     @GetMapping({"/health", "/health/ready"})
     @Operation(summary = "Database and migration readiness check")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Database connection is valid", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SystemHealthProbe.class)))
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "503", description = "Database connection is unavailable or invalid; no exception details are exposed", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.SystemHealthProbe.class)))
     public ResponseEntity<Map<String, Object>> checkHealth() {
         Map<String, Object> response = new HashMap<>();
         response.put("service", "kuraliupdates-bazaar-api");
