@@ -242,9 +242,16 @@ test("paid order refund request and provider-reference processing preserve the e
   await card.getByText("Advanced order operations").click();
 
   const refundPrompts = ["50", "40", "Customer goodwill"];
-  page.on("dialog", dialog => dialog.accept(refundPrompts.shift() ?? ""));
-  await card.getByRole("button", { name: "Request refund" }).click();
-  await expect(page.getByText(/Refund request recorded/)).toBeVisible();
+  const refundDialogHandler = (dialog: import("@playwright/test").Dialog) => {
+    void dialog.accept(refundPrompts.shift() ?? "");
+  };
+  page.on("dialog", refundDialogHandler);
+  try {
+    await card.getByRole("button", { name: "Request refund" }).click();
+    await expect(page.getByText(/Refund request recorded/)).toBeVisible();
+  } finally {
+    page.off("dialog", refundDialogHandler);
+  }
 
   // View refunds first displays the returned rows, then asks for the actual
   // payment-provider reference before recording the processed transition.
