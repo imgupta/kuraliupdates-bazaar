@@ -47,6 +47,7 @@ public class DeliveryController {
 
     @GetMapping("/route")
     @Operation(summary = "Get the authenticated rider's persisted active route and ordered stops")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.DeliveryCurrentRouteResult.class)))
     public ResponseEntity<Map<String, Object>> getCurrentRoute(Authentication authentication) {
         return ResponseEntity.ok(deliveryService.currentRoute(requireUser(authentication)));
     }
@@ -87,6 +88,7 @@ public class DeliveryController {
     }
 
     @PostMapping("/jobs/{orderId}/resend-otp")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.DeliveryOtpResendResult.class)))
     public ResponseEntity<Map<String, Object>> resendDeliveryOtp(
             @PathVariable String orderId,
             Authentication authentication) {
@@ -95,6 +97,7 @@ public class DeliveryController {
     }
 
     @PostMapping("/jobs/{orderId}/verify-otp")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.DeliveryOtpVerificationResult.class)))
     public ResponseEntity<Map<String, Object>> verifyDeliveryOtp(
             @PathVariable String orderId,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Four-digit delivery OTP", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.DeliveryOtpVerification.class))) @RequestBody Map<String, String> payload,

@@ -1146,3 +1146,7 @@ The typed authentication and address request records also now carry field-level 
 ### C2-126 — Authentication response contracts
 
 The generated OpenAPI now binds explicit source-derived success schemas for OTP delivery, registration eligibility, CSRF bootstrap, OTP verification, session refresh, portal handoff creation/redemption, registered roles, onboarding status, current-user read/update and logout. Session projections reuse the actual UserResponse and AddressResponse DTOs. The bearer token remains optional and is omitted by first-party browser flows; handoff-only roles/role and OTP-only message are optional. Registration validation/conflict and handoff authentication/authorization error status descriptions are documented where explicitly raised by the implementation. These annotations do not change runtime response payloads or authentication behavior. Remaining generic response and route-error parity is still open.
+
+### C2-127 — Buyer estimate and delivery route/OTP response contracts
+
+Explicit OpenAPI success projections now cover buyer delivery estimate, active/inactive rider route including persisted route, stop and order fields, OTP resend acknowledgement and OTP verification completion count. Schemas mirror the existing controller and delivery service map keys; runtime payloads remain unchanged. Remaining generic response families and error parity are not yet complete.

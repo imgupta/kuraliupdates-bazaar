@@ -40,6 +40,7 @@ public class BuyerController {
 
     @GetMapping("/delivery-estimate")
     @Operation(summary = "Get the configured buyer delivery estimate; null means no ETA promise is configured")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.BuyerDeliveryEstimateResult.class)))
     public ResponseEntity<java.util.Map<String, Object>> getBuyerDeliveryEstimate(Authentication authentication) {
         requireBuyer(authentication);
         return ResponseEntity.ok(java.util.Map.of("estimatedDeliveryMins",

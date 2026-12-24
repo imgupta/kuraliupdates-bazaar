@@ -925,4 +925,68 @@ public final class ApiResponseSchemas {
         @Schema(description = "Existing order snapshot behavior") public String notice;
     }
 
+
+
+    @Schema(name = "BuyerDeliveryEstimateResult")
+    public static class BuyerDeliveryEstimateResult {
+        @Schema(description = "Configured estimate in minutes; zero when unconfigured") public Integer estimatedDeliveryMins;
+    }
+
+    @Schema(name = "DeliveryRouteSummary")
+    public static class DeliveryRouteSummary {
+        public String routeId;
+        public String status;
+        public BigDecimal totalDistanceKm;
+        public Integer revision;
+        public LocalDateTime createdAt;
+        public LocalDateTime startedAt;
+    }
+
+    @Schema(name = "DeliveryRouteStop")
+    public static class DeliveryRouteStop {
+        public String stopId;
+        public Integer sequence;
+        public String type;
+        public String orderId;
+        public String buyerOrderKey;
+        public String label;
+        public String address;
+        public String locality;
+        public BigDecimal latitude;
+        public BigDecimal longitude;
+        public String status;
+        public LocalDateTime completedAt;
+    }
+
+    @Schema(name = "DeliveryRouteOrder")
+    public static class DeliveryRouteOrder {
+        public String orderId;
+        public String buyerOrderKey;
+        public String status;
+        public String checkoutGroupId;
+        public Integer estimatedDeliveryMins;
+        public LocalDateTime placedAt;
+    }
+
+    @Schema(name = "DeliveryCurrentRouteResult", description = "Active rider route; route is absent when inactive.")
+    public static class DeliveryCurrentRouteResult {
+        public Boolean active;
+        public DeliveryRouteSummary route;
+        public List<DeliveryRouteStop> stops;
+        public List<DeliveryRouteOrder> orders;
+    }
+
+    @Schema(name = "DeliveryOtpResendResult")
+    public static class DeliveryOtpResendResult {
+        public Boolean success;
+        public String message;
+    }
+
+    @Schema(name = "DeliveryOtpVerificationResult")
+    public static class DeliveryOtpVerificationResult {
+        public Boolean success;
+        public String message;
+        public Integer completedOrders;
+    }
+
 }
