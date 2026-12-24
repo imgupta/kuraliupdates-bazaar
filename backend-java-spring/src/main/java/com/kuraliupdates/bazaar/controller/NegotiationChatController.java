@@ -21,6 +21,7 @@ public class NegotiationChatController {
     private final com.kuraliupdates.bazaar.service.E2eRunTagging e2eRunTagging;
 
     @GetMapping
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Negotiation response", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.NegotiationChatResult.class))))
     public ResponseEntity<List<Map<String, Object>>> list(@RequestParam(defaultValue = "BUYER") String role, Authentication authentication) {
         UserEntity user = requireUser(authentication);
         requireRole(authentication, role);
@@ -28,6 +29,7 @@ public class NegotiationChatController {
     }
 
     @PostMapping
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Negotiation response", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.NegotiationChatResult.class)))
     public ResponseEntity<Map<String, Object>> open(
             @RequestBody OpenChatRequest request,
             @RequestHeader(value = "X-E2E-Run-Id", required = false) String runId,
@@ -40,6 +42,7 @@ public class NegotiationChatController {
     }
 
     @GetMapping("/notifications")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Negotiation response", content = @io.swagger.v3.oas.annotations.media.Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.NegotiationNotificationResult.class))))
     public ResponseEntity<List<Map<String, Object>>> notifications(
             @RequestParam(defaultValue = "BUYER") String role, Authentication authentication) {
         UserEntity user = requireUser(authentication);
@@ -59,6 +62,7 @@ public class NegotiationChatController {
     }
 
     @PostMapping("/{chatId}/messages")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Negotiation response", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.NegotiationChatResult.class)))
     public ResponseEntity<Map<String, Object>> send(@PathVariable String chatId, @RequestHeader(value = "X-Active-Role", defaultValue = "BUYER") String role, @RequestBody SendMessageRequest request, Authentication authentication) {
         UserEntity user = requireUser(authentication);
         requireRole(authentication, role);
@@ -66,6 +70,7 @@ public class NegotiationChatController {
     }
 
     @PostMapping("/{chatId}/offers/{offerId}/respond")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Negotiation response", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.NegotiationChatResult.class)))
     public ResponseEntity<Map<String, Object>> respond(@PathVariable String chatId, @PathVariable String offerId, @RequestHeader(value = "X-Active-Role", defaultValue = "BUYER") String role, @RequestBody RespondOfferRequest request, Authentication authentication) {
         UserEntity user = requireUser(authentication);
         requireRole(authentication, role);
