@@ -1422,4 +1422,31 @@ public final class ApiResponseSchemas {
         @Schema(name = "documentType") public String documentType;
         @Schema(name = "message") public String message;
     }
+
+    @Schema(name = "SellerSubscriptionInvoiceRow")
+    public static class SellerSubscriptionInvoiceRow {
+        @Schema(name = "INVOICE_ID") public String invoiceId;
+        @Schema(name = "SELLER_ID") public String sellerId;
+        @Schema(name = "PERIOD_START") public LocalDate periodStart;
+        @Schema(name = "PERIOD_END") public LocalDate periodEnd;
+        @Schema(name = "AMOUNT") public BigDecimal amount;
+        @Schema(name = "STATUS") public String status;
+        @Schema(name = "DUE_DATE") public LocalDate dueDate;
+        @Schema(name = "PAYMENT_METHOD") public String paymentMethod;
+        @Schema(name = "PAYMENT_REFERENCE") public String paymentReference;
+        @Schema(name = "PAID_AT") public LocalDateTime paidAt;
+        @Schema(name = "CREATED_AT") public LocalDateTime createdAt;
+    }
+
+    @Schema(name = "SellerCommissionLedgerRow")
+    public static class SellerCommissionLedgerRow {
+        @Schema(name = "ENTRY_TYPE") public String entryType;
+        @Schema(name = "BASIS_AMOUNT") public BigDecimal basisAmount;
+        @Schema(name = "RATE") public BigDecimal rate;
+        @Schema(name = "AMOUNT") public BigDecimal amount;
+        @Schema(name = "DESCRIPTION") public String description;
+        @Schema(name = "PERIOD_START") public LocalDate periodStart;
+        @Schema(name = "PERIOD_END") public LocalDate periodEnd;
+        @Schema(name = "CREATED_AT") public LocalDateTime createdAt;
+    }
 }
