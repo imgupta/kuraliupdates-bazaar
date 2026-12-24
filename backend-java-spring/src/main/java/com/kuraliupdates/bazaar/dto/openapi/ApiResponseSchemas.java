@@ -1706,7 +1706,6 @@ public final class ApiResponseSchemas {
 
     @Schema(name = "AdminReconciliationOrderPage", description = "Source-derived response projection; database column names retain their original JSON keys where applicable.")
     public static class AdminReconciliationOrderPage {
-        @Schema(description = "Source-derived financial order rows") public List<AdminReconciliationOrderRow> typedItems;
         @Schema(name = "items", description = "items from the service projection") public List<AdminReconciliationOrderRow> items;
         @Schema(name = "total", description = "total from the service projection") public Integer total;
         @Schema(name = "page", description = "page from the service projection") public Integer page;
