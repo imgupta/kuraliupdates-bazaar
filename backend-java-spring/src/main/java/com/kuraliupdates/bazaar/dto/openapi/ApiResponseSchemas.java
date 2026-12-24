@@ -1125,4 +1125,12 @@ public final class ApiResponseSchemas {
         public LocalDateTime updatedAt;
     }
 
+
+    @Schema(name = "SellerRegistrationDraftView", description = "Saved non-sensitive draft fields; absent draft returns exists=false.", additionalProperties = Schema.AdditionalPropertiesValue.TRUE)
+    public static class SellerRegistrationDraftView {
+        public Boolean exists;
+        public Integer currentStep;
+        public LocalDateTime updatedAt;
+    }
+
 }
