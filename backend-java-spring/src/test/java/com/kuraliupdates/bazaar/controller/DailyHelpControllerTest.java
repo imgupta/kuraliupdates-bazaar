@@ -59,7 +59,7 @@ class DailyHelpControllerTest {
         Authentication authentication = authentication(user);
         DailyHelpProfessionalResponse registered = profile("DHP-OWN", "9876500000");
         when(dailyHelpService.registerProfessional(eq(user.getUserId()), any())).thenReturn(registered);
-        when(dailyHelpService.getProfessionalByPhone("9876500000")).thenReturn(registered);
+        when(dailyHelpService.getProfessionalByUserId(user.getUserId())).thenReturn(registered);
 
         var registration = new com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpProfessionalRegistrationRequest(
                 "Helper", "9876500000", "Kurali", "Ward 1");
@@ -67,7 +67,7 @@ class DailyHelpControllerTest {
         assertEquals("DHP-OWN", controller.professionalByPhone("9876500000", authentication).getBody().professionalId());
 
         assertThrows(ApiException.class, () -> controller.professionalByPhone("9876511111", authentication));
-        verify(dailyHelpService, never()).getProfessionalByPhone("9876511111");
+        verify(dailyHelpService, times(1)).getProfessionalByUserId(user.getUserId());
     }
 
     @Test

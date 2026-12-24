@@ -475,8 +475,11 @@ public class DailyHelpService {
     }
 
     @Transactional(readOnly = true)
-    public DailyHelpProfessionalResponse getProfessionalByPhone(String phone) {
-        return professionalRepository.findByPhone(phone.trim().replaceAll("\\D", ""))
+    public DailyHelpProfessionalResponse getProfessionalByUserId(String userId) {
+        if (userId == null || userId.isBlank()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Authenticated account is required");
+        }
+        return professionalRepository.findByUserId(userId)
                 .map(DailyHelpProfessionalResponse::from)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Daily Help professional profile not found"));
     }
