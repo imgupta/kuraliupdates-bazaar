@@ -116,8 +116,9 @@ async function openOrdersTab(page: import("@playwright/test").Page) {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "KuraliUpdates Marketplace Control" })).toBeVisible({ timeout: 20_000 });
   const marketplaceGroup = page.locator('nav[aria-label="Admin sections"] details').nth(1);
-  await expect(marketplaceGroup).toContainText("Orders (2)", { timeout: 20_000 });
+  await expect(marketplaceGroup.locator("summary")).toBeVisible({ timeout: 20_000 });
   await marketplaceGroup.evaluate(element => { (element as HTMLDetailsElement).open = true; });
+  await expect(marketplaceGroup.getByRole("button", { name: /^Orders/ })).toContainText("Orders (2)", { timeout: 20_000 });
   await page.getByRole("button", { name: /^Orders/ }).click();
   await expect(page.getByRole("heading", { name: /Order management/ })).toBeVisible();
   await expect(page.getByText("LOCAL-COD-ORDER")).toBeVisible();
