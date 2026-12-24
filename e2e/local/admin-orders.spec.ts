@@ -61,9 +61,9 @@ test.beforeEach(async ({ page }) => {
 
     if (request.method() === "POST" && path.endsWith("/auth/refresh")) return json(200, { success: true });
     if (request.method() === "GET" && path.endsWith("/auth/me")) {
-      return json(200, { authenticated: true, user: {
+      return json(200, { success: true, authenticated: true, user: {
         userId: "LOCAL-ROOT-ADMIN", email: rootAdminEmail, name: "Local Synthetic Root Admin",
-        phone: "9876500000", role: "ADMIN", isAdmin: 1,
+        phone: "9876500000", role: "ADMIN", roles: ["BUYER", "ADMIN"], isAdmin: 1,
       }, addresses: [] });
     }
     if (request.method() === "GET" && path.endsWith("/auth/me/roles")) {
@@ -113,9 +113,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function openOrdersTab(page: import("@playwright/test").Page) {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: "KuraliUpdates Marketplace Control" })).toBeVisible({ timeout: 20_000 });
-  const marketplaceSummary = page.getByRole("button", { name: /Marketplace & Merchants/ });
+  await page.goto("/admin");
+  await expect(page.getByText("KuraliUpdates Marketplace Control", { exact: true })).toBeVisible({ timeout: 20_000 });
+  const marketplaceSummary = page.getByText("Marketplace & Merchants", { exact: true });
   await expect(marketplaceSummary).toBeVisible({ timeout: 20_000 });
   await marketplaceSummary.click();
   await expect(page.getByRole("button", { name: /^Orders/ })).toContainText("Orders (2)", { timeout: 20_000 });
