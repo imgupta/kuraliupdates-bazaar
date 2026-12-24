@@ -1207,3 +1207,14 @@ These are documentation-only response annotations; session, role, ownership and 
 - Admin seller-application status updates return the updated application view; invalid input is 400, missing application 404 and invalid or concurrent state transitions 409.
 - Administrator application and seller-document downloads return binary attachments with the existing stored media type; missing documents are 404. Seller document download continues to enforce the clean-document gate.
 - Seller service-area reads and updates return the typed configuration; missing configuration returns 503. Updates retain administrator authorization and coordinate/radius validation.
+
+### C2-129 — Source-derived administrator and seller financial response projections
+
+- Admin order history, internal notes and refunds expose their exact database columns, including actor and timestamp fields.
+- Top-up proof listings expose proof identifier, filename, content type, file size, SHA-256 and upload timestamp; proof bytes remain restricted to the download operation.
+- Admin seller onboarding exposes lead contact verification, assignment and callback state; activity, notes and summary use separate response projections.
+- Seller credit assessment returns both the persisted policy and calculated exposure, balances, breach reasons and enforcement mode. Credit notices preserve their original database-column JSON keys.
+- Seller financial reconciliation uses typed seller rows, typed paged order rows, summary totals, issue rows and invoice-email delivery status. The page keeps `items`, `total`, `page` and `size`.
+- Commercial terms, subscription invoice generation/payment and debit-note issuance now have explicit success projections. Debit notes retain idempotency, outstanding balance and tax-assessment notices.
+
+These changes document existing service results; they do not change financial calculations, authorization, transactions or persisted data.
