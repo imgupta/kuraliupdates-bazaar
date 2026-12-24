@@ -11,6 +11,47 @@ import java.util.Map;
 public final class ApiResponseSchemas {
     private ApiResponseSchemas() {}
 
+    @Schema(name = "AdminDiagnosticsView", description = "Read-only database, identity, table-count and Flyway diagnostics.")
+    public static class AdminDiagnosticsView {
+        @Schema(description = "UTC ISO-8601 inspection timestamp") public String checkedAt;
+        public DiagnosticDatabase database;
+        public DiagnosticIdentityCheck identityCheck;
+        @Schema(description = "Table aliases mapped to individual count results; aliases follow the server's fixed diagnostics table allow-list.")
+        public Map<String, DiagnosticTableCount> tableCounts;
+        @Schema(description = "Table aliases whose count queries failed") public List<String> tableCountErrors;
+        public DiagnosticMigrations migrations;
+        @Schema(description = "Always true; this endpoint performs no writes", example = "true") public Boolean readOnly;
+    }
+    @Schema(name = "DiagnosticDatabase", description = "Connectivity and current Oracle schema.")
+    public static class DiagnosticDatabase {
+        @Schema(description = "UP or DEGRADED") public String status;
+        @Schema(description = "Current schema, or UNKNOWN when unavailable") public String schema;
+    }
+    @Schema(name = "DiagnosticIdentityCheck", description = "Current authenticated administrator account lookup.")
+    public static class DiagnosticIdentityCheck {
+        @Schema(description = "Boolean lookup result or UNKNOWN if the identity is absent or lookup fails", oneOf = {Boolean.class, String.class})
+        public Object currentAdminAccountPresent;
+    }
+    @Schema(name = "DiagnosticTableCount", description = "Per-table count result.")
+    public static class DiagnosticTableCount {
+        @Schema(description = "OK or ERROR") public String status;
+        @Schema(description = "Row count; null if the query failed", nullable = true) public Long count;
+    }
+    @Schema(name = "DiagnosticMigrations", description = "Recent Flyway history and version 13 status.")
+    public static class DiagnosticMigrations {
+        @Schema(description = "OK or ERROR") public String historyStatus;
+        @Schema(description = "At most ten most recently installed migrations; empty if history is unavailable") public List<DiagnosticMigrationRow> latest;
+        @Schema(description = "SUCCESS, FAILED, NOT_FOUND or UNKNOWN") public String v13Status;
+    }
+    @Schema(name = "DiagnosticMigrationRow", description = "Flyway migration metadata.")
+    public static class DiagnosticMigrationRow {
+        @Schema(description = "Flyway version; may be null for unversioned entries", nullable = true) public String version;
+        @Schema(description = "Migration description", nullable = true) public String description;
+        @Schema(description = "Flyway success flag", nullable = true) public Boolean success;
+        @Schema(description = "UTC ISO-8601 installation timestamp", nullable = true) public String installedOn;
+    }
+
+
     @Schema(name = "AuthOtpSendResult", description = "OTP delivery acknowledgement.")
     public static class AuthOtpSendResult {
         @Schema(description = "Whether the request succeeded") public Boolean success;
