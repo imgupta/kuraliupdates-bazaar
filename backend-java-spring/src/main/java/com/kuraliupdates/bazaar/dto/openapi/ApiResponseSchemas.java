@@ -1822,7 +1822,11 @@ public final class ApiResponseSchemas {
         @Schema(description = "Invoice identifier") public String invoiceId;
         @Schema(description = "Debit note amount") public BigDecimal amount;
         @Schema(description = "ISSUED status") public String status;
+        @Schema(description = "Outstanding invoice amount after the debit note") public BigDecimal outstandingAmount;
         @Schema(description = "Whether the result was replayed") public Boolean idempotentReplay;
+        @Schema(description = "Commercial adjustment document type") public String documentType;
+        @Schema(description = "Tax assessment status") public String taxStatus;
+        @Schema(description = "Optional notice returned for a newly issued debit note") public String message;
     }
 
 }
