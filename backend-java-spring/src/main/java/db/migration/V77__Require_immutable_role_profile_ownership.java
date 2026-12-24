@@ -1,0 +1,77 @@
+package db.migration;
+
+import org.flywaydb.core.api.migration.BaseJavaMigration;
+import org.flywaydb.core.api.migration.Context;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Statement;
+
+/** Fail closed before enforcing one immutable owner for each role profile. */
+public class V77__Require_immutable_role_profile_ownership extends BaseJavaMigration {
+    private static final String[][] TABLES = {
+        {"SELLERS", "UQ_SELLERS_USER_ID"},
+        {"DELIVERY_AGENTS", "UQ_DELIVERY_AGENT_USER_ID"},
+        {"DAILY_HELP_PROFESSIONALS", "UQ_DHP_USER_ID"}
+    };
+
+    @Override
+    public void migrate(Context context) throws Exception {
+        Connection connection = context.getConnection();
+        // Oracle DDL commits implicitly: check every table before the first DDL.
+        for (String[] table : TABLES) {
+            String name = table[0];
+            requireZero(connection, "SELECT COUNT(*) FROM " + name
+                + " WHERE USER_ID IS NULL OR TRIM(USER_ID) IS NULL", name + " has unlinked profiles");
+            requireZero(connection, "SELECT COUNT(*) FROM " + name + " p WHERE NOT EXISTS "
+                + "(SELECT 1 FROM USERS u WHERE u.USER_ID = p.USER_ID)", name + " has orphan owners");
+            requireZero(connection, "SELECT COUNT(*) FROM (SELECT USER_ID FROM " + name
+                + " GROUP BY USER_ID HAVING COUNT(*) > 1)", name + " has duplicate owners");
+        }
+        for (String[] table : TABLES) {
+            String name = table[0];
+            if (!columnNotNull(connection, name)) {
+                execute(connection, "ALTER TABLE " + name + " MODIFY (USER_ID NOT NULL)");
+            }
+            if (!constraintExists(connection, table[1])) {
+                execute(connection, "ALTER TABLE " + name + " ADD CONSTRAINT " + table[1] + " UNIQUE (USER_ID)");
+            }
+        }
+    }
+
+    private static void requireZero(Connection c, String sql, String message) throws Exception {
+        try (Statement statement = c.createStatement(); ResultSet result = statement.executeQuery(sql)) {
+            if (!result.next() || result.getLong(1) != 0) {
+                throw new IllegalStateException("C3 identity preflight failed: " + message);
+            }
+        }
+    }
+
+    private static boolean columnNotNull(Connection c, String table) throws Exception {
+        try (PreparedStatement statement = c.prepareStatement(
+                "SELECT NULLABLE FROM USER_TAB_COLUMNS WHERE TABLE_NAME = ? AND COLUMN_NAME = 'USER_ID'")) {
+            statement.setString(1, table);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) throw new IllegalStateException("Missing " + table + ".USER_ID");
+                return "N".equals(result.getString(1));
+            }
+        }
+    }
+
+    private static boolean constraintExists(Connection c, String name) throws Exception {
+        try (PreparedStatement statement = c.prepareStatement(
+                "SELECT COUNT(*) FROM USER_CONSTRAINTS WHERE CONSTRAINT_NAME = ?")) {
+            statement.setString(1, name);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() && result.getLong(1) > 0;
+            }
+        }
+    }
+
+    private static void execute(Connection c, String sql) throws Exception {
+        try (Statement statement = c.createStatement()) {
+            statement.execute(sql);
+        }
+    }
+}
