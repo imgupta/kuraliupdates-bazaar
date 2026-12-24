@@ -115,13 +115,18 @@ test.beforeEach(async ({ page }) => {
 async function openOrdersTab(page: import("@playwright/test").Page) {
   await page.goto("/admin");
   await expect(page.getByText("KuraliUpdates Marketplace Control", { exact: true })).toBeVisible({ timeout: 20_000 });
-  const marketplaceSummary = page.getByRole("button", { name: "Marketplace & Merchants" });
+  // Native <summary> accessibility mapping differs between Chromium/Playwright
+  // versions. Locate the actual summary and scope all navigation to its details.
+  const marketplaceSummary = page.locator('nav[aria-label="Admin sections"] summary[aria-label="Marketplace & Merchants"]');
+  const marketplaceGroup = page.locator('nav[aria-label="Admin sections"] details').filter({ has: marketplaceSummary });
   await expect(marketplaceSummary).toBeVisible({ timeout: 20_000 });
-  if (!(await marketplaceSummary.locator("..").evaluate(element => (element as HTMLDetailsElement).open))) {
+  if (!(await marketplaceGroup.evaluate(element => (element as HTMLDetailsElement).open))) {
     await marketplaceSummary.click();
+    await expect(marketplaceGroup).toHaveAttribute("open", "");
   }
-  await expect(page.getByRole("button", { name: /^Orders/ })).toContainText("Orders (2)", { timeout: 20_000 });
-  await page.getByRole("button", { name: /^Orders/ }).click();
+  const ordersButton = marketplaceGroup.getByRole("button", { name: /^Orders/ });
+  await expect(ordersButton).toContainText("Orders (2)", { timeout: 20_000 });
+  await ordersButton.click();
   await expect(page.getByRole("heading", { name: /Order management/ })).toBeVisible();
   await expect(page.getByText("LOCAL-COD-ORDER")).toBeVisible();
   await expect(page.getByText("LOCAL-PAID-ORDER")).toBeVisible();
