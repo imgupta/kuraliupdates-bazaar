@@ -1,6 +1,8 @@
 package com.kuraliupdates.bazaar.config;
 
 import java.sql.SQLException;
+import java.sql.Connection;
+import db.migration.V77__Require_immutable_role_profile_ownership;
 import java.sql.SQLRecoverableException;
 import java.sql.SQLTransientConnectionException;
 import java.io.IOException;
@@ -36,6 +38,7 @@ import org.springframework.context.annotation.Configuration;
 public class FlywayRecoveryConfiguration {
     private static final Logger log = LoggerFactory.getLogger(FlywayRecoveryConfiguration.class);
     private static final String RECOVERABLE_VERSION = "30";
+    private static final String RECOVERABLE_V77 = "77";
     private static final int MAX_MIGRATION_ATTEMPTS = 4;
     private static final long[] RETRY_BACKOFF_MILLIS = {3_000L, 8_000L, 15_000L};
 
@@ -194,7 +197,18 @@ public class FlywayRecoveryConfiguration {
                     && failedMigrations.get(0).getVersion() != null
                     && RECOVERABLE_VERSION.equals(failedMigrations.get(0).getVersion().getVersion());
 
-            if (!onlyKnownV30Failure) {
+            boolean onlyKnownV77Failure = failedMigrations.size() == 1
+                    && failedMigrations.get(0).getVersion() != null
+                    && RECOVERABLE_V77.equals(failedMigrations.get(0).getVersion().getVersion());
+            if (onlyKnownV77Failure) {
+                try (Connection connection = flyway.getConfiguration().getDataSource().getConnection()) {
+                    V77__Require_immutable_role_profile_ownership.verifyRepairableSchema(connection);
+                } catch (SQLException failure) {
+                    throw new IllegalStateException("Unable to verify failed V77 schema; automatic repair was not performed.", failure);
+                }
+                log.warn("Verified failed V77 schema. Removing only the approved failed history entry and rerunning pending migrations.");
+                flyway.repair();
+            } else if (!onlyKnownV30Failure) {
                 String versions = failedMigrations.stream()
                         .map(info -> info.getVersion() == null ? "repeatable" : info.getVersion().getVersion())
                         .collect(Collectors.joining(", "));
@@ -203,9 +217,11 @@ public class FlywayRecoveryConfiguration {
                                 + versions + ". Automatic repair was not performed.");
             }
 
+            } else {
             log.warn("Detected the known failed Flyway V30 migration. Repairing its failed schema-history entry "
                     + "and rerunning the corrected, idempotent V30 migration.");
             flyway.repair();
+            }
         }
 
         flyway.migrate();
