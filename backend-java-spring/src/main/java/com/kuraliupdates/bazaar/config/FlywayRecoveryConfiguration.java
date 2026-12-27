@@ -215,8 +215,6 @@ public class FlywayRecoveryConfiguration {
                 throw new IllegalStateException(
                         "Flyway startup found failed migration(s) outside the approved V30 recovery scope: "
                                 + versions + ". Automatic repair was not performed.");
-            }
-
             } else {
             log.warn("Detected the known failed Flyway V30 migration. Repairing its failed schema-history entry "
                     + "and rerunning the corrected, idempotent V30 migration.");
