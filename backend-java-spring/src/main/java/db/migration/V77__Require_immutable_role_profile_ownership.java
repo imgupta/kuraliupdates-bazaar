@@ -4,6 +4,7 @@ import org.flywaydb.core.api.migration.BaseJavaMigration;
 import org.flywaydb.core.api.migration.Context;
 
 import java.sql.Connection;
+import java.sql.SQLException;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
@@ -39,6 +40,52 @@ public class V77__Require_immutable_role_profile_ownership extends BaseJavaMigra
             }
             if (!ownerForeignKeyExists(connection, name)) {
                 execute(connection, "ALTER TABLE " + name + " ADD CONSTRAINT " + table[2] + " FOREIGN KEY (USER_ID) REFERENCES USERS (USER_ID)");
+            }
+        }
+    }
+
+    /** Validate Oracle's possibly partially committed DDL before allowing history repair. */
+    public static void verifyRepairableSchema(Connection c) throws SQLException {
+        for (String[] table : TABLES) {
+            try (PreparedStatement columns = c.prepareStatement(
+                    "SELECT COUNT(*) FROM USER_TAB_COLUMNS WHERE TABLE_NAME = ? AND COLUMN_NAME = 'USER_ID'")) {
+                columns.setString(1, table[0]);
+                try (ResultSet result = columns.executeQuery()) {
+                    if (!result.next() || result.getLong(1) != 1)
+                        throw new IllegalStateException("V77 recovery refused: missing owner column");
+                }
+            }
+            // Existing owner constraints must be enabled and validated; otherwise
+            // V77's existence checks could mistake an unusable constraint for success.
+            try (PreparedStatement constraints = c.prepareStatement(
+                    "SELECT COUNT(*) FROM USER_CONSTRAINTS uc WHERE uc.TABLE_NAME = ? " +
+                    "AND uc.CONSTRAINT_TYPE IN ('U','P','R') AND EXISTS (SELECT 1 FROM USER_CONS_COLUMNS cc " +
+                    "WHERE cc.CONSTRAINT_NAME = uc.CONSTRAINT_NAME AND cc.COLUMN_NAME = 'USER_ID') " +
+                    "AND (uc.STATUS <> 'ENABLED' OR uc.VALIDATED <> 'VALIDATED')")) {
+                constraints.setString(1, table[0]);
+                try (ResultSet result = constraints.executeQuery()) {
+                    if (!result.next() || result.getLong(1) != 0)
+                        throw new IllegalStateException("V77 recovery refused: disabled or unvalidated owner constraint");
+                }
+            }
+            // Reserved names may be absent or already installed exactly as V77 expects.
+            for (int i = 1; i <= 2; i++) {
+                String expectedType = i == 1 ? "U" : "R";
+                String sql = "SELECT COUNT(*) FROM USER_CONSTRAINTS uc WHERE uc.CONSTRAINT_NAME = ? " +
+                    "AND (uc.TABLE_NAME <> ? OR uc.CONSTRAINT_TYPE <> ? OR uc.STATUS <> 'ENABLED' " +
+                    "OR uc.VALIDATED <> 'VALIDATED' OR (SELECT COUNT(*) FROM USER_CONS_COLUMNS cc " +
+                    "WHERE cc.CONSTRAINT_NAME = uc.CONSTRAINT_NAME AND cc.COLUMN_NAME = 'USER_ID') <> 1 " +
+                    "OR (SELECT COUNT(*) FROM USER_CONS_COLUMNS cc WHERE cc.CONSTRAINT_NAME = uc.CONSTRAINT_NAME) <> 1 " +
+                    (i == 2 ? "OR NOT EXISTS (SELECT 1 FROM USER_CONSTRAINTS pk JOIN USER_CONS_COLUMNS pc ON pc.CONSTRAINT_NAME = pk.CONSTRAINT_NAME WHERE pk.CONSTRAINT_NAME = uc.R_CONSTRAINT_NAME AND pk.TABLE_NAME = 'USERS' AND pc.COLUMN_NAME = 'USER_ID')" : "") + ")";
+                try (PreparedStatement named = c.prepareStatement(sql)) {
+                    named.setString(1, table[i]);
+                    named.setString(2, table[0]);
+                    named.setString(3, expectedType);
+                    try (ResultSet result = named.executeQuery()) {
+                        if (!result.next() || result.getLong(1) != 0)
+                            throw new IllegalStateException("V77 recovery refused: conflicting reserved constraint");
+                    }
+                }
             }
         }
     }

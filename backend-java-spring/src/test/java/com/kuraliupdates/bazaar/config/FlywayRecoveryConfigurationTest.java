@@ -119,6 +119,27 @@ class FlywayRecoveryConfigurationTest {
     }
 
     @Test
+    void refusesV77RepairWhenSchemaInspectionCannotConnect() throws Exception {
+        Flyway flyway = mock(Flyway.class);
+        MigrationInfoService info = mock(MigrationInfoService.class);
+        MigrationInfo failed = mock(MigrationInfo.class);
+        org.flywaydb.core.api.configuration.Configuration configuration =
+                mock(org.flywaydb.core.api.configuration.Configuration.class);
+        javax.sql.DataSource dataSource = mock(javax.sql.DataSource.class);
+        when(flyway.info()).thenReturn(info);
+        when(info.all()).thenReturn(new MigrationInfo[]{failed});
+        when(failed.getState()).thenReturn(MigrationState.FAILED);
+        when(failed.getVersion()).thenReturn(MigrationVersion.fromVersion("77"));
+        when(flyway.getConfiguration()).thenReturn(configuration);
+        when(configuration.getDataSource()).thenReturn(dataSource);
+        when(dataSource.getConnection()).thenThrow(new SQLException("unavailable"));
+        assertThrows(IllegalStateException.class,
+                () -> FlywayRecoveryConfiguration.migrateWithKnownV30Recovery(flyway));
+        verify(flyway, never()).repair();
+        verify(flyway, never()).migrate();
+    }
+
+    @Test
     void doesNotRepairWhenThereAreNoFailedMigrations() {
         Flyway flyway = mock(Flyway.class);
         MigrationInfoService infoService = mock(MigrationInfoService.class);
