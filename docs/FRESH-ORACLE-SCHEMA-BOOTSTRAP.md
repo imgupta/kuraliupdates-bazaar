@@ -39,3 +39,11 @@ Evidence is from repository source inspection. Search results alone cannot estab
 ## Oracle Database Tools-only staging bootstrap
 
 The reset Oracle ADMIN schema retains `DBTOOLS$EXECUTION_HISTORY` and `DBTOOLS$EXECUTION_HISTORY_SEQ`. Flyway normally refuses to migrate a non-empty schema without history. `baseline-on-migrate` remains disabled. For this specific staging reset, the startup strategy supports the explicit opt-in `KU_FLYWAY_FRESH_TOOLS_BASELINE_ENABLED=true`. It inspects USER_OBJECTS and permits an explicit version-zero baseline only when the sole relevant objects are the exact Database Tools table and sequence, and no Flyway history exists. Empty schemas use ordinary Flyway startup. Existing Flyway history is never re-baselined; unexpected application tables, views, triggers or other inspected objects fail closed. The baseline version is 0, so V1 still executes. Do not enable this flag on a populated environment or use it to repair failed migrations. Disable the flag after the clean staging migration is verified.
+
+| Additional table | Runtime source found | Disposition |
+|---|---|---|
+| BARGAIN_NOTIFICATIONS | NegotiationChatService | Retain |
+| SELLER_ONBOARDING_LEADS | SellerOnboardingLeadService and SellerApplicationStatusService | Retain |
+| API_RATE_LIMIT_BUCKETS | ApiRateLimitService, DeliveryOtpResendGuard and OtpService | Retain |
+
+These are positive runtime references only. The remaining historical tables have not been approved for deletion; a complete direct-SQL and dependency inventory is still required.
