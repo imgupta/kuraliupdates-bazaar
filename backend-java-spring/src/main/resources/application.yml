@@ -58,8 +58,7 @@ spring:
       mode: never
   flyway:
     enabled: true
-    baseline-on-migrate: true
-    baseline-version: 13
+    baseline-on-migrate: false
     ignore-migration-patterns: "*:missing"
 
 # Targeted startup diagnostics. Keep HikariConfig at WARN because its DEBUG
