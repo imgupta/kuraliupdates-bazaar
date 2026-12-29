@@ -59,6 +59,19 @@ for (const file of migrations) {
   }
 }
 
+// Capture explicit REFERENCES edges per migration. This deliberately over-approximates
+// when a file creates multiple tables; such edges are evidence, not deletion permission.
+const referencedByMigrations = new Map();
+const referencePattern = /\bREFERENCES\s+(?:"([^"]+)"|([A-Z][A-Z0-9_$#]*))/gi;
+for (const file of migrations) {
+  const source = read(file).replace(/^\s*--.*$/gm, '');
+  for (const match of source.matchAll(referencePattern)) {
+    const parent = String(match[1] || match[2]).toUpperCase();
+    if (!referencedByMigrations.has(parent)) referencedByMigrations.set(parent, new Set());
+    referencedByMigrations.get(parent).add(relative(file));
+  }
+}
+
 const runtimeReferences = new Map();
 for (const name of migrationObjects.keys()) {
   // Extracted identifiers are restricted to SQL identifier characters, so they
@@ -130,11 +143,14 @@ const report = {
   // Review candidates only; never use this list as an automatic DROP list.
   createdTablesWithoutStaticRuntimeReferences: [...createOwners.keys()].filter(name =>
     (runtimeReferences.get(name) || []).length === 0).sort(),
+  createdTablesWithoutStaticRuntimeReferencesOrForeignKeys: [...createOwners.keys()].filter(name =>
+    (runtimeReferences.get(name) || []).length === 0 && !referencedByMigrations.has(name)).sort(),
   tablesWithMultipleCreateSites: [...createOwners].filter(([, files]) => files.size > 1)
     .map(([name, files]) => ({ name, files: [...files].sort() })).sort((a,b) => a.name.localeCompare(b.name)),
   objects: [...migrationObjects.keys()].sort().map(name => ({
     name,
     createFiles: [...(createOwners.get(name) || [])].sort(),
+    referencedByMigrations: [...(referencedByMigrations.get(name) || [])].sort(),
     migrationFiles: [...migrationObjects.get(name)].sort(),
     runtimeReferences: runtimeReferences.get(name) || [],
   })),
