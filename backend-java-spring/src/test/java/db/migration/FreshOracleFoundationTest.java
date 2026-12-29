@@ -24,12 +24,13 @@ class FreshOracleFoundationTest {
         Set<String> tables = matcher.results().map(m -> m.group(1)).collect(Collectors.toSet());
         assertEquals(Set.of("SELLERS", "PRODUCTS", "BILL_DISCOUNTS", "COUPONS",
                 "DELIVERY_AGENTS", "USERS", "USER_ADDRESSES", "ORDERS", "ORDER_ITEMS",
-                "NEGOTIATION_CHATS", "CHAT_MESSAGES", "AUTH_OTPS", "USER_SESSIONS",
+                "AUTH_OTPS", "USER_SESSIONS",
                 "SEARCH_TRENDS", "DAILY_HELP_SERVICES", "DAILY_HELP_PROFESSIONALS",
                 "DAILY_HELP_BOOKINGS", "DAILY_HELP_PROFESSIONAL_SLOTS"), tables);
         assertTrue(ddl.indexOf("CREATE TABLE SELLERS") < ddl.indexOf("CREATE TABLE PRODUCTS"));
-        assertTrue(ddl.indexOf("CREATE TABLE PRODUCTS") < ddl.indexOf("CREATE TABLE NEGOTIATION_CHATS"));
-        assertTrue(ddl.indexOf("CREATE TABLE NEGOTIATION_CHATS") < ddl.indexOf("CREATE TABLE CHAT_MESSAGES"));
+        assertFalse(tables.contains("NEGOTIATION_CHATS"));
+        assertFalse(tables.contains("CHAT_MESSAGES"));
+        assertNotNull(getClass().getResource("/db/migration/V14__NegotiationChatSchema.class"));
         assertFalse(Pattern.compile("(?i)\\b(DROP|TRUNCATE)\\s+TABLE\\b").matcher(ddl).find());
         assertFalse(Pattern.compile("(?i)\\bDELETE\\s+FROM\\b").matcher(ddl).find());
     }
