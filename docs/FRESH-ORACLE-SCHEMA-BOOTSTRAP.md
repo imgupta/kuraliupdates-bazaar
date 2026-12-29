@@ -35,3 +35,7 @@ The V1 foundation contains 16 distinct tables; V14 owns two negotiation tables. 
 | SELLER_AI_USAGE_LEDGER | V66 and billing completion tests found; runtime writer not yet verified | Pending full source and dependency audit; do not remove yet |
 
 Evidence is from repository source inspection. Search results alone cannot establish that a table has no indirect or dynamically constructed SQL references.
+
+## Oracle Database Tools-only staging bootstrap
+
+The reset Oracle ADMIN schema retains `DBTOOLS$EXECUTION_HISTORY` and `DBTOOLS$EXECUTION_HISTORY_SEQ`. Flyway normally refuses to migrate a non-empty schema without history. `baseline-on-migrate` remains disabled. For this specific staging reset, the startup strategy supports the explicit opt-in `KU_FLYWAY_FRESH_TOOLS_BASELINE_ENABLED=true`. It inspects USER_OBJECTS and permits an explicit version-zero baseline only when the sole relevant objects are the exact Database Tools table and sequence, and no Flyway history exists. Empty schemas use ordinary Flyway startup. Existing Flyway history is never re-baselined; unexpected application tables, views, triggers or other inspected objects fail closed. The baseline version is 0, so V1 still executes. Do not enable this flag on a populated environment or use it to repair failed migrations. Disable the flag after the clean staging migration is verified.
