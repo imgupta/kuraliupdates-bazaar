@@ -84,7 +84,8 @@ const testSources = ['backend-java-spring/src/test', 'tests', 'test', 'e2e', 'pl
 const exactIdentifierReferences = new Map();
 const testIdentifierReferences = new Map();
 for (const name of migrationObjects.keys()) {
-  const identifier = new RegExp('(?<![A-Za-z0-9_$#])' + name.replace(/[$]/g, '\\const runtimeReferences = new Map();') + '(?![A-Za-z0-9_$#])', 'i');
+  const escapedName = [...name].map(character => /[A-Za-z0-9_]/.test(character) ? character : String.fromCharCode(92) + character).join('');
+  const identifier = new RegExp('(?<![A-Za-z0-9_$#])' + escapedName + '(?![A-Za-z0-9_$#])', 'i');
   exactIdentifierReferences.set(name, integrationSources.filter(file => identifier.test(read(file))).map(relative));
   testIdentifierReferences.set(name, testSources.filter(file => identifier.test(read(file))).map(relative));
 }
