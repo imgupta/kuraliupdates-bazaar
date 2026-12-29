@@ -62,3 +62,31 @@ ORDER BY table_name;
 ```
 
 Compare this inventory to the source CREATE sites, Flyway history and the approved required-table register. Verify all versioned migrations succeeded and no unexpected application tables exist. Do not execute this query as ADMIN against another environment without confirming the target.
+
+## Additional runtime evidence (retain)
+
+Repository search found active application source references for the following groups. These are required by the checked-in functionality; absence of a JPA entity is not a reason to remove them.
+
+| Tables | Runtime evidence |
+|---|---|
+| ADMIN_ACCOUNT_AUDIT | AdminAccountManagementService and seller/admin order services |
+| ADMIN_MFA_FACTORS, ADMIN_MFA_RECOVERY_CODES | AdminMfaFactorEntity, AdminMfaRecoveryCodeEntity |
+| ADMIN_ORDER_NOTICE_OUTBOX | Admin order item, support, fulfillment and refund services |
+| BUYER_CHECKOUT_IDEMPOTENCY | OrderService |
+| DELIVERY_FINANCIAL_CLASSIFICATION | OrderFinancialSnapshotService, AdminFinancialConfigurationService |
+| FINANCIAL_CONFIGURATION_AUDIT, KU_FINANCIAL_TAX_PROFILE | AdminFinancialConfigurationService |
+| KU_COMPLIANCE_CONFIG | PrivacyComplianceService, DailyHelpConfigurationService, seller document and registration services |
+| KU_PRIVACY_NOTICE_ACKS, KU_PRIVACY_REQUESTS, KU_SECURITY_AUDIT_EVENTS | PrivacyComplianceService |
+| KU_RETURN_POLICIES | ReturnPolicyService, SellerReturnService |
+| ORDER_FINANCIAL_COMPONENTS, ORDER_FINANCIAL_SNAPSHOTS | Financial read, snapshot, reconciliation and refund services |
+| SELLER_BILLING_NOTICE_OUTBOX | SellerBillingInvoiceService, SellerFinancialReconciliationReadService |
+| SELLER_CREDIT_ENFORCEMENT_CONFIG, SELLER_CREDIT_NOTICES | SellerCreditPolicyService |
+| SELLER_DOCUMENTS, SELLER_REGISTRATION_DRAFTS, SELLER_SERVICE_AREA_CONFIG_HISTORY | Mapped application entities |
+| SELLER_ONBOARDING_LEAD_NOTES | SellerOnboardingLeadService |
+| SELLER_PREPAID_TOPUP_PROOFS | SellerBillingProofService, SellerPrepaidTopupProofService |
+| SELLER_SUBSCRIPTION_INVOICES | SellerSubscriptionBillingService, SellerBillingSummaryService, SellerCreditPolicyService |
+| SELLER_TAX_PROFILE_VERSIONS | AdminFinancialConfigurationService |
+
+### Candidates requiring deeper verification
+
+`SELLER_AI_USAGE_LEDGER` and `SELLER_BILLING_CAMPAIGNS` did not produce a direct application-source match in the targeted repository search. This is not sufficient to delete either table: verify indirect writers, external integrations, tests, and billing feature scope first. Both remain in V66 until that review is complete. No production or staging table was dropped by this change.
