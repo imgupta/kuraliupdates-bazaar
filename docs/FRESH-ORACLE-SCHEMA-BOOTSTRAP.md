@@ -116,3 +116,9 @@ Repository search found active application source references for the following g
 | SECURITY_AUDIT_EVENTS | AdminSecurityAuditService |
 
 All rows in this section are retained based on direct source evidence. The two unresolved billing candidates above remain explicitly unapproved for removal. Oracle's DBTOOLS table is tooling, not application schema. This source audit does not substitute for a live Oracle inventory or external-consumer verification.
+
+Core marketplace tables `PRODUCTS`, `ORDERS`, and `SELLERS` are explicitly mapped by ProductEntity, OrderEntity, and SellerEntity. Retain.
+
+### Audit conclusion and release boundary
+
+The historical inventory has been reviewed for direct application ownership. No historical table has been approved for deletion based solely on repository search. The two billing candidates remain unresolved; they require confirmation that no external producer, consumer, scheduled job or indirect billing path depends on them. Consequently this audit cannot certify a smaller final table count. The safe implementation is the existing 16-table V1 foundation plus the later feature migrations, with duplicate negotiation DDL excluded. Before merging, run the full migration on an isolated Oracle schema and compare the resulting table list to this register; investigate any unexpected object. Do not treat an absent source-search hit as authorization to drop a table or rewrite an already-applied migration.
