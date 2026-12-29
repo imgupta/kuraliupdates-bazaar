@@ -399,7 +399,6 @@ public class AdminFinancialConfigurationService {
     public Map<String,Object> setBuyerFeeActive(String id, boolean active, String reason, String evidence, Authentication actor) {
         if (reason == null || reason.isBlank() || evidence == null || evidence.isBlank())
             throw bad("Change reason and evidence reference are required");
-        jdbc.queryForList("SELECT CONFIGURATION_KEY FROM KU_COMPLIANCE_CONFIG WHERE CONFIGURATION_KEY='SELLER_REGISTRATION_OTP' FOR UPDATE");
         // Lock the complete rule set in deterministic order to serialize activation.
         var rows = jdbc.queryForList("SELECT RULE_ID,APPROVED,ACTIVE,SCOPE FROM BUYER_PLATFORM_FEE_RULES ORDER BY RULE_ID FOR UPDATE");
         var rule = rows.stream().filter(row -> id.equals(String.valueOf(row.get("RULE_ID")))).findFirst()
