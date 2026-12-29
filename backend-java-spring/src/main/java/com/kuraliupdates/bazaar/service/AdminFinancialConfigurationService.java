@@ -395,6 +395,29 @@ public class AdminFinancialConfigurationService {
                 "notice", "Approval does not activate the rule or change checkout/invoice behavior.");
     }
 
+    @Transactional
+    public Map<String,Object> setBuyerFeeActive(String id, boolean active, String reason, String evidence, Authentication actor) {
+        if (reason == null || reason.isBlank() || evidence == null || evidence.isBlank())
+            throw bad("Change reason and evidence reference are required");
+        jdbc.queryForList("SELECT CONFIGURATION_KEY FROM KU_COMPLIANCE_CONFIG WHERE CONFIGURATION_KEY='SELLER_REGISTRATION_OTP' FOR UPDATE");
+        // Lock the complete rule set in deterministic order to serialize activation.
+        var rows = jdbc.queryForList("SELECT RULE_ID,APPROVED,ACTIVE,SCOPE FROM BUYER_PLATFORM_FEE_RULES ORDER BY RULE_ID FOR UPDATE");
+        var rule = rows.stream().filter(row -> id.equals(String.valueOf(row.get("RULE_ID")))).findFirst()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Buyer fee rule not found"));
+        if (new java.math.BigDecimal(rule.get("APPROVED").toString()).intValue() != 1)
+            throw new ApiException(HttpStatus.CONFLICT, "Approve the fee rule before activation");
+        if (!"PLATFORM".equals(String.valueOf(rule.get("SCOPE"))))
+            throw bad("Only platform-wide rules can be activated by this workflow");
+        int current = new java.math.BigDecimal(rule.get("ACTIVE").toString()).intValue();
+        if (current == (active ? 1 : 0)) return Map.of("configurationId",id,"active",active,"idempotentReplay",true);
+        if (active && rows.stream().anyMatch(row -> !id.equals(String.valueOf(row.get("RULE_ID")))
+                && new java.math.BigDecimal(row.get("ACTIVE").toString()).intValue() == 1))
+            throw new ApiException(HttpStatus.CONFLICT, "Deactivate the existing platform fee rule first");
+        jdbc.update("UPDATE BUYER_PLATFORM_FEE_RULES SET ACTIVE=?,UPDATED_AT=CURRENT_TIMESTAMP,UPDATED_BY=? WHERE RULE_ID=?", active ? 1 : 0, actorUserId(actor), id);
+        audit("BUYER_PLATFORM_FEE",id,active ? "ACTIVATED" : "DEACTIVATED",actor,reason,evidence,"{\"active\":"+active+"}");
+        return Map.of("configurationId",id,"active",active);
+    }
+
     private String actorUserId(Authentication actor) {
         if (actor == null || !(actor.getPrincipal() instanceof UserEntity user)
                 || user.getUserId() == null || user.getUserId().isBlank()) {
