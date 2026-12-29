@@ -47,11 +47,11 @@ public class OrderFinancialSnapshotService {
     public void capture(OrderEntity order) { capture(order, BigDecimal.ZERO); }
 
     @Transactional
-    public void capture(OrderEntity order, BigDecimal platformFee) {
+    public void capture(OrderEntity order, BigDecimal buyerFee) {
         if (order.getSeller() == null || order.getSeller().getSellerId() == null) {
             throw new IllegalArgumentException("Seller identity is required for an order financial snapshot");
         }
-        var snapshot = OrderFinancialSnapshotCalculator.calculate(order, platformFee);
+        var snapshot = OrderFinancialSnapshotCalculator.calculate(order, buyerFee);
         String snapshotId = "OFS-" + UUID.randomUUID().toString().replace("-", "");
         Date effectiveDate = Date.valueOf(order.getPlacedAt() == null
                 ? LocalDate.now(ZoneId.of("Asia/Kolkata")) : order.getPlacedAt().toLocalDate());
