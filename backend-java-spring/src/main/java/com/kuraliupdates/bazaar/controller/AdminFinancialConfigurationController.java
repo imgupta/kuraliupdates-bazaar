@@ -79,6 +79,14 @@ public class AdminFinancialConfigurationController {
         return configuration.decide(configurationType, configurationId, request, actor);
     }
 
+    @PutMapping("/buyer-platform-fee-rules/{id}/activation")
+    public Map<String,Object> activateBuyerFee(@PathVariable String id, @RequestBody Map<String,Object> request, Authentication actor) {
+        requireAdmin(actor);
+        if (!(request.get("active") instanceof Boolean active) || !(request.get("reason") instanceof String reason) || !(request.get("evidenceReference") instanceof String evidence))
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Boolean active, reason and evidence reference are required");
+        return configuration.setBuyerFeeActive(id,active,reason,evidence,actor);
+    }
+
     private void requireAdmin(Authentication actor) {
         if (actor == null || !actor.isAuthenticated()
                 || actor.getAuthorities().stream().noneMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()))) {
