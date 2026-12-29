@@ -227,7 +227,7 @@ export const SellerRegistrationWizard: React.FC = () => {
       agreementAccepted:false,agreementVersion:'seller-terms-2026-11-01'
     }, response.token);
     setSharedApplicationId(shared.applicationId); setSharedApplicationToken(shared.sellerAccessToken);
-    setToken(response.token); setApplicationCreated(true);
+    setToken(response.token || '__COOKIE_SESSION__'); setApplicationCreated(true);
     await uploadDocuments();
     await sellerOnboardingApi.submitSharedApplication(shared.applicationId,shared.sellerAccessToken);
     try { await sellerApi.deleteSellerRegistrationDraft(); } catch (draftCleanupError) { console.warn('Seller draft cleanup skipped:', draftCleanupError); }
