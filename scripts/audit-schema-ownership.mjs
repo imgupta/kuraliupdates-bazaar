@@ -138,6 +138,13 @@ const orderEntityMapped = (runtimeReferences.get('ORDERS') || []).includes(order
 const foundation = migrations.find(file => path.basename(file) === 'V1__fresh_oracle_foundation.sql');
 const foundationTables = foundation ? [...createOwners].filter(([, files]) => files.has(relative(foundation))).map(([name]) => name) : [];
 const duplicateFoundationOwners = foundationTables.filter(name => createOwners.get(name).size > 1);
+const requiredFoundationTables = [
+  'SELLERS','PRODUCTS','BILL_DISCOUNTS','COUPONS','DELIVERY_AGENTS','USERS',
+  'USER_ADDRESSES','ORDERS','ORDER_ITEMS','AUTH_OTPS','USER_SESSIONS','SEARCH_TRENDS',
+  'DAILY_HELP_SERVICES','DAILY_HELP_PROFESSIONALS','DAILY_HELP_BOOKINGS','DAILY_HELP_PROFESSIONAL_SLOTS',
+];
+const missingFoundationTables = requiredFoundationTables.filter(name => !foundationTables.includes(name));
+const unexpectedFoundationTables = foundationTables.filter(name => !requiredFoundationTables.includes(name));
 
 const report = {
   migrationFileCount: migrations.length,
@@ -147,6 +154,8 @@ const report = {
   createdTableCount: createOwners.size,
   foundationTables: foundationTables.sort(),
   duplicateFoundationOwners: duplicateFoundationOwners.sort(),
+  missingFoundationTables: missingFoundationTables.sort(),
+  unexpectedFoundationTables: unexpectedFoundationTables.sort(),
   // Review candidates only; never use this list as an automatic DROP list.
   createdTablesWithoutStaticRuntimeReferences: [...createOwners.keys()].filter(name =>
     (runtimeReferences.get(name) || []).length === 0).sort(),
@@ -191,7 +200,7 @@ if (process.argv.includes('--check')) {
   const hasVersion = version => versions.some(candidate => compareVersions(candidate, version) === 0);
   const failures = [];
   if (!foundation) failures.push('Fresh Oracle V1 foundation is missing.');
-  if (foundationTables.length !== 16) failures.push('Expected 16 foundational tables, found ' + foundationTables.length);
+  if (missingFoundationTables.length || unexpectedFoundationTables.length) failures.push('Foundation table manifest mismatch. Missing: ' + missingFoundationTables.join(', ') + '; unexpected: ' + unexpectedFoundationTables.join(', '));
   if (duplicateFoundationOwners.length) failures.push('Foundation tables have multiple CREATE owners: ' + duplicateFoundationOwners.join(', '));
   if (foundationTables.includes('NEGOTIATION_CHATS') || foundationTables.includes('CHAT_MESSAGES')) failures.push('Negotiation tables must be created only by V14.');
   if (migrations.length < 59) failures.push('Expected at least 59 tracked migration source files.');
