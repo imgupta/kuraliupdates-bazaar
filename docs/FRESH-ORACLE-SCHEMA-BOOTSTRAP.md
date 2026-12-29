@@ -90,3 +90,29 @@ Repository search found active application source references for the following g
 ### Candidates requiring deeper verification
 
 `SELLER_AI_USAGE_LEDGER` and `SELLER_BILLING_CAMPAIGNS` did not produce a direct application-source match in the targeted repository search. This is not sufficient to delete either table: verify indirect writers, external integrations, tests, and billing feature scope first. Both remain in V66 until that review is complete. No production or staging table was dropped by this change.
+
+## Extended historical table review
+
+| ADMIN_ORDER_EVENTS, ADMIN_ORDER_NOTES, ADMIN_ORDER_REFUNDS | AdminOrderReadService, AdminOrderSupportService, AdminOrderRefundService |
+| AUTH_PORTAL_HANDOFFS, AUTH_OTPS, USER_SESSIONS | PortalHandoffEntity, AuthOtpEntity, UserSessionEntity |
+| DAILY_HELP_BOOKINGS, DAILY_HELP_PROFESSIONALS, DAILY_HELP_PROFESSIONAL_SLOTS, DAILY_HELP_SERVICES | Daily Help mapped entities |
+| DELIVERY_AGENTS, DELIVERY_PAYOUT_LEDGER, DELIVERY_ROUTES, DELIVERY_ROUTE_ORDERS, DELIVERY_ROUTE_STOPS, DELIVERY_CONFIGURATION | DeliveryAgentEntity, DeliveryService, DeliveryChargeAccountingService, DeliveryConfigurationService |
+| GST_TAX_RULES, BUYER_PLATFORM_FEE_RULES | AdminFinancialConfigurationService |
+| KU_RETURN_POLICY_EVENTS, KU_RETURN_POLICIES, SELLER_RETURN_CASES, SELLER_RETURN_EVENTS | ReturnPolicyService, SellerReturnService |
+| ORDER_ISSUES, ORDER_ISSUE_AUDIT, ORDER_ISSUE_MESSAGES, ORDER_SELLER_PAYMENTS | SellerDirectPaymentService |
+| ORDER_ITEMS | OrderItemEntity |
+| SELLER_APPLICATIONS, SELLER_APPLICATION_AUDIT, SELLER_APPLICATION_DOCUMENTS | Seller application command, review and submission services |
+| SELLER_BILLING_ADJUSTMENTS, SELLER_BILLING_ALLOCATIONS, SELLER_BILLING_CREDIT_NOTES, SELLER_BILLING_DEBIT_NOTES | Seller billing adjustment, invoice, credit and debit services |
+| SELLER_BILLING_INVOICES, SELLER_BILLING_INVOICE_LINES, SELLER_BILLING_PAYMENT_INSTRUCTIONS, SELLER_BILLING_TAX_PROFILES | SellerBillingInvoiceService, SellerBillingInstructionsService, OrderFinancialSnapshotService |
+| SELLER_COMMERCIAL_TERMS, SELLER_COMMISSION_LEDGER, SELLER_ORDER_CHARGES, SELLER_PLATFORM_FEE_RULES | Seller commercial, billing and financial services |
+| SELLER_COMPLAINT_POLICY_AUDIT, SELLER_PAYMENT_AUDIT, SELLER_PAYMENT_DESTINATIONS | SellerDirectPaymentService |
+| SELLER_CREDIT_AUDIT, SELLER_CREDIT_POLICIES, SELLER_DELIVERY_CHARGE_LEDGER | SellerCreditPolicyService, DeliveryChargeAccountingService |
+| SELLER_ORDER_ADJUSTMENT_BATCHES, SELLER_ORDER_ADJUSTMENT_EVENTS, SELLER_ORDER_ADJUSTMENT_ITEMS | SellerOrderAdjustmentService |
+| SELLER_PREPAID_LEDGER, SELLER_PREPAID_TOPUPS | Seller prepaid and billing services |
+| SELLER_PURCHASE_INVOICES, SELLER_PURCHASE_INVOICE_ITEMS | Seller purchase invoice ingestion, review and read services |
+| SELLER_REGISTRATION_OTP_CONFIG, SELLER_REGISTRATION_OTP_CONFIG_AUDIT | SellerRegistrationOtpConfigService |
+| SELLER_SERVICE_AREA_CONFIG | SellerServiceAreaConfigEntity |
+| USER_ADDRESSES, USERS | UserAddressEntity, UserEntity |
+| SECURITY_AUDIT_EVENTS | AdminSecurityAuditService |
+
+All rows in this section are retained based on direct source evidence. The two unresolved billing candidates above remain explicitly unapproved for removal. Oracle's DBTOOLS table is tooling, not application schema. This source audit does not substitute for a live Oracle inventory or external-consumer verification.
