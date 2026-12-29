@@ -4,14 +4,14 @@ PR #523 restores a non-destructive foundation for an empty Oracle schema.
 
 ## Source and scope
 
-The historical migration-removal commit `1c43319281573d23f1b22e1bc97f64ae5548e292` contains the deleted V5–V10 DDL. The fresh V1 migration reconstructs the table creation portion of V5 and the required V6–V10 definitions. It excludes the V5 DROP block, V12 address backfill and V13 staging reset. Existing V14+ migrations remain unchanged.
+The historical migration-removal commit `1c43319281573d23f1b22e1bc97f64ae5548e292` contains the deleted V5–V10 DDL. The fresh V1 migration reconstructs the table creation portion of V5 and the required V6–V10 definitions, excluding the negotiation tables already owned by V14. It excludes the V5 DROP block, V12 address backfill and V13 staging reset. Existing V14+ migrations remain unchanged.
 
 ## Foundation tables
 
 - Identity: USERS, USER_ADDRESSES, AUTH_OTPS, USER_SESSIONS.
 - Marketplace: SELLERS, PRODUCTS, BILL_DISCOUNTS, COUPONS.
 - Orders and delivery: ORDERS, ORDER_ITEMS, DELIVERY_AGENTS.
-- Negotiation: NEGOTIATION_CHATS, CHAT_MESSAGES.
+- Negotiation (created by V14, not V1): NEGOTIATION_CHATS, CHAT_MESSAGES.
 - Search: SEARCH_TRENDS.
 - Daily Help: DAILY_HELP_SERVICES, DAILY_HELP_PROFESSIONALS, DAILY_HELP_BOOKINGS, DAILY_HELP_PROFESSIONAL_SLOTS.
 
@@ -20,3 +20,7 @@ The Daily Help catalogue seed is retained; no buyer, seller, order or historical
 ## Release gate
 
 Run the complete Flyway chain on a genuinely empty Oracle application schema. Verify Hibernate schema validation, authentication, onboarding, catalogue, checkout, delivery and Daily Help before deployment. A failed V14 history row must not be treated as proof of a successful fresh migration. Do not run this baseline manually against a populated schema.
+
+## Minimal-schema audit gate
+
+The V1 foundation contains 16 distinct tables; V14 owns two negotiation tables. These are not the final application table count: later migrations must be audited against active JPA mappings, direct JDBC SQL, runtime security and financial requirements, and foreign-key dependencies. Do not remove a table solely because it has no entity. Temporary E2E-only objects and Oracle tooling must be classified separately. A complete migration rehearsal and a post-migration table inventory are required before merging or deploying the minimal-schema change. This branch does not authorize modifying existing Flyway history or resetting another environment.
