@@ -181,6 +181,20 @@ export const AdminFinancialConfiguration: React.FC = () => {
     } finally { setBusy(''); }
   };
 
+  const toggleBuyerFee = async (id: string, active: boolean) => {
+    const reason = window.prompt('Change reason (required):');
+    const evidenceReference = window.prompt('Evidence reference (required):');
+    if (!reason?.trim() || !evidenceReference?.trim()) return;
+    try {
+      await readJson(await fetch(API_BASE_URL + '/admin/financial-configuration/buyer-platform-fee-rules/' + encodeURIComponent(id) + '/activation', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({active,reason:reason.trim(),evidenceReference:evidenceReference.trim()}),
+      }));
+      setNotice(active ? 'Buyer platform fee activated.' : 'Buyer platform fee deactivated.');
+      await refresh();
+    } catch (cause: any) { setError(cause.message || 'Unable to change fee activation.'); }
+  };
+
   const decide = async (type: string, id: string, decision: 'APPROVE' | 'REJECT') => {
     const reason = window.prompt((decision === 'APPROVE' ? 'Approval' : 'Rejection') + ' reason and evidence summary (required):');
     if (!reason?.trim()) return;
@@ -325,6 +339,7 @@ export const AdminFinancialConfiguration: React.FC = () => {
           return <article key={id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3">
             <div className="min-w-0"><p className="break-all text-xs font-bold">{description} · {id}</p><p className="mt-1 text-[11px] text-slate-600">{status} · {row.EFFECTIVE_FROM || '—'} · {Number(row.ACTIVE) === 1 ? 'ACTIVE' : 'INACTIVE'}</p><p className="mt-1 text-[11px] text-slate-500">{row.CHANGE_REASON || 'No reason recorded'} {row.EVIDENCE_REFERENCE ? '· ' + row.EVIDENCE_REFERENCE : ''}</p></div>
             {(status === 'DRAFT' || status === 'PENDING_APPROVAL') && <div className="flex gap-2"><button type="button" disabled={!!busy} onClick={() => void decide(group.type, id, 'APPROVE')} className="min-h-9 rounded-lg bg-emerald-700 px-3 text-[11px] font-bold text-white disabled:opacity-50">Approve</button><button type="button" disabled={!!busy} onClick={() => void decide(group.type, id, 'REJECT')} className="min-h-9 rounded-lg border border-rose-300 px-3 text-[11px] font-bold text-rose-700 disabled:opacity-50">Reject</button></div>}
+            {group.type === 'BUYER_PLATFORM_FEE' && status === 'APPROVED' && row.SCOPE === 'PLATFORM' && <button type="button" onClick={() => void toggleBuyerFee(id, Number(row.ACTIVE) !== 1)} className="rounded-lg border px-3 py-2 text-xs font-bold">{Number(row.ACTIVE) === 1 ? 'Deactivate' : 'Activate'}</button>}
           </article>;
         })}
       </section>)}
