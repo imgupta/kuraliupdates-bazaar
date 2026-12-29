@@ -77,7 +77,9 @@ for (const file of migrations) {
 const sourceRoots = ['backend-java-spring/src/main', 'src', 'scripts', '.github/workflows'];
 const integrationSources = sourceRoots.flatMap(root => walk(path.join(repositoryRoot, root)))
   .filter(file => /\.(?:java|sql|js|jsx|ts|tsx|mjs|cjs|json|ya?ml|properties|xml|sh|py)$/i.test(file))
-  .filter(file => !migrations.includes(file));
+  .filter(file => !migrations.includes(file))
+  .filter(file => path.basename(file) !== 'schema-oracle.sql')
+  .filter(file => !relative(file).startsWith('scripts/audit-schema-ownership'));
 const testSources = ['backend-java-spring/src/test', 'tests', 'test', 'e2e', 'playwright']
   .flatMap(root => walk(path.join(repositoryRoot, root)))
   .filter(file => /\.(?:java|sql|js|jsx|ts|tsx|mjs|cjs|json|ya?ml|properties|xml|sh|py)$/i.test(file));
@@ -164,7 +166,23 @@ const requiredFoundationTables = [
 const missingFoundationTables = requiredFoundationTables.filter(name => !foundationTables.includes(name));
 const unexpectedFoundationTables = foundationTables.filter(name => !requiredFoundationTables.includes(name));
 
+const historicalRegister = JSON.parse(read(path.join(repositoryRoot, 'docs/oracle-historical-table-register.json')));
+const historicalCoverage = historicalRegister.rows.map(row => ({
+  ...row,
+  migrationCreateFiles: [...(createOwners.get(row.name) || [])].sort(),
+  exactImplementationReferences: exactIdentifierReferences.get(row.name) || [],
+  testReferences: testIdentifierReferences.get(row.name) || [],
+}));
+const registeredApplicationNames = new Set(historicalRegister.rows.filter(row =>
+  !['oracle_tooling', 'flyway_metadata'].includes(row.classification)).map(row => row.name));
+const unregisteredCreatedTables = [...createOwners.keys()].filter(name => !registeredApplicationNames.has(name)).sort();
+const registeredTablesWithoutCreate = historicalCoverage.filter(row =>
+  !['oracle_tooling', 'flyway_metadata'].includes(row.classification) && row.migrationCreateFiles.length === 0).map(row => row.name).sort();
+
 const report = {
+  historicalCoverage,
+  unregisteredCreatedTables,
+  registeredTablesWithoutCreate,
   migrationFileCount: migrations.length,
   migrationVersionRange: versions.length ? [versions[0], versions[versions.length - 1]] : [],
   migrationVersions: versions,
