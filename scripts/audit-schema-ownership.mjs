@@ -134,12 +134,19 @@ const missingDeliveryReferences = requiredObjects.slice(1).filter(name =>
 const orderEntity = 'backend-java-spring/src/main/java/com/kuraliupdates/bazaar/entity/OrderEntity.java';
 const orderEntityMapped = (runtimeReferences.get('ORDERS') || []).includes(orderEntity);
 
+// Fresh-schema guard: only V1 owns foundational CREATEs; V14 owns negotiation.
+const foundation = migrations.find(file => path.basename(file) === 'V1__fresh_oracle_foundation.sql');
+const foundationTables = foundation ? [...createOwners].filter(([, files]) => files.has(relative(foundation))).map(([name]) => name) : [];
+const duplicateFoundationOwners = foundationTables.filter(name => createOwners.get(name).size > 1);
+
 const report = {
   migrationFileCount: migrations.length,
   migrationVersionRange: versions.length ? [versions[0], versions[versions.length - 1]] : [],
   migrationVersions: versions,
   discoveredObjectCount: migrationObjects.size,
   createdTableCount: createOwners.size,
+  foundationTables: foundationTables.sort(),
+  duplicateFoundationOwners: duplicateFoundationOwners.sort(),
   // Review candidates only; never use this list as an automatic DROP list.
   createdTablesWithoutStaticRuntimeReferences: [...createOwners.keys()].filter(name =>
     (runtimeReferences.get(name) || []).length === 0).sort(),
@@ -183,6 +190,10 @@ const report = {
 if (process.argv.includes('--check')) {
   const hasVersion = version => versions.some(candidate => compareVersions(candidate, version) === 0);
   const failures = [];
+  if (!foundation) failures.push('Fresh Oracle V1 foundation is missing.');
+  if (foundationTables.length !== 16) failures.push('Expected 16 foundational tables, found ' + foundationTables.length);
+  if (duplicateFoundationOwners.length) failures.push('Foundation tables have multiple CREATE owners: ' + duplicateFoundationOwners.join(', '));
+  if (foundationTables.includes('NEGOTIATION_CHATS') || foundationTables.includes('CHAT_MESSAGES')) failures.push('Negotiation tables must be created only by V14.');
   if (migrations.length < 59) failures.push('Expected at least 59 tracked migration source files.');
   if (!hasVersion('14') || !hasVersion('22.1') || !hasVersion('71')) failures.push('Expected migration coverage for V14, V22.1 and V71.');
   if (!report.checks.requiredObjectsPresent) failures.push('Required order/route objects are missing from migration source.');
