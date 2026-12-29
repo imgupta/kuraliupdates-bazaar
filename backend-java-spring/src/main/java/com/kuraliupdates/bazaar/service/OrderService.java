@@ -203,9 +203,8 @@ public class OrderService {
             orderRepository.saveAll(savedOrders);
         }
         for (OrderEntity saved : savedOrders) {
+            applyBuyerPlatformFee(saved);
             sellerDirectPaymentService.updateOrderAmount(saved);
-            // Capture only after combined delivery allocation and final checkout totals are persisted.
-            orderFinancialSnapshotService.capture(saved);
         }
         placed.clear();
         for (OrderEntity saved : savedOrders) {
@@ -438,8 +437,8 @@ public class OrderService {
                     .setScale(2, RoundingMode.HALF_UP));
             snapshotDeliveryEconomics(saved, routeCharge, deliveryConfigurationService.deliveryCommissionRate());
             saved = orderRepository.saveAndFlush(saved);
-            orderFinancialSnapshotService.capture(saved);
         }
+        if (enforceDeliveryRadius) applyBuyerPlatformFee(saved);
         storeCheckoutRequest(idempotencyKey, buyer.getUserId(), requestHash(request), saved.getOrderId(), null);
         // UPI instructions are snapshotted only from an admin-verified active seller destination.
         // The payment record is seller-specific; no funds pass through KuraliUpdates.
@@ -730,6 +729,13 @@ public class OrderService {
         } catch (java.security.NoSuchAlgorithmException impossible) {
             throw new IllegalStateException("SHA-256 is unavailable", impossible);
         }
+    }
+
+    private void applyBuyerPlatformFee(OrderEntity order) {
+        BigDecimal fee = orderFinancialSnapshotService.buyerPlatformFee(order);
+        order.setTotalAmount(order.getTotalAmount().add(fee).setScale(2, RoundingMode.HALF_UP));
+        orderRepository.saveAndFlush(order);
+        orderFinancialSnapshotService.capture(order, fee);
     }
 
     private void requireBuyer(UserEntity buyer) {
