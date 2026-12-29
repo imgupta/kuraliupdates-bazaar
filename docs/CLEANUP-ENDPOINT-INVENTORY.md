@@ -173,10 +173,10 @@ The following 290 operations were emitted by `scripts/cleanup-inventory-audit.mj
 | POST | `/admin/financial-configuration/seller-tax-profiles` | `AdminFinancialConfigurationController.createSellerTaxProfile` | See `AdminFinancialConfigurationController` crosswalk; KEEP — no route removal proposed |
 | POST | `/admin/financial-configuration/tax-rules` | `AdminFinancialConfigurationController.createTaxRule` | See `AdminFinancialConfigurationController` crosswalk; KEEP — no route removal proposed |
 | POST | `/admin/financial-configuration/buyer-platform-fee-rules` | `AdminFinancialConfigurationController.createBuyerFeeRule` | See `AdminFinancialConfigurationController` crosswalk; KEEP — no route removal proposed |
-| PUT | `/admin/financial-configuration/buyer-platform-fee-rules/{id}/activation` | `AdminFinancialConfigurationController.activateBuyerFee` | See `AdminFinancialConfigurationController` crosswalk; KEEP — no route removal proposed |
 | POST | `/admin/financial-configuration/ku-tax-profiles` | `AdminFinancialConfigurationController.createKuTaxProfile` | See `AdminFinancialConfigurationController` crosswalk; KEEP — no route removal proposed |
 | POST | `/admin/financial-configuration/delivery-classifications` | `AdminFinancialConfigurationController.createDeliveryClassification` | See `AdminFinancialConfigurationController` crosswalk; KEEP — no route removal proposed |
 | POST | `/admin/financial-configuration/{configurationType}/{configurationId}/decision` | `AdminFinancialConfigurationController.decide` | See `AdminFinancialConfigurationController` crosswalk; KEEP — no route removal proposed |
+| PUT | `/admin/financial-configuration/buyer-platform-fee-rules/{id}/activation` | `AdminFinancialConfigurationController.activateBuyerFee` | See `AdminFinancialConfigurationController` crosswalk; KEEP — no route removal proposed |
 | GET | `/admin/mfa/status` | `AdminMfaController.status` | See `AdminMfaController` crosswalk; KEEP — no route removal proposed |
 | POST | `/admin/mfa/enroll` | `AdminMfaController.beginEnrollment` | See `AdminMfaController` crosswalk; KEEP — no route removal proposed |
 | POST | `/admin/mfa/confirm` | `AdminMfaController.confirmEnrollment` | See `AdminMfaController` crosswalk; KEEP — no route removal proposed |
