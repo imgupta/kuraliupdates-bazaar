@@ -27,6 +27,20 @@ class FreshOracleFoundationTest {
                 "AUTH_OTPS", "USER_SESSIONS",
                 "SEARCH_TRENDS", "DAILY_HELP_SERVICES", "DAILY_HELP_PROFESSIONALS",
                 "DAILY_HELP_BOOKINGS", "DAILY_HELP_PROFESSIONAL_SLOTS"), tables);
+        // Every inline FK in the foundation must target a table already created.
+        Set<String> created = new java.util.HashSet<>();
+        Matcher statements = Pattern.compile("(?is)CREATE\\s+TABLE\\s+(\\w+)\\s*\\((.*?)\\);").matcher(ddl);
+        while (statements.find()) {
+            String table = statements.group(1).toUpperCase();
+            Matcher refs = Pattern.compile("(?i)\\bREFERENCES\\s+(\\w+)").matcher(statements.group(2));
+            while (refs.find()) {
+                String parent = refs.group(1).toUpperCase();
+                assertTrue(created.contains(parent) || table.equals(parent),
+                        table + " references " + parent + " before its creation");
+            }
+            created.add(table);
+        }
+        assertEquals(tables, created);
         assertTrue(ddl.indexOf("CREATE TABLE SELLERS") < ddl.indexOf("CREATE TABLE PRODUCTS"));
         assertFalse(tables.contains("NEGOTIATION_CHATS"));
         assertFalse(tables.contains("CHAT_MESSAGES"));
