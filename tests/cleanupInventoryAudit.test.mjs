@@ -10,7 +10,7 @@ const result = spawnSync(process.execPath, ['scripts/cleanup-inventory-audit.mjs
 
 test('cleanup inventory parser matches the reviewed controller and route baseline', () => {
   assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.ok(result.stdout.includes('PASS — 41 controllers, 287 mapping declarations, 289 expanded method/path operations,'));
+  assert.ok(result.stdout.includes('PASS — 41 controllers, 288 mapping declarations, 290 expanded method/path operations,'));
 });
 
 test('route manifest expands class prefixes and multi-path mappings', () => {
@@ -23,8 +23,8 @@ test('route manifest expands class prefixes and multi-path mappings', () => {
 
 test('controller and route consumer/security/test crosswalk covers the full inventory', () => {
   assert.ok(result.stdout.includes('Controllers reconciled: **41/41**'));
-  assert.ok(result.stdout.includes('Route rows linked to controller crosswalk: **289/289**'));
-  assert.ok(result.stdout.includes('C2 operation-level contract matrix rows reconciled: **289/289**'));
+  assert.ok(result.stdout.includes('Route rows linked to controller crosswalk: **290/290**'));
+  assert.ok(result.stdout.includes('C2 operation-level contract matrix rows reconciled: **290/290**'));
   assert.ok(result.stdout.includes('Frontend domain API modules inventoried: **18/18**'));
 });
 
@@ -33,12 +33,12 @@ test('persisted route manifest is complete and unique', () => {
     const methodRow = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].some(method => line.startsWith('| ' + method + ' |'));
     return methodRow && line.split('|').length === 5;
   });
-  assert.equal(rows.length, 289);
+  assert.equal(rows.length, 290);
   const routeKeys = rows.map(line => {
     const columns = line.split('|').map(value => value.trim());
     return columns[1] + ' ' + columns[2].replaceAll('`', '');
   });
-  assert.equal(new Set(routeKeys).size, 289);
+  assert.equal(new Set(routeKeys).size, 290);
 });
 
 test('C2 operation matrix has no unresolved ownership, DTO, validation or backend-test evidence markers', () => {
@@ -50,7 +50,7 @@ test('C2 operation matrix has no unresolved ownership, DTO, validation or backen
   const isRouteRow = (line) => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
     .some(method => line.startsWith('| ' + method + ' |'));
   const rows = lines.filter(isRouteRow);
-  assert.equal(rows.length, 289);
+  assert.equal(rows.length, 290);
   for (const name of ['Resource ownership', 'Request/response contract', 'Validation evidence', 'Backend test evidence']) {
     const index = columns.indexOf(name);
     assert.notEqual(index, -1, 'missing evidence column ' + name);
