@@ -59,6 +59,7 @@ spring:
   flyway:
     enabled: true
     baseline-on-migrate: false
+    baseline-version: 0
     ignore-migration-patterns: "*:missing"
 
 # Targeted startup diagnostics. Keep HikariConfig at WARN because its DEBUG
@@ -73,6 +74,9 @@ logging:
     org.springframework.jdbc: INFO
 
 ku:
+  flyway:
+    # Opt in only for the verified, tools-only staging reset; never auto-baseline populated schemas.
+    fresh-tools-baseline-enabled: ${KU_FLYWAY_FRESH_TOOLS_BASELINE_ENABLED:false}
   security:
     # Keep empty until the exact Vercel-to-Render proxy CIDR chain is verified.
     trusted-proxy-cidrs: ${KU_SECURITY_TRUSTED_PROXY_CIDRS:}
