@@ -433,6 +433,7 @@ POST `/admin/sellers/{sellerId}/subscription-invoices/{invoiceId}/record-payment
 - POST `/admin/financial-configuration/seller-tax-profiles`
 - POST `/admin/financial-configuration/tax-rules`
 - POST `/admin/financial-configuration/buyer-platform-fee-rules`
+- PUT `/admin/financial-configuration/buyer-platform-fee-rules/{id}/activation` (admin only; body: active boolean, reason and evidenceReference required; approved platform-wide rules only)
 - POST `/admin/financial-configuration/ku-tax-profiles`
 - POST `/admin/financial-configuration/delivery-classifications`
 - POST `/admin/financial-configuration/{configurationType}/{configurationId}/decision`
