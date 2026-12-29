@@ -47,3 +47,18 @@ The reset Oracle ADMIN schema retains `DBTOOLS$EXECUTION_HISTORY` and `DBTOOLS$E
 | API_RATE_LIMIT_BUCKETS | ApiRateLimitService, DeliveryOtpResendGuard and OtpService | Retain |
 
 These are positive runtime references only. The remaining historical tables have not been approved for deletion; a complete direct-SQL and dependency inventory is still required.
+
+## Repeatable required-table review
+
+Run `node scripts/audit-schema-ownership.mjs > /tmp/schema-ownership.json` from the repository root. Review `createdTableCount`, `objects[].createFiles`, `objects[].runtimeReferences`, `objects[].referencedByMigrations`, `tablesWithMultipleCreateSites`, and `createdTablesWithoutStaticRuntimeReferencesOrForeignKeys`. The latter is a manual review queue, never an automatic DROP list. Dynamic SQL, triggers, external integrations, indirect access and configuration tables can be required without a lexical runtime hit. Remove a candidate only after tracing its complete migration and runtime dependency graph and removing obsolete code in the same PR.
+
+After a successful isolated migration, capture the Oracle inventory with this read-only query:
+
+```sql
+SELECT table_name
+FROM user_tables
+WHERE table_name <> 'DBTOOLS$EXECUTION_HISTORY'
+ORDER BY table_name;
+```
+
+Compare this inventory to the source CREATE sites, Flyway history and the approved required-table register. Verify all versioned migrations succeeded and no unexpected application tables exist. Do not execute this query as ADMIN against another environment without confirming the target.
