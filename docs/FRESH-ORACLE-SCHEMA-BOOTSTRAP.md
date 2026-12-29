@@ -24,3 +24,14 @@ Run the complete Flyway chain on a genuinely empty Oracle application schema. Ve
 ## Minimal-schema audit gate
 
 The V1 foundation contains 16 distinct tables; V14 owns two negotiation tables. These are not the final application table count: later migrations must be audited against active JPA mappings, direct JDBC SQL, runtime security and financial requirements, and foreign-key dependencies. Do not remove a table solely because it has no entity. Temporary E2E-only objects and Oracle tooling must be classified separately. A complete migration rehearsal and a post-migration table inventory are required before merging or deploying the minimal-schema change. This branch does not authorize modifying existing Flyway history or resetting another environment.
+
+## Initial table evidence (not a deletion approval)
+
+| Table | Current evidence | Disposition |
+|---|---|---|
+| NEGOTIATION_CHATS, CHAT_MESSAGES | V14 creates both; AdminDiagnosticsService reads them | Retain; remove duplicate V1 DDL |
+| SEARCH_TRENDS | SearchTrendEntity and AdminDiagnosticsService | Retain |
+| E2E_CLEANUP_MUTEX | E2eRunCleanupService locks GLOBAL during cleanup; V36 seeds it | Retain while that runtime cleanup path exists |
+| SELLER_AI_USAGE_LEDGER | V66 and billing completion tests found; runtime writer not yet verified | Pending full source and dependency audit; do not remove yet |
+
+Evidence is from repository source inspection. Search results alone cannot establish that a table has no indirect or dynamically constructed SQL references.
