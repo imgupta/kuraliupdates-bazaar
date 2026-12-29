@@ -72,6 +72,23 @@ for (const file of migrations) {
   }
 }
 
+// Scan checked-in implementation and integration files for exact identifiers, including
+// dynamically assembled SQL and configuration. Documentation is intentionally excluded.
+const sourceRoots = ['backend-java-spring/src/main', 'src', 'scripts', '.github/workflows'];
+const integrationSources = sourceRoots.flatMap(root => walk(path.join(repositoryRoot, root)))
+  .filter(file => /\.(?:java|sql|js|jsx|ts|tsx|mjs|cjs|json|ya?ml|properties|xml|sh|py)$/i.test(file))
+  .filter(file => !migrations.includes(file));
+const testSources = ['backend-java-spring/src/test', 'tests', 'test', 'e2e', 'playwright']
+  .flatMap(root => walk(path.join(repositoryRoot, root)))
+  .filter(file => /\.(?:java|sql|js|jsx|ts|tsx|mjs|cjs|json|ya?ml|properties|xml|sh|py)$/i.test(file));
+const exactIdentifierReferences = new Map();
+const testIdentifierReferences = new Map();
+for (const name of migrationObjects.keys()) {
+  const identifier = new RegExp('(?<![A-Za-z0-9_$#])' + name.replace(/[$]/g, '\\const runtimeReferences = new Map();') + '(?![A-Za-z0-9_$#])', 'i');
+  exactIdentifierReferences.set(name, integrationSources.filter(file => identifier.test(read(file))).map(relative));
+  testIdentifierReferences.set(name, testSources.filter(file => identifier.test(read(file))).map(relative));
+}
+
 const runtimeReferences = new Map();
 for (const name of migrationObjects.keys()) {
   // Extracted identifiers are restricted to SQL identifier characters, so they
@@ -169,6 +186,8 @@ const report = {
     referencedByMigrations: [...(referencedByMigrations.get(name) || [])].sort(),
     migrationFiles: [...migrationObjects.get(name)].sort(),
     runtimeReferences: runtimeReferences.get(name) || [],
+    exactImplementationReferences: exactIdentifierReferences.get(name) || [],
+    testReferences: testIdentifierReferences.get(name) || [],
   })),
   checks: {
     requiredObjectsPresent: missingObjects.length === 0,
@@ -188,7 +207,7 @@ const report = {
     hibernateSchemaCreationOverrideAbsent: !hibernateDdlGenerationEnabled,
   },
   limitations: [
-    'Lexical source scan only; comments and string literals can create false-positive references.',
+    'Lexical source scan only; comments and string literals can create false-positive references. Exact identifier scanning includes checked-in frontend, backend, scripts and workflows, but not external systems.',
     'Dynamically assembled SQL, stored procedures, triggers, external writers and runtime-generated identifiers are not resolved.',
     'Migration source presence does not prove a migration has been applied in an environment.',
     'Only checked-in application*.yml/yaml/properties files are scanned; environment variables and external deployment overrides are not visible to this source audit.',
