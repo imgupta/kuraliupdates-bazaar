@@ -47,5 +47,7 @@ class FreshOracleFoundationTest {
         assertNotNull(getClass().getResource("/db/migration/V14__NegotiationChatSchema.class"));
         assertFalse(Pattern.compile("(?i)\\b(DROP|TRUNCATE)\\s+TABLE\\b").matcher(ddl).find());
         assertFalse(Pattern.compile("(?i)\\bDELETE\\s+FROM\\b").matcher(ddl).find());
+        assertFalse(Pattern.compile("(?im)^\\s*(COMMIT|ROLLBACK)\\s*;").matcher(ddl).find(),
+                "Flyway owns transaction boundaries");
     }
 }
