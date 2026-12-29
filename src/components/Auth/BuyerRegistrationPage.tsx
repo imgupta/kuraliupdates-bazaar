@@ -129,7 +129,7 @@ export const BuyerRegistrationPage: React.FC = () => {
     } as any);
     setLoading(false);
 
-    if (!response.success || !response.token || !response.user) {
+    if (!response.success || !response.user) {
       setError(response.message || 'Registration verification failed.');
       return;
     }
@@ -142,7 +142,7 @@ export const BuyerRegistrationPage: React.FC = () => {
       locality: normalizedLocality,
       role: 'buyer',
       address: fullAddress,
-      token: response.token,
+      token: response.token || '__COOKIE_SESSION__',
       serverUser: response.user,
     });
     showToast(addressExpanded ? 'Buyer account created and delivery address saved.' : 'Buyer account created. Add a delivery address when you place your first order.', 'success');
