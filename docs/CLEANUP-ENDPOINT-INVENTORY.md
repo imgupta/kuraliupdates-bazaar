@@ -22,7 +22,7 @@
 | Frontend TypeScript/JavaScript source files | 209 | Recounted from `src` (`.ts`, `.tsx`, `.js`, `.jsx`) |
 | Backend production Java source files | 217 | Recounted from `backend-java-spring/src/main/java` |
 | Flyway migrations | 64 | Current target: 12 Java + 52 SQL, through V76; independently recount filenames before C3 |
-| Controller mapping annotation declarations | 287 | Counted from all 41 production controller source files; one declaration may expose multiple paths |
+| Controller mapping annotation declarations | 288 | Counted from all 41 production controller source files; one declaration may expose multiple paths |
 | Expanded method/path operations | 290 | Includes class-level prefixes and array-valued paths; HealthController and SellerRegistrationOtpConfigController each contribute one additional path |
 
 The API reference itself states that it is a source index, not a complete OpenAPI export or runtime verification. Therefore the 210 documentation rows are a coverage baseline only.
@@ -75,7 +75,7 @@ The following 41 production files were returned by the repository search for `@R
 | `SellerReturnController` | Seller returns | Keep distinct return and pickup lifecycle |
 | `SellerServiceAreaController` | Seller registration service area | Public read feeds registration wizard/admin config; PUT has explicit ROLE_ADMIN controller guard, validates coordinates/radius and writes versioned history (path is outside AdminMfaFilter `/admin/**`) |
 
-**Generated route manifest:** `scripts/cleanup-inventory-audit.mjs` now expands the 287 method-level mapping declarations into 290 method/path operations, combining class-level `@RequestMapping` prefixes and array-valued paths. It emits the complete source-level method/path/controller-handler table in the CI job summary and fails on method-level `@RequestMapping` until explicit parser support is added. This is not yet the full contract matrix: each operation still needs a verified frontend caller, auth mode, role/permission/ownership boundary, backend test, browser E2E, script/workflow/scheduled-job reference, and API/OpenAPI documentation entry.
+**Generated route manifest:** `scripts/cleanup-inventory-audit.mjs` now expands the 288 method-level mapping declarations into 290 method/path operations, combining class-level `@RequestMapping` prefixes and array-valued paths. It emits the complete source-level method/path/controller-handler table in the CI job summary and fails on method-level `@RequestMapping` until explicit parser support is added. This is not yet the full contract matrix: each operation still needs a verified frontend caller, auth mode, role/permission/ownership boundary, backend test, browser E2E, script/workflow/scheduled-job reference, and API/OpenAPI documentation entry.
 
 
 ## 2A. Mapping annotation count by controller
@@ -125,7 +125,7 @@ Mapping declarations count method-level `@GetMapping`, `@PostMapping`, `@PutMapp
 | SellerRegistrationOtpConfigController | 4 | 5 |
 | SellerReturnController | 12 | 12 |
 | SellerServiceAreaController | 2 | 2 |
-| **Total** | **287** | **290** |
+| **Total** | **288** | **290** |
 
 The route annotations were read from current-main source. The full route matrix still needs the final annotation/path expansion and consumer, role, test, OpenAPI, script and scheduled-job joins before any route is classified as unused.
 
@@ -578,13 +578,13 @@ C1 must generate one row per expanded HTTP method + full path, including class-l
 - The 290 source operations are persisted in section 2B and each row points to its owning controller crosswalk in section 3A.
 - `scripts/cleanup-inventory-audit.mjs` compares every persisted method/path/handler and controller-crosswalk row with the current parsed source order and route count.
 - The same guard verifies 41 controller crosswalk rows, operation counts per controller and the exact 18-module frontend API inventory.
-- `tests/cleanupInventoryAudit.test.mjs` asserts the 41/287/290 baseline, route uniqueness, absence of the retired route and 41/41, 290/290, 18/18 crosswalk coverage.
+- `tests/cleanupInventoryAudit.test.mjs` asserts the 41/288/290 baseline, route uniqueness, absence of the retired route and 41/41, 290/290, 18/18 crosswalk coverage.
 - `scripts/cleanup-static-inventory.mjs` and `tests/cleanupStaticInventory.test.mjs` inventory AST `any`, comment markers, exports, direct dependencies and source config references without auto-deleting candidates.
-- Source inspection confirmed 41 controller classes, 287 mapping declarations, 290 expanded operations and no method-level `@RequestMapping`. Exact-head CI is still required to execute the newest guards.
+- Source inspection confirmed 41 controller classes, 288 mapping declarations, 290 expanded operations and no method-level `@RequestMapping`. Exact-head CI is still required to execute the newest guards.
 
 ## 8. C1 closure checklist and limitations
 
-- [x] Enumerate all 41 production controllers and parse 287 method-level mapping declarations into 290 expanded method/path operations.
+- [x] Enumerate all 41 production controllers and parse 288 method-level mapping declarations into 290 expanded method/path operations.
 - [x] Persist the exact route manifest and cross-reference all 290 operations to their owning controller's consumer/security/test disposition.
 - [x] Inventory all 18 frontend domain API modules and add a controller-level frontend/operational consumer map.
 - [x] Record backend test files, browser E2E/UI suites, workflows and explicit coverage gaps; absent direct tests are not treated as proof of inactivity.
