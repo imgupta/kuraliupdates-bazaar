@@ -122,3 +122,7 @@ Core marketplace tables `PRODUCTS`, `ORDERS`, and `SELLERS` are explicitly mappe
 ### Audit conclusion and release boundary
 
 The historical inventory has been reviewed for direct application ownership. No historical table has been approved for deletion based solely on repository search. The two billing candidates remain unresolved; they require confirmation that no external producer, consumer, scheduled job or indirect billing path depends on them. Consequently this audit cannot certify a smaller final table count. The safe implementation is the existing 16-table V1 foundation plus the later feature migrations, with duplicate negotiation DDL excluded. Before merging, run the full migration on an isolated Oracle schema and compare the resulting table list to this register; investigate any unexpected object. Do not treat an absent source-search hit as authorization to drop a table or rewrite an already-applied migration.
+
+### Executable Oracle release verification
+
+Use `scripts/verify-fresh-oracle.sql` after migration on the isolated application schema. The first four queries report failed Flyway versions, missing foundation tables, disabled/unvalidated constraints and invalid objects. Each should return zero rows. The final query intentionally returns the application table inventory for manual comparison. The script is read-only and does not drop, repair or baseline anything. A zero-row first four result is not proof that external billing integrations do not use the two unresolved tables.
