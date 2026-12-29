@@ -47,6 +47,18 @@ for (const file of migrations) {
   }
 }
 
+// CREATE ownership is distinct from ALTER, DML and FK references.
+const createOwners = new Map();
+const createPattern = /\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"([^"]+)"|([A-Z][A-Z0-9_$#]*))/gi;
+for (const file of migrations) {
+  const source = read(file).replace(/^\s*--.*$/gm, '');
+  for (const match of source.matchAll(createPattern)) {
+    const name = String(match[1] || match[2]).toUpperCase();
+    if (!createOwners.has(name)) createOwners.set(name, new Set());
+    createOwners.get(name).add(relative(file));
+  }
+}
+
 const runtimeReferences = new Map();
 for (const name of migrationObjects.keys()) {
   // Extracted identifiers are restricted to SQL identifier characters, so they
@@ -114,8 +126,15 @@ const report = {
   migrationVersionRange: versions.length ? [versions[0], versions[versions.length - 1]] : [],
   migrationVersions: versions,
   discoveredObjectCount: migrationObjects.size,
+  createdTableCount: createOwners.size,
+  // Review candidates only; never use this list as an automatic DROP list.
+  createdTablesWithoutStaticRuntimeReferences: [...createOwners.keys()].filter(name =>
+    (runtimeReferences.get(name) || []).length === 0).sort(),
+  tablesWithMultipleCreateSites: [...createOwners].filter(([, files]) => files.size > 1)
+    .map(([name, files]) => ({ name, files: [...files].sort() })).sort((a,b) => a.name.localeCompare(b.name)),
   objects: [...migrationObjects.keys()].sort().map(name => ({
     name,
+    createFiles: [...(createOwners.get(name) || [])].sort(),
     migrationFiles: [...migrationObjects.get(name)].sort(),
     runtimeReferences: runtimeReferences.get(name) || [],
   })),
