@@ -168,4 +168,24 @@ class FlywayRecoveryConfigurationTest {
         verify(flyway, never()).repair();
         verify(flyway, never()).migrate();
     }
+    @Test
+    void freshBaselineAcceptsOnlyOracleToolsObjects() {
+        var toolsOnly = java.util.Map.of(
+                "DBTOOLS$EXECUTION_HISTORY", "TABLE",
+                "DBTOOLS$EXECUTION_HISTORY_SEQ", "SEQUENCE");
+        assertEquals(FlywayRecoveryConfiguration.FreshSchemaDisposition.EMPTY,
+                FlywayRecoveryConfiguration.classifyFreshSchema(java.util.Map.of()));
+        assertEquals(FlywayRecoveryConfiguration.FreshSchemaDisposition.TOOLS_ONLY,
+                FlywayRecoveryConfiguration.classifyFreshSchema(toolsOnly));
+        var populated = new java.util.HashMap<>(toolsOnly);
+        populated.put("USERS", "TABLE");
+        assertEquals(FlywayRecoveryConfiguration.FreshSchemaDisposition.UNEXPECTED,
+                FlywayRecoveryConfiguration.classifyFreshSchema(populated));
+        populated.put("flyway_schema_history:TABLE", "TABLE");
+        assertEquals(FlywayRecoveryConfiguration.FreshSchemaDisposition.HAS_HISTORY,
+                FlywayRecoveryConfiguration.classifyFreshSchema(populated));
+        assertEquals(FlywayRecoveryConfiguration.FreshSchemaDisposition.UNEXPECTED,
+                FlywayRecoveryConfiguration.classifyFreshSchema(
+                        java.util.Map.of("DBTOOLS$EXECUTION_HISTORY", "VIEW")));
+    }
 }

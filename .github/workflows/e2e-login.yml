@@ -162,7 +162,17 @@ jobs:
           java-version: "25"
           cache: maven
       - name: Audit Flyway and runtime schema ownership references
-        run: node scripts/audit-schema-ownership.mjs --check
+        run: |
+          node scripts/audit-schema-ownership.mjs --check
+          node --test tests/oracleHistoricalTableRegister.test.mjs
+          mkdir -p audit-results
+          node scripts/audit-schema-ownership.mjs > audit-results/schema-ownership.json
+      - name: Publish Oracle schema ownership audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: oracle-schema-ownership-audit
+          path: audit-results/schema-ownership.json
+          if-no-files-found: error
       # Keep production Java/TypeScript compilation as independent PR evidence;
       # test fixture outcomes must not gate whether source code compiles.
       - name: Compile backend production sources

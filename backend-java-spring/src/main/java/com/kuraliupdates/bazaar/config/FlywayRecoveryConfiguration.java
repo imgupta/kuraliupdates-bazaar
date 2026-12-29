@@ -2,6 +2,8 @@ package com.kuraliupdates.bazaar.config;
 
 import java.sql.SQLException;
 import java.sql.Connection;
+import java.sql.Statement;
+import java.sql.ResultSet;
 import db.migration.V77__Require_immutable_role_profile_ownership;
 import java.sql.SQLRecoverableException;
 import java.sql.SQLTransientConnectionException;
@@ -25,6 +27,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.flyway.autoconfigure.FlywayMigrationStrategy;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.annotation.Value;
 
 /**
  * Runs Flyway synchronously as part of Spring Boot startup.
@@ -43,8 +46,9 @@ public class FlywayRecoveryConfiguration {
     private static final long[] RETRY_BACKOFF_MILLIS = {3_000L, 8_000L, 15_000L};
 
     @Bean
-    FlywayMigrationStrategy flywayMigrationStrategy() {
-        return FlywayRecoveryConfiguration::migrateSynchronously;
+    FlywayMigrationStrategy flywayMigrationStrategy(
+            @Value("${ku.flyway.fresh-tools-baseline-enabled:false}") boolean enabled) {
+        return flyway -> migrateWithTransientRetry(flyway, enabled);
     }
 
     static void migrateSynchronously(Flyway flyway) {
@@ -132,8 +136,13 @@ public class FlywayRecoveryConfiguration {
      * SQL migration errors such as constraint violations or invalid DDL.
      */
     static void migrateWithTransientRetry(Flyway flyway) {
+        migrateWithTransientRetry(flyway, false);
+    }
+
+    static void migrateWithTransientRetry(Flyway flyway, boolean enabled) {
         for (int attempt = 1; ; attempt++) {
             try {
+                if (enabled) baselineToolsOnlySchema(flyway);
                 migrateWithKnownV30Recovery(flyway);
                 if (attempt > 1) {
                     log.info("Flyway migration recovered after {} attempts.", attempt);
@@ -185,6 +194,47 @@ public class FlywayRecoveryConfiguration {
             }
         }
         return false;
+    }
+
+    enum FreshSchemaDisposition { EMPTY, TOOLS_ONLY, HAS_HISTORY, UNEXPECTED }
+
+    static FreshSchemaDisposition classifyFreshSchema(java.util.Map<String, String> objects) {
+        if (objects.isEmpty()) return FreshSchemaDisposition.EMPTY;
+        if (objects.containsKey("flyway_schema_history:TABLE")) return FreshSchemaDisposition.HAS_HISTORY;
+        if ("TABLE".equals(objects.get("DBTOOLS$EXECUTION_HISTORY"))
+                && objects.entrySet().stream().allMatch(entry ->
+                (entry.getKey().equals("DBTOOLS$EXECUTION_HISTORY") && entry.getValue().equals("TABLE"))
+                || (entry.getKey().equals("DBTOOLS$EXECUTION_HISTORY_SEQ") && entry.getValue().equals("SEQUENCE")))) {
+            return FreshSchemaDisposition.TOOLS_ONLY;
+        }
+        return FreshSchemaDisposition.UNEXPECTED;
+    }
+
+    static void baselineToolsOnlySchema(Flyway flyway) {
+        java.util.Map<String, String> objects = new java.util.HashMap<>();
+        try (Connection connection = flyway.getConfiguration().getDataSource().getConnection();
+             Statement statement = connection.createStatement();
+             ResultSet result = statement.executeQuery("""
+                     SELECT OBJECT_NAME, OBJECT_TYPE FROM USER_OBJECTS
+                     WHERE OBJECT_TYPE IN ('TABLE','SEQUENCE','VIEW','MATERIALIZED VIEW',
+                       'TRIGGER','PROCEDURE','FUNCTION','PACKAGE','SYNONYM','TYPE')
+                     """)) {
+            while (result.next()) {
+                String name = result.getString(1);
+                String type = result.getString(2);
+                objects.put(name.equals("flyway_schema_history") ? name + ":" + type : name, type);
+            }
+        } catch (SQLException failure) {
+            throw new IllegalStateException("Fresh-schema inspection failed; baseline was not performed.", failure);
+        }
+        FreshSchemaDisposition disposition = classifyFreshSchema(objects);
+        if (disposition == FreshSchemaDisposition.EMPTY || disposition == FreshSchemaDisposition.HAS_HISTORY) return;
+        if (disposition != FreshSchemaDisposition.TOOLS_ONLY
+                || !"0".equals(flyway.getConfiguration().getBaselineVersion().getVersion())) {
+            throw new IllegalStateException("Fresh-schema baseline refused: unexpected objects or baseline version.");
+        }
+        log.warn("Oracle tools-only schema verified; creating Flyway baseline at version 0 before V1.");
+        flyway.baseline();
     }
 
     static void migrateWithKnownV30Recovery(Flyway flyway) {

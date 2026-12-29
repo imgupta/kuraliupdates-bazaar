@@ -1,0 +1,516 @@
+{
+  "source": "User-supplied Oracle ADMIN inventory before staging reset; not a live inventory",
+  "expectedCount": 102,
+  "rows": [
+    {
+      "name": "ADMIN_ACCOUNT_AUDIT",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "ADMIN_MFA_FACTORS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "ADMIN_MFA_RECOVERY_CODES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "ADMIN_ORDER_EVENTS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "ADMIN_ORDER_NOTES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "ADMIN_ORDER_NOTICE_OUTBOX",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "ADMIN_ORDER_REFUNDS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "API_RATE_LIMIT_BUCKETS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "AUTH_OTPS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "AUTH_PORTAL_HANDOFFS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "BARGAIN_NOTIFICATIONS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "BILL_DISCOUNTS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "BUYER_CHECKOUT_IDEMPOTENCY",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "BUYER_PLATFORM_FEE_RULES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "CHAT_MESSAGES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "COUPONS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "DAILY_HELP_BOOKINGS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "DAILY_HELP_PROFESSIONALS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "DAILY_HELP_PROFESSIONAL_SLOTS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "DAILY_HELP_SERVICES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "DBTOOLS$EXECUTION_HISTORY",
+      "classification": "oracle_tooling",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "DELIVERY_AGENTS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "DELIVERY_CONFIGURATION",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "DELIVERY_FINANCIAL_CLASSIFICATION",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "DELIVERY_PAYOUT_LEDGER",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "DELIVERY_ROUTES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "DELIVERY_ROUTE_ORDERS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "DELIVERY_ROUTE_STOPS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "E2E_CLEANUP_MUTEX",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "FINANCIAL_CONFIGURATION_AUDIT",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "GST_TAX_RULES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "KU_COMPLIANCE_CONFIG",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "KU_FINANCIAL_TAX_PROFILE",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "KU_PRIVACY_NOTICE_ACKS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "KU_PRIVACY_REQUESTS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "KU_RETURN_POLICIES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "KU_RETURN_POLICY_EVENTS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "KU_SECURITY_AUDIT_EVENTS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "NEGOTIATION_CHATS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "ORDERS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "ORDER_FINANCIAL_COMPONENTS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "ORDER_FINANCIAL_SNAPSHOTS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "ORDER_ISSUES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "ORDER_ISSUE_AUDIT",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "ORDER_ISSUE_MESSAGES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "ORDER_ITEMS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "ORDER_SELLER_PAYMENTS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "PRODUCTS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SEARCH_TRENDS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SECURITY_AUDIT_EVENTS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLERS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_AI_USAGE_LEDGER",
+      "classification": "retained_pending_external_dependency_verification",
+      "evidence": "V66 schema contract and billing tests; no direct runtime source hit"
+    },
+    {
+      "name": "SELLER_APPLICATIONS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_APPLICATION_AUDIT",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_APPLICATION_DOCUMENTS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_BILLING_ADJUSTMENTS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_BILLING_ALLOCATIONS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_BILLING_CAMPAIGNS",
+      "classification": "retained_pending_external_dependency_verification",
+      "evidence": "V66 schema contract and billing tests; no direct runtime source hit"
+    },
+    {
+      "name": "SELLER_BILLING_CREDIT_NOTES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_BILLING_DEBIT_NOTES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_BILLING_INVOICES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_BILLING_INVOICE_LINES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_BILLING_NOTICE_OUTBOX",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_BILLING_PAYMENT_INSTRUCTIONS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_BILLING_TAX_PROFILES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_COMMERCIAL_TERMS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_COMMISSION_LEDGER",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_COMPLAINT_POLICY_AUDIT",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_CREDIT_AUDIT",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_CREDIT_ENFORCEMENT_CONFIG",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_CREDIT_NOTICES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_CREDIT_POLICIES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_DELIVERY_CHARGE_LEDGER",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_DOCUMENTS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_ONBOARDING_LEADS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_ONBOARDING_LEAD_AUDIT",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_ONBOARDING_LEAD_NOTES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_ORDER_ADJUSTMENT_BATCHES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_ORDER_ADJUSTMENT_EVENTS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_ORDER_ADJUSTMENT_ITEMS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_ORDER_CHARGES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_PAYMENT_AUDIT",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_PAYMENT_DESTINATIONS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_PLATFORM_FEE_RULES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_PREPAID_LEDGER",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_PREPAID_TOPUPS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_PREPAID_TOPUP_PROOFS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_PURCHASE_INVOICES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_PURCHASE_INVOICE_ITEMS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_REGISTRATION_DRAFTS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_REGISTRATION_OTP_CONFIG",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_REGISTRATION_OTP_CONFIG_AUDIT",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_RETURN_CASES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_RETURN_EVENTS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_SERVICE_AREA_CONFIG",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_SERVICE_AREA_CONFIG_HISTORY",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_SUBSCRIPTION_INVOICES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "SELLER_TAX_PROFILE_VERSIONS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "USERS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "USER_ADDRESSES",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "USER_SESSIONS",
+      "classification": "retained_application",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    },
+    {
+      "name": "flyway_schema_history",
+      "classification": "flyway_metadata",
+      "evidence": "See grouped direct-source evidence in FRESH-ORACLE-SCHEMA-BOOTSTRAP.md"
+    }
+  ]
+}

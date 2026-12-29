@@ -47,6 +47,51 @@ for (const file of migrations) {
   }
 }
 
+// CREATE ownership is distinct from ALTER, DML and FK references.
+const createOwners = new Map();
+const createPattern = /\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"([^"]+)"|([A-Z][A-Z0-9_$#]*))/gi;
+for (const file of migrations) {
+  const source = read(file).replace(/^\s*--.*$/gm, '');
+  for (const match of source.matchAll(createPattern)) {
+    const name = String(match[1] || match[2]).toUpperCase();
+    if (!createOwners.has(name)) createOwners.set(name, new Set());
+    createOwners.get(name).add(relative(file));
+  }
+}
+
+// Capture explicit REFERENCES edges per migration. This deliberately over-approximates
+// when a file creates multiple tables; such edges are evidence, not deletion permission.
+const referencedByMigrations = new Map();
+const referencePattern = /\bREFERENCES\s+(?:"([^"]+)"|([A-Z][A-Z0-9_$#]*))/gi;
+for (const file of migrations) {
+  const source = read(file).replace(/^\s*--.*$/gm, '');
+  for (const match of source.matchAll(referencePattern)) {
+    const parent = String(match[1] || match[2]).toUpperCase();
+    if (!referencedByMigrations.has(parent)) referencedByMigrations.set(parent, new Set());
+    referencedByMigrations.get(parent).add(relative(file));
+  }
+}
+
+// Scan checked-in implementation and integration files for exact identifiers, including
+// dynamically assembled SQL and configuration. Documentation is intentionally excluded.
+const sourceRoots = ['backend-java-spring/src/main', 'src', 'scripts', '.github/workflows'];
+const integrationSources = sourceRoots.flatMap(root => walk(path.join(repositoryRoot, root)))
+  .filter(file => /\.(?:java|sql|js|jsx|ts|tsx|mjs|cjs|json|ya?ml|properties|xml|sh|py)$/i.test(file))
+  .filter(file => !migrations.includes(file))
+  .filter(file => path.basename(file) !== 'schema-oracle.sql')
+  .filter(file => !relative(file).startsWith('scripts/audit-schema-ownership'));
+const testSources = ['backend-java-spring/src/test', 'tests', 'test', 'e2e', 'playwright']
+  .flatMap(root => walk(path.join(repositoryRoot, root)))
+  .filter(file => /\.(?:java|sql|js|jsx|ts|tsx|mjs|cjs|json|ya?ml|properties|xml|sh|py)$/i.test(file));
+const exactIdentifierReferences = new Map();
+const testIdentifierReferences = new Map();
+for (const name of migrationObjects.keys()) {
+  const escapedName = [...name].map(character => /[A-Za-z0-9_]/.test(character) ? character : String.fromCharCode(92) + character).join('');
+  const identifier = new RegExp('(?<![A-Za-z0-9_$#])' + escapedName + '(?![A-Za-z0-9_$#])', 'i');
+  exactIdentifierReferences.set(name, integrationSources.filter(file => identifier.test(read(file))).map(relative));
+  testIdentifierReferences.set(name, testSources.filter(file => identifier.test(read(file))).map(relative));
+}
+
 const runtimeReferences = new Map();
 for (const name of migrationObjects.keys()) {
   // Extracted identifiers are restricted to SQL identifier characters, so they
@@ -109,15 +154,59 @@ const missingDeliveryReferences = requiredObjects.slice(1).filter(name =>
 const orderEntity = 'backend-java-spring/src/main/java/com/kuraliupdates/bazaar/entity/OrderEntity.java';
 const orderEntityMapped = (runtimeReferences.get('ORDERS') || []).includes(orderEntity);
 
+// Fresh-schema guard: only V1 owns foundational CREATEs; V14 owns negotiation.
+const foundation = migrations.find(file => path.basename(file) === 'V1__fresh_oracle_foundation.sql');
+const foundationTables = foundation ? [...createOwners].filter(([, files]) => files.has(relative(foundation))).map(([name]) => name) : [];
+const duplicateFoundationOwners = foundationTables.filter(name => createOwners.get(name).size > 1);
+const requiredFoundationTables = [
+  'SELLERS','PRODUCTS','BILL_DISCOUNTS','COUPONS','DELIVERY_AGENTS','USERS',
+  'USER_ADDRESSES','ORDERS','ORDER_ITEMS','AUTH_OTPS','USER_SESSIONS','SEARCH_TRENDS',
+  'DAILY_HELP_SERVICES','DAILY_HELP_PROFESSIONALS','DAILY_HELP_BOOKINGS','DAILY_HELP_PROFESSIONAL_SLOTS',
+];
+const missingFoundationTables = requiredFoundationTables.filter(name => !foundationTables.includes(name));
+const unexpectedFoundationTables = foundationTables.filter(name => !requiredFoundationTables.includes(name));
+
+const historicalRegister = JSON.parse(read(path.join(repositoryRoot, 'docs/oracle-historical-table-register.json')));
+const historicalCoverage = historicalRegister.rows.map(row => ({
+  ...row,
+  migrationCreateFiles: [...(createOwners.get(row.name) || [])].sort(),
+  exactImplementationReferences: exactIdentifierReferences.get(row.name) || [],
+  testReferences: testIdentifierReferences.get(row.name) || [],
+}));
+const registeredApplicationNames = new Set(historicalRegister.rows.filter(row =>
+  !['oracle_tooling', 'flyway_metadata'].includes(row.classification)).map(row => row.name));
+const unregisteredCreatedTables = [...createOwners.keys()].filter(name => !registeredApplicationNames.has(name)).sort();
+const registeredTablesWithoutCreate = historicalCoverage.filter(row =>
+  !['oracle_tooling', 'flyway_metadata'].includes(row.classification) && row.migrationCreateFiles.length === 0).map(row => row.name).sort();
+
 const report = {
+  historicalCoverage,
+  unregisteredCreatedTables,
+  registeredTablesWithoutCreate,
   migrationFileCount: migrations.length,
   migrationVersionRange: versions.length ? [versions[0], versions[versions.length - 1]] : [],
   migrationVersions: versions,
   discoveredObjectCount: migrationObjects.size,
+  createdTableCount: createOwners.size,
+  foundationTables: foundationTables.sort(),
+  duplicateFoundationOwners: duplicateFoundationOwners.sort(),
+  missingFoundationTables: missingFoundationTables.sort(),
+  unexpectedFoundationTables: unexpectedFoundationTables.sort(),
+  // Review candidates only; never use this list as an automatic DROP list.
+  createdTablesWithoutStaticRuntimeReferences: [...createOwners.keys()].filter(name =>
+    (runtimeReferences.get(name) || []).length === 0).sort(),
+  createdTablesWithoutStaticRuntimeReferencesOrForeignKeys: [...createOwners.keys()].filter(name =>
+    (runtimeReferences.get(name) || []).length === 0 && !referencedByMigrations.has(name)).sort(),
+  tablesWithMultipleCreateSites: [...createOwners].filter(([, files]) => files.size > 1)
+    .map(([name, files]) => ({ name, files: [...files].sort() })).sort((a,b) => a.name.localeCompare(b.name)),
   objects: [...migrationObjects.keys()].sort().map(name => ({
     name,
+    createFiles: [...(createOwners.get(name) || [])].sort(),
+    referencedByMigrations: [...(referencedByMigrations.get(name) || [])].sort(),
     migrationFiles: [...migrationObjects.get(name)].sort(),
     runtimeReferences: runtimeReferences.get(name) || [],
+    exactImplementationReferences: exactIdentifierReferences.get(name) || [],
+    testReferences: testIdentifierReferences.get(name) || [],
   })),
   checks: {
     requiredObjectsPresent: missingObjects.length === 0,
@@ -137,7 +226,7 @@ const report = {
     hibernateSchemaCreationOverrideAbsent: !hibernateDdlGenerationEnabled,
   },
   limitations: [
-    'Lexical source scan only; comments and string literals can create false-positive references.',
+    'Lexical source scan only; comments and string literals can create false-positive references. Exact identifier scanning includes checked-in frontend, backend, scripts and workflows, but not external systems.',
     'Dynamically assembled SQL, stored procedures, triggers, external writers and runtime-generated identifiers are not resolved.',
     'Migration source presence does not prove a migration has been applied in an environment.',
     'Only checked-in application*.yml/yaml/properties files are scanned; environment variables and external deployment overrides are not visible to this source audit.',
@@ -148,6 +237,10 @@ const report = {
 if (process.argv.includes('--check')) {
   const hasVersion = version => versions.some(candidate => compareVersions(candidate, version) === 0);
   const failures = [];
+  if (!foundation) failures.push('Fresh Oracle V1 foundation is missing.');
+  if (missingFoundationTables.length || unexpectedFoundationTables.length) failures.push('Foundation table manifest mismatch. Missing: ' + missingFoundationTables.join(', ') + '; unexpected: ' + unexpectedFoundationTables.join(', '));
+  if (duplicateFoundationOwners.length) failures.push('Foundation tables have multiple CREATE owners: ' + duplicateFoundationOwners.join(', '));
+  if (foundationTables.includes('NEGOTIATION_CHATS') || foundationTables.includes('CHAT_MESSAGES')) failures.push('Negotiation tables must be created only by V14.');
   if (migrations.length < 59) failures.push('Expected at least 59 tracked migration source files.');
   if (!hasVersion('14') || !hasVersion('22.1') || !hasVersion('71')) failures.push('Expected migration coverage for V14, V22.1 and V71.');
   if (!report.checks.requiredObjectsPresent) failures.push('Required order/route objects are missing from migration source.');
