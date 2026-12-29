@@ -27,12 +27,31 @@ import java.util.UUID;
 public class OrderFinancialSnapshotService {
     private final JdbcTemplate jdbc;
 
+    public BigDecimal buyerPlatformFee(OrderEntity order) {
+        Date date = Date.valueOf(order.getPlacedAt() == null ? LocalDate.now(ZoneId.of("Asia/Kolkata")) : order.getPlacedAt().toLocalDate());
+        var rules = jdbc.queryForList("SELECT FEE_MODEL,FEE_VALUE,FEE_BASIS FROM BUYER_PLATFORM_FEE_RULES WHERE ACTIVE=1 AND APPROVED=1 AND SCOPE='PLATFORM' AND EFFECTIVE_FROM<=? AND (EFFECTIVE_TO IS NULL OR EFFECTIVE_TO>=?) ORDER BY EFFECTIVE_FROM DESC FETCH FIRST 1 ROW ONLY",date,date);
+        if (rules.isEmpty()) return BigDecimal.ZERO;
+        var rule = rules.get(0);
+        BigDecimal value = new BigDecimal(rule.get("FEE_VALUE").toString());
+        if ("FIXED".equals(rule.get("FEE_MODEL"))) return value.setScale(2, java.math.RoundingMode.HALF_UP);
+        BigDecimal basis = switch (String.valueOf(rule.get("FEE_BASIS"))) {
+            case "PRODUCT_GROSS_VALUE" -> order.getSubtotal();
+            case "PRODUCT_TAXABLE_VALUE", "CONTRACT_DEFINED" -> order.getSubtotal().subtract(order.getBillDiscountAmount() == null ? BigDecimal.ZERO : order.getBillDiscountAmount()).subtract(order.getCouponDiscountAmount() == null ? BigDecimal.ZERO : order.getCouponDiscountAmount());
+            case "ORDER_PAYABLE" -> order.getTotalAmount();
+            default -> throw new IllegalStateException("Unsupported percentage platform fee basis");
+        };
+        return basis.multiply(value).divide(BigDecimal.valueOf(100),2,java.math.RoundingMode.HALF_UP);
+    }
+
     @Transactional
-    public void capture(OrderEntity order) {
+    public void capture(OrderEntity order) { capture(order, BigDecimal.ZERO); }
+
+    @Transactional
+    public void capture(OrderEntity order, BigDecimal platformFee) {
         if (order.getSeller() == null || order.getSeller().getSellerId() == null) {
             throw new IllegalArgumentException("Seller identity is required for an order financial snapshot");
         }
-        var snapshot = OrderFinancialSnapshotCalculator.calculate(order);
+        var snapshot = OrderFinancialSnapshotCalculator.calculate(order, platformFee);
         String snapshotId = "OFS-" + UUID.randomUUID().toString().replace("-", "");
         Date effectiveDate = Date.valueOf(order.getPlacedAt() == null
                 ? LocalDate.now(ZoneId.of("Asia/Kolkata")) : order.getPlacedAt().toLocalDate());
