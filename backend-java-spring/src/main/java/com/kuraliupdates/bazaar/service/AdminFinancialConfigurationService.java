@@ -265,7 +265,15 @@ public class AdminFinancialConfigurationService {
                 || request.feeModel() == FinancialContract.FeeModel.UNCONFIGURED) {
             throw bad("Only fixed or percentage fee drafts are supported by the current persisted rule contract");
         }
-        if (request.feeValue() == null) throw bad("A proposed fee value is required");
+        if (request.feeValue() == null || request.feeValue().signum() < 0
+                || request.feeValue().scale() > 3 || request.feeValue().compareTo(new java.math.BigDecimal("999999999.999")) > 0)
+            throw bad("Fee value must be non-negative and fit the configured precision");
+        if (request.feeModel() == FinancialContract.FeeModel.PERCENTAGE
+                && request.feeValue().compareTo(new java.math.BigDecimal("100")) > 0)
+            throw bad("Percentage fee cannot exceed 100");
+        if (request.feeModel() == FinancialContract.FeeModel.PERCENTAGE
+                && request.basis() == FinancialContract.FeeBasis.FIXED_PER_ORDER)
+            throw bad("Percentage fees require a monetary basis");
         if (request.scope() == FinancialContract.FeeScope.UNCONFIGURED
                 || request.basis() == FinancialContract.FeeBasis.UNCONFIGURED) {
             throw bad("Choose an explicit scope and fee basis; this draft will still remain inactive");
