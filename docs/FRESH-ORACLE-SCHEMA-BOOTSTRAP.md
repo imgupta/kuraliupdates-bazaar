@@ -126,3 +126,18 @@ The historical inventory has been reviewed for direct application ownership. No 
 ### Executable Oracle release verification
 
 Use `scripts/verify-fresh-oracle.sql` after migration on the isolated application schema. The first four queries report failed Flyway versions, missing foundation tables, disabled/unvalidated constraints and invalid objects. Each should return zero rows. The final query intentionally returns the application table inventory for manual comparison. The script is read-only and does not drop, repair or baseline anything. A zero-row first four result is not proof that external billing integrations do not use the two unresolved tables.
+
+### Historical inventory register and final source-audit disposition
+
+The exact 102-table inventory supplied from Oracle before the staging reset is recorded in `docs/oracle-historical-table-register.json`. It includes 100 application tables, one Oracle Database Tools table and one Flyway metadata table. Every entry is explicitly classified; the register is historical evidence, not a claim about the current live schema.
+
+The source audit now also scans exact table identifiers in checked-in backend, frontend, scripts and workflows, and reports test references separately. Run both:
+
+```sh
+node scripts/audit-schema-ownership.mjs > /tmp/schema-ownership.json
+node --test tests/oracleHistoricalTableRegister.test.mjs
+```
+
+**Decision on the two billing candidates:** retain both for this PR. V66 defines campaign lifecycle and AI usage accounting as part of the seller billing completion contract. Targeted repository search found no direct runtime implementation, but no checked-in evidence establishes that external consumers are absent or that these features were intentionally retired. Removing their historical DDL would silently change feature scope and alter an already-applied Flyway migration. They are explicitly classified as retained pending external dependency verification, not as proven active or obsolete.
+
+This completes the classification of the supplied historical inventory. It does not certify that the reconstructed migration chain creates exactly those tables, nor that every checked-in runtime query works on Oracle. Those remain release verification steps. Do not claim a successful Oracle rehearsal until the full migration and inventory comparison actually run.
