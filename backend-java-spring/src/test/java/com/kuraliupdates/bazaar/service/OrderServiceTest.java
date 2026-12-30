@@ -301,7 +301,7 @@ class OrderServiceTest {
         assertEquals(2, result.order().items().get(0).quantity());
         assertEquals(new BigDecimal("40.00"), result.order().subtotal());
         verify(orderRepository, times(3)).saveAndFlush(any(OrderEntity.class));
-        verify(orderFinancialSnapshotService).capture(any(OrderEntity.class));
+        verify(orderFinancialSnapshotService).capture(any(OrderEntity.class), eq(BigDecimal.ZERO));
     }
 
     @Test
