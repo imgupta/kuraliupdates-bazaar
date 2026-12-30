@@ -59,9 +59,8 @@ public class CheckoutQuoteService {
         Map<String,BigDecimal> totals = new TreeMap<>();
         for (var entry : groups.entrySet()) {
             OrderEntity order = entry.getValue();
-            BigDecimal share = totals.size() + 1 == groups.size() ? remaining
-                    : charge.multiply(order.getSubtotal()).divide(subtotal, 2, RoundingMode.HALF_UP);
-            if (share.signum() < 0) throw conflict("Delivery allocation requires review");
+            BigDecimal share = DeliveryEconomicsCalculator.deliveryShare(charge, remaining, order.getSubtotal(),
+                    subtotal, totals.size() + 1 == groups.size());
             remaining = remaining.subtract(share);
             BigDecimal threshold = order.getSeller().getMinOrderForFreeDelivery();
             if (threshold == null) threshold = BigDecimal.valueOf(499); // OrderService's existing seller default

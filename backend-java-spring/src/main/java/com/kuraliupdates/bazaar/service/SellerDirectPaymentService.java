@@ -249,8 +249,10 @@ public class SellerDirectPaymentService {
 
     @Transactional
     public Map<String,Object> requestRefund(String orderId, String buyerUserId, String buyerEmail, String reason) {
+        if (buyerUserId == null || buyerUserId.isBlank()) throw new ApiException(HttpStatus.UNAUTHORIZED, "Buyer session required");
+        // Match cancellation lock order. Ownership is checked before taking either lock.
+        lockOrderForRefund("SELECT ORDER_ID FROM ORDERS WHERE ORDER_ID=? AND BUYER_USER_ID=? FOR UPDATE", orderId, buyerUserId);
         Map<String,Object> p = lockBuyerPayment(orderId, buyerUserId);
-        lockOrderForRefund(orderId);
         requireNoItemAdjustmentRefund(orderId);
         if (!"PAYMENT_CONFIRMED".equals(p.get("PAYMENT_STATUS")))
             throw new ApiException(HttpStatus.CONFLICT, "Only a seller-confirmed payment can enter the refund workflow");
@@ -332,12 +334,18 @@ public class SellerDirectPaymentService {
 
     @Transactional
     public Map<String,Object> sellerRefund(String sellerId, String paymentId, String action, String reference, String reason, String actor) {
+        String normalized = action == null ? "" : action.trim().toUpperCase(Locale.ROOT);
+        Object lockedOrder = null;
+        if ("INITIATE".equals(normalized)) {
+            lockedOrder = lockOrderForRefund("SELECT ORDER_ID FROM ORDERS WHERE SELLER_ID=? AND ORDER_ID="
+                    + "(SELECT ORDER_ID FROM ORDER_SELLER_PAYMENTS WHERE PAYMENT_ID=? AND SELLER_ID=?) FOR UPDATE",
+                    sellerId, paymentId, sellerId);
+        }
         Map<String,Object> p;
         try { p = jdbc.queryForMap("SELECT * FROM ORDER_SELLER_PAYMENTS WHERE PAYMENT_ID=? AND SELLER_ID=? FOR UPDATE", paymentId, sellerId); }
         catch (org.springframework.dao.EmptyResultDataAccessException ex) { throw new ApiException(HttpStatus.NOT_FOUND, "Payment record not found"); }
         String current = String.valueOf(p.get("REFUND_STATUS"));
         String next;
-        String normalized = action == null ? "" : action.trim().toUpperCase(Locale.ROOT);
         if ("REJECT".equals(normalized)
                 && String.valueOf(p.get("REFUND_REASON")).startsWith(
                     "Automatic full refund: seller-caused cancellation after rider pickup")) {
@@ -345,7 +353,8 @@ public class SellerDirectPaymentService {
                     "A seller-caused post-pickup cancellation requires a full buyer refund and cannot be rejected");
         }
         if ("INITIATE".equals(normalized)) {
-            lockOrderForRefund(String.valueOf(p.get("ORDER_ID")));
+            if (lockedOrder == null || !lockedOrder.equals(p.get("ORDER_ID")))
+                throw new ApiException(HttpStatus.CONFLICT, "Payment order changed. Retry the refund.");
             requireNoItemAdjustmentRefund(String.valueOf(p.get("ORDER_ID")));
         }
         if ("INITIATE".equals(normalized) && "REQUESTED".equals(current)) next = "INITIATED_BY_SELLER";
@@ -366,9 +375,9 @@ public class SellerDirectPaymentService {
         return sellerPayments(sellerId).stream().filter(row -> paymentId.equals(row.get("paymentId"))).findFirst().orElse(Map.of());
     }
 
-    private void lockOrderForRefund(String orderId) {
+    private Object lockOrderForRefund(String sql, Object... args) {
         try {
-            jdbc.queryForMap("SELECT ORDER_ID FROM ORDERS WHERE ORDER_ID=? FOR UPDATE", orderId);
+            return jdbc.queryForMap(sql, args).get("ORDER_ID");
         } catch (org.springframework.dao.EmptyResultDataAccessException ex) {
             throw new ApiException(HttpStatus.NOT_FOUND, "Order not found");
         }

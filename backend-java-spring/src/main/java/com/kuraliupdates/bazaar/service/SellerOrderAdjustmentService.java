@@ -34,6 +34,10 @@ public class SellerOrderAdjustmentService {
         String note = clean(reason, 500);
         if (note.isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST, "A reason is required for unavailable items");
 
+        // Match ledger lock order, then serialize seller-wide idempotency keys.
+        Map<String,Object> order = one("SELECT ORDER_ID,SELLER_ID,BUYER_USER_ID,BUYER_EMAIL,BUYER_PHONE,STATUS,PAYMENT_METHOD,PAYMENT_STATUS,FULFILMENT_STATUS,SUBTOTAL,NVL(BILL_DISCOUNT_AMOUNT,0) AS BILL_DISCOUNT_AMOUNT,NVL(COUPON_DISCOUNT_AMOUNT,0) AS COUPON_DISCOUNT_AMOUNT,NVL(DELIVERY_FEE,0) AS DELIVERY_FEE,TOTAL_AMOUNT FROM ORDERS WHERE ORDER_ID=? AND SELLER_ID=? FOR UPDATE", orderId, seller.getSellerId());
+        if (!seller.getSellerId().equals(str(order,"SELLER_ID")))
+            throw new ApiException(HttpStatus.NOT_FOUND, "Order not found");
         jdbc.queryForList("SELECT SELLER_ID FROM SELLERS WHERE SELLER_ID=? FOR UPDATE", seller.getSellerId());
         List<Map<String,Object>> replay = jdbc.queryForList(
                 "SELECT BATCH_ID,ORDER_ID FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE SELLER_ID=? AND IDEMPOTENCY_KEY=?",
@@ -44,21 +48,10 @@ public class SellerOrderAdjustmentService {
             return sellerCase(String.valueOf(replay.get(0).get("BATCH_ID")), seller.getSellerId(), true);
         }
 
-        Map<String,Object> order = one("SELECT ORDER_ID,SELLER_ID,BUYER_USER_ID,BUYER_EMAIL,BUYER_PHONE,STATUS,PAYMENT_METHOD,PAYMENT_STATUS,FULFILMENT_STATUS,SUBTOTAL,NVL(BILL_DISCOUNT_AMOUNT,0) AS BILL_DISCOUNT_AMOUNT,NVL(COUPON_DISCOUNT_AMOUNT,0) AS COUPON_DISCOUNT_AMOUNT,NVL(DELIVERY_FEE,0) AS DELIVERY_FEE,TOTAL_AMOUNT FROM ORDERS WHERE ORDER_ID=? FOR UPDATE", orderId);
-        if (!seller.getSellerId().equals(str(order,"SELLER_ID")))
-            throw new ApiException(HttpStatus.NOT_FOUND, "Order not found");
         if (str(order,"BUYER_USER_ID").isBlank())
             throw new ApiException(HttpStatus.CONFLICT, "This legacy order has no verified buyer account link. Contact support before changing its payable amount.");
         if (!"ACCEPTED_BY_SELLER".equalsIgnoreCase(str(order,"STATUS")))
             throw new ApiException(HttpStatus.CONFLICT, "Unavailable items can only be reported after accepting the order and before dispatch");
-        List<Map<String,Object>> replayAfterLock = jdbc.queryForList(
-                "SELECT BATCH_ID,ORDER_ID FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE SELLER_ID=? AND IDEMPOTENCY_KEY=?",
-                seller.getSellerId(), key);
-        if (!replayAfterLock.isEmpty()) {
-            if (!orderId.equals(String.valueOf(replayAfterLock.get(0).get("ORDER_ID"))))
-                throw new ApiException(HttpStatus.CONFLICT, "This idempotency key was already used for another order");
-            return sellerCase(String.valueOf(replayAfterLock.get(0).get("BATCH_ID")), seller.getSellerId(), true);
-        }
         boolean orderPaid = "PAID".equalsIgnoreCase(str(order,"PAYMENT_STATUS"));
         if ("UPI".equalsIgnoreCase(str(order,"PAYMENT_METHOD"))) {
             List<Map<String,Object>> paymentRows = jdbc.queryForList("SELECT PAYMENT_STATUS,REFUND_STATUS FROM ORDER_SELLER_PAYMENTS WHERE ORDER_ID=?", orderId);

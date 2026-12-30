@@ -32,6 +32,25 @@ class SellerDirectPaymentServiceTest {
     @InjectMocks private SellerDirectPaymentService service;
 
     @Test
+    void refundRequestsLockOwnedOrderBeforePaymentAndRejectChangedLinks() {
+        when(jdbc.queryForMap(startsWith("SELECT ORDER_ID FROM ORDERS"), any(Object[].class)))
+                .thenReturn(Map.of("ORDER_ID", "o"));
+        when(jdbc.queryForMap(contains("SELECT p.*"), any(Object[].class)))
+                .thenReturn(Map.of("PAYMENT_STATUS", "PENDING"));
+        when(jdbc.queryForMap(startsWith("SELECT * FROM ORDER_SELLER_PAYMENTS"), any(Object[].class)))
+                .thenReturn(Map.of("ORDER_ID", "changed", "REFUND_STATUS", "REQUESTED"));
+        assertThrows(ApiException.class, () -> service.requestRefund("o", "b", null, "Refund requested"));
+        var changed = assertThrows(ApiException.class, () -> service.sellerRefund("s", "p", "INITIATE", null, null, "seller"));
+        assertTrue(changed.getMessage().contains("Payment order changed"));
+        var locks = inOrder(jdbc);
+        locks.verify(jdbc).queryForMap(eq("SELECT ORDER_ID FROM ORDERS WHERE ORDER_ID=? AND BUYER_USER_ID=? FOR UPDATE"), eq("o"), eq("b"));
+        locks.verify(jdbc).queryForMap(contains("SELECT p.*"), eq("o"), eq("b"));
+        locks.verify(jdbc).queryForMap(contains("SELLER_ID=?) FOR UPDATE"), eq("s"), eq("p"), eq("s"));
+        locks.verify(jdbc).queryForMap(contains("PAYMENT_ID=? AND SELLER_ID=? FOR UPDATE"), eq("p"), eq("s"));
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+    @Test
     void adminDestinationDirectoryRejectsUnsupportedVerificationFilterBeforeDatabaseRead() {
         assertThrows(ApiException.class, () -> service.adminDestinations("UNKNOWN"));
         verifyNoInteractions(jdbc);

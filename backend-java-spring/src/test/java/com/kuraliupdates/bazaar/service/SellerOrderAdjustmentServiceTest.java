@@ -52,6 +52,8 @@ class SellerOrderAdjustmentServiceTest {
     @Test
     void replaysSameSellerIdempotencyKeyWithoutCreatingAnotherBatch() {
         when(sellerService.getCurrentSeller("token")).thenReturn(seller("APPROVED"));
+        when(jdbc.queryForMap(contains("FROM ORDERS WHERE"), eq("order-1"), eq("seller-1")))
+                .thenReturn(Map.of("SELLER_ID","seller-1"));
         when(jdbc.queryForList(startsWith("SELECT SELLER_ID FROM SELLERS"), any(Object[].class))).thenReturn(List.of());
         when(jdbc.queryForList(contains("IDEMPOTENCY_KEY"), any(Object[].class)))
                 .thenReturn(List.<Map<String,Object>>of(Map.of("BATCH_ID", "batch-1", "ORDER_ID", "order-1")));
@@ -66,6 +68,9 @@ class SellerOrderAdjustmentServiceTest {
         Map<String,Object> result = service.create("token", "order-1",
                 List.of(Map.of("itemId", "item-1", "unavailableQuantity", 1)), "out of stock", "idem-1");
 
+        var locks = org.mockito.Mockito.inOrder(jdbc);
+        locks.verify(jdbc).queryForMap(contains("AND SELLER_ID=? FOR UPDATE"), eq("order-1"), eq("seller-1"));
+        locks.verify(jdbc).queryForList(startsWith("SELECT SELLER_ID FROM SELLERS"), eq("seller-1"));
         assertEquals("batch-1", result.get("batchId"));
         verify(jdbc, never()).update(anyString(), any(Object[].class));
     }
@@ -133,10 +138,6 @@ class SellerOrderAdjustmentServiceTest {
     @Test
     void rejectsCrossSellerOrderWithoutReadingItemsOrCreatingAdjustment() {
         when(sellerService.getCurrentSeller("token")).thenReturn(seller("APPROVED"));
-        when(jdbc.queryForList(startsWith("SELECT SELLER_ID FROM SELLERS"), any(Object[].class)))
-                .thenReturn(List.of());
-        when(jdbc.queryForList(contains("IDEMPOTENCY_KEY"), any(Object[].class)))
-                .thenReturn(List.of());
         Map<String,Object> order = new HashMap<>();
         order.put("SELLER_ID", "seller-2");
         order.put("BUYER_USER_ID", "buyer-1");

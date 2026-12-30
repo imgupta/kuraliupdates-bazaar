@@ -102,4 +102,28 @@ class CheckoutQuoteServiceTest {
         assertThrows(ApiException.class, () -> quotes.preview(request, buyer));
         verifyNoInteractions(products,orders,routes,jdbc);
     }
+
+    @Test
+    void roundedSellerSharesNeverProduceANegativeLastCharge() {
+        var charge = new BigDecimal("0.02");
+        var remaining = charge;
+        for (int i = 0; i < 4; i++) {
+            var share = DeliveryEconomicsCalculator.deliveryShare(charge, remaining, BigDecimal.ONE,
+                    BigDecimal.valueOf(4), i == 3);
+            assertEquals(i < 2 ? new BigDecimal("0.01") : new BigDecimal("0.00"), share);
+            remaining = remaining.subtract(share);
+        }
+        assertEquals(0, remaining.signum());
+    }
+
+    @Test
+    void duplicateProductLinesCannotBypassTheStockCheck() {
+        var item = new OrderItemRequest("rice", 1, null);
+        var rice = product("rice", "seller", "10", "50");
+        rice.setStock(1);
+        assertThrows(ApiException.class, () -> quotes.preview(new CheckoutQuote.Request(
+                List.of(item, item), "DELIVERY", 30.0, 76.5), buyer));
+        assertEquals(1, rice.getStock());
+        verifyNoInteractions(routes);
+    }
 }

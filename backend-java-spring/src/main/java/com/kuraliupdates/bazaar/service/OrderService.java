@@ -179,15 +179,9 @@ public class OrderService {
             BigDecimal allocatedSoFar = BigDecimal.ZERO;
             for (int i = 0; i < savedOrders.size(); i++) {
                 OrderEntity saved = savedOrders.get(i);
-                BigDecimal allocatedFee;
-                if (i == savedOrders.size() - 1) {
-                    allocatedFee = checkoutDeliveryFee.subtract(allocatedSoFar);
-                } else if (totalSellerSubtotal.signum() > 0) {
-                    allocatedFee = checkoutDeliveryFee.multiply(saved.getSubtotal())
-                            .divide(totalSellerSubtotal, 2, RoundingMode.HALF_UP);
-                } else {
-                    allocatedFee = BigDecimal.ZERO;
-                }
+                BigDecimal allocatedFee = DeliveryEconomicsCalculator.deliveryShare(checkoutDeliveryFee,
+                        checkoutDeliveryFee.subtract(allocatedSoFar), saved.getSubtotal(), totalSellerSubtotal,
+                        i == savedOrders.size() - 1);
                 allocatedSoFar = allocatedSoFar.add(allocatedFee);
                 snapshotDeliveryEconomics(saved, allocatedFee, commissionRate);
                 BigDecimal sellerFreeDeliveryThreshold = saved.getSeller().getMinOrderForFreeDelivery() == null
