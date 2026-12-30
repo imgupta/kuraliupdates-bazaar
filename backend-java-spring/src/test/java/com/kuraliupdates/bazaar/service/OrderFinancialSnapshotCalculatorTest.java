@@ -38,6 +38,14 @@ class OrderFinancialSnapshotCalculatorTest {
     }
 
     @Test
+    void rejectsNullAndNegativeBuyerPlatformFees() {
+        OrderEntity order = OrderEntity.builder().orderId("O-INVALID-FEE").build();
+        assertThrows(NullPointerException.class, () -> OrderFinancialSnapshotCalculator.calculate(order, null));
+        assertThrows(IllegalArgumentException.class,
+                () -> OrderFinancialSnapshotCalculator.calculate(order, new BigDecimal("-0.01")));
+    }
+
+    @Test
     void rejectsSnapshotWhenPersistedOrderTotalDoesNotReconcile() {
         OrderEntity order = OrderEntity.builder().orderId("O-2").subtotal(new BigDecimal("100.00"))
                 .billDiscountAmount(new BigDecimal("5.00")).deliveryFee(new BigDecimal("20.00"))
