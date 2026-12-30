@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Product, UserRole } from '../types';
 
 type Toast = { message: string; type: 'success' | 'info' | 'error' } | null;
@@ -15,10 +15,19 @@ export const usePortalUiState = () => {
   const [isDeliveryRegisterOpen, setIsDeliveryRegisterOpen] = useState(false);
   const [isGmailAuthOpen, setIsGmailAuthOpen] = useState(false);
   const [toast, setToast] = useState<Toast>(null);
+  const toastTimeout = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (toastTimeout.current !== null) window.clearTimeout(toastTimeout.current);
+  }, []);
 
   const showToast = (message: string, type: 'success' | 'info' | 'error' = 'info') => {
+    if (toastTimeout.current !== null) window.clearTimeout(toastTimeout.current);
     setToast({ message, type });
-    setTimeout(() => setToast(null), 4000);
+    toastTimeout.current = window.setTimeout(() => {
+      toastTimeout.current = null;
+      setToast(null);
+    }, 4000);
   };
 
   return {
