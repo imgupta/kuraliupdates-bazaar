@@ -732,7 +732,7 @@ public class OrderService {
     }
 
     private void applyBuyerPlatformFee(OrderEntity order) {
-        BigDecimal fee = java.util.Objects.requireNonNullElse(orderFinancialSnapshotService.buyerPlatformFee(order), BigDecimal.ZERO);
+        BigDecimal fee = orderFinancialSnapshotService.buyerPlatformFee(order);
         order.setTotalAmount(order.getTotalAmount().add(fee).setScale(2, RoundingMode.HALF_UP));
         orderRepository.saveAndFlush(order);
         orderFinancialSnapshotService.capture(order, fee);
