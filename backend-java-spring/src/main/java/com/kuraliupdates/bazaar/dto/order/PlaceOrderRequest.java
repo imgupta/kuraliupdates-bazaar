@@ -34,5 +34,6 @@ public record PlaceOrderRequest(
         @Size(max = 255) String deliveryPlaceId,
         @NotEmpty(message = "At least one order item is required")
         @Valid List<OrderItemRequest> items,
-        @DecimalMin("0.00") BigDecimal expectedBuyerPlatformFee
+        @DecimalMin("0.00") BigDecimal expectedBuyerPlatformFee,
+        @Valid CheckoutQuote expectedQuote
 ) {}

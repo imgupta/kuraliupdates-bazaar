@@ -345,6 +345,8 @@ class SellerDirectPaymentServiceTest {
         payment.put("PAYMENT_STATUS", "PAYMENT_CONFIRMED");
         payment.put("REFUND_STATUS", "INITIATED_BY_SELLER");
         payment.put("REFUND_REASON", "Buyer request");
+        payment.put("EXPECTED_AMOUNT", new BigDecimal("102.00"));
+        payment.put("REFUND_AMOUNT", new BigDecimal("102.00"));
         when(jdbc.queryForMap(contains("WHERE PAYMENT_ID=? AND SELLER_ID=? FOR UPDATE"),
                 eq("PAY-1"), eq("S-1"))).thenReturn(payment);
         when(jdbc.queryForList(contains("EXPIRES_AT<? FOR UPDATE SKIP LOCKED"), any(Object[].class)))
@@ -360,6 +362,7 @@ class SellerDirectPaymentServiceTest {
         var result = service.sellerRefund("S-1", "PAY-1", "COMPLETE", "BANKREF123456", null, "seller@example.test");
 
         assertEquals("COMPLETED_BY_SELLER", result.get("refundStatus"));
+        verify(sellerCommercialLedgerService).reverseFullBuyerFee("ORDER-1", "S-1");
         verify(jdbc).update(contains("UPDATE ORDER_SELLER_PAYMENTS SET REFUND_STATUS=?"),
                 eq("COMPLETED_BY_SELLER"), eq("BANKREF123456"), eq("seller@example.test"), any(), any(), eq("PAY-1"));
         verify(jdbc).update(contains("INSERT INTO SELLER_PAYMENT_AUDIT"), any(Object[].class));

@@ -33,6 +33,7 @@ class BuyerControllerOrderAuthorizationTest {
     @Mock private E2eRunTagging e2eRunTagging;
     @Mock private SellerOrderAdjustmentService orderAdjustmentService;
     @Mock private DeliveryConfigurationService deliveryConfigurationService;
+    @Mock private com.kuraliupdates.bazaar.service.CheckoutQuoteService checkoutQuotes;
     @InjectMocks private BuyerController controller;
 
     @Test
@@ -122,24 +123,27 @@ class BuyerControllerOrderAuthorizationTest {
 
     @Test
     void feeQuoteRequiresBuyerAndReturnsPickupAvailabilityWithoutCaching() {
-        assertThrows(ApiException.class, () -> controller.quotePlatformFee(1, null));
-        verifyNoInteractions(orderService, deliveryConfigurationService);
-        when(orderService.quoteBuyerPlatformFee(2)).thenReturn(new java.math.BigDecimal("4.00"));
-        when(deliveryConfigurationService.isStorePickupEnabled()).thenReturn(true);
-        var response = controller.quotePlatformFee(2, authentication(buyer("buyer@example.test")));
+        var request = mock(com.kuraliupdates.bazaar.dto.order.CheckoutQuote.Request.class);
+        assertThrows(ApiException.class, () -> controller.quoteCheckout(request, null));
+        verifyNoInteractions(checkoutQuotes);
+        UserEntity buyer = buyer("buyer@example.test");
+        var quote = mock(com.kuraliupdates.bazaar.dto.order.CheckoutQuote.class);
+        when(checkoutQuotes.preview(request, buyer)).thenReturn(quote);
+        var response = controller.quoteCheckout(request, authentication(buyer));
         assertEquals("no-store", response.getHeaders().getCacheControl());
-        assertEquals(new java.math.BigDecimal("4.00"), response.getBody().buyerPlatformFee());
-        assertTrue(response.getBody().storePickupEnabled());
+        assertSame(quote, response.getBody());
     }
 
     @Test
     void deliveryEstimateRequiresBuyerSessionAndUsesConfiguredValue() {
         when(deliveryConfigurationService.estimatedDeliveryMins()).thenReturn(45);
+        when(deliveryConfigurationService.isStorePickupEnabled()).thenReturn(true);
 
         var response = controller.getBuyerDeliveryEstimate(authentication(buyer("buyer@example.test")));
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(45, response.getBody().get("estimatedDeliveryMins"));
+        assertEquals(true, response.getBody().get("storePickupEnabled"));
         verify(deliveryConfigurationService).estimatedDeliveryMins();
     }
 

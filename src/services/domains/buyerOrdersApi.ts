@@ -23,8 +23,17 @@ const createCheckoutCorrelationId = (): string =>
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+export type CheckoutQuote = {
+  subtotal: number; deliveryFee: number; buyerPlatformFee: number; totalAmount: number;
+  itemTotals: Record<string, number>; sellerTotals: Record<string, number>;
+};
+const lines = (items: Order['items']) => items.map(({product, quantity, negotiatedPrice, acceptedOfferId}) =>
+  ({productId: product.id, quantity, negotiatedPrice, acceptedOfferId}));
+const validMoney = (n: number) => Number.isFinite(n) && n >= 0;
+const sum = (values: number[]) => Math.round(values.reduce((a,b) => a+b, 0)*100);
+
 export const buyerOrdersApi = {
-  async getBuyerDeliveryEstimate(): Promise<number | null> {
+  async getBuyerDeliveryEstimate() {
     const token = '';
 
     const response = await fetch(`${API_BASE_URL}/buyers/delivery-estimate`, {
@@ -34,27 +43,31 @@ export const buyerOrdersApi = {
     if (!response.ok) throw new Error(`Unable to load delivery estimate (HTTP ${response.status})`);
     const data = await response.json();
     const minutes = Number(data?.estimatedDeliveryMins ?? 0);
-    return Number.isInteger(minutes) && minutes > 0 ? minutes : null;
+    return { minutes: Number.isInteger(minutes) && minutes > 0 ? minutes : null, storePickupEnabled: data.storePickupEnabled === true };
   },
 
-  async quoteBuyerPlatformFee(sellerCount: number): Promise<{ fee: number; storePickupEnabled: boolean }> {
-    const response = await fetch(`${API_BASE_URL}/buyers/platform-fee-quote?sellerCount=${sellerCount}`, { cache: 'no-store' });
-    const quote = response.ok ? await response.json() : null;
-    const fee = quote?.buyerPlatformFee;
-    if (!Number.isFinite(fee) || fee < 0) throw new Error('Unable to verify the platform fee. Reopen checkout to retry.');
-    return { fee, storePickupEnabled: quote.storePickupEnabled === true };
+  async quoteCheckout(items: Order['items'], fulfilmentMode: string,
+      location: {deliveryLatitude: number; deliveryLongitude: number} | null, signal?: AbortSignal): Promise<CheckoutQuote> {
+    const response = await fetch(API_BASE_URL + '/buyers/orders/quote', {
+      method: 'POST', cache: 'no-store', signal, headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({items: lines(items), fulfilmentMode, deliveryLatitude: location?.deliveryLatitude, deliveryLongitude: location?.deliveryLongitude}),
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(data?.message || 'Unable to verify checkout prices.');
+    const sellers = [...new Set(items.map(i => i.product.sellerId))].map(id => data?.sellerTotals?.[id]);
+    const products = items.map(i => data?.itemTotals?.[i.product.id]);
+    if (![data?.subtotal,data?.deliveryFee,data?.buyerPlatformFee,data?.totalAmount,...sellers,...products].every(validMoney)
+      || sum(products) !== sum([data.subtotal]) || sum(sellers) !== sum([data.totalAmount])
+      || sum([data.subtotal,data.deliveryFee,data.buyerPlatformFee]) !== sum([data.totalAmount]))
+      throw new Error('Unable to verify checkout prices. Please retry.');
+    return data;
   },
 
-  async placeOrder(order: Partial<Order>, expectedBuyerPlatformFee?: number): Promise<BuyerCheckoutResponse> {
+  async placeOrder(order: Partial<Order>, expectedQuote?: CheckoutQuote): Promise<BuyerCheckoutResponse> {
     const sellerCount = new Set((order.items || []).map(item => item.product.sellerId)).size;
     const grouped = sellerCount > 1 || order.fulfilmentMode === 'STORE_PICKUP';
     const endpoint = grouped ? '/buyers/orders/checkout' : '/buyers/orders';
-    const items = (order.items || []).map(item => ({
-      productId: item.product.id,
-      quantity: item.quantity,
-      negotiatedPrice: item.negotiatedPrice,
-      acceptedOfferId: item.acceptedOfferId,
-    }));
+    const items = lines(order.items || []);
     const multiSellerPayload = {
       deliveryAddress: order.deliveryAddress,
       deliveryLocality: order.deliveryLocality,
@@ -85,7 +98,7 @@ export const buyerOrdersApi = {
       items,
     };
     const payload = grouped ? multiSellerPayload : singleSellerPayload;
-    const requestBody = JSON.stringify({ ...payload, expectedBuyerPlatformFee });
+    const requestBody = JSON.stringify({ ...payload, expectedBuyerPlatformFee: expectedQuote?.buyerPlatformFee, expectedQuote });
     // A lost response and a refreshed quote still refer to the same checkout attempt.
     const fingerprintSource = `${endpoint}|${JSON.stringify(payload)}`;
     let fingerprint = 2166136261;

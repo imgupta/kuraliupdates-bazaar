@@ -729,6 +729,7 @@ export interface SellerOrderAdjustmentCase {
   paymentMethod: string;
   itemValueRemoved: number;
   deliveryFeeRefund: number;
+  buyerPlatformFeeRefund: number;
   refundAmount: number;
   adjustedTotalAmount: number;
   destinationType: string | null;
@@ -832,6 +833,7 @@ export interface BuyerOrderItemAdjustment {
   paymentMethod: string;
   itemValueRemoved: number;
   deliveryFeeRefund: number;
+  buyerPlatformFeeRefund: number;
   refundAmount: number;
   adjustedTotalAmount: number;
   destinationMasked: string | null;

@@ -2,7 +2,7 @@ import type { CartItem, Order } from '../types';
 import type { UserProfile } from './userProfile';
 
 export type CheckoutOrderData = {
-  expectedBuyerPlatformFee?: number;
+  expectedQuote?: import('../services/domains/buyerOrdersApi').CheckoutQuote;
   buyerName?: string;
   buyerPhone?: string;
   deliveryAddress: string;

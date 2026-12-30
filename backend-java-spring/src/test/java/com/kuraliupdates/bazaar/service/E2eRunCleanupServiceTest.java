@@ -88,6 +88,13 @@ class E2eRunCleanupServiceTest {
         assertTrue(statements.stream().anyMatch(statement -> statement.contains("b.BOOKING_ID = s.BOOKING_ID")),
                 "slot preflight must reject links to bookings owned by another run");
         List<String> writes = updateSql.getAllValues();
+        int feeRefund = indexOf(writes, "DELETE /*+ NO_PARALLEL */ FROM BUYER_FEE_REFUNDS");
+        int feeCharge = indexOf(writes, "DELETE /*+ NO_PARALLEL */ FROM SELLER_ORDER_CHARGES");
+        assertTrue(feeRefund >= 0 && feeCharge > feeRefund);
+        for (int index : List.of(feeRefund, feeCharge)) {
+            assertTrue(writes.get(index).contains("O.E2E_RUN_ID=?"));
+            assertTrue(writes.get(index).contains("NOT EXISTS (SELECT 1 FROM SELLER_BILLING_INVOICE_LINES"));
+        }
         int financialComponentsDelete = indexOf(writes, "DELETE /*+ NO_PARALLEL */ FROM ORDER_FINANCIAL_COMPONENTS");
         int financialSnapshotsDelete = indexOf(writes, "DELETE /*+ NO_PARALLEL */ FROM ORDER_FINANCIAL_SNAPSHOTS");
         int orderItemsDelete = indexOf(writes, "DELETE /*+ NO_PARALLEL */ FROM ORDER_ITEMS");

@@ -75,7 +75,8 @@ export const BuyerOrderAdjustmentPanel: React.FC<{ orderId: string }> = ({ order
       {(item.items || []).map((line:any) => <p key={line.itemId} className="text-xs text-slate-700">{line.title || line.productId || `Item ${line.itemId}`} · unavailable quantity {line.unavailableQuantity}</p>)}
       <div className="flex flex-wrap justify-between gap-2 border-t border-slate-100 pt-2 text-xs"><span>Updated payable</span><strong>₹{Number(item.adjustedTotalAmount || 0).toFixed(2)}</strong></div>
       {Number(item.itemValueRemoved || 0) > 0 && <div className="flex flex-wrap justify-between gap-2 text-xs"><span>Unavailable item value</span><strong>₹{Number(item.itemValueRemoved).toFixed(2)}</strong></div>}
-      {Number(item.deliveryFeeRefund || 0) > 0 && <div className="flex flex-wrap justify-between gap-2 text-xs"><span>Delivery fee / final balance removed</span><strong>₹{Number(item.deliveryFeeRefund).toFixed(2)}</strong></div>}
+      {item.buyerPlatformFeeRefund > 0 && <div className="flex flex-wrap justify-between gap-2 text-xs"><span>Buyer platform fee removed</span><strong>₹{Number(item.buyerPlatformFeeRefund).toFixed(2)}</strong></div>}
+      {Number(item.deliveryFeeRefund || 0) > 0 && <div className="flex flex-wrap justify-between gap-2 text-xs"><span>Delivery fee removed</span><strong>₹{Number(item.deliveryFeeRefund).toFixed(2)}</strong></div>}
       {Number(item.refundAmount || 0) > 0 && <div className="flex flex-wrap justify-between gap-2 text-xs"><span>Refund due</span><strong>₹{Number(item.refundAmount).toFixed(2)}</strong></div>}
       {['REFUND_DETAILS_REQUIRED','REFUND_READY'].includes(item.status) && <div className="space-y-2 rounded-lg bg-amber-50 p-3">
         <p className="text-xs font-bold text-amber-950">{item.status === 'REFUND_READY' ? 'Review or update where the seller should send your refund' : 'Share where the seller should send your refund'}</p>

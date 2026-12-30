@@ -119,7 +119,7 @@ interface AppContextType {
   // Orders
   orders: Order[];
   createOrder: (orderData: {
-    expectedBuyerPlatformFee?: number;
+    expectedQuote?: import('../services/domains/buyerOrdersApi').CheckoutQuote;
     buyerName?: string;
     buyerPhone?: string;
     deliveryAddress: string;

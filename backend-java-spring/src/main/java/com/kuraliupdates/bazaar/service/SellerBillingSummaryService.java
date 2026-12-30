@@ -38,7 +38,8 @@ public class SellerBillingSummaryService {
             """, sellerId);
         BigDecimal platformFees = amount("""
             SELECT NVL(SUM(C.AMOUNT),0) FROM SELLER_ORDER_CHARGES C
-            WHERE C.SELLER_ID=? AND NOT EXISTS (
+            WHERE C.SELLER_ID=? AND NOT EXISTS (SELECT 1 FROM BUYER_FEE_REFUNDS R WHERE R.SNAPSHOT_ID=C.CHARGE_ID)
+              AND NOT EXISTS (
               SELECT 1 FROM SELLER_BILLING_INVOICE_LINES X WHERE X.SOURCE_TYPE='PLATFORM_FEE' AND X.SOURCE_ID=C.CHARGE_ID)
             """, sellerId);
         BigDecimal invoiceDue = amount("""
@@ -64,10 +65,10 @@ public class SellerBillingSummaryService {
             WHERE L.SELLER_ID=? AND L.ORDER_ID IS NOT NULL AND L.ENTRY_TYPE IN ('COMMISSION','REVERSAL') ORDER BY L.CREATED_AT DESC FETCH FIRST 100 ROWS ONLY
             """, sellerId));
         charges.addAll(jdbc.queryForList("""
-            SELECT CHARGE_ID AS LEDGER_ID,ORDER_ID,CHARGE_TYPE AS ENTRY_TYPE,BASIS_AMOUNT,
+            SELECT CHARGE_ID AS LEDGER_ID,ORDER_ID,CASE WHEN R.SNAPSHOT_ID IS NULL THEN CHARGE_TYPE ELSE 'REFUNDED_BUYER_FEE' END AS ENTRY_TYPE,BASIS_AMOUNT,
                    CASE WHEN FEE_MODEL='PERCENTAGE' THEN RATE ELSE NULL END AS RATE,
-                   AMOUNT,DESCRIPTION,CREATED_AT
-            FROM SELLER_ORDER_CHARGES
+                   CASE WHEN R.SNAPSHOT_ID IS NULL THEN AMOUNT ELSE 0 END AS AMOUNT,DESCRIPTION,CREATED_AT
+            FROM SELLER_ORDER_CHARGES C LEFT JOIN BUYER_FEE_REFUNDS R ON R.SNAPSHOT_ID=C.CHARGE_ID
             WHERE SELLER_ID=? ORDER BY CREATED_AT DESC FETCH FIRST 100 ROWS ONLY
             """, sellerId));
         List<Map<String, Object>> topups = jdbc.queryForList("""
@@ -78,6 +79,7 @@ public class SellerBillingSummaryService {
             SELECT ENTRY_ID,ENTRY_TYPE,AMOUNT,REFERENCE_ID,DESCRIPTION,CREATED_AT
             FROM SELLER_PREPAID_LEDGER WHERE SELLER_ID=? ORDER BY CREATED_AT DESC FETCH FIRST 50 ROWS ONLY
             """, sellerId);
+        var today = java.sql.Date.valueOf(LocalDate.now(ZoneId.of("Asia/Kolkata")));
         return Map.ofEntries(
                 Map.entry("sellerId", sellerId), Map.entry("currency", "INR"), Map.entry("prepaidBalance", prepaid),
                 Map.entry("prepaidReceived", prepaidReceived), Map.entry("prepaidCreditTotal", prepaidCreditTotal),
@@ -87,8 +89,11 @@ public class SellerBillingSummaryService {
                 Map.entry("grossDue", grossDue), Map.entry("orderCharges", charges), Map.entry("topups", topups),
                 Map.entry("prepaidLedger", credits), Map.entry("invoices", invoiceService.sellerInvoices(sellerId)),
                 Map.entry("platformFeeStatus", jdbc.queryForObject(
-                        "SELECT COUNT(*) FROM SELLER_PLATFORM_FEE_RULES WHERE SELLER_ID=? AND ACTIVE=1 AND EFFECTIVE_FROM<=?",
-                        Integer.class, sellerId, java.sql.Date.valueOf(LocalDate.now(ZoneId.of("Asia/Kolkata")))) > 0
+                        """
+                        SELECT COUNT(*) FROM BUYER_PLATFORM_FEE_RULES
+                         WHERE ACTIVE=1 AND APPROVED=1 AND SCOPE='PLATFORM' AND EFFECTIVE_FROM<=?
+                           AND (EFFECTIVE_TO IS NULL OR EFFECTIVE_TO>=?)
+                        """, Integer.class, today, today) > 0
                         ? "CONFIGURED" : "NOT_CONFIGURED"),
                 Map.entry("notice", "Delivery fees shown on customer orders are not seller charges. Only verified seller commercial ledger entries are included."));
     }

@@ -357,6 +357,11 @@ public class SellerDirectPaymentService {
         else throw new ApiException(HttpStatus.CONFLICT, "Invalid seller-funded refund transition");
         jdbc.update("UPDATE ORDER_SELLER_PAYMENTS SET REFUND_STATUS=?,REFUND_REFERENCE=?,REFUND_UPDATED_BY=?,REFUND_UPDATED_AT=?,UPDATED_AT=? WHERE PAYMENT_ID=?",
                 next, "COMPLETE".equals(normalized) ? reference.trim() : null, actor, LocalDateTime.now(), LocalDateTime.now(), paymentId);
+        if ("COMPLETED_BY_SELLER".equals(next)
+                && p.get("EXPECTED_AMOUNT") instanceof BigDecimal expected && expected.signum() > 0
+                && p.get("REFUND_AMOUNT") instanceof BigDecimal refunded && refunded.compareTo(expected) == 0) {
+            sellerCommercialLedgerService.reverseFullBuyerFee(String.valueOf(p.get("ORDER_ID")), sellerId);
+        }
         audit(paymentId, sellerId, null, actor, "SELLER", "REFUND_" + normalized, current, next, reason);
         return sellerPayments(sellerId).stream().filter(row -> paymentId.equals(row.get("paymentId"))).findFirst().orElse(Map.of());
     }

@@ -242,7 +242,7 @@ The following 291 operations were emitted by `scripts/cleanup-inventory-audit.mj
 | PUT | `/auth/me/addresses/{addressId}` | `AuthController.updateAddress` | See `AuthController` crosswalk; KEEP — no route removal proposed |
 | PUT | `/auth/me/addresses/{addressId}/default` | `AuthController.setDefaultAddress` | See `AuthController` crosswalk; KEEP — no route removal proposed |
 | POST | `/auth/logout` | `AuthController.logout` | See `AuthController` crosswalk; KEEP — no route removal proposed |
-| GET | `/buyers/platform-fee-quote` | `BuyerController.quotePlatformFee` | See `BuyerController` crosswalk; KEEP — no route removal proposed |
+| POST | `/buyers/orders/quote` | `BuyerController.quoteCheckout` | See `BuyerController` crosswalk; KEEP — no route removal proposed |
 | GET | `/buyers/delivery-estimate` | `BuyerController.getBuyerDeliveryEstimate` | See `BuyerController` crosswalk; KEEP — no route removal proposed |
 | GET | `/buyers/products/search` | `BuyerController.searchProducts` | See `BuyerController` crosswalk; KEEP — no route removal proposed |
 | POST | `/buyers/orders` | `BuyerController.placeOrder` | See `BuyerController` crosswalk; KEEP — no route removal proposed |

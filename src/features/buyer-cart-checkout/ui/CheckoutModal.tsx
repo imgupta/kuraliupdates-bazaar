@@ -17,11 +17,11 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useApp } from '../../../context/AppContext';
-import { buyerOrdersApi } from '../../../services/domains/buyerOrdersApi';
+import { buyerOrdersApi, type CheckoutQuote } from '../../../services/domains/buyerOrdersApi';
 import { buyerPaymentsApi } from '../../../services/domains/buyerPaymentsApi';
 import type { CartItem, Order } from '../../../types';
 import { getCheckoutDeliveryLocation } from '../../../entities/checkoutDeliveryLocation';
-import { buyNowDeliveryFee, checkoutItemSubtotal, checkoutPickupTotal, checkoutReferenceSavings, checkoutSellerIds, checkoutUnitPrice } from '../../../entities/checkoutPricing';
+import { checkoutSellerIds } from '../../../entities/checkoutPricing';
 import { Button, useDialogFocus } from '../../../shared/ui';
 
 interface CheckoutModalProps {
@@ -34,10 +34,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
   const { cart, cartCalculations, createOrder, user, updateCartQuantity } = useApp();
   const checkoutItems = items ?? cart;
   const isolatedBuyNow = items !== undefined;
-  const itemSubtotal = checkoutItemSubtotal(checkoutItems);
-  const displayedSubtotal = isolatedBuyNow ? itemSubtotal : cartCalculations.itemSubtotal;
-  const referenceSavings = checkoutReferenceSavings(checkoutItems);
-  const buyNowFee = buyNowDeliveryFee(checkoutItems, itemSubtotal);
+  const [storePickupEnabled, setStorePickupEnabled] = useState(false);
   const defaultAddress = user.savedAddresses?.find(address => address.isDefault) || user.savedAddresses?.[0];
   const [selectedAddressId, setSelectedAddressId] = useState(defaultAddress?.id || '');
   const selectedAddress = user.savedAddresses?.find(address => address.id === selectedAddressId) || defaultAddress;
@@ -49,7 +46,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
   useEffect(() => {
     let active = true;
     void buyerOrdersApi.getBuyerDeliveryEstimate()
-      .then(minutes => { if (active) setConfiguredDeliveryEta(minutes); })
+      .then(result => { if (active) { setConfiguredDeliveryEta(result.minutes); setStorePickupEnabled(result.storePickupEnabled); } })
       .catch(() => { if (active) setConfiguredDeliveryEta(null); });
     return () => { active = false; };
   }, []);
@@ -67,7 +64,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
   const [paymentOptions, setPaymentOptions] = useState<Record<string,{codEnabled:boolean;upiEnabled:boolean}>>({});
   const [paymentOptionsLoading, setPaymentOptionsLoading] = useState(false);
   const [paymentOptionsError, setPaymentOptionsError] = useState('');
-  const [quote, setQuote] = useState<{ key: string; fee: number; storePickupEnabled: boolean } | null>(null);
+  const [preview, setPreview] = useState<{ key: string; quote: CheckoutQuote } | null>(null);
+  const [priceError, setPriceError] = useState('');
+  const [refresh, setRefresh] = useState(0);
   const sellerIdsKey = checkoutSellerIds(checkoutItems).join('|');
   const checkoutSellerIdList = sellerIdsKey.split('|').filter(Boolean);
   useEffect(() => {
@@ -76,16 +75,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
     let active = true;
     setPaymentOptionsLoading(true);
     setPaymentOptionsError('');
-    setQuote(null);
     const options = Promise.all(sellerIds.map(async sellerId => ({
       sellerId, options: await buyerPaymentsApi.getPaymentOptions(sellerId),
     })));
-    void Promise.all([buyerOrdersApi.quoteBuyerPlatformFee(sellerIds.length), options]).then(([pricing, results]) => {
+    void options.then(results => {
       if (!active) return;
       const next: Record<string,{codEnabled:boolean;upiEnabled:boolean}> = {};
       results.forEach(({sellerId,options}) => { next[sellerId] = { codEnabled: options.codEnabled === true, upiEnabled: options.upiEnabled === true }; });
-      setQuote({ key: sellerIdsKey, ...pricing });
-      if (!pricing.storePickupEnabled) setFulfilmentMode('DELIVERY');
       setPaymentOptions(next);
       const codAvailable = sellerIds.every(id => next[id]?.codEnabled);
       const upiAvailable = sellerIds.every(id => next[id]?.upiEnabled);
@@ -101,17 +97,33 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
   const submitInFlightRef = useRef(false);
   const [checkoutStep, setCheckoutStep] = useState<'review' | 'payment'>('review');
   const [fulfilmentMode, setFulfilmentMode] = useState<'DELIVERY' | 'STORE_PICKUP'>('DELIVERY');
-  const displayedDeliveryFee = fulfilmentMode === 'STORE_PICKUP' ? 0 : isolatedBuyNow ? buyNowFee : cartCalculations.deliveryFee;
-  const displayedTotal = isolatedBuyNow ? itemSubtotal + displayedDeliveryFee : cartCalculations.finalTotal;
-  const pickupTotal = checkoutPickupTotal(isolatedBuyNow, itemSubtotal, cartCalculations);
-  const fee = quote?.key === sellerIdsKey ? quote.fee : null;
-  const subtotalWithDelivery = fulfilmentMode === 'STORE_PICKUP' ? pickupTotal : displayedTotal;
-  const payable = fee === null ? '—' : '₹' + (subtotalWithDelivery + fee).toFixed(2);
+  const key = JSON.stringify([fulfilmentMode, selectedAddress?.id, selectedAddress?.latitude, selectedAddress?.longitude,
+    checkoutItems.map(i => [i.product.id, i.product.sellerId, i.quantity, i.acceptedOfferId, i.negotiatedPrice]), refresh]);
+  useEffect(() => {
+    const controller = new AbortController();
+    setPreview(null);
+    setCheckoutStep('review');
+    setPriceError('');
+    const timer = window.setTimeout(async () => {
+      try {
+        const location = getCheckoutDeliveryLocation(selectedAddress, fulfilmentMode);
+        const quote = await buyerOrdersApi.quoteCheckout(checkoutItems, fulfilmentMode, location, controller.signal);
+        if (!controller.signal.aborted) setPreview({ key, quote });
+      } catch (error) {
+        if (!controller.signal.aborted) setPriceError(error instanceof Error ? error.message : 'Unable to verify prices.');
+      }
+    }, 200);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [key]);
+  const quote = preview?.key === key ? preview.quote : null;
+  const displayedDeliveryFee = quote?.deliveryFee;
+  const fee = quote?.buyerPlatformFee ?? null;
+  const payable = quote ? '₹' + quote.totalAmount.toFixed(2) : '—';
   const dialogRef = useDialogFocus(onClose);
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (fee === null || checkoutItems.length === 0 || isProcessing || submitInFlightRef.current) return;
+    if (!quote || checkoutItems.length === 0 || isProcessing || submitInFlightRef.current) return;
     if (checkoutStep === 'review') { setCheckoutStep('payment'); return; }
 
     submitInFlightRef.current = true;
@@ -126,7 +138,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
         : [selectedAddress?.addressLine1, selectedAddress?.landmark, selectedAddress?.formattedAddress, deliveryLocality, 'Kurali (Punjab)'].filter((value, index, values) => value && values.indexOf(value) === index).join(', ');
       const deliveryLocation = getCheckoutDeliveryLocation(selectedAddress, fulfilmentMode);
       const created = await createOrder({
-        expectedBuyerPlatformFee: fee,
+        expectedQuote: quote,
         buyerName,
         buyerPhone,
         deliveryAddress: fullAddress,
@@ -137,6 +149,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
         ...(isolatedBuyNow ? { items: checkoutItems } : {}),
       });
 
+      if (!created) setRefresh(value => value + 1);
       if (created) {
         confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
         onClose();
@@ -178,12 +191,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
           <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between text-xs">
             <span className="flex items-center gap-2 text-amber-900 font-bold">
               <Truck className="w-4 h-4 text-amber-600" />
-              {fulfilmentMode === 'STORE_PICKUP' ? 'Store pickup selected — no delivery charge' : displayedDeliveryFee === 0 ? 'FREE delivery qualified' : `Delivery charge: ₹${displayedDeliveryFee.toFixed(2)}`}
+              {fulfilmentMode === 'STORE_PICKUP' ? 'Store pickup selected — no delivery charge' : displayedDeliveryFee === undefined ? 'Delivery price pending' : displayedDeliveryFee === 0 ? 'FREE delivery qualified' : `Delivery charge: ₹${displayedDeliveryFee.toFixed(2)}`}
             </span>
             <span className="text-slate-600 font-semibold">{fulfilmentMode === 'STORE_PICKUP' ? 'Pickup timing confirmed by seller' : configuredDeliveryEta ? `Estimated delivery: ${configuredDeliveryEta} minutes` : 'Delivery timing confirmed after seller acceptance'}</span>
           </div>
 
-          {quote?.key === sellerIdsKey && quote.storePickupEnabled && (
+          {storePickupEnabled && (
             <section className="space-y-2">
               <h3 className="text-xs font-extrabold text-slate-400 uppercase tracking-wider">Fulfilment preference</h3>
               <div className="grid grid-cols-2 gap-3">
@@ -282,13 +295,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
           <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">Order review · {checkoutItems.reduce((total, item) => total + item.quantity, 0)} units across {checkoutItems.length} products</h3>
             {checkoutItems.map(item => {
-              const unitPrice = checkoutUnitPrice(item);
+              const lineTotal = quote?.itemTotals[item.product.id];
               const maxQuantity = Math.max(0, Number(item.product.stock) || 0);
               return (
                 <div key={item.product.id} className="flex items-center justify-between gap-3 text-xs">
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-bold text-slate-800">{item.product.title}</p>
-                    <p className="text-slate-500">{item.product.sellerName} · ₹{unitPrice.toFixed(2)} each</p>
+                    <p className="text-slate-500">{item.product.sellerName} · {lineTotal === undefined ? '—' : '₹' + (lineTotal / item.quantity).toFixed(2) + ' each'}</p>
                     <div className="mt-2">
                       {isolatedBuyNow ? <span className="text-slate-600 font-semibold">Qty {item.quantity}</span> : <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50">
                         <button type="button" aria-label={`Decrease quantity of ${item.product.title}`} disabled={item.quantity <= 1} onClick={() => updateCartQuantity(item.product.id, item.quantity - 1)} className="flex min-h-11 min-w-11 items-center justify-center text-slate-700 disabled:opacity-30"><Minus className="h-3 w-3" /></button>
@@ -297,7 +310,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
                       </div>}
                     </div>
                   </div>
-                  <span className="shrink-0 font-extrabold text-slate-900">₹{(unitPrice * item.quantity).toFixed(2)}</span>
+                  <span className="shrink-0 font-extrabold text-slate-900">{lineTotal === undefined ? '—' : '₹' + lineTotal.toFixed(2)}</span>
                 </div>
               );
             })}
@@ -308,34 +321,28 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
             <h4 className="font-bold text-slate-800">Your order total</h4>
             <div className="flex justify-between text-slate-600">
               <span>Items total · {checkoutItems.reduce((total, item) => total + item.quantity, 0)} units</span>
-              <span>₹{displayedSubtotal.toFixed(2)}</span>
+              <span>{quote ? '₹' + quote.subtotal.toFixed(2) : '—'}</span>
             </div>
-            {referenceSavings > 0 && (
-              <div className="flex justify-between text-emerald-700">
-                <span>Saved vs MRP <span className="text-[10px]">(already reflected in item prices)</span></span>
-                <span>−₹{referenceSavings.toFixed(2)}</span>
-              </div>
-            )}
-            {!isolatedBuyNow && cartCalculations.billDiscounts.map(discount => (
-              <div key={discount.sellerId} className="flex justify-between gap-3 text-emerald-700 font-medium">
-                <span className="min-w-0 truncate">{discount.sellerName} · {discount.description || 'Store discount'}</span>
-                <span className="shrink-0">−₹{discount.amount}</span>
-              </div>
-            ))}
-            {!isolatedBuyNow && cartCalculations.couponDiscount > 0 && (
-              <div className="flex justify-between text-emerald-600 font-medium">
-                <span>Coupon Discount</span>
-                <span>-₹{cartCalculations.couponDiscount}</span>
-              </div>
-            )}
+            {priceError && <div role="alert" className="text-rose-700">{priceError}
+              <button type="button" className="min-h-11 px-3 font-bold underline" onClick={() => setRefresh(value => value + 1)}>Retry</button>
+            </div>}
+            {!quote && !priceError && <p role="status">Checking store prices and delivery…</p>}
+            {quote && !isolatedBuyNow && (cartCalculations.couponDiscount > 0 || cartCalculations.billDiscounts?.length > 0)
+              && <p role="alert">Cart discounts have not been applied by the store. Review the confirmed total before paying.</p>}
             <div className="flex justify-between text-slate-600">
               <span>{fulfilmentMode === 'STORE_PICKUP' ? 'Store Pickup' : 'Delivery Fee'}</span>
-              <span>{fulfilmentMode === 'STORE_PICKUP' || displayedDeliveryFee === 0 ? 'FREE' : `₹${displayedDeliveryFee.toFixed(2)}`}</span>
+              <span>{displayedDeliveryFee === undefined ? '—' : displayedDeliveryFee === 0 ? 'FREE' : `₹${displayedDeliveryFee.toFixed(2)}`}</span>
             </div>
             <div className="flex justify-between gap-3 text-slate-600"><span>Product GST</span><span className="font-semibold">Not configured</span></div>
             <div className="flex justify-between gap-3 text-slate-600"><span>Buyer platform fee</span><span className="font-semibold">{fee === null ? '—' : '₹' + fee.toFixed(2)}</span></div>
             <div className="flex justify-between gap-3 text-slate-600"><span>GST on buyer services</span><span className="font-semibold">Not configured</span></div>
-            <p className="pt-1 text-[10px] leading-relaxed text-slate-500">Discounts are shown separately and are not deducted twice. Delivery or pickup is included in the total above. The amount may be split between sellers after checkout. GST and any platform service fee are added only when the applicable seller/KuraliUpdates rules are configured and approved; your saved order receipt shows the final persisted breakdown.</p>
+            <p className="pt-1 text-[10px] leading-relaxed text-slate-500">The total includes the fees shown here. Each store collects its own share directly. We check prices again when you place the order.</p>
+            {quote && checkoutSellerIdList.length > 1 && checkoutSellerIdList.map(id => (
+              <div key={id} className="flex justify-between gap-3">
+                <span>Pay {checkoutItems.find(item => item.product.sellerId === id)?.product.sellerName || 'store'}</span>
+                <span>₹{quote.sellerTotals[id].toFixed(2)}</span>
+              </div>
+            ))}
             <div className="pt-3 border-t border-slate-200 flex justify-between items-baseline font-extrabold text-sm text-slate-900">
               <span>Total payable</span>
               <span className="text-base text-amber-600 font-black">

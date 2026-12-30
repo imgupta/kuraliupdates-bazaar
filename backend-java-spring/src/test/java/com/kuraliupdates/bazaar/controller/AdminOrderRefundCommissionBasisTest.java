@@ -154,6 +154,7 @@ class AdminOrderRefundCommissionBasisTest {
             Map.of("transactionReference","provider-ref-1"));
 
         assertEquals("PROCESSED",result.get("status"));
+        verify(ledger, never()).reverseFullBuyerFee(anyString(),anyString());
         verify(ledger).reverseCommission(argThat(refund ->
             "order-1".equals(refund.get("ORDER_ID"))
             && "seller-1".equals(refund.get("SELLER_ID"))
@@ -172,5 +173,16 @@ class AdminOrderRefundCommissionBasisTest {
             Map.of("transactionReference","provider-ref-2"));
 
         verifyNoInteractions(ledger);
+    }
+
+    @Test
+    void processedFullRefundReversesTheSnapshottedBuyerFee() {
+        adminContext();
+        when(orders.findById("order-1")).thenReturn(Optional.of(order()));
+        when(jdbc.queryForMap(contains("COMMISSION_REFUND_BASIS"),any(Object[].class))).thenReturn(Map.of(
+            "AMOUNT",new BigDecimal("100.00"),"COMMISSION_REFUND_BASIS",new BigDecimal("90.00")));
+        when(jdbc.update(anyString(),any(Object[].class))).thenReturn(1);
+        controller.markRefundProcessed("order-1","refund-full", Map.of("transactionReference","provider-ref-full"));
+        verify(ledger).reverseFullBuyerFee("order-1", "seller-1");
     }
 }

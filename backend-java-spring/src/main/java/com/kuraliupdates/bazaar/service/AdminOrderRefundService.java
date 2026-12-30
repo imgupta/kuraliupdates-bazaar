@@ -170,6 +170,12 @@ public class AdminOrderRefundService {
             sellerCommercialLedgerService.reverseCommission(Map.of("ORDER_ID", orderId,
                     "SELLER_ID", order.getSeller().getSellerId(), "RETURN_AMOUNT", commissionBasis), refundId);
         }
+        if (refund.get("AMOUNT") instanceof BigDecimal amount && amount.signum() > 0
+                && amount.compareTo(order.getTotalAmount()) == 0) {
+            if (order.getSeller() == null)
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Order seller unavailable for buyer fee reconciliation.");
+            sellerCommercialLedgerService.reverseFullBuyerFee(orderId, order.getSeller().getSellerId());
+        }
         recordEvent(order, actor, "REFUND_PROCESSED", "Refund processed; provider reference " + reference);
         queueCustomerNotice(order, "REFUND_PROCESSED",
                 "A refund for order " + orderId + " has been marked processed. Reference: " + reference);

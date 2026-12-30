@@ -45,7 +45,7 @@ export const useOrderDeliveryOperations = ({
 
     let response: any;
     try {
-      response = await buyerOrdersApi.placeOrder(newOrder, orderData.expectedBuyerPlatformFee);
+      response = await buyerOrdersApi.placeOrder(newOrder, orderData.expectedQuote);
     } catch (error) {
       const checkoutError = error as Error & { correlationId?: string; status?: number | null };
       const reference = checkoutError.correlationId && checkoutError.correlationId !== 'network'

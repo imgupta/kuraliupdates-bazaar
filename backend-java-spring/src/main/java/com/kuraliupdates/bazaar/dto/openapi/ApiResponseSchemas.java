@@ -554,6 +554,7 @@ public final class ApiResponseSchemas {
         @Schema(description = "Original order payment method") public String paymentMethod;
         @Schema(description = "Value removed for unavailable items") public BigDecimal itemValueRemoved;
         @Schema(description = "Delivery fee refund amount") public BigDecimal deliveryFeeRefund;
+        @Schema(description = "Refund of the original buyer platform fee for this adjustment") public BigDecimal buyerPlatformFeeRefund;
         @Schema(description = "Total external refund amount") public BigDecimal refundAmount;
         @Schema(description = "Adjusted order total after item removal") public BigDecimal adjustedTotalAmount;
         @Schema(description = "UPI, GPAY or BANK destination type") public String destinationType;
@@ -984,6 +985,7 @@ public final class ApiResponseSchemas {
     @Schema(name = "BuyerDeliveryEstimateResult")
     public static class BuyerDeliveryEstimateResult {
         @Schema(description = "Configured estimate in minutes; zero when unconfigured") public Integer estimatedDeliveryMins;
+        @Schema(description = "Whether store pickup is enabled") public Boolean storePickupEnabled;
     }
 
     @Schema(name = "DeliveryRouteSummary")
@@ -1053,6 +1055,7 @@ public final class ApiResponseSchemas {
         @Schema(description = "payment method in the buyer order adjustment view response") public String paymentMethod;
         @Schema(description = "item value removed in the buyer order adjustment view response") public BigDecimal itemValueRemoved;
         @Schema(description = "delivery fee refund in the buyer order adjustment view response") public BigDecimal deliveryFeeRefund;
+        @Schema(description = "Refund of the original buyer platform fee for this adjustment") public BigDecimal buyerPlatformFeeRefund;
         @Schema(description = "refund amount in the buyer order adjustment view response") public BigDecimal refundAmount;
         @Schema(description = "adjusted total amount in the buyer order adjustment view response") public BigDecimal adjustedTotalAmount;
         @Schema(description = "destination masked in the buyer order adjustment view response") public String destinationMasked;
@@ -1855,6 +1858,8 @@ public final class ApiResponseSchemas {
         @Schema(name = "kuRevenueRecognizedFromSellerCharges", description = "kuRevenueRecognizedFromSellerCharges returned by the service") public BigDecimal kuRevenueRecognizedFromSellerCharges;
         @Schema(name = "buyerDeliveryFees", description = "buyerDeliveryFees returned by the service") public BigDecimal buyerDeliveryFees;
         @Schema(name = "buyerPlatformFees", description = "buyerPlatformFees returned by the service") public BigDecimal buyerPlatformFees;
+        @Schema(description = "Accrued buyer fee remittances") public BigDecimal buyerFeeRemittanceAccrued;
+        @Schema(description = "Reversed buyer fee remittances") public BigDecimal buyerFeeRemittanceReversed;
         @Schema(name = "buyerPlatformFeeRecognition", description = "buyerPlatformFeeRecognition returned by the service") public String buyerPlatformFeeRecognition;
         @Schema(name = "deliveryRevenueRecognition", description = "deliveryRevenueRecognition returned by the service") public String deliveryRevenueRecognition;
         @Schema(name = "taxAssessment", description = "taxAssessment returned by the service") public String taxAssessment;

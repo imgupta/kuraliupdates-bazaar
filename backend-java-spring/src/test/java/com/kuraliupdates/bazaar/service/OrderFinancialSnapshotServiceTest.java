@@ -34,6 +34,8 @@ class OrderFinancialSnapshotServiceTest {
 
         service.capture(order);
 
+        verify(jdbc, never()).queryForList(contains("FROM SELLER_PLATFORM_FEE_RULES"), any(Object[].class));
+        verify(jdbc).update(contains("'BUYER_FEE_V1'"), any(Object[].class));
         verify(jdbc, times(5)).update(anyString(), any(Object[].class));
     }
 

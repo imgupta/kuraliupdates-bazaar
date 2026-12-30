@@ -42,10 +42,16 @@ public class SellerFinancialReportService {
             """, start, endExclusive);
 
         Map<String,Object> sellerFees = jdbc.queryForMap("""
-            SELECT NVL(SUM(AMOUNT),0) SELLER_PLATFORM_FEE_CHARGES,
-                   COUNT(*) SELLER_PLATFORM_FEE_ROWS
-            FROM SELLER_ORDER_CHARGES WHERE CREATED_AT>=? AND CREATED_AT<?
-            """, start, endExclusive);
+            SELECT A.SELLER_PLATFORM_FEE_CHARGES,A.BUYER_FEE_ACCRUED,R.BUYER_FEE_REVERSED
+              FROM (SELECT NVL(SUM(CASE WHEN F.SNAPSHOT_ID IS NULL THEN C.AMOUNT ELSE 0 END),0) SELLER_PLATFORM_FEE_CHARGES,
+                           NVL(SUM(CASE WHEN F.SNAPSHOT_ID IS NOT NULL THEN C.AMOUNT ELSE 0 END),0) BUYER_FEE_ACCRUED
+                      FROM SELLER_ORDER_CHARGES C
+                      LEFT JOIN ORDER_FINANCIAL_SNAPSHOTS F ON F.SNAPSHOT_ID=C.CHARGE_ID
+                     WHERE C.CREATED_AT>=? AND C.CREATED_AT<?) A
+              CROSS JOIN (SELECT NVL(SUM(B.AMOUNT),0) BUYER_FEE_REVERSED
+                            FROM BUYER_FEE_REFUNDS RF JOIN SELLER_ORDER_CHARGES B ON B.CHARGE_ID=RF.SNAPSHOT_ID
+                           WHERE RF.CONFIRMED_AT>=? AND RF.CONFIRMED_AT<?) R
+            """, start, endExclusive, start, endExclusive);
 
         List<Map<String,Object>> taxComponents = jdbc.queryForList("""
             SELECT C.COMPONENT_TYPE,
@@ -140,6 +146,9 @@ public class SellerFinancialReportService {
         result.put("kuRevenueRecognizedFromSellerCharges", commission.add(platform));
         result.put("buyerDeliveryFees", money(orders.get("BUYER_DELIVERY_FEES")));
         result.put("buyerPlatformFees", money(orders.get("BUYER_PLATFORM_FEES")));
+        // Liability movements are distinct from buyer order totals and statutory revenue.
+        result.put("buyerFeeRemittanceAccrued", money(sellerFees.get("BUYER_FEE_ACCRUED")));
+        result.put("buyerFeeRemittanceReversed", money(sellerFees.get("BUYER_FEE_REVERSED")));
         result.put("buyerPlatformFeeRecognition", "UNRESOLVED_PENDING_SUPPLIER_AND_TAX_CLASSIFICATION");
         result.put("deliveryRevenueRecognition", "UNRESOLVED_PENDING_SIGNED_DELIVERY_MODEL");
         result.put("taxAssessment", number(orders.get("ORDER_COUNT")) == 0 ? "NO_ORDER_DATA"

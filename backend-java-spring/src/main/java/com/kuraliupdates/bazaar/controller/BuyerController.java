@@ -1,5 +1,6 @@
 package com.kuraliupdates.bazaar.controller;
 
+import com.kuraliupdates.bazaar.dto.order.CheckoutQuote;
 import com.kuraliupdates.bazaar.dto.order.OrderResponse;
 import com.kuraliupdates.bazaar.dto.order.OrderPlacementResponse;
 import com.kuraliupdates.bazaar.dto.order.PlaceOrderRequest;
@@ -38,17 +39,14 @@ public class BuyerController {
     private final com.kuraliupdates.bazaar.service.DeliveryConfigurationService deliveryConfigurationService;
     private final com.kuraliupdates.bazaar.service.E2eRunTagging e2eRunTagging;
 
-    public record FeeQuote(@io.swagger.v3.oas.annotations.media.Schema(description = "Total buyer fee for all seller orders in INR")
-                           java.math.BigDecimal buyerPlatformFee,
-                           @io.swagger.v3.oas.annotations.media.Schema(description = "Whether checkout accepts store pickup")
-                           boolean storePickupEnabled) {}
+    private final com.kuraliupdates.bazaar.service.CheckoutQuoteService checkoutQuotes;
 
-    @GetMapping("/platform-fee-quote")
-    @Operation(summary = "Quote the buyer platform fee across seller orders")
-    public ResponseEntity<FeeQuote> quotePlatformFee(@RequestParam int sellerCount, Authentication authentication) {
-        requireBuyer(authentication);
+    @PostMapping("/orders/quote")
+    @Operation(summary = "Preview seller-direct totals without reserving stock or creating orders")
+    public ResponseEntity<CheckoutQuote> quoteCheckout(@Valid @RequestBody CheckoutQuote.Request request, Authentication authentication) {
+        UserEntity buyer = requireBuyer(authentication);
         return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
-                .body(new FeeQuote(orderService.quoteBuyerPlatformFee(sellerCount), deliveryConfigurationService.isStorePickupEnabled()));
+                .body(checkoutQuotes.preview(request, buyer));
     }
 
     @GetMapping("/delivery-estimate")
@@ -57,7 +55,8 @@ public class BuyerController {
     public ResponseEntity<java.util.Map<String, Object>> getBuyerDeliveryEstimate(Authentication authentication) {
         requireBuyer(authentication);
         return ResponseEntity.ok(java.util.Map.of("estimatedDeliveryMins",
-                java.util.Optional.ofNullable(deliveryConfigurationService.estimatedDeliveryMins()).orElse(0)));
+                java.util.Optional.ofNullable(deliveryConfigurationService.estimatedDeliveryMins()).orElse(0),
+                "storePickupEnabled", deliveryConfigurationService.isStorePickupEnabled()));
     }
 
     @GetMapping("/products/search")

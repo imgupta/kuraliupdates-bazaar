@@ -48,12 +48,12 @@ class OrderServiceTest {
     @InjectMocks private OrderService orderService;
 
     @Test
-    void quoteUsesOneConfiguredFeePerSellerOrderAndRejectsInvalidCounts() {
+    void quoteBlocksAmbiguousMultiStoreFeesAndRejectsInvalidCounts() {
         when(deliveryConfigurationService.maxSellersPerBatch()).thenReturn(2);
         assertEquals(BigDecimal.ZERO, orderService.quoteBuyerPlatformFee(2));
         when(orderFinancialSnapshotService.buyerPlatformFee()).thenReturn(new BigDecimal("2.00"));
         assertEquals(new BigDecimal("2.00"), orderService.quoteBuyerPlatformFee(1));
-        assertEquals(new BigDecimal("4.00"), orderService.quoteBuyerPlatformFee(2));
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ApiException.class, () -> orderService.quoteBuyerPlatformFee(2)).getStatus());
         assertThrows(ApiException.class, () -> orderService.quoteBuyerPlatformFee(3));
     }
 
@@ -696,7 +696,7 @@ class OrderServiceTest {
     private MultiSellerCheckoutRequest multiSellerRequest(String paymentMethod, String fulfilmentMode,
                                                            List<OrderItemRequest> items) {
         return new MultiSellerCheckoutRequest("Synthetic Test Address", "Kurali", paymentMethod,
-                fulfilmentMode, BigDecimal.ZERO, 30.0, 76.5, "synthetic-place", items, BigDecimal.ZERO);
+                fulfilmentMode, BigDecimal.ZERO, 30.0, 76.5, "synthetic-place", items, BigDecimal.ZERO, null);
     }
 
     private UserEntity buyer() {
@@ -716,6 +716,6 @@ class OrderServiceTest {
         return new PlaceOrderRequest("Synthetic Buyer", "9876543210", "buyer@example.test",
                 "Synthetic Test Address", "Kurali", "SELLER-1", BigDecimal.valueOf(200),
                 BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.valueOf(200),
-                paymentMethod, null, 30.0, 76.5, "synthetic-place", items, BigDecimal.ZERO);
+                paymentMethod, null, 30.0, 76.5, "synthetic-place", items, BigDecimal.ZERO, null);
     }
 }

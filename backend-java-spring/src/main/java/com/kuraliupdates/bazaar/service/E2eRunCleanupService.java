@@ -34,6 +34,9 @@ public class E2eRunCleanupService {
                            OR (UPPER(NVL(o.STATUS, 'UNKNOWN')) LIKE '%CANCEL%'
                                AND (UPPER(NVL(o.PAYMENT_STATUS, 'UNKNOWN')) <> 'PENDING_COD'
                                     OR UPPER(NVL(o.FULFILMENT_STATUS, 'UNKNOWN')) <> 'CANCELLED')))
+                       OR EXISTS (SELECT 1 FROM SELLER_BILLING_INVOICE_LINES il WHERE il.ORDER_ID=o.ORDER_ID)
+                       OR EXISTS (SELECT 1 FROM BUYER_FEE_REFUNDS r JOIN ORDER_FINANCIAL_SNAPSHOTS f
+                                  ON f.SNAPSHOT_ID=r.SNAPSHOT_ID WHERE f.ORDER_ID=o.ORDER_ID AND r.CREDIT_NOTE_ID IS NOT NULL)
                        OR EXISTS (SELECT 1 FROM ORDER_ITEMS oi
                                   WHERE oi.ORDER_ID = o.ORDER_ID
                                     AND (oi.PRODUCT_ID NOT LIKE 'E2E-%' OR oi.QUANTITY <= 0
@@ -140,6 +143,22 @@ public class E2eRunCleanupService {
                   AND EXISTS (SELECT 1 FROM ORDER_ITEMS oi JOIN ORDERS o ON o.ORDER_ID = oi.ORDER_ID
                               WHERE o.E2E_RUN_ID = ? AND oi.PRODUCT_ID = p.PRODUCT_ID)
                 """, runId, runId, runId);
+        // Only new, unbilled synthetic buyer-fee entries may be removed. A credit
+        // note or billed source blocks cleanup, including if issued after preflight.
+        jdbc.update("""
+                DELETE /*+ NO_PARALLEL */ FROM BUYER_FEE_REFUNDS R
+                 WHERE R.CREDIT_NOTE_ID IS NULL AND R.SNAPSHOT_ID IN (
+                    SELECT F.SNAPSHOT_ID FROM ORDER_FINANCIAL_SNAPSHOTS F JOIN ORDERS O ON O.ORDER_ID=F.ORDER_ID
+                     WHERE O.E2E_RUN_ID=? AND F.RULE_SET_VERSION='BUYER_FEE_V1'
+                       AND NOT EXISTS (SELECT 1 FROM SELLER_BILLING_INVOICE_LINES L WHERE L.SOURCE_ID=F.SNAPSHOT_ID))
+                """, runId);
+        jdbc.update("""
+                DELETE /*+ NO_PARALLEL */ FROM SELLER_ORDER_CHARGES C
+                 WHERE C.CHARGE_TYPE='PLATFORM_FEE' AND C.CHARGE_ID IN (
+                    SELECT F.SNAPSHOT_ID FROM ORDER_FINANCIAL_SNAPSHOTS F JOIN ORDERS O ON O.ORDER_ID=F.ORDER_ID
+                     WHERE O.E2E_RUN_ID=? AND F.RULE_SET_VERSION='BUYER_FEE_V1' AND F.ORDER_ID=C.ORDER_ID
+                       AND NOT EXISTS (SELECT 1 FROM SELLER_BILLING_INVOICE_LINES L WHERE L.SOURCE_ID=F.SNAPSHOT_ID))
+                """, runId);
         // Financial snapshots/components are immutable for real orders. The
         // database trigger permits deletion only while the owning order is explicitly
         // tagged to this already-validated synthetic E2E run.
