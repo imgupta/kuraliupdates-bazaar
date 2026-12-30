@@ -10,4 +10,11 @@ describe('cookie-backed registration contract', () => {
       expect(source).toMatch(/!response\.success\s*\|\|\s*!response\.user/);
     });
   }
+
+  it('uses the cookie session for seller onboarding status during resume login', () => {
+    const source = readFileSync(new URL('../src/components/Auth/SellerRegistrationWizard.tsx', import.meta.url), 'utf8');
+    expect(source).toContain("const sessionToken = response.token || '__COOKIE_SESSION__'");
+    expect(source).toContain("getOnboardingStatus(sessionToken, 'SELLER')");
+    expect(source).toContain('token: sessionToken, serverUser: response.user');
+  });
 });
