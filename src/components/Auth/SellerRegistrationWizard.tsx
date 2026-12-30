@@ -301,11 +301,12 @@ export const SellerRegistrationWizard: React.FC = () => {
         mode: 'LOGIN', identifier: email.trim().toLowerCase(),
         otp: otp.replace(/\\D/g, ''), type: 'EMAIL', role: 'SELLER',
       });
-      if (!response.success || !response.token || !response.user) throw new Error(response.message || 'OTP verification failed');
-      const approval = await authApi.getOnboardingStatus(response.token, 'SELLER');
+      if (!response.success || !response.user) throw new Error(response.message || 'OTP verification failed');
+      const sessionToken = response.token || '__COOKIE_SESSION__';
+      const approval = await authApi.getOnboardingStatus(sessionToken, 'SELLER');
       const result = loginWithOtp({
         identifier: email.trim().toLowerCase(), email: email.trim().toLowerCase(),
-        token: response.token, serverUser: response.user,
+        token: sessionToken, serverUser: response.user,
       });
       showToast(result.message, 'success');
       const existingSeller = await sellerApi.getCurrentSeller();
