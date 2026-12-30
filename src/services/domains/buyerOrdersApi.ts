@@ -37,9 +37,18 @@ export const buyerOrdersApi = {
     return Number.isInteger(minutes) && minutes > 0 ? minutes : null;
   },
 
-  async placeOrder(order: Partial<Order>): Promise<BuyerCheckoutResponse> {
+  async quoteBuyerPlatformFee(sellerCount: number): Promise<{ fee: number; storePickupEnabled: boolean }> {
+    const response = await fetch(`${API_BASE_URL}/buyers/platform-fee-quote?sellerCount=${sellerCount}`, { cache: 'no-store' });
+    const quote = response.ok ? await response.json() : null;
+    const fee = quote?.buyerPlatformFee;
+    if (!Number.isFinite(fee) || fee < 0) throw new Error('Unable to verify the platform fee. Reopen checkout to retry.');
+    return { fee, storePickupEnabled: quote.storePickupEnabled === true };
+  },
+
+  async placeOrder(order: Partial<Order>, expectedBuyerPlatformFee?: number): Promise<BuyerCheckoutResponse> {
     const sellerCount = new Set((order.items || []).map(item => item.product.sellerId)).size;
-    const endpoint = sellerCount > 1 ? '/buyers/orders/checkout' : '/buyers/orders';
+    const grouped = sellerCount > 1 || order.fulfilmentMode === 'STORE_PICKUP';
+    const endpoint = grouped ? '/buyers/orders/checkout' : '/buyers/orders';
     const items = (order.items || []).map(item => ({
       productId: item.product.id,
       quantity: item.quantity,
@@ -75,8 +84,10 @@ export const buyerOrdersApi = {
       deliveryPlaceId: order.deliveryPlaceId,
       items,
     };
-    const requestBody = JSON.stringify(sellerCount > 1 ? multiSellerPayload : singleSellerPayload);
-    const fingerprintSource = `${endpoint}|${requestBody}`;
+    const payload = grouped ? multiSellerPayload : singleSellerPayload;
+    const requestBody = JSON.stringify({ ...payload, expectedBuyerPlatformFee });
+    // A lost response and a refreshed quote still refer to the same checkout attempt.
+    const fingerprintSource = `${endpoint}|${JSON.stringify(payload)}`;
     let fingerprint = 2166136261;
     for (let i = 0; i < fingerprintSource.length; i++) fingerprint = Math.imul(fingerprint ^ fingerprintSource.charCodeAt(i), 16777619);
     const storageKey = `ku-checkout-idem:${(fingerprint >>> 0).toString(16)}`;

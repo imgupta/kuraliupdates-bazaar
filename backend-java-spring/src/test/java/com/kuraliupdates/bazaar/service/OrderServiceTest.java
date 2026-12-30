@@ -47,9 +47,19 @@ class OrderServiceTest {
     @Mock private OrderFinancialSnapshotService orderFinancialSnapshotService;
     @InjectMocks private OrderService orderService;
 
+    @Test
+    void quoteUsesOneConfiguredFeePerSellerOrderAndRejectsInvalidCounts() {
+        when(deliveryConfigurationService.maxSellersPerBatch()).thenReturn(2);
+        assertEquals(BigDecimal.ZERO, orderService.quoteBuyerPlatformFee(2));
+        when(orderFinancialSnapshotService.buyerPlatformFee()).thenReturn(new BigDecimal("2.00"));
+        assertEquals(new BigDecimal("2.00"), orderService.quoteBuyerPlatformFee(1));
+        assertEquals(new BigDecimal("4.00"), orderService.quoteBuyerPlatformFee(2));
+        assertThrows(ApiException.class, () -> orderService.quoteBuyerPlatformFee(3));
+    }
+
     @BeforeEach
     void configureDeliveryPolicyDefaults() {
-        lenient().when(orderFinancialSnapshotService.buyerPlatformFee(any(OrderEntity.class))).thenReturn(BigDecimal.ZERO);
+        lenient().when(orderFinancialSnapshotService.buyerPlatformFee()).thenReturn(BigDecimal.ZERO);
         lenient().when(deliveryConfigurationService.nearbyRadiusKm()).thenReturn(BigDecimal.valueOf(5));
         lenient().when(deliveryConfigurationService.maxRouteKm()).thenReturn(BigDecimal.valueOf(8));
         lenient().when(deliveryConfigurationService.estimatedDeliveryMins()).thenReturn(0);
@@ -276,6 +286,24 @@ class OrderServiceTest {
         assertEquals("CANCELLED", active.getStatus());
         verify(productRepository, never()).findLockedByProductId("P-OLD");
         verify(productRepository).findLockedByProductId("P-NEW");
+    }
+
+    @Test
+    void rejectsStaleQuoteBeforeSnapshotAndPayment() {
+        SellerEntity seller = seller();
+        ProductEntity product = ProductEntity.builder().productId("P-1").seller(seller)
+                .title("Synthetic Test Product").sellerPrice(BigDecimal.valueOf(20))
+                .additionalDiscountPercent(BigDecimal.ZERO).stock(5).build();
+        when(productRepository.findLockedByProductId("P-1")).thenReturn(Optional.of(product));
+        when(sellerRepository.findById("SELLER-1")).thenReturn(Optional.of(seller));
+        when(orderRepository.saveAndFlush(any(OrderEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        when(orderFinancialSnapshotService.buyerPlatformFee()).thenReturn(new BigDecimal("2.00"));
+        var error = assertThrows(ApiException.class, () -> orderService.placeOrder(
+                request("COD", List.of(new OrderItemRequest("P-1", 2, null))), buyer()));
+        assertTrue(error.getMessage().contains("Platform fee changed"));
+        verify(orderFinancialSnapshotService, never()).capture(any(), any());
+        verify(sellerDirectPaymentService, never()).createForOrder(any(), any());
     }
 
     @Test
@@ -668,7 +696,7 @@ class OrderServiceTest {
     private MultiSellerCheckoutRequest multiSellerRequest(String paymentMethod, String fulfilmentMode,
                                                            List<OrderItemRequest> items) {
         return new MultiSellerCheckoutRequest("Synthetic Test Address", "Kurali", paymentMethod,
-                fulfilmentMode, BigDecimal.ZERO, 30.0, 76.5, "synthetic-place", items);
+                fulfilmentMode, BigDecimal.ZERO, 30.0, 76.5, "synthetic-place", items, BigDecimal.ZERO);
     }
 
     private UserEntity buyer() {
@@ -688,6 +716,6 @@ class OrderServiceTest {
         return new PlaceOrderRequest("Synthetic Buyer", "9876543210", "buyer@example.test",
                 "Synthetic Test Address", "Kurali", "SELLER-1", BigDecimal.valueOf(200),
                 BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.valueOf(200),
-                paymentMethod, null, 30.0, 76.5, "synthetic-place", items);
+                paymentMethod, null, 30.0, 76.5, "synthetic-place", items, BigDecimal.ZERO);
     }
 }

@@ -33,6 +33,26 @@ class AdminFinancialConfigurationServiceTest {
     @InjectMocks private AdminFinancialConfigurationService service;
 
     @Test
+    void activationRequiresApprovedExplicitBasisAndWritesEvidenceOnce() {
+        when(actor.getPrincipal()).thenReturn(UserEntity.builder().userId("admin-test").role("ADMIN").build());
+        Map<String,Object> rule = new java.util.HashMap<>(Map.of("RULE_ID","r","SCOPE","PLATFORM",
+                "APPROVED",0,"ACTIVE",0,"FEE_MODEL","FIXED","FEE_BASIS","CONTRACT_DEFINED"));
+        when(jdbc.queryForList(contains("FOR UPDATE"))).thenReturn(List.of(rule));
+        assertThrows(ApiException.class, () -> service.setBuyerFeeActive("r",true,"review","ref",actor));
+        rule.put("APPROVED",1);
+        assertThrows(ApiException.class, () -> service.setBuyerFeeActive("r",true,"review","ref",actor));
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "buyerFeeActivationEnabled", true);
+        assertThrows(ApiException.class, () -> service.setBuyerFeeActive("r",true,"review","ref",actor));
+        rule.put("FEE_BASIS","FIXED_PER_ORDER");
+        assertEquals(true, service.setBuyerFeeActive("r",true,"review","ref",actor).get("active"));
+        rule.put("ACTIVE",1);
+        assertEquals(true, service.setBuyerFeeActive("r",true,"review","ref",actor).get("idempotentReplay"));
+        verify(jdbc).update(contains("INSERT INTO FINANCIAL_CONFIGURATION_AUDIT"), anyString(),
+                eq("BUYER_PLATFORM_FEE"),eq("r"),eq("ACTIVATED"),eq("admin-test"),eq("review"),eq("ref"),
+                anyString(),any(java.time.LocalDateTime.class));
+    }
+
+    @Test
     void deliveryCommissionRequestParsingAndAuditAreOwnedByTheService() {
         when(actor.getPrincipal()).thenReturn(UserEntity.builder().userId("admin-test").email("admin@example.test").role("ADMIN").build());
         when(jdbc.update(contains("UPDATE DELIVERY_CONFIGURATION"), any(Object[].class))).thenReturn(1);

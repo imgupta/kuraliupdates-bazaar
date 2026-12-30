@@ -38,6 +38,19 @@ public class BuyerController {
     private final com.kuraliupdates.bazaar.service.DeliveryConfigurationService deliveryConfigurationService;
     private final com.kuraliupdates.bazaar.service.E2eRunTagging e2eRunTagging;
 
+    public record FeeQuote(@io.swagger.v3.oas.annotations.media.Schema(description = "Total buyer fee for all seller orders in INR")
+                           java.math.BigDecimal buyerPlatformFee,
+                           @io.swagger.v3.oas.annotations.media.Schema(description = "Whether checkout accepts store pickup")
+                           boolean storePickupEnabled) {}
+
+    @GetMapping("/platform-fee-quote")
+    @Operation(summary = "Quote the buyer platform fee across seller orders")
+    public ResponseEntity<FeeQuote> quotePlatformFee(@RequestParam int sellerCount, Authentication authentication) {
+        requireBuyer(authentication);
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(new FeeQuote(orderService.quoteBuyerPlatformFee(sellerCount), deliveryConfigurationService.isStorePickupEnabled()));
+    }
+
     @GetMapping("/delivery-estimate")
     @Operation(summary = "Get the configured buyer delivery estimate; null means no ETA promise is configured")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.BuyerDeliveryEstimateResult.class)))

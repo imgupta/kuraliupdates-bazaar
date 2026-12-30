@@ -86,3 +86,11 @@ See [API](API.md), [Database](DATABASE.md), [Seller operations](SELLER-OPERATION
 ### What must not be claimed
 
 No live Oracle row counts, historical snapshot coverage, actual bank settlement, seller payment confirmation, GST/CA approval, statutory invoice issuance, external email delivery or production financial correctness was verified by this repository source review.
+
+## PR 527 staging candidate — fixed buyer fees
+
+Approval remains distinct from activation. V79 expands the V69 audit action check only for buyer-fee activation and deactivation and preserves the append-only trigger. No rule is seeded or activated. Validate on an isolated Oracle copy before rollout, including historical constraints, new events, duplicate activation, changed quotes and seller-direct reconciliation. For rollback deactivate via the audited action before reverting code. Retain the expanded audit check and history.
+
+Only explicit FIXED_PER_ORDER rules can be enabled. The candidate treats each seller-owned order as one unit, captures one identical fee per seller order, and quotes the combined amount before placement. No percentage, contract-defined or tax basis is inferred. Verify the commercial unit for multi-store baskets, disclosures, invoice classification, refunds and seller remittance before enabling any rule. No change to custody or seller-side charging.
+
+The staging candidate defaults `ku.buyer-fee.activation-enabled` to false. Keep it disabled. The admin API exposes `buyerFixedFeeActivationEnabled`, and deactivation remains available. This does not erase pre-existing active rules. Inspect current Oracle rows before any deployment. SellerCommercialLedgerService still recognizes legacy seller fees, SellerFinancialReportService flags unresolved buyer fee recognition and SellerOrderAdjustmentService groups the final residual with delivery refunds. Prove separate buyer liability, no double charging and full correctly classified refunds before enabling. If V79 stops after adding its named check, inspect both constraints before recovery. Never assume a same-named check has the approved definition.

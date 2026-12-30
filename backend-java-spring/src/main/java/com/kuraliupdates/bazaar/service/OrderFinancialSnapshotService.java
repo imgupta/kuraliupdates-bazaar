@@ -27,20 +27,21 @@ import java.util.UUID;
 public class OrderFinancialSnapshotService {
     private final JdbcTemplate jdbc;
 
-    public BigDecimal buyerPlatformFee(OrderEntity order) {
-        Date date = Date.valueOf(order.getPlacedAt() == null ? LocalDate.now(ZoneId.of("Asia/Kolkata")) : order.getPlacedAt().toLocalDate());
-        var rules = jdbc.queryForList("SELECT FEE_MODEL,FEE_VALUE,FEE_BASIS FROM BUYER_PLATFORM_FEE_RULES WHERE ACTIVE=1 AND APPROVED=1 AND SCOPE='PLATFORM' AND EFFECTIVE_FROM<=? AND (EFFECTIVE_TO IS NULL OR EFFECTIVE_TO>=?) ORDER BY EFFECTIVE_FROM DESC FETCH FIRST 1 ROW ONLY",date,date);
+    /** Only explicit per-order fixed amounts have an unambiguous pre-checkout basis. */
+    public BigDecimal buyerPlatformFee() {
+        Date today = Date.valueOf(LocalDate.now(ZoneId.of("Asia/Kolkata")));
+        var rules = jdbc.queryForList("""
+                SELECT FEE_MODEL,FEE_VALUE,FEE_BASIS FROM BUYER_PLATFORM_FEE_RULES
+                WHERE ACTIVE=1 AND APPROVED=1 AND SCOPE='PLATFORM'
+                  AND EFFECTIVE_FROM<=? AND (EFFECTIVE_TO IS NULL OR EFFECTIVE_TO>=?)
+                """, today, today);
         if (rules.isEmpty()) return BigDecimal.ZERO;
-        var rule = rules.get(0);
-        BigDecimal value = new BigDecimal(rule.get("FEE_VALUE").toString());
-        if ("FIXED".equals(rule.get("FEE_MODEL"))) return value.setScale(2, java.math.RoundingMode.HALF_UP);
-        BigDecimal basis = switch (String.valueOf(rule.get("FEE_BASIS"))) {
-            case "PRODUCT_GROSS_VALUE" -> order.getSubtotal();
-            case "PRODUCT_TAXABLE_VALUE", "CONTRACT_DEFINED" -> order.getSubtotal().subtract(order.getBillDiscountAmount() == null ? BigDecimal.ZERO : order.getBillDiscountAmount()).subtract(order.getCouponDiscountAmount() == null ? BigDecimal.ZERO : order.getCouponDiscountAmount());
-            case "ORDER_PAYABLE" -> order.getTotalAmount();
-            default -> throw new IllegalStateException("Unsupported percentage platform fee basis");
-        };
-        return basis.multiply(value).divide(BigDecimal.valueOf(100),2,java.math.RoundingMode.HALF_UP);
+        var rule = rules.getFirst();
+        if (rules.size() != 1 || !"FIXED".equals(rule.get("FEE_MODEL"))
+                || !"FIXED_PER_ORDER".equals(rule.get("FEE_BASIS"))) {
+            throw new IllegalStateException("Buyer fee requires one approved fixed per-order rule");
+        }
+        return new BigDecimal(rule.get("FEE_VALUE").toString()).setScale(2, java.math.RoundingMode.HALF_UP);
     }
 
     @Transactional

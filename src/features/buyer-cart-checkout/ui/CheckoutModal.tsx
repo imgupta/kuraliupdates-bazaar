@@ -67,6 +67,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
   const [paymentOptions, setPaymentOptions] = useState<Record<string,{codEnabled:boolean;upiEnabled:boolean}>>({});
   const [paymentOptionsLoading, setPaymentOptionsLoading] = useState(false);
   const [paymentOptionsError, setPaymentOptionsError] = useState('');
+  const [quote, setQuote] = useState<{ key: string; fee: number; storePickupEnabled: boolean } | null>(null);
   const sellerIdsKey = checkoutSellerIds(checkoutItems).join('|');
   const checkoutSellerIdList = sellerIdsKey.split('|').filter(Boolean);
   useEffect(() => {
@@ -75,12 +76,16 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
     let active = true;
     setPaymentOptionsLoading(true);
     setPaymentOptionsError('');
-    void Promise.all(sellerIds.map(async sellerId => ({
+    setQuote(null);
+    const options = Promise.all(sellerIds.map(async sellerId => ({
       sellerId, options: await buyerPaymentsApi.getPaymentOptions(sellerId),
-    }))).then(results => {
+    })));
+    void Promise.all([buyerOrdersApi.quoteBuyerPlatformFee(sellerIds.length), options]).then(([pricing, results]) => {
       if (!active) return;
       const next: Record<string,{codEnabled:boolean;upiEnabled:boolean}> = {};
       results.forEach(({sellerId,options}) => { next[sellerId] = { codEnabled: options.codEnabled === true, upiEnabled: options.upiEnabled === true }; });
+      setQuote({ key: sellerIdsKey, ...pricing });
+      if (!pricing.storePickupEnabled) setFulfilmentMode('DELIVERY');
       setPaymentOptions(next);
       const codAvailable = sellerIds.every(id => next[id]?.codEnabled);
       const upiAvailable = sellerIds.every(id => next[id]?.upiEnabled);
@@ -98,13 +103,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
   const [fulfilmentMode, setFulfilmentMode] = useState<'DELIVERY' | 'STORE_PICKUP'>('DELIVERY');
   const displayedDeliveryFee = fulfilmentMode === 'STORE_PICKUP' ? 0 : isolatedBuyNow ? buyNowFee : cartCalculations.deliveryFee;
   const displayedTotal = isolatedBuyNow ? itemSubtotal + displayedDeliveryFee : cartCalculations.finalTotal;
-  const multiSellerCart = new Set(checkoutItems.map(item => item.product.sellerId)).size > 1;
   const pickupTotal = checkoutPickupTotal(isolatedBuyNow, itemSubtotal, cartCalculations);
+  const fee = quote?.key === sellerIdsKey ? quote.fee : null;
+  const subtotalWithDelivery = fulfilmentMode === 'STORE_PICKUP' ? pickupTotal : displayedTotal;
+  const payable = fee === null ? '—' : '₹' + (subtotalWithDelivery + fee).toFixed(2);
   const dialogRef = useDialogFocus(onClose);
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (checkoutItems.length === 0 || isProcessing || submitInFlightRef.current) return;
+    if (fee === null || checkoutItems.length === 0 || isProcessing || submitInFlightRef.current) return;
     if (checkoutStep === 'review') { setCheckoutStep('payment'); return; }
 
     submitInFlightRef.current = true;
@@ -119,6 +126,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
         : [selectedAddress?.addressLine1, selectedAddress?.landmark, selectedAddress?.formattedAddress, deliveryLocality, 'Kurali (Punjab)'].filter((value, index, values) => value && values.indexOf(value) === index).join(', ');
       const deliveryLocation = getCheckoutDeliveryLocation(selectedAddress, fulfilmentMode);
       const created = await createOrder({
+        expectedBuyerPlatformFee: fee,
         buyerName,
         buyerPhone,
         deliveryAddress: fullAddress,
@@ -175,7 +183,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
             <span className="text-slate-600 font-semibold">{fulfilmentMode === 'STORE_PICKUP' ? 'Pickup timing confirmed by seller' : configuredDeliveryEta ? `Estimated delivery: ${configuredDeliveryEta} minutes` : 'Delivery timing confirmed after seller acceptance'}</span>
           </div>
 
-          {multiSellerCart && (
+          {quote?.key === sellerIdsKey && quote.storePickupEnabled && (
             <section className="space-y-2">
               <h3 className="text-xs font-extrabold text-slate-400 uppercase tracking-wider">Fulfilment preference</h3>
               <div className="grid grid-cols-2 gap-3">
@@ -202,7 +210,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
               {fulfilmentMode === 'STORE_PICKUP' ? '1. Your pickup locality in Kurali' : '1. Delivery Address in Kurali'}
             </h3>
 
-            {user.savedAddresses && user.savedAddresses.length > 0 && (
+            {fulfilmentMode === 'STORE_PICKUP' && <p>{user.locality || 'Kurali'}</p>}
+            {fulfilmentMode === 'DELIVERY' && user.savedAddresses && user.savedAddresses.length > 0 && (
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Saved address</label>
                 <select
@@ -220,7 +229,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
               </div>
             )}
 
-            {!user.savedAddresses?.length && (
+            {fulfilmentMode === 'DELIVERY' && !user.savedAddresses?.length && (
               <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                 No saved address found. Add a delivery address in My Addresses before checkout.
               </p>
@@ -324,29 +333,29 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({ onClose, items, on
               <span>{fulfilmentMode === 'STORE_PICKUP' || displayedDeliveryFee === 0 ? 'FREE' : `₹${displayedDeliveryFee.toFixed(2)}`}</span>
             </div>
             <div className="flex justify-between gap-3 text-slate-600"><span>Product GST</span><span className="font-semibold">Not configured</span></div>
-            <div className="flex justify-between gap-3 text-slate-600"><span>Buyer platform fee</span><span className="font-semibold">₹0.00 · Not configured</span></div>
+            <div className="flex justify-between gap-3 text-slate-600"><span>Buyer platform fee</span><span className="font-semibold">{fee === null ? '—' : '₹' + fee.toFixed(2)}</span></div>
             <div className="flex justify-between gap-3 text-slate-600"><span>GST on buyer services</span><span className="font-semibold">Not configured</span></div>
             <p className="pt-1 text-[10px] leading-relaxed text-slate-500">Discounts are shown separately and are not deducted twice. Delivery or pickup is included in the total above. The amount may be split between sellers after checkout. GST and any platform service fee are added only when the applicable seller/KuraliUpdates rules are configured and approved; your saved order receipt shows the final persisted breakdown.</p>
             <div className="pt-3 border-t border-slate-200 flex justify-between items-baseline font-extrabold text-sm text-slate-900">
               <span>Total payable</span>
               <span className="text-base text-amber-600 font-black">
-                ₹{(fulfilmentMode === 'STORE_PICKUP' ? (isolatedBuyNow ? itemSubtotal : pickupTotal) : displayedTotal).toFixed(2)}
+                {payable}
               </span>
             </div>
           </div>
 
           <Button
             type="submit"
-            disabled={isProcessing || paymentOptionsLoading || Boolean(paymentOptionsError) || (!codAvailable && !upiAvailable) || (fulfilmentMode === 'DELIVERY' && !selectedAddress) || (paymentMethod === 'COD' && !codAvailable) || (paymentMethod === 'UPI' && !upiAvailable)}
+            disabled={fee === null || isProcessing || paymentOptionsLoading || Boolean(paymentOptionsError) || (!codAvailable && !upiAvailable) || (fulfilmentMode === 'DELIVERY' && !selectedAddress) || (paymentMethod === 'COD' && !codAvailable) || (paymentMethod === 'UPI' && !upiAvailable)}
             className="w-full min-h-12 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 py-3.5 text-sm font-extrabold text-white shadow-md transition-all hover:from-amber-600 hover:to-orange-600 hover:shadow-lg"
           >
             {isProcessing ? (
               <span>Confirming Order with Kurali Store...</span>
             ) : checkoutStep === 'review' ? (
-              <span>Continue to Payment &bull; ₹{(fulfilmentMode === 'STORE_PICKUP' && !isolatedBuyNow ? pickupTotal : displayedTotal).toFixed(2)}</span>
+              <span>Continue to Payment &bull; {payable}</span>
             ) : (
               <span>
-                {paymentMethod === 'COD' ? (fulfilmentMode === 'STORE_PICKUP' ? 'Place Store Pickup Order' : 'Place COD Order') : 'Place seller-direct UPI order'} &bull; ₹{(fulfilmentMode === 'STORE_PICKUP' && !isolatedBuyNow ? pickupTotal : displayedTotal).toFixed(2)}
+                {paymentMethod === 'COD' ? (fulfilmentMode === 'STORE_PICKUP' ? 'Place Store Pickup Order' : 'Place COD Order') : 'Place seller-direct UPI order'} &bull; {payable}
               </span>
             )}
           </Button>

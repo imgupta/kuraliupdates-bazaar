@@ -974,7 +974,7 @@ public final class ApiResponseSchemas {
         @Schema(description = "Most recent 100 financial audit records") public List<AdminFinancialAuditRow> audit;
         @Schema(description = "Configured KU delivery commission rate, null when unconfigured") public BigDecimal deliveryCommissionRate;
         @Schema(description = "CONFIGURED or UNCONFIGURED") public String deliveryCommissionStatus;
-        @Schema(description = "Financial rule activation is disabled") public Boolean activationEnabled;
+        @Schema(description = "Separate activation is available only for approved fixed per-order buyer fees") public Boolean buyerFixedFeeActivationEnabled;
         @Schema(description = "Approval and activation notice") public String notice;
     }
 

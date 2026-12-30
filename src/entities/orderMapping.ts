@@ -9,6 +9,9 @@ export interface BackendOrder {
   deliveryAddress: string;
   deliveryLocality: string;
   totalAmount: number;
+  subtotal?: number;
+  billDiscountAmount?: number;
+  couponDiscountAmount?: number;
   discountAmount?: number;
   deliveryFee: number;
   finalPayable?: number;
@@ -43,9 +46,9 @@ export const mapBackendOrder = (bo: BackendOrder): Order => ({
   sellerName: bo.sellerName || '',
   sellerAddress: bo.sellerAddress || '',
   sellerLocality: bo.sellerLocality || bo.deliveryLocality || 'Kurali',
-  subtotal: Number((bo as any).subtotal ?? bo.totalAmount ?? 0),
-  billDiscountAmount: Number(bo.discountAmount || 0),
-  couponDiscountAmount: 0,
+  subtotal: Number(bo.subtotal ?? bo.totalAmount ?? 0),
+  billDiscountAmount: Number(bo.billDiscountAmount ?? bo.discountAmount ?? 0),
+  couponDiscountAmount: Number(bo.couponDiscountAmount ?? 0),
   deliveryFee: Number(bo.deliveryFee || 0),
   isFreeDelivery: Number(bo.deliveryFee || 0) === 0,
   totalAmount: Number(bo.finalPayable ?? bo.totalAmount ?? 0),

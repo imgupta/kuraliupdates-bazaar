@@ -63,3 +63,9 @@ test('applies documented locality and fulfilment defaults for legacy payloads', 
   assert.equal(mapped.fulfilmentMode, 'DELIVERY');
   assert.equal(mapped.status, 'ready_for_pickup');
 });
+
+test('order history keeps bill and coupon discounts distinct, including an explicit zero', () => {
+  const order = mapBackendOrder(baseOrder({ billDiscountAmount: 0, couponDiscountAmount: 12, discountAmount: 9 }));
+  assert.equal(order.billDiscountAmount, 0);
+  assert.equal(order.couponDiscountAmount, 12);
+});

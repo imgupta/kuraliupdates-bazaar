@@ -121,6 +121,18 @@ class BuyerControllerOrderAuthorizationTest {
     }
 
     @Test
+    void feeQuoteRequiresBuyerAndReturnsPickupAvailabilityWithoutCaching() {
+        assertThrows(ApiException.class, () -> controller.quotePlatformFee(1, null));
+        verifyNoInteractions(orderService, deliveryConfigurationService);
+        when(orderService.quoteBuyerPlatformFee(2)).thenReturn(new java.math.BigDecimal("4.00"));
+        when(deliveryConfigurationService.isStorePickupEnabled()).thenReturn(true);
+        var response = controller.quotePlatformFee(2, authentication(buyer("buyer@example.test")));
+        assertEquals("no-store", response.getHeaders().getCacheControl());
+        assertEquals(new java.math.BigDecimal("4.00"), response.getBody().buyerPlatformFee());
+        assertTrue(response.getBody().storePickupEnabled());
+    }
+
+    @Test
     void deliveryEstimateRequiresBuyerSessionAndUsesConfiguredValue() {
         when(deliveryConfigurationService.estimatedDeliveryMins()).thenReturn(45);
 

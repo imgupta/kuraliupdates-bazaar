@@ -116,7 +116,7 @@ public class OrderService {
                     buyer.getName(), buyer.getPhone(), buyer.getEmail(), request.deliveryAddress(),
                     request.deliveryLocality(), group.getKey(), BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
                     BigDecimal.ZERO, request.paymentMethod(), request.distanceKm(), request.deliveryLatitude(),
-                    request.deliveryLongitude(), request.deliveryPlaceId(), group.getValue());
+                    request.deliveryLongitude(), request.deliveryPlaceId(), group.getValue(), null);
             OrderPlacementResponse result = placeOrder(sellerRequest, buyer, e2eRunId, null, false);
             OrderEntity saved = orderRepository.findById(result.order().orderId())
                     .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Created seller order could not be reloaded"));
@@ -202,8 +202,9 @@ public class OrderService {
             }
             orderRepository.saveAll(savedOrders);
         }
+        BigDecimal fee = confirmedFee(request.expectedBuyerPlatformFee(), savedOrders.size());
         for (OrderEntity saved : savedOrders) {
-            applyBuyerPlatformFee(saved);
+            applyBuyerPlatformFee(saved, fee);
             sellerDirectPaymentService.updateOrderAmount(saved);
         }
         placed.clear();
@@ -438,7 +439,7 @@ public class OrderService {
             snapshotDeliveryEconomics(saved, routeCharge, deliveryConfigurationService.deliveryCommissionRate());
             saved = orderRepository.saveAndFlush(saved);
         }
-        if (enforceDeliveryRadius) applyBuyerPlatformFee(saved);
+        if (enforceDeliveryRadius) applyBuyerPlatformFee(saved, confirmedFee(request.expectedBuyerPlatformFee(), 1));
         storeCheckoutRequest(idempotencyKey, buyer.getUserId(), requestHash(request), saved.getOrderId(), null);
         // UPI instructions are snapshotted only from an admin-verified active seller destination.
         // The payment record is seller-specific; no funds pass through KuraliUpdates.
@@ -731,8 +732,23 @@ public class OrderService {
         }
     }
 
-    private void applyBuyerPlatformFee(OrderEntity order) {
-        BigDecimal fee = orderFinancialSnapshotService.buyerPlatformFee(order);
+    public BigDecimal quoteBuyerPlatformFee(int sellerCount) {
+        if (sellerCount < 1 || sellerCount > deliveryConfigurationService.maxSellersPerBatch()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid checkout store count");
+        }
+        return orderFinancialSnapshotService.buyerPlatformFee().multiply(BigDecimal.valueOf(sellerCount));
+    }
+
+    private BigDecimal confirmedFee(BigDecimal expected, int sellerCount) {
+        BigDecimal fee = orderFinancialSnapshotService.buyerPlatformFee();
+        BigDecimal total = fee.multiply(BigDecimal.valueOf(sellerCount));
+        if (expected == null ? total.signum() != 0 : expected.compareTo(total) != 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "Platform fee changed. Reopen checkout to review the new total.");
+        }
+        return fee;
+    }
+
+    private void applyBuyerPlatformFee(OrderEntity order, BigDecimal fee) {
         order.setTotalAmount(order.getTotalAmount().add(fee).setScale(2, RoundingMode.HALF_UP));
         orderRepository.saveAndFlush(order);
         orderFinancialSnapshotService.capture(order, fee);

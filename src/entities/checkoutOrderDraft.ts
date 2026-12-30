@@ -2,6 +2,7 @@ import type { CartItem, Order } from '../types';
 import type { UserProfile } from './userProfile';
 
 export type CheckoutOrderData = {
+  expectedBuyerPlatformFee?: number;
   buyerName?: string;
   buyerPhone?: string;
   deliveryAddress: string;

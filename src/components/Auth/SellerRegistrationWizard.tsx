@@ -225,10 +225,10 @@ export const SellerRegistrationWizard: React.FC = () => {
       latitude:location?.latitude,longitude:location?.longitude,formattedAddress:location?.formattedAddress,placeId:location?.placeId,
       gstNumber,fssaiNumber,fssaiLicenseType,openingTime,closingTime,weeklyClosedDay,
       agreementAccepted:false,agreementVersion:'seller-terms-2026-11-01'
-    }, response.token);
+    });
     setSharedApplicationId(shared.applicationId); setSharedApplicationToken(shared.sellerAccessToken);
     setToken(response.token || '__COOKIE_SESSION__'); setApplicationCreated(true);
-    await uploadDocuments();
+    await uploadDocuments(shared.applicationId, shared.sellerAccessToken);
     await sellerOnboardingApi.submitSharedApplication(shared.applicationId,shared.sellerAccessToken);
     try { await sellerApi.deleteSellerRegistrationDraft(); } catch (draftCleanupError) { console.warn('Seller draft cleanup skipped:', draftCleanupError); }
     showToast('Seller application submitted. It is now available in the KuraliUpdates admin review workspace.','success');

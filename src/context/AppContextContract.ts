@@ -119,6 +119,7 @@ interface AppContextType {
   // Orders
   orders: Order[];
   createOrder: (orderData: {
+    expectedBuyerPlatformFee?: number;
     buyerName?: string;
     buyerPhone?: string;
     deliveryAddress: string;

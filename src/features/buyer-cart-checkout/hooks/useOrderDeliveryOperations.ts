@@ -45,7 +45,7 @@ export const useOrderDeliveryOperations = ({
 
     let response: any;
     try {
-      response = await buyerOrdersApi.placeOrder(newOrder);
+      response = await buyerOrdersApi.placeOrder(newOrder, orderData.expectedBuyerPlatformFee);
     } catch (error) {
       const checkoutError = error as Error & { correlationId?: string; status?: number | null };
       const reference = checkoutError.correlationId && checkoutError.correlationId !== 'network'
@@ -93,6 +93,8 @@ export const useOrderDeliveryOperations = ({
           sellerLocality: placement.order.sellerLocality || confirmed.sellerLocality,
           subtotal: Number(placement.order.subtotal ?? 0),
           itemSubtotal: Number(placement.order.subtotal ?? 0),
+          billDiscountAmount: Number(placement.order.billDiscountAmount ?? 0),
+          couponDiscountAmount: Number(placement.order.couponDiscountAmount ?? 0),
           deliveryFee: Number(placement.order.deliveryFee ?? 0),
           totalAmount: Number(placement.order.totalAmount ?? 0),
           fulfilmentMode: placement.order.fulfilmentMode || orderData.fulfilmentMode || 'DELIVERY',
