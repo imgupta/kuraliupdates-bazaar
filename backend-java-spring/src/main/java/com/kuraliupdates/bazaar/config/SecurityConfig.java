@@ -129,6 +129,8 @@ public class SecurityConfig {
                 // These staging-only controllers independently enforce strong, constant-time shared-token checks.
                 .requestMatchers("/e2e/**").permitAll()
 
+                // Keep the public GET above; the configuration mutation is admin-only.
+                .requestMatchers(HttpMethod.PUT, "/seller-service-area", "/seller-service-area/").hasRole("ADMIN")
                 .requestMatchers("/admin/**").hasRole("ADMIN")
 
                 // Seller application continuation uses an unguessable, hashed, time-limited application token.

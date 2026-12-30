@@ -36,7 +36,12 @@ public class AdminMfaFilter extends OncePerRequestFilter {
             String context = request.getContextPath();
             path = context != null && !context.isBlank() && uri.startsWith(context) ? uri.substring(context.length()) : uri;
         }
-        if (!path.startsWith("/admin/") || EXEMPT_PATHS.contains(path)) {
+        // Seller registration reads this configuration publicly, but changing it
+        // is an administrative operation even though its URL is outside /admin/.
+        boolean serviceAreaMutation = "PUT".equalsIgnoreCase(request.getMethod())
+                && ("/seller-service-area".equals(path) || "/seller-service-area/".equals(path));
+        boolean requiresStepUp = path.startsWith("/admin/") || serviceAreaMutation;
+        if (!requiresStepUp || EXEMPT_PATHS.contains(path)) {
             chain.doFilter(request, response);
             return;
         }
