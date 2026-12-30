@@ -60,7 +60,9 @@ public class AdminMfaFilter extends OncePerRequestFilter {
         }
 
         String stepUpToken = cookieValue(request, AdminMfaController.STEP_UP_COOKIE);
-        if (!adminMfaService.isStepUpValid(admin.getUserId(), sessionToken, stepUpToken)) {
+        // An unavailable verifier must never turn protected admin routes into
+        // ordinary role-only authorization.
+        if (adminMfaService == null || !adminMfaService.isStepUpValid(admin.getUserId(), sessionToken, stepUpToken)) {
             reject(response);
             return;
         }

@@ -16,6 +16,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import com.kuraliupdates.bazaar.security.OtpAbuseProtectionFilter;
 import com.kuraliupdates.bazaar.security.AdminMfaFilter;
+import com.kuraliupdates.bazaar.service.AdminMfaService;
 
 import java.util.List;
 
@@ -25,14 +26,14 @@ public class SecurityConfig {
 
     private final SessionAuthenticationFilter sessionAuthenticationFilter;
     private final ObjectProvider<OtpAbuseProtectionFilter> otpAbuseProtectionFilterProvider;
-    private final ObjectProvider<AdminMfaFilter> adminMfaFilterProvider;
+    private final ObjectProvider<AdminMfaService> adminMfaServiceProvider;
 
     public SecurityConfig(SessionAuthenticationFilter sessionAuthenticationFilter,
                           ObjectProvider<OtpAbuseProtectionFilter> otpAbuseProtectionFilterProvider,
-                          ObjectProvider<AdminMfaFilter> adminMfaFilterProvider) {
+                          ObjectProvider<AdminMfaService> adminMfaServiceProvider) {
         this.sessionAuthenticationFilter = sessionAuthenticationFilter;
         this.otpAbuseProtectionFilterProvider = otpAbuseProtectionFilterProvider;
-        this.adminMfaFilterProvider = adminMfaFilterProvider;
+        this.adminMfaServiceProvider = adminMfaServiceProvider;
     }
 
     /**
@@ -142,7 +143,11 @@ public class SecurityConfig {
             );
 
         otpAbuseProtectionFilterProvider.ifAvailable(filter -> http.addFilterBefore(filter, SessionAuthenticationFilter.class));
-        adminMfaFilterProvider.ifAvailable(filter -> http.addFilterAfter(filter, SessionAuthenticationFilter.class));
+        // This security boundary must never disappear when conditional bean discovery
+        // is evaluated before the MFA service. Register exactly once in the
+        // security chain, not as a servlet filter bean. Missing service fails closed.
+        http.addFilterAfter(new AdminMfaFilter(adminMfaServiceProvider.getIfAvailable()),
+                SessionAuthenticationFilter.class);
         return http.build();
     }
 

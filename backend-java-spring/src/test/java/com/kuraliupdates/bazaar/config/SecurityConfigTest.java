@@ -4,6 +4,8 @@ import com.kuraliupdates.bazaar.entity.UserEntity;
 import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.controller.HealthController;
 import com.kuraliupdates.bazaar.controller.AdminMfaController;
+import com.kuraliupdates.bazaar.security.AdminMfaFilter;
+import org.springframework.security.web.SecurityFilterChain;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,7 +46,7 @@ class SecurityConfigTest {
     private FilterRegistrationBean<com.kuraliupdates.bazaar.security.OtpAbuseProtectionFilter> otpAbuseProtectionFilterRegistration;
 
     @Autowired
-    private FilterRegistrationBean<com.kuraliupdates.bazaar.security.AdminMfaFilter> adminMfaFilterRegistration;
+    private SecurityFilterChain securityFilterChain;
 
     @org.springframework.test.context.bean.override.mockito.MockitoBean
     private AuthService authService;
@@ -220,7 +222,13 @@ class SecurityConfigTest {
     void sessionFilterIsRegisteredOnlyInsideSpringSecurityChain() {
         org.junit.jupiter.api.Assertions.assertFalse(sessionAuthenticationFilterRegistration.isEnabled());
         org.junit.jupiter.api.Assertions.assertFalse(otpAbuseProtectionFilterRegistration.isEnabled());
-        org.junit.jupiter.api.Assertions.assertFalse(adminMfaFilterRegistration.isEnabled());
+        var filters = securityFilterChain.getFilters();
+        org.junit.jupiter.api.Assertions.assertEquals(1L, filters.stream().filter(AdminMfaFilter.class::isInstance).count());
+        int sessionIndex = java.util.stream.IntStream.range(0, filters.size())
+                .filter(i -> filters.get(i) instanceof SessionAuthenticationFilter).findFirst().orElseThrow();
+        int mfaIndex = java.util.stream.IntStream.range(0, filters.size())
+                .filter(i -> filters.get(i) instanceof AdminMfaFilter).findFirst().orElseThrow();
+        org.junit.jupiter.api.Assertions.assertTrue(mfaIndex > sessionIndex);
     }
 
     @Test

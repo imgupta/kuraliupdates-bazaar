@@ -3,7 +3,9 @@ package com.kuraliupdates.bazaar.controller;
 import com.kuraliupdates.bazaar.config.SecurityConfig;
 import com.kuraliupdates.bazaar.config.SessionAuthenticationFilter;
 import com.kuraliupdates.bazaar.entity.UserEntity;
+import jakarta.servlet.http.Cookie;
 import com.kuraliupdates.bazaar.service.AuthService;
+import com.kuraliupdates.bazaar.service.AdminMfaService;
 import com.kuraliupdates.bazaar.service.SellerRegistrationOtpConfigService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +30,7 @@ class SellerRegistrationOtpConfigControllerSecurityTest {
 
     @Autowired private MockMvc mockMvc;
     @MockitoBean private AuthService authService;
+    @MockitoBean private AdminMfaService adminMfaService;
     @MockitoBean private SellerRegistrationOtpConfigService config;
 
     @Test
@@ -73,18 +76,22 @@ class SellerRegistrationOtpConfigControllerSecurityTest {
     @Test
     void adminCanReadHistoryAndUpdatesAreAttributedToAuthenticatedPrincipal() throws Exception {
         when(authService.requireUser("admin-session")).thenReturn(user("admin-1", "ADMIN"));
+        when(adminMfaService.isStepUpValid("admin-1", "admin-session", "step-up")).thenReturn(true);
         when(config.get()).thenReturn(Map.of("emailOtpEnabled", true, "mobileOtpEnabled", false));
         when(config.history(20)).thenReturn(List.of());
         when(config.update(true, false, "admin-1")).thenReturn(Map.of("success", true));
 
         mockMvc.perform(get("/admin/seller-registration/otp-settings")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer admin-session"))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer admin-session")
+                .cookie(new Cookie(AdminMfaController.STEP_UP_COOKIE, "step-up")))
                 .andExpect(status().isOk());
         mockMvc.perform(get("/admin/seller-registration/otp-settings/history")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer admin-session"))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer admin-session")
+                .cookie(new Cookie(AdminMfaController.STEP_UP_COOKIE, "step-up")))
                 .andExpect(status().isOk());
         mockMvc.perform(put("/admin/seller-registration/otp-settings")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer admin-session")
+                .cookie(new Cookie(AdminMfaController.STEP_UP_COOKIE, "step-up"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"emailOtpEnabled\":true,\"mobileOtpEnabled\":false}"))
                 .andExpect(status().isOk())
