@@ -212,11 +212,11 @@ export const SellerRegistrationWizard: React.FC = () => {
       formattedAddress: location?.formattedAddress, placeId: location?.placeId,
       email: email.trim().toLowerCase(), phone: phone.replace(/\D/g, ''), leadId
     });
-    if (!response.success || !response.token || !response.user) throw new Error(response.message || 'Seller registration failed');
+    if (!response.success || !response.user) throw new Error(response.message || 'Seller registration failed');
     registerUserWithOtp({
       name, identifier: email.trim().toLowerCase(), email: email.trim().toLowerCase(),
       phone: phone.replace(/\D/g, ''), locality, role: 'seller', address,
-      token: response.token, serverUser: response.user
+      token: response.token || '__COOKIE_SESSION__', serverUser: response.user
     });
     const shared = await sellerOnboardingApi.createOrResumeSharedApplication({
       leadId,ownerName:name.trim(),email:email.trim().toLowerCase(),phone:phone.replace(/\D/g,''),
@@ -227,7 +227,7 @@ export const SellerRegistrationWizard: React.FC = () => {
       agreementAccepted:false,agreementVersion:'seller-terms-2026-11-01'
     }, response.token);
     setSharedApplicationId(shared.applicationId); setSharedApplicationToken(shared.sellerAccessToken);
-    setToken(response.token); setApplicationCreated(true);
+    setToken(response.token || '__COOKIE_SESSION__'); setApplicationCreated(true);
     await uploadDocuments();
     await sellerOnboardingApi.submitSharedApplication(shared.applicationId,shared.sellerAccessToken);
     try { await sellerApi.deleteSellerRegistrationDraft(); } catch (draftCleanupError) { console.warn('Seller draft cleanup skipped:', draftCleanupError); }
