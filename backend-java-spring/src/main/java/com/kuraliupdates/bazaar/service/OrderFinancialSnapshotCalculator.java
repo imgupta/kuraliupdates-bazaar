@@ -54,6 +54,10 @@ public final class OrderFinancialSnapshotCalculator {
 
     public static Snapshot calculate(OrderEntity order, BigDecimal platformFee) {
         Objects.requireNonNull(order, "order is required");
+        Objects.requireNonNull(platformFee, "platform fee is required");
+        if (platformFee.signum() < 0) {
+            throw new IllegalArgumentException("Buyer platform fee cannot be negative");
+        }
         if (order.getSubtotal() == null || order.getTotalAmount() == null) {
             throw new IllegalStateException("Order subtotal and total are required for a financial snapshot");
         }
