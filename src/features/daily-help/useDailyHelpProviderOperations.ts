@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { dailyHelpProviderApi } from '../../services/domains/dailyHelpProviderApi';
 import type { DailyHelpBooking, DailyHelpProfessional, DailyHelpProfessionalEarnings, DailyHelpSlot } from '../../types';
@@ -29,28 +29,47 @@ export const useDailyHelpProviderOperations = () => {
   const [registrationWardNumber, setRegistrationWardNumber] = useState('');
   const [registering, setRegistering] = useState(false);
 
+  const [profileError, setProfileError] = useState(false);
+  const generation = useRef(0);
+  const pending = useRef(false);
   const load = async (silent = false) => {
-    if (!user.phone) return;
+    const request = ++generation.current;
+    pending.current = true;
     if (!silent) setLoading(true);
-    const profile = await dailyHelpProviderApi.getDailyHelpProfessionalByPhone(user.phone);
-    if (!profile) {
-      setProfessional(null);
-      setLoading(false);
-      return;
+    try {
+      if (!user.phone) throw new Error('Missing signed-in phone');
+      const profile = await dailyHelpProviderApi.getDailyHelpProfessionalByPhone(user.phone);
+      if (request !== generation.current) return;
+      if (!profile) {
+        setProfessional(null);
+        setProfileError(false);
+        return;
+      }
+      const [nextJobs, history, money] = await Promise.all([
+        dailyHelpProviderApi.getDailyHelpProfessionalAvailableJobs(profile.professionalId),
+        dailyHelpProviderApi.getDailyHelpProfessionalJobs(profile.professionalId),
+        dailyHelpProviderApi.getDailyHelpProfessionalEarnings(profile.professionalId),
+      ]);
+      if (request !== generation.current) return;
+      setProfessional(profile);
+      setAvailableJobs(nextJobs);
+      setJobs(history);
+      setEarnings(money);
+      setProfileError(false);
+    } catch {
+      if (request === generation.current) setProfileError(true);
+    } finally {
+      if (request === generation.current) {
+        pending.current = false;
+        setLoading(false);
+      }
     }
-    setProfessional(profile);
-    const [nextJobs, history, money] = await Promise.all([
-      dailyHelpProviderApi.getDailyHelpProfessionalAvailableJobs(profile.professionalId),
-      dailyHelpProviderApi.getDailyHelpProfessionalJobs(profile.professionalId),
-      dailyHelpProviderApi.getDailyHelpProfessionalEarnings(profile.professionalId),
-    ]);
-    setAvailableJobs(nextJobs);
-    setJobs(history);
-    setEarnings(money);
-    setLoading(false);
   };
 
-  useEffect(() => { void load(); }, [user.phone]);
+  useEffect(() => {
+    void load();
+    return () => { generation.current++; };
+  }, [user.phone]);
 
   useEffect(() => {
     if (!professional?.professionalId) return;
@@ -62,9 +81,9 @@ export const useDailyHelpProviderOperations = () => {
 
   useEffect(() => {
     if (!professional?.professionalId) return;
-    const interval = window.setInterval(() => void load(true), 10000);
+    const interval = window.setInterval(() => { if (!pending.current) void load(true); }, 10000);
     return () => window.clearInterval(interval);
-  }, [professional?.professionalId]);
+  }, [professional?.professionalId, user.phone]);
 
   useEffect(() => {
     const hasRunningTimer = () => jobs.some(j =>
@@ -232,7 +251,7 @@ export const useDailyHelpProviderOperations = () => {
   };
 
   return {
-    professional, earnings, availableJobs, jobs, loading, refreshing, setRefreshing, otpInputs, setOtpInputs, completionOtpInputs, setCompletionOtpInputs, overrideReasons, setOverrideReasons, now,
+    professional, earnings, availableJobs, jobs, loading, profileError, refreshing, setRefreshing, otpInputs, setOtpInputs, completionOtpInputs, setCompletionOtpInputs, overrideReasons, setOverrideReasons, now,
     slotDate, setSlotDate, slotStart, setSlotStart, slotEnd, setSlotEnd, mySlots,
     registrationName, setRegistrationName,
     registrationWardNumber, setRegistrationWardNumber, registering, activeJobs,

@@ -72,6 +72,9 @@ Frontend client: `deliveryApi.ts`.
 
 ## Daily Help professional
 
+- Registration appears only when the profile lookup returns HTTP 404 with code `NOT_FOUND` and message `Daily Help professional profile not found`. Other lookup failures offer a retry. The existing provider poll can also restore the dashboard.
+- Synthetic Chromium checks at 320, 390 and 1280 px showed registration on HTTP 503 before this change. The recovery view now offers a keyboard-accessible retry at least 44 px high. Live sign-in and booking operations were outside these checks.
+
 - Registration/profile and verification state.
 - Availability and slot management.
 - Available/assigned jobs and booking status.
@@ -86,6 +89,8 @@ Frontend client: `dailyHelpProviderApi.ts`. Buyer-facing service discovery and b
 - Seller and delivery account operations; Daily Help professional and service configuration.
 - Order changes, cancellation, notes, events, refunds and returns.
 - Complaint policy configuration and seller suspension controls.
+- Search loaded complaints by complaint, order or seller ID. Changing status clears prior actions while the new queue loads. Refresh after an error or unconfirmed update before acting again.
+  Local Chromium with synthetic responses at 320, 390 and 1280 px reproduced an actionable Open row after a failed Closed request on 49493744. The corrected view hides that row and increases Refresh from 34 to 44 px. Live MFA and writes remain unverified.
 - Seller commercial terms, billing, reconciliation, statements and financial reports.
 - Privacy request triage, compliance settings, security audit, MFA and diagnostics.
 

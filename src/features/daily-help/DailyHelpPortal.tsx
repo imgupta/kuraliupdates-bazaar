@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '../../shared/ui';
 import {
   BadgeCheck, CalendarClock, CheckCircle2, Clock3, IndianRupee, MapPin,
   Navigation, Phone, Power, RefreshCw, ShieldCheck, Timer, Wallet, XCircle, KeyRound
@@ -26,7 +27,7 @@ const statusLabel: Record<string, string> = {
 
 export const DailyHelpProfessionalDashboard: React.FC = () => {
   const {
-    professional, earnings, availableJobs, jobs, loading, refreshing, setRefreshing, load, otpInputs, setOtpInputs, completionOtpInputs, setCompletionOtpInputs, overrideReasons, setOverrideReasons, now,
+    professional, earnings, availableJobs, jobs, loading, profileError, refreshing, setRefreshing, load, otpInputs, setOtpInputs, completionOtpInputs, setCompletionOtpInputs, overrideReasons, setOverrideReasons, now,
     slotDate, setSlotDate, slotStart, setSlotStart, slotEnd, setSlotEnd, mySlots,
     registrationName, setRegistrationName,
     registrationWardNumber, setRegistrationWardNumber, registering, activeJobs,
@@ -34,7 +35,19 @@ export const DailyHelpProfessionalDashboard: React.FC = () => {
   } = useDailyHelpProviderOperations();
 
   if (loading) {
-    return <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">Loading Daily Help professional workspace...</div>;
+    return <div role="status" className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">Loading Daily Help professional workspace...</div>;
+  }
+
+  if (profileError) {
+    return (
+      <section className="mx-auto max-w-xl space-y-4 rounded-2xl border bg-white p-5 text-center">
+        <div role="alert">
+          <h1 className="text-lg font-bold text-slate-900">Could not verify your Daily Help profile</h1>
+          <p className="mt-2 text-sm text-slate-700">Check your connection and make sure you’re signed in, then try again.</p>
+        </div>
+        <Button type="button" onClick={() => void load()}>Try again</Button>
+      </section>
+    );
   }
 
   if (!professional) {

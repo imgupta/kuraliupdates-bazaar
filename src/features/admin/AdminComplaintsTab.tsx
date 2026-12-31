@@ -1,10 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { Button } from '../../shared/ui';
 import { adminApi } from '../../services/domains/adminApi';
-import type { AdminOrderIssueStatusResponse } from '../../services/apiTypes';
+import type { AdminOrderIssueResponse, AdminOrderIssueStatusResponse } from '../../services/apiTypes';
 
 export const AdminComplaintsTab: React.FC = () => {
-  const [rows,setRows]=useState<any[]>([]);
+  const [rows, setRows] = useState<AdminOrderIssueResponse[] | null>(null);
+  const [loadError, setLoadError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [revision, setRevision] = useState(0);
+  const [query, setQuery] = useState('');
+  const search = React.useRef<HTMLInputElement>(null);
   const [filter,setFilter]=useState('ALL');
   const [busy,setBusy]=useState<string|null>(null);
   const [error,setError]=useState('');
@@ -12,8 +17,28 @@ export const AdminComplaintsTab: React.FC = () => {
   const [history,setHistory]=useState<any[]>([]);
   const [thresholdDraft,setThresholdDraft]=useState('5');
   const [policyBusy,setPolicyBusy]=useState(false);
-  const load=useCallback(async()=>{try{setError('');setRows(await adminApi.getOrderIssues(filter));}catch(e:any){setError(e?.message||'Unable to load complaints');}},[filter]);
-  useEffect(()=>{void load();},[load]);
+  const refresh = () => {
+    setRows(null);
+    setLoadError('');
+    setActionError('');
+    setRevision(value => value + 1);
+  };
+
+  useEffect(() => {
+    let current = true;
+    adminApi.getOrderIssues(filter).then(result => {
+      if (current) setRows(result);
+    }).catch(() => {
+      if (current) setLoadError('Could not load complaints. Check your connection and refresh.');
+    });
+    return () => { current = false; };
+  }, [filter, revision]);
+
+  const term = query.trim().toLowerCase();
+  const visible = rows?.filter(row => [row.issueId, row.orderId, row.sellerId]
+    .some(id => String(id ?? '').toLowerCase().includes(term))) ?? [];
+  const loading = rows === null && !loadError;
+
   const loadPolicy=useCallback(async()=>{
     try {
       const [current,changes]=await Promise.all([
@@ -38,7 +63,19 @@ export const AdminComplaintsTab: React.FC = () => {
     } catch(e:any) { setError(e?.message||'Unable to update suspension policy'); }
     finally { setPolicyBusy(false); }
   };
-  const update=async(id:string,status:AdminOrderIssueStatusResponse['status'])=>{setBusy(id);try{await adminApi.updateOrderIssue(id,status);await load();}catch(e:any){setError(e?.message||'Unable to update complaint');}finally{setBusy(null);}};
+  const update = async (id: string, status: AdminOrderIssueStatusResponse['status']) => {
+    if (busy !== null) return;
+    setBusy(id);
+    setActionError('');
+    try {
+      await adminApi.updateOrderIssue(id, status);
+      refresh();
+    } catch {
+      setActionError('Could not confirm the complaint update. Refresh before trying again.');
+    } finally {
+      setBusy(null);
+    }
+  };
   return <section className="space-y-4">
     <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -56,8 +93,70 @@ export const AdminComplaintsTab: React.FC = () => {
       {policy?.updatedBy && <p className="text-[11px] text-slate-600">Last updated by {policy.updatedBy}{policy.updatedAt ? ` · ${new Date(policy.updatedAt).toLocaleString()}` : ''}</p>}
       {history.length>0 && <details className="rounded-xl border border-amber-200 bg-white p-3"><summary className="cursor-pointer text-xs font-bold text-slate-700">Recent threshold changes</summary><div className="mt-2 space-y-2">{history.map(item=><div key={item.auditId} className="flex flex-wrap justify-between gap-2 border-t pt-2 text-[11px] text-slate-600"><span>{item.previousThreshold} → {item.newThreshold} unresolved complaints</span><span>{item.changedBy} · {new Date(item.changedAt).toLocaleString()}</span></div>)}</div></details>}
     </div>
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-black">Complaints & disputes</h2><p className="text-xs text-slate-500">Review order complaints, SLA deadlines and escalations.</p></div><div className="flex gap-2"><select value={filter} onChange={e=>setFilter(e.target.value)} className="rounded-xl border px-3 py-2 text-xs"><option value="ALL">All</option><option value="OPEN">Open</option><option value="IN_REVIEW">In review</option><option value="RESOLVED">Resolved</option><option value="CLOSED">Closed</option></select><button onClick={()=>void load()} className="rounded-xl border p-2" aria-label="Refresh complaints"><RefreshCw className="h-4 w-4"/></button></div></div>
-    {error&&<p role="alert" className="rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{error}</p>}
-    {rows.length===0?<p className="rounded-2xl border bg-white p-8 text-center text-xs text-slate-500">No complaints in this view.</p>:rows.map(r=><article key={r.issueId} className="space-y-3 rounded-2xl border bg-white p-4"><div className="flex flex-wrap justify-between gap-2"><strong className="text-sm">#{r.issueId} · Order {r.orderId}</strong><span className="rounded-full bg-amber-50 px-2 py-1 text-[10px] font-bold">{r.status} · {r.priority||'NORMAL'}</span></div><p className="text-xs text-slate-600">{r.issueType} · {r.description}</p><div className="grid gap-1 text-[11px] text-slate-500 sm:grid-cols-2"><span>Seller: {r.sellerId}</span><span>Buyer: {r.buyerEmail||'—'}</span><span>Response due: {r.firstResponseDueAt?new Date(r.firstResponseDueAt).toLocaleString():'—'}</span><span>Escalated: {r.escalatedAt?new Date(r.escalatedAt).toLocaleString():'No'}</span></div>{r.sellerResponse&&<p className="rounded-xl bg-slate-50 p-3 text-xs">{r.sellerResponse}</p>}<div className="flex flex-wrap gap-2">{r.status!=='IN_REVIEW'&&r.status!=='RESOLVED'&&r.status!=='CLOSED'&&<button disabled={busy===r.issueId} onClick={()=>void update(r.issueId,'IN_REVIEW')} className="rounded-lg border px-3 py-2 text-xs font-bold">Mark in review</button>}{!['RESOLVED','CLOSED'].includes(r.status)&&<button disabled={busy===r.issueId} onClick={()=>void update(r.issueId,'RESOLVED')} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">Resolve</button>}{r.status!=='CLOSED'&&<button disabled={busy===r.issueId} onClick={()=>void update(r.issueId,'CLOSED')} className="rounded-lg border px-3 py-2 text-xs font-bold">Close</button>}</div></article>)}
+    {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
+    <h2 className="text-lg font-black">Complaints &amp; disputes</h2>
+    <p className="text-sm text-slate-600">Review order complaints, SLA deadlines and escalations.</p>
+    <div className="grid min-w-0 grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_10rem_auto]">
+      <label className="col-span-2 min-w-0 text-sm font-bold sm:col-span-1">
+        Issue, order or seller ID
+        <input ref={search} type="search" autoComplete="off" value={query} onChange={event => setQuery(event.target.value)}
+          className="ku-ui-focus mt-1 min-h-11 w-full rounded-xl border border-slate-300 px-3 text-base font-normal" />
+      </label>
+      <label className="min-w-0 text-sm font-bold">
+        Status
+        <select value={filter} disabled={busy !== null} onChange={event => {
+          setFilter(event.target.value);
+          refresh();
+        }} className="ku-ui-focus mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-2 text-base font-normal">
+          <option value="ALL">All</option><option value="OPEN">Open</option>
+          <option value="IN_REVIEW">In review</option><option value="RESOLVED">Resolved</option>
+          <option value="CLOSED">Closed</option>
+        </select>
+      </label>
+      <Button type="button" variant="secondary" aria-label="Refresh complaints"
+        disabled={loading || busy !== null} onClick={refresh}>Refresh</Button>
+    </div>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <span role="status" aria-atomic="true" className="text-sm font-semibold text-slate-700">
+        {loading ? 'Loading complaints…' : loadError ? null : busy !== null ? 'Updating complaint…' :
+          !rows?.length ? 'No complaints in this view.' : !visible.length ? 'No matching IDs.' :
+          `${visible.length} of ${rows.length} complaints`}
+      </span>
+      {query && <Button type="button" variant="quiet" onClick={() => {
+        setQuery('');
+        search.current?.focus();
+      }}>Clear search</Button>}
+    </div>
+    {(loadError || actionError) && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-800">
+      {loadError || actionError}
+    </p>}
+    {visible.map(r => (
+      <article key={r.issueId} aria-label={`Complaint ${r.issueId}`}
+        className="min-w-0 space-y-3 rounded-2xl border bg-white p-4 [overflow-wrap:anywhere]">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <strong className="text-sm">#{r.issueId} · Order {r.orderId}</strong>
+          <span className="rounded-full bg-amber-50 px-2 py-1 text-xs font-bold text-amber-950">
+            {r.status} · {r.priority || 'NORMAL'}
+          </span>
+        </div>
+        <p className="text-sm text-slate-700">{r.issueType} · {r.description}</p>
+        <div className="grid gap-1 text-xs text-slate-600 sm:grid-cols-2">
+          <span>Seller: {r.sellerId}</span><span>Buyer: {r.buyerEmail || '—'}</span>
+          <span>Response due: {r.firstResponseDueAt ? new Date(r.firstResponseDueAt).toLocaleString() : '—'}</span>
+          <span>Escalated: {r.escalatedAt ? new Date(r.escalatedAt).toLocaleString() : 'No'}</span>
+        </div>
+        {r.sellerResponse && <p className="rounded-xl bg-slate-50 p-3 text-sm">{r.sellerResponse}</p>}
+        {r.status !== 'CLOSED' && (
+          <div className="flex flex-wrap gap-2">
+            {r.status === 'OPEN' && <Button type="button" variant="secondary" disabled={busy !== null || !!actionError}
+              onClick={() => void update(r.issueId, 'IN_REVIEW')}>Mark in review</Button>}
+            {r.status !== 'RESOLVED' && <Button type="button" disabled={busy !== null || !!actionError}
+              onClick={() => void update(r.issueId, 'RESOLVED')}>Resolve</Button>}
+            <Button type="button" variant="secondary" disabled={busy !== null || !!actionError}
+              onClick={() => void update(r.issueId, 'CLOSED')}>Close</Button>
+          </div>
+        )}
+      </article>
+    ))}
   </section>;
 };

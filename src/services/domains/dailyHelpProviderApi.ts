@@ -65,18 +65,19 @@ export const dailyHelpProviderApi = {
     },
 
   async getDailyHelpProfessionalByPhone(phone: string): Promise<DailyHelpProfessional | null> {
-      try {
-        const token = '';
-        const res = await fetch(`${API_BASE_URL}/daily-help/professionals/by-phone/${encodeURIComponent(phone)}`, {
-          headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        });
-        if (!res.ok) return null;
-        return await res.json();
-      } catch (err) {
-        console.warn('Backend getDailyHelpProfessionalByPhone failed:', err);
-        return null;
-      }
-    },
+    const res = await fetch(`${API_BASE_URL}/daily-help/professionals/by-phone/${encodeURIComponent(phone)}`, {
+      headers: { Accept: 'application/json' }, cache: 'no-store',
+    });
+    const data = await res.json();
+    // Only the authenticated service's missing-profile response permits registration.
+    if (res.status === 404 && data?.code === 'NOT_FOUND'
+      && data.message === 'Daily Help professional profile not found') return null;
+    if (!res.ok || typeof data?.professionalId !== 'string' || !data.professionalId.trim()
+      || typeof data.verified !== 'boolean') {
+      throw new Error('Unable to verify professional profile.');
+    }
+    return data;
+  },
 
   async updateDailyHelpProfessionalAvailability(
       professionalId: string,
