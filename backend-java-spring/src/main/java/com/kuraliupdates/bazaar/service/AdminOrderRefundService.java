@@ -27,8 +27,7 @@ public class AdminOrderRefundService {
 
     @Transactional
     public Map<String, Object> requestRefund(String orderId, Map<String, String> body, UserEntity actor) {
-        OrderEntity order = ensureOrder(orderId);
-        jdbc.queryForObject("SELECT ORDER_ID FROM ORDERS WHERE ORDER_ID=? FOR UPDATE", String.class, orderId);
+        OrderEntity order = lockOrder(orderId);
         if (!"PAID".equalsIgnoreCase(safe(order.getPaymentStatus()))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Refund requests are only allowed for paid orders.");
         }
@@ -139,7 +138,7 @@ public class AdminOrderRefundService {
     @Transactional
     public Map<String, Object> markRefundProcessed(String orderId, String refundId,
                                                     Map<String, String> body, UserEntity actor) {
-        OrderEntity order = ensureOrder(orderId);
+        OrderEntity order = lockOrder(orderId);
         String reference = value(body, "transactionReference", "");
         if (reference.isBlank() || reference.length() > 150) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -162,6 +161,19 @@ public class AdminOrderRefundService {
                     "Refund is missing or is not awaiting processing.");
         }
         BigDecimal commissionBasis = (BigDecimal) refund.get("COMMISSION_REFUND_BASIS");
+        BigDecimal processed = jdbc.queryForObject(
+                "SELECT SUM(AMOUNT) FROM ADMIN_ORDER_REFUNDS WHERE ORDER_ID=? AND STATUS='PROCESSED'",
+                BigDecimal.class, orderId);
+        if (!(refund.get("AMOUNT") instanceof BigDecimal amount) || amount.signum() <= 0
+                || processed == null || processed.compareTo(amount) < 0 || order.getTotalAmount() == null || processed.compareTo(order.getTotalAmount()) > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Refund totals require reconciliation.");
+        }
+        if (processed.compareTo(order.getTotalAmount()) == 0) {
+            if (order.getSeller() == null)
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Order seller unavailable for buyer fee reconciliation.");
+            // Acquire the seller lock before the commission ledger row, as in adjustment refunds.
+            sellerCommercialLedgerService.reverseFullBuyerFee(orderId, order.getSeller().getSellerId());
+        }
         if (commissionBasis != null && commissionBasis.signum() > 0) {
             if (order.getSeller() == null) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -170,12 +182,6 @@ public class AdminOrderRefundService {
             sellerCommercialLedgerService.reverseCommission(Map.of("ORDER_ID", orderId,
                     "SELLER_ID", order.getSeller().getSellerId(), "RETURN_AMOUNT", commissionBasis), refundId);
         }
-        if (refund.get("AMOUNT") instanceof BigDecimal amount && amount.signum() > 0
-                && amount.compareTo(order.getTotalAmount()) == 0) {
-            if (order.getSeller() == null)
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Order seller unavailable for buyer fee reconciliation.");
-            sellerCommercialLedgerService.reverseFullBuyerFee(orderId, order.getSeller().getSellerId());
-        }
         recordEvent(order, actor, "REFUND_PROCESSED", "Refund processed; provider reference " + reference);
         queueCustomerNotice(order, "REFUND_PROCESSED",
                 "A refund for order " + orderId + " has been marked processed. Reference: " + reference);
@@ -183,7 +189,13 @@ public class AdminOrderRefundService {
                 "commissionRefundBasis", commissionBasis == null ? "UNKNOWN" : commissionBasis);
     }
 
-    private OrderEntity ensureOrder(String id) {
+    private OrderEntity lockOrder(String id) {
+        // Serialize requests and processing across distinct refund rows before reading the order.
+        try {
+            jdbc.queryForObject("SELECT ORDER_ID FROM ORDERS WHERE ORDER_ID=? FOR UPDATE", String.class, id);
+        } catch (EmptyResultDataAccessException ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
+        }
         return orders.findById(id).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
     }

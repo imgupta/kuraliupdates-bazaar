@@ -148,6 +148,7 @@ class AdminOrderRefundCommissionBasisTest {
         when(orders.findById("order-1")).thenReturn(Optional.of(order()));
         when(jdbc.queryForMap(contains("COMMISSION_REFUND_BASIS"),any(Object[].class))).thenReturn(Map.of(
             "AMOUNT",new BigDecimal("50.00"),"COMMISSION_REFUND_BASIS",new BigDecimal("30.00")));
+        stubProcessedTotal(new BigDecimal("50.00"));
         when(jdbc.update(anyString(),any(Object[].class))).thenReturn(1);
 
         Map<String,Object> result=controller.markRefundProcessed("order-1","refund-1",
@@ -167,6 +168,7 @@ class AdminOrderRefundCommissionBasisTest {
         when(orders.findById("order-1")).thenReturn(Optional.of(order()));
         when(jdbc.queryForMap(anyString(),any(Object[].class))).thenReturn(Map.of(
             "AMOUNT",new BigDecimal("10.00"),"COMMISSION_REFUND_BASIS",BigDecimal.ZERO));
+        stubProcessedTotal(new BigDecimal("10.00"));
         when(jdbc.update(anyString(),any(Object[].class))).thenReturn(1);
 
         controller.markRefundProcessed("order-1","refund-delivery",
@@ -181,8 +183,37 @@ class AdminOrderRefundCommissionBasisTest {
         when(orders.findById("order-1")).thenReturn(Optional.of(order()));
         when(jdbc.queryForMap(contains("COMMISSION_REFUND_BASIS"),any(Object[].class))).thenReturn(Map.of(
             "AMOUNT",new BigDecimal("100.00"),"COMMISSION_REFUND_BASIS",new BigDecimal("90.00")));
+        stubProcessedTotal(new BigDecimal("100.00"));
         when(jdbc.update(anyString(),any(Object[].class))).thenReturn(1);
         controller.markRefundProcessed("order-1","refund-full", Map.of("transactionReference","provider-ref-full"));
         verify(ledger).reverseFullBuyerFee("order-1", "seller-1");
+        var sequence = inOrder(jdbc, ledger);
+        sequence.verify(jdbc).queryForObject("SELECT ORDER_ID FROM ORDERS WHERE ORDER_ID=? FOR UPDATE", String.class, "order-1");
+        sequence.verify(ledger).reverseFullBuyerFee("order-1", "seller-1");
+        sequence.verify(ledger).reverseCommission(anyMap(), eq("refund-full"));
+    }
+
+    private void stubProcessedTotal(BigDecimal total) {
+        when(jdbc.queryForObject("SELECT ORDER_ID FROM ORDERS WHERE ORDER_ID=? FOR UPDATE", String.class, "order-1")).thenReturn("order-1");
+        when(jdbc.queryForObject(eq("SELECT SUM(AMOUNT) FROM ADMIN_ORDER_REFUNDS WHERE ORDER_ID=? AND STATUS='PROCESSED'"),
+                eq(BigDecimal.class), eq("order-1"))).thenReturn(total);
+    }
+
+    @Test
+    void inconsistentProcessedTotalsBlockLedgerAndNotices() {
+        adminContext();
+        when(orders.findById("order-1")).thenReturn(Optional.of(order()));
+        when(jdbc.queryForMap(anyString(),any(Object[].class))).thenReturn(Map.of(
+                "AMOUNT", BigDecimal.TEN, "COMMISSION_REFUND_BASIS", BigDecimal.ONE));
+        when(jdbc.update(startsWith("UPDATE ADMIN_ORDER_REFUNDS"),any(Object[].class))).thenReturn(1);
+        for (BigDecimal total : new BigDecimal[]{null, new BigDecimal("100.01"), new BigDecimal("9.99")}) {
+            stubProcessedTotal(total);
+            var error = assertThrows(org.springframework.web.server.ResponseStatusException.class, () ->
+                    controller.markRefundProcessed("order-1","refund-x", Map.of("transactionReference","ref-x")));
+            assertEquals(409, error.getStatusCode().value());
+            assertEquals("Refund totals require reconciliation.", error.getReason());
+        }
+        verifyNoInteractions(ledger);
+        verify(jdbc, never()).update(startsWith("INSERT"),any(Object[].class));
     }
 }
