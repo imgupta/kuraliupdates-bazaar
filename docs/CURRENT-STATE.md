@@ -133,7 +133,7 @@ Branch `feature/platform-fee-activation`, [PR #527](https://github.com/imgupta/k
 | ST-04 | P1 Blocked | Fresh schema bootstrap on #524 | Separate PR edits V1. Verify applied migration history, checksums and relevance of prior V14 recovery notes before disposition. Main includes V49 retry fix #525. No historical migration changed here. |
 | ST-05 | P0 Validation in progress | Protect seller-service-area PUT on #528 | Independent MFA change at 3b30712d. Check current PR status, authorization tests and staging separately. |
 | ST-06 | P2 Pending | Resume cleanup and delivery status synchronization | C1 #505, C2 #518 and C3 #519 merged. Reconcile C4 against CLEANUP-DELETION-REGISTER.md and C2-API-CONTRACT-CLEANUP.md. Verify stale delivery status refresh and ownership before removing paths. |
-| ST-07 | P1 In progress | Reconcile regression suite | 351/363 local passes on the follow-up to eedccd18. See ST-07 evidence below for remaining portal checks and release gates. |
+| ST-07 | P1 In progress | Reconcile regression suite | 358/363 local passes on the follow-up to a4f7c91c. See ST-07 evidence below for remaining portal checks and release gates. |
 
 Local candidate evidence: JDK 25 Maven verify with CI placeholders, explicit Mockito agent and H2 (958 tests passed before admin capability wording update). TypeScript, Vite, cleanup inventory, static inventory, audit, complexity and 15 focused frontend tests passed. Local Playwright login/admin flows passed 12/12 using temporary Chromium configuration. Schema source audit found 69 migrations through V79. None of these substitute for isolated Oracle or staging tests. Recheck current candidate CI, independent reviews and rollout evidence before merge.
 
@@ -163,3 +163,10 @@ Additional local evidence: 16 focused frontend tests passed after direct seller 
 - Buyer refund requests and seller initiation lock the owned order before payment. Unavailable-item adjustments lock the order before seller-wide replay checks. Mockito verifies SQL order and changed payment links. Oracle concurrency and V79 remain unverified.
 - Local JDK 25 Maven verify passed 973 tests with synthetic configuration. TypeScript and Vite passed. Node/tsx passed 351/363 versus 341/362 on eedccd18 and 329/353 on main 3772bde4. Updated billing, reconciliation and grouped-order checks against current service boundaries and sorting.
 - Still failing outside this financial change are six seller operations/returns checks, five buyer UI/Buy Again checks and one cart layout check. Review separate portal fixes before merging. Require exact-head CI, isolated Oracle validation, staging recovery and a multi-store fee decision before release. Render remains manually suspended.
+
+### ST-07 · #527 follow-up to a4f7c91c · validation in progress
+
+- Restored vertical coupon input padding while retaining the 44px minimum height and shrink behavior. No price, calculation, API, fee activation or migration changes.
+- Six seller checks now follow the overview fallback and action callbacks, order workspace search and filter bindings, remaining return quantity after unavailable and returned items, V52 creation and V53 default, root-admin delegation and audit event, and product override validation in ReturnPolicyService.
+- Local TypeScript, combined Vite and five portal builds passed. Focused cart layout and seller checks passed 16/16. Full Node/tsx suite passed 358/363 (previously 351/363). Five unchanged buyer source checks still fail on the shared Buy Again Button, three shared UI import paths and the typed useDialogFocus call. Source review alone does not establish runtime accessibility.
+- Before release, verify exact-head CI, independent reviews and staging. Keep fees off. If #530 lands, V80 BUYER_FEE_REFUNDS needs separate ownership review and declaration before the combined audit can pass. No approval is implied.

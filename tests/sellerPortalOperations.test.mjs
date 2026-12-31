@@ -4,6 +4,8 @@ import fs from 'node:fs';
 
 const read = p => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
 const portal = read('../src/features/seller/SellerPortal.tsx');
+const overview = read('../src/components/Seller/SellerOverviewWorkspace.tsx');
+const orders = read('../src/components/Seller/SellerOrdersWorkspace.tsx');
 const returnsUi = read('../src/components/Seller/SellerReturnsWorkspace.tsx');
 const returnsApi = read('../src/services/domains/sellerReturnsApi.ts');
 const buyerReturnsUi = read('../src/features/buyer-orders/ui/BuyerReturnPanel.tsx');
@@ -13,23 +15,29 @@ const deliveryPortal = read('../src/features/delivery/DeliveryPortal.tsx');
 const service = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerReturnService.java');
 const controller = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/SellerReturnController.java');
 const migration = read('../backend-java-spring/src/main/resources/db/migration/V51__seller_item_returns_and_agent_pickup.sql');
+const initialPolicy = read('../backend-java-spring/src/main/resources/db/migration/V52__configurable_item_return_policies.sql');
+const policies = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/ReturnPolicyService.java');
 const policyMigration = read('../backend-java-spring/src/main/resources/db/migration/V53__non_returnable_default_and_product_overrides.sql');
 const admin = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/AdminController.java');
 const adminUi = read('../src/features/admin/AdminReturnPolicies.tsx');
 const orderEntity = read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/entity/OrderEntity.java');
 
 test('seller portal starts on an actionable operations overview', () => {
-  assert.match(portal, /useState<.*overview.*>('overview')/);
-  assert.match(portal, /Needs acceptance/);
-  assert.match(portal, /Ready for pickup/);
-  assert.match(portal, /Low stock/);
-  assert.match(portal, /Out of stock/);
+  assert.match(portal, /useState<SellerWorkspaceTab>\(getInitialSellerWorkspaceTab\)/);
+  assert.match(portal, /const getInitialSellerWorkspaceTab = .*?: 'overview';\s*} catch {\s*return 'overview';/s);
+  assert.match(portal, /activeTab === 'overview' && \(\s*<SellerWorkspaceLoader>\s*<SellerOverviewWorkspace/);
+  assert.match(overview, /label="Needs acceptance" count={awaitingAcceptance.length}.*onFilterOrders\('PLACED'\)/);
+  assert.match(overview, /label="Ready for pickup" count={awaitingPickup.length}.*onFilterOrders\(/);
+  assert.match(overview, /label="Low stock" count={lowStockProducts.length}.*onNavigate\('inventory'\)/);
+  assert.match(overview, /label="Out of stock" count={outOfStockProducts.length}.*onNavigate\('inventory'\)/);
 });
 
 test('seller orders support search and status filtering', () => {
-  assert.match(portal, /Search order ID, buyer or address/);
-  assert.match(portal, /orderStatusFilter/);
-  assert.match(portal, /filteredOrders/);
+  assert.match(portal, /filterSellerOrders\(orders, orderSearch, orderStatusFilter\)/);
+  assert.match(portal, /<SellerOrdersWorkspace\s+[^>]*filteredOrders={filteredOrders}[^>]*onSearchChange={setOrderSearch}[^>]*onStatusChange={setOrderStatusFilter}/);
+  assert.match(orders, /Search order ID, buyer or address/);
+  assert.match(orders, /<select value={orderStatusFilter} onChange={event => onStatusChange\(event.target.value\)}/);
+  assert.match(orders, /filteredOrders\.filter\(/);
 });
 
 test('seller returns workspace is connected to physical return cases', () => {
@@ -43,7 +51,8 @@ test('seller returns workspace is connected to physical return cases', () => {
 test('return service enforces buyer ownership, delivered state and quantity limits', () => {
   assert.match(service, /BUYER_USER_ID/);
   assert.match(service, /DELIVERED/);
-  assert.match(service, /unreturned quantity/);
+  assert.match(service, /remainingQuantity = Math\.max\(0, orderedQuantity - alreadyReturned - unavailable\)/);
+  assert.match(service, /if \(quantity > remainingQuantity\)\s*throw new ApiException\(HttpStatus.CONFLICT/);
   assert.match(service, /findByUserId/);
 });
 
@@ -81,14 +90,15 @@ test('return eligibility uses category-specific admin policy and delivery timest
   assert.match(service, /deliveredAt\.plusDays\(windowDays\)/);
   assert.match(service, /IS_RETURNABLE/);
   assert.match(orderEntity, /DELIVERED_AT/);
-  assert.match(policyMigration, /CREATE TABLE KU_RETURN_POLICIES/);
-  assert.match(policyMigration, /INSERT INTO KU_RETURN_POLICIES.*'\*'.*7/s);
+  assert.match(initialPolicy, /CREATE TABLE KU_RETURN_POLICIES/);
+  assert.match(initialPolicy, /INSERT INTO KU_RETURN_POLICIES.*VALUES \('\*',1,7,CURRENT_TIMESTAMP\)/s);
 });
 
 test('root admin can configure and audit category return policies', () => {
   assert.match(admin, /\/returns\/policies/);
   assert.match(admin, /requireRootAdmin\(\)/);
-  assert.match(admin, /KU_RETURN_POLICY_EVENTS/);
+  assert.match(admin, /actor = requireRootAdmin\(\);\s*return ResponseEntity.ok\(returnPolicyService.update\(payload, actor.getUserId\(\)\)\)/);
+  assert.match(policies, /INSERT INTO KU_RETURN_POLICY_EVENTS/);
   assert.match(adminUi, /adminApi\.updateReturnPolicy/);
   assert.match(adminUi, /category-specific rule overrides the global/);
 });
@@ -107,6 +117,6 @@ test('seller confirms physical receipt, condition and accepted quantity before r
   assert.match(returnsUi, /accepted quantity/i);
 });
 
-test('return eligibility defaults to disabled and supports product overrides', () => { assert.match(service, /PRODUCT:/); assert.match(service, /productRule/); assert.match(admin, /PRODUCT:\[A-Z0-9_-\]/); assert.match(policyMigration, /UPDATE KU_RETURN_POLICIES SET IS_RETURNABLE=0/); });
+test('return eligibility defaults to disabled and supports product overrides', () => { assert.match(service, /PRODUCT:/); assert.match(service, /productRule/); assert.match(policies, /PRODUCT:\[A-Z0-9_-\]/); assert.match(policyMigration, /UPDATE KU_RETURN_POLICIES SET IS_RETURNABLE=0/); });
 
 test('buyer order tracking displays backend-authoritative item return eligibility and deadline', () => { assert.match(buyerReturnsUi, /buyerReturnsApi\.eligibility/); assert.match(buyerReturnsUi, /Non-returnable/); assert.match(buyerReturnsUi, /returnDeadline/); assert.match(buyerReturnsUi, /returnWindowDays/); assert.match(controller, /return-eligibility/); });

@@ -263,7 +263,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onProceedToCheckout }) =
                         placeholder="Enter coupon code (e.g. KURALI50)"
                         value={couponInput}
                         onChange={e => setCouponInput(e.target.value.toUpperCase())}
-                        className="min-h-11 min-w-0 flex-1 px-3 text-sm bg-white border border-slate-200 rounded-lg outline-none uppercase font-mono"
+                        className="min-h-11 min-w-0 flex-1 px-3 py-1.5 text-sm bg-white border border-slate-200 rounded-lg outline-none uppercase font-mono"
                       />
                       <button
                         type="submit"
