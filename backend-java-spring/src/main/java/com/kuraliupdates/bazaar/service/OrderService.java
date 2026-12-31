@@ -62,6 +62,10 @@ public class OrderService {
             String groupId = (String) previous.get("CHECKOUT_GROUP_ID");
             if (groupId == null) throw new ApiException(HttpStatus.CONFLICT, "Checkout idempotency record is incomplete; retry with the same key");
             List<OrderEntity> existing = orderRepository.findLockedByCheckoutGroupId(groupId);
+            if (existing.isEmpty() || buyer.getUserId() == null ||
+                    existing.stream().anyMatch(o -> !buyer.getUserId().equals(o.getBuyerUserId()))) {
+                throw new ApiException(HttpStatus.CONFLICT, "Previously created checkout could not be reloaded");
+            }
             boolean storePickup = !existing.isEmpty() && existing.stream()
                     .allMatch(o -> "STORE_PICKUP".equalsIgnoreCase(o.getFulfilmentMode()));
             return new com.kuraliupdates.bazaar.dto.order.MultiSellerOrderPlacementResponse(groupId,
@@ -253,6 +257,10 @@ public class OrderService {
             if (orderId == null) throw new ApiException(HttpStatus.CONFLICT, "Checkout idempotency record is incomplete; retry with the same key");
             OrderEntity existing = orderRepository.findLockedByOrderId(orderId)
                     .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "Previously created order could not be reloaded"));
+            if (buyer.getUserId() == null || !buyer.getUserId().equals(existing.getBuyerUserId())
+                    || existing.getCheckoutGroupId() != null) {
+                throw new ApiException(HttpStatus.CONFLICT, "Previously created order could not be reloaded");
+            }
             return new OrderPlacementResponse(OrderResponse.from(existing), "");
         }
         if (request.paymentMethod() == null || !Set.of("COD", "UPI").contains(request.paymentMethod().trim().toUpperCase(Locale.ROOT))) {
@@ -684,6 +692,25 @@ public class OrderService {
         if (BigDecimal.valueOf(distanceKm).compareTo(deliveryConfigurationService.nearbyRadiusKm()) > 0) {
             throw new ApiException(HttpStatus.CONFLICT, "Seller is outside the configured delivery radius for this address");
         }
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<String> confirmedCheckout(UserEntity buyer, String key, boolean grouped) {
+        requireBuyer(buyer);
+        if (buyer.getUserId() == null || buyer.getUserId().isBlank() || key == null
+                || !key.matches("[A-Za-z0-9._:-]{8,100}")) return Optional.empty();
+        // V49 records exactly one operation reference. Verify order ownership independently.
+        List<String> refs = jdbc.queryForList("""
+                SELECT COALESCE(I.ORDER_ID, I.CHECKOUT_GROUP_ID)
+                FROM BUYER_CHECKOUT_IDEMPOTENCY I
+                WHERE I.BUYER_USER_ID=? AND I.IDEMPOTENCY_KEY=?
+                  AND EXISTS (SELECT 1 FROM ORDERS O WHERE O.BUYER_USER_ID=I.BUYER_USER_ID AND
+                    ((?=0 AND I.CHECKOUT_GROUP_ID IS NULL AND O.ORDER_ID=I.ORDER_ID AND O.CHECKOUT_GROUP_ID IS NULL)
+                     OR (?=1 AND I.ORDER_ID IS NULL AND O.CHECKOUT_GROUP_ID=I.CHECKOUT_GROUP_ID)))
+                  AND NOT EXISTS (SELECT 1 FROM ORDERS X WHERE X.CHECKOUT_GROUP_ID=I.CHECKOUT_GROUP_ID
+                    AND (X.BUYER_USER_ID IS NULL OR X.BUYER_USER_ID<>I.BUYER_USER_ID))
+                """, String.class, buyer.getUserId(), key, grouped ? 1 : 0, grouped ? 1 : 0);
+        return refs.size() == 1 ? Optional.ofNullable(refs.get(0)).filter(ref -> !ref.isBlank()) : Optional.empty();
     }
 
     private Map<String,Object> findPreviousCheckout(String key, String buyerUserId, String hash) {

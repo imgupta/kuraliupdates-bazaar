@@ -11,6 +11,7 @@ export class OrderPlacementApiError extends Error {
     readonly status: number | null,
     readonly correlationId: string,
     readonly code?: string,
+    readonly recover?: () => Promise<{ reference: string; startNew: () => boolean } | null>,
   ) {
     super(message);
     this.name = 'OrderPlacementApiError';
@@ -107,7 +108,15 @@ export const buyerOrdersApi = {
     const payload = grouped ? multiSellerPayload : singleSellerPayload;
     const requestBody = JSON.stringify({ ...payload, expectedBuyerPlatformFee: expectedQuote?.buyerPlatformFee, expectedQuote });
     // A lost response and a refreshed quote still refer to the same checkout attempt.
-    const fingerprintSource = `${endpoint}|${JSON.stringify(payload)}`;
+    // Draft totals can change on a catalog refresh, including Buy Now. Keep them in
+    // the strict server request, but never use them to mint another pending key.
+    const intent = {
+      ...multiSellerPayload,
+      buyerEmail: order.buyerEmail,
+      buyerPhone: order.buyerPhone,
+      sellerIds: order.items?.map(item => item.product.sellerId),
+    };
+    const fingerprintSource = `${endpoint}|${JSON.stringify(intent)}`;
     let fingerprint = 2166136261;
     for (let i = 0; i < fingerprintSource.length; i++) fingerprint = Math.imul(fingerprint ^ fingerprintSource.charCodeAt(i), 16777619);
     const storageKey = `ku-checkout-idem:${(fingerprint >>> 0).toString(16)}`;
@@ -140,6 +149,29 @@ export const buyerOrdersApi = {
     const body = isRecord(rawBody) ? rawBody : {};
     const responseCorrelationId = res.headers.get('X-Correlation-ID') || correlationId;
     if (!res.ok) {
+      if (res.status === 409 && body.message === 'This idempotency key was already used for a different checkout request') {
+        throw new OrderPlacementApiError(
+          'A previous checkout was recorded with different details. Check Order History before placing another order.',
+          res.status, responseCorrelationId, 'CHECKOUT_ALREADY_RECORDED',
+          async () => {
+            const current = () => sessionStorage.getItem(storageKey) === idempotencyKey;
+            if (!current()) return null;
+            const lookup = await fetch(API_BASE_URL + '/buyers/me/checkout-confirmation?grouped=' + grouped, {
+              cache: 'no-store', headers: { 'Idempotency-Key': idempotencyKey, Accept: 'application/json' },
+            });
+            if (lookup.status !== 200) return null;
+            const result: unknown = await lookup.json();
+            if (!isRecord(result) || Object.keys(result).length !== 1 || !current()) return null;
+            const reference = result[grouped ? 'checkoutGroupId' : 'orderId'];
+            if (typeof reference !== 'string' || !reference.trim()) return null;
+            return { reference, startNew: () => {
+              if (!current()) return false;
+              sessionStorage.removeItem(storageKey);
+              return true;
+            }};
+          },
+        );
+      }
       const message = typeof body.message === 'string' ? body.message
         : typeof body.error === 'string' ? body.error
         : `Order could not be placed (HTTP ${res.status}).`;

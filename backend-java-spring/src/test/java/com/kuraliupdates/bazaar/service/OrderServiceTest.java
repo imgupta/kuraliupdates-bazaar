@@ -637,13 +637,31 @@ class OrderServiceTest {
     }
 
     @Test
+    void mixedOwnerPickupGroupCannotReplay() throws Exception {
+        var request = new MultiSellerCheckoutRequest("Fixture", "Kurali", "COD", "STORE_PICKUP",
+                null, null, null, null, List.of(new OrderItemRequest("P-1",1,null)), null, null);
+        String hash = java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                .digest(String.valueOf(request).getBytes(StandardCharsets.UTF_8)));
+        when(jdbc.queryForMap(contains("SELECT REQUEST_HASH,ORDER_ID"), any(Object[].class)))
+                .thenReturn(Map.of("REQUEST_HASH", hash, "CHECKOUT_GROUP_ID", "group"));
+        when(orderRepository.findLockedByCheckoutGroupId("group")).thenReturn(List.of(
+                OrderEntity.builder().buyerUserId("USER-1").fulfilmentMode("STORE_PICKUP").build(),
+                OrderEntity.builder().buyerUserId("USER-2").fulfilmentMode("STORE_PICKUP").build()));
+        var failure = assertThrows(ApiException.class,
+                () -> orderService.placeMultiSellerOrder(request, buyer(), null, "checkout-key-mixed"));
+        assertEquals(HttpStatus.CONFLICT, failure.getStatus());
+        verify(orderRepository).findLockedByCheckoutGroupId("group");
+        verifyNoInteractions(productRepository, sellerRepository, orderFinancialSnapshotService);
+    }
+
+    @Test
     void matchingCheckoutIdempotencyKeyReplaysExistingOrderWithoutReservingStockAgain() throws Exception {
         PlaceOrderRequest checkoutRequest = request("COD", List.of(new OrderItemRequest("P-1", 1, null)));
         String hash = java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                 .digest(String.valueOf(checkoutRequest).getBytes(StandardCharsets.UTF_8)));
         when(jdbc.queryForMap(contains("SELECT REQUEST_HASH,ORDER_ID"), any(Object[].class)))
                 .thenReturn(Map.of("REQUEST_HASH", hash, "ORDER_ID", "ORD-REPLAY", "CHECKOUT_GROUP_ID", ""));
-        OrderEntity existing = OrderEntity.builder().orderId("ORD-REPLAY")
+        OrderEntity existing = OrderEntity.builder().orderId("ORD-REPLAY").buyerUserId("USER-1")
                 .buyerEmail("authenticated@example.test").status("PLACED").items(new java.util.ArrayList<>()).build();
         when(orderRepository.findLockedByOrderId("ORD-REPLAY")).thenReturn(Optional.of(existing));
 

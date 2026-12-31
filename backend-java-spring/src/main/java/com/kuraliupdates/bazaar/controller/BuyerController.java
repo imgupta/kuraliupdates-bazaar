@@ -134,6 +134,24 @@ public class BuyerController {
                 payload == null ? null : payload.get("otp"), user));
     }
 
+    @GetMapping("/me/checkout-confirmation")
+    @Operation(summary = "Recover only the authenticated buyer's committed checkout reference")
+    public ResponseEntity<java.util.Map<String,String>> checkoutConfirmation(
+            @RequestHeader(value = "Idempotency-Key", required = false) String key, @RequestParam("grouped") boolean grouped,
+            Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Authenticated buyer session is required");
+        }
+        var buyer = requireBuyer(authentication);
+        if (key == null || key.isBlank()) return ResponseEntity.badRequest()
+                .cacheControl(org.springframework.http.CacheControl.noStore()).build();
+        var reference = orderService.confirmedCheckout(buyer, key, grouped);
+        var response = ResponseEntity.status(reference.isPresent() ? 200 : 404)
+                .cacheControl(org.springframework.http.CacheControl.noStore());
+        if (reference.isEmpty()) return response.build();
+        return response.body(java.util.Map.of(grouped ? "checkoutGroupId" : "orderId", reference.get()));
+    }
+
     @GetMapping("/me/orders")
     @Operation(summary = "Get order history for the authenticated buyer")
     public ResponseEntity<List<OrderResponse>> myOrders(Authentication authentication) {
