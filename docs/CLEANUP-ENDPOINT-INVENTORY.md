@@ -3,7 +3,7 @@
 **Branch:** `cleanup/c1-inventory-and-safe-removals`  
 **Base SHA:** `b4f67e0f42dfd4aee6f85b08581a8c0acf0e7edc`  
 **Source code baseline:** `0102813c7df5a566caa3aeaf27bc03fc94b58f38` (C1 branch).  
-**Status:** C1 source inventory, 291-operation route manifest, 41-controller consumer/security/test crosswalk and safe-removal register are implemented on this branch. Exact-head CI is the remaining merge gate. The crosswalk is controller-level evidence, not a claim of per-method test assertions or runtime registration.
+**Status:** C1 source inventory, 292-operation route manifest, 41-controller consumer/security/test crosswalk and safe-removal register are implemented on this branch. Exact-head CI is the remaining merge gate. The crosswalk is controller-level evidence, not a claim of per-method test assertions or runtime registration.
 
 ## 1. Inventory counts and interpretation
 
@@ -22,8 +22,8 @@
 | Frontend TypeScript/JavaScript source files | 209 | Recounted from `src` (`.ts`, `.tsx`, `.js`, `.jsx`) |
 | Backend production Java source files | 217 | Recounted from `backend-java-spring/src/main/java` |
 | Flyway migrations | 64 | Current target: 12 Java + 52 SQL, through V76; independently recount filenames before C3 |
-| Controller mapping annotation declarations | 289 | Counted from all 41 production controller source files; one declaration may expose multiple paths |
-| Expanded method/path operations | 291 | Includes class-level prefixes and array-valued paths; HealthController and SellerRegistrationOtpConfigController each contribute one additional path |
+| Controller mapping annotation declarations | 290 | Counted from all 41 production controller source files; one declaration may expose multiple paths |
+| Expanded method/path operations | 292 | Includes class-level prefixes and array-valued paths; HealthController and SellerRegistrationOtpConfigController each contribute one additional path |
 
 The API reference itself states that it is a source index, not a complete OpenAPI export or runtime verification. Therefore the 210 documentation rows are a coverage baseline only.
 
@@ -75,17 +75,17 @@ The following 41 production files were returned by the repository search for `@R
 | `SellerReturnController` | Seller returns | Keep distinct return and pickup lifecycle |
 | `SellerServiceAreaController` | Seller registration service area | Public read feeds registration wizard/admin config; PUT has explicit ROLE_ADMIN controller guard, validates coordinates/radius and writes versioned history (path is outside AdminMfaFilter `/admin/**`) |
 
-**Generated route manifest:** `scripts/cleanup-inventory-audit.mjs` now expands the 289 method-level mapping declarations into 291 method/path operations, combining class-level `@RequestMapping` prefixes and array-valued paths. It emits the complete source-level method/path/controller-handler table in the CI job summary and fails on method-level `@RequestMapping` until explicit parser support is added. This is not yet the full contract matrix: each operation still needs a verified frontend caller, auth mode, role/permission/ownership boundary, backend test, browser E2E, script/workflow/scheduled-job reference, and API/OpenAPI documentation entry.
+**Generated route manifest:** `scripts/cleanup-inventory-audit.mjs` now expands the 290 method-level mapping declarations into 292 method/path operations, combining class-level `@RequestMapping` prefixes and array-valued paths. It emits the complete source-level method/path/controller-handler table in the CI job summary and fails on method-level `@RequestMapping` until explicit parser support is added. This is not yet the full contract matrix: each operation still needs a verified frontend caller, auth mode, role/permission/ownership boundary, backend test, browser E2E, script/workflow/scheduled-job reference, and API/OpenAPI documentation entry.
 
 
 ## 2A. Mapping annotation count by controller
 
-Mapping declarations count method-level `@GetMapping`, `@PostMapping`, `@PutMapping`, `@PatchMapping` and `@DeleteMapping` annotations. Expanded operations multiply each method's declared paths by its class-level `@RequestMapping` prefixes. The 291 count is the source-level method/path inventory, not proof of runtime registration or authorization.
+Mapping declarations count method-level `@GetMapping`, `@PostMapping`, `@PutMapping`, `@PatchMapping` and `@DeleteMapping` annotations. Expanded operations multiply each method's declared paths by its class-level `@RequestMapping` prefixes. The 292 count is the source-level method/path inventory, not proof of runtime registration or authorization.
 
 | Controller | Mapping declarations | Expanded method/path operations |
 |---|---:|
 | AuthController | 16 | 16 |
-| BuyerController | 11 | 11 |
+| BuyerController | 12 | 12 |
 | BuyerPaymentController | 7 | 7 |
 | DailyHelpController | 20 | 20 |
 | DeliveryController | 10 | 10 |
@@ -125,7 +125,7 @@ Mapping declarations count method-level `@GetMapping`, `@PostMapping`, `@PutMapp
 | SellerRegistrationOtpConfigController | 4 | 5 |
 | SellerReturnController | 12 | 12 |
 | SellerServiceAreaController | 2 | 2 |
-| **Total** | **289** | **291** |
+| **Total** | **290** | **292** |
 
 The route annotations were read from current-main source. The full route matrix still needs the final annotation/path expansion and consumer, role, test, OpenAPI, script and scheduled-job joins before any route is classified as unused.
 
@@ -133,7 +133,7 @@ The route annotations were read from current-main source. The full route matrix 
 
 **Source baseline SHA:** `0102813c7df5a566caa3aeaf27bc03fc94b58f38`. The final manifest/crosswalk guard must pass on the exact PR head before merge.
 
-The following 291 operations were emitted by `scripts/cleanup-inventory-audit.mjs` from the 41 production controller source files. This is a source annotation manifest, not proof of Spring runtime registration, authorization or a client contract. Each operation links to its controller-level consumer/security/test crosswalk in section 3A. That index is not a claim that a named test asserts every method or that every method shares the same permission; inspect the handler and service for method-specific DTO, role, ownership and transaction details.
+The following 292 operations were emitted by `scripts/cleanup-inventory-audit.mjs` from the 41 production controller source files. This is a source annotation manifest, not proof of Spring runtime registration, authorization or a client contract. Each operation links to its controller-level consumer/security/test crosswalk in section 3A. That index is not a claim that a named test asserts every method or that every method shares the same permission; inspect the handler and service for method-specific DTO, role, ownership and transaction details.
 
 | HTTP method | Expanded path | Controller handler | Caller / role / test crosswalk |
 |---|---|---|---|
@@ -249,6 +249,7 @@ The following 291 operations were emitted by `scripts/cleanup-inventory-audit.mj
 | POST | `/buyers/orders/checkout` | `BuyerController.placeMultiSellerOrder` | See `BuyerController` crosswalk; KEEP — no route removal proposed |
 | POST | `/buyers/orders/{orderId}/cancel` | `BuyerController.cancelOrder` | See `BuyerController` crosswalk; KEEP — no route removal proposed |
 | POST | `/buyers/orders/{orderId}/confirm-pickup` | `BuyerController.confirmStorePickup` | See `BuyerController` crosswalk; KEEP — no route removal proposed |
+| GET | `/buyers/me/checkout-confirmation` | `BuyerController.checkoutConfirmation` | See `BuyerController` crosswalk; KEEP — no route removal proposed |
 | GET | `/buyers/me/orders` | `BuyerController.myOrders` | See `BuyerController` crosswalk; KEEP — no route removal proposed |
 | GET | `/buyers/orders/{orderId}/item-adjustments` | `BuyerController.itemAdjustments` | See `BuyerController` crosswalk; KEEP — no route removal proposed |
 | POST | `/buyers/order-adjustments/{batchId}/refund-destination` | `BuyerController.submitRefundDestination` | See `BuyerController` crosswalk; KEEP — no route removal proposed |
@@ -438,12 +439,12 @@ The following 291 operations were emitted by `scripts/cleanup-inventory-audit.mj
 
 ## 3A. Controller consumer, security and test crosswalk
 
-**Scope:** All 41 production controller classes and all 291 remaining expanded operations. This is a controller-level traceability index; it does not claim that a named test asserts every method or that a candidate module proves a dynamic call. `No controller-specific test found` is an explicit coverage gap, not permission to delete the route.
+**Scope:** All 41 production controller classes and all 292 remaining expanded operations. This is a controller-level traceability index; it does not claim that a named test asserts every method or that a candidate module proves a dynamic call. `No controller-specific test found` is an explicit coverage gap, not permission to delete the route.
 
 | Controller | Operations | Frontend/domain or operational consumer | Security boundary to preserve | Backend test evidence | UI/E2E/operations evidence | Disposition |
 |---|---:|---|---|---|---|---|
 | `AuthController` | 16 | authApi | Public OTP/CSRF/handoff entry points plus authenticated session and role operations; CSRF/rate-limit checks apply | AuthControllerAddressTest; AuthControllerPortalHandoffTest; AuthServicePortalSessionTest; SessionAuthenticationFilterTest | e2e/login.spec.ts; e2e/order-daily-help-lifecycle.spec.ts | KEEP — no removal proposed without method-level negative proof |
-| `BuyerController` | 11 | buyerApi, buyerOrdersApi, buyerPaymentsApi, buyerReturnsApi, catalogApi | Authenticated session by default; role and record ownership must be enforced by handler/service for each operation | BuyerControllerOrderAuthorizationTest; BuyerAddressServiceTest; OrderBuyerAccessPolicyTest | buyer checkout/order visibility, grouping and launch-readiness suites | KEEP — no removal proposed without method-level negative proof |
+| `BuyerController` | 12 | buyerApi, buyerOrdersApi, buyerPaymentsApi, buyerReturnsApi, catalogApi | Authenticated session by default; role and record ownership must be enforced by handler/service for each operation | BuyerControllerOrderAuthorizationTest; BuyerAddressServiceTest; OrderBuyerAccessPolicyTest | buyer checkout/order visibility, grouping and launch-readiness suites | KEEP — no removal proposed without method-level negative proof |
 | `BuyerPaymentController` | 7 | `buyerPaymentsApi` | BUYER session identity; payment/order reads, UTR submission, refund and issue creation are buyer-scoped in `SellerDirectPaymentService`; non-BUYER and malformed principals rejected | `BuyerPaymentControllerTest`; `SellerDirectPaymentServiceTest`; `OrderBuyerAccessPolicyTest` | `buyerPaymentPanelActions.test.ts`; `orderComplaintsWorkflow.test.mjs` | KEEP — no removal proposed without method-level negative proof |
 | `DailyHelpController` | 20 | dailyHelpApi, dailyHelpProviderApi | Authenticated session by default; role and record ownership must be enforced by handler/service for each operation | DailyHelpControllerTest; DailyHelpServiceTest; DailyHelpSchedulingServiceTest; DailyHelpOtpGeneratorTest | e2e/order-daily-help-lifecycle.spec.ts; dailyHelpBuyerExperience.test.mjs | KEEP — no removal proposed without method-level negative proof |
 | `DeliveryController` | 10 | deliveryApi | Authenticated session by default; role and record ownership must be enforced by handler/service for each operation | DeliveryControllerTest; DeliveryControllerRoleTest; DeliveryServiceTest; DeliveryOtpResendGuardTest; DeliveryConfigurationServiceTest | deliveryApi.test.ts; deliveryRouteLifecycleInvariants.test.mjs; deliveryCompletionAuthority.test.mjs | KEEP — no removal proposed without method-level negative proof |
@@ -576,17 +577,17 @@ C1 must generate one row per expanded HTTP method + full path, including class-l
 
 ## Manifest and crosswalk synchronization
 
-- The 291 source operations are persisted in section 2B and each row points to its owning controller crosswalk in section 3A.
+- The 292 source operations are persisted in section 2B and each row points to its owning controller crosswalk in section 3A.
 - `scripts/cleanup-inventory-audit.mjs` compares every persisted method/path/handler and controller-crosswalk row with the current parsed source order and route count.
 - The same guard verifies 41 controller crosswalk rows, operation counts per controller and the exact 18-module frontend API inventory.
-- `tests/cleanupInventoryAudit.test.mjs` asserts the 41/289/291 baseline, route uniqueness, absence of the retired route and 41/41, 291/291, 18/18 crosswalk coverage.
+- `tests/cleanupInventoryAudit.test.mjs` asserts the 41/290/292 baseline, route uniqueness, absence of the retired route and 41/41, 292/292, 18/18 crosswalk coverage.
 - `scripts/cleanup-static-inventory.mjs` and `tests/cleanupStaticInventory.test.mjs` inventory AST `any`, comment markers, exports, direct dependencies and source config references without auto-deleting candidates.
-- Source inspection confirmed 41 controller classes, 289 mapping declarations, 291 expanded operations and no method-level `@RequestMapping`. Exact-head CI is still required to execute the newest guards.
+- Source inspection confirmed 41 controller classes, 290 mapping declarations, 292 expanded operations and no method-level `@RequestMapping`. Exact-head CI is still required to execute the newest guards.
 
 ## 8. C1 closure checklist and limitations
 
-- [x] Enumerate all 41 production controllers and parse 289 method-level mapping declarations into 291 expanded method/path operations.
-- [x] Persist the exact route manifest and cross-reference all 291 operations to their owning controller's consumer/security/test disposition.
+- [x] Enumerate all 41 production controllers and parse 290 method-level mapping declarations into 292 expanded method/path operations.
+- [x] Persist the exact route manifest and cross-reference all 292 operations to their owning controller's consumer/security/test disposition.
 - [x] Inventory all 18 frontend domain API modules and add a controller-level frontend/operational consumer map.
 - [x] Record backend test files, browser E2E/UI suites, workflows and explicit coverage gaps; absent direct tests are not treated as proof of inactivity.
 - [x] Record the security boundary by controller family, including public allowlists, ROLE_ADMIN, application-token and staging run-token boundaries.

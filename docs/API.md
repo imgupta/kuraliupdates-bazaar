@@ -1236,4 +1236,6 @@ The operation matrix records source reconciliation for all 289 method/path rows.
 
 ### PR 527 buyer fee disclosure
 
+GET `/buyers/me/checkout-confirmation?grouped=false` requires an active buyer session and the pending `Idempotency-Key` header. Use `grouped=true` for basket checkout and store pickup. After a recorded payload conflict, `buyerOrdersApi.placeOrder` offers read-only recovery. A no-store 200 contains only the owned `orderId` or `checkoutGroupId`. Missing key returns 400. Unauthenticated or wrong-role requests are rejected. A 404 cannot establish that placement failed. Retain unresolved keys and never automatically submit another purchase.
+
 POST `/buyers/orders/quote` (BUYER, no-store) takes items, fulfilmentMode and delivery coordinates. It returns subtotal, buyerPlatformFee, deliveryFee, totalAmount, sellerTotals and itemTotals in INR. Both placement routes reprice before commit and reject stale expectedQuote or expectedBuyerPlatformFee with 409. A nonzero fee requires a full quote. Positive multi-store fees are blocked pending a policy decision. Pickup availability comes from GET /buyers/delivery-estimate. Pickup uses /buyers/orders/checkout even for one seller. Single-store delivery uses /buyers/orders. Adjustments return buyerPlatformFeeRefund separately from deliveryFeeRefund.
