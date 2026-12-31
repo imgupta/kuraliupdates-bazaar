@@ -108,3 +108,13 @@ Do not remove, bypass or weaken:
 | Date | PR | Commit | Change |
 |---|---|---|---|
 | 8 December 2026 | #505 (draft) | C1 branch | Removed the unused seller/buyer registration placeholders, renamed the live auth component, removed PR-history-only comments, retired the disabled direct seller-registration endpoint and public matcher, and added 41-controller / 287-mapping / 289-operation route-manifest and consumer-crosswalk guards plus static dependency/config/comment metrics. No database or financial behavior changed. |
+
+### C4-002 · Read-only Flyway diagnostics · Validation in progress
+
+Base #530 0d7410e0 and main 3772bde4 have identical history queries. #45 quotes the table only. Spring Boot 4.2.0 manages Flyway 12.11.0. Its Oracle adapter also quotes lowercase column names, including installed_rank. Repository configuration enables Flyway without table or schema overrides. FlywayRecoveryConfiguration recognizes the lowercase table. Keep #45 open pending replacement verification.
+
+The existing admin GET uses owner metadata and fixed lowercase quoted or uppercase unquoted projections. It refuses ambiguous tables and mismatched session schemas. Only absence of both standard names in the owner's catalog yields NOT_FOUND. READ_FAILED includes access, metadata, connection or column errors without returning exception details. Custom schemas, renamed tables, synonyms and mixed-case layouts are outside this check. No changes to the ADMIN route guard, migration history, startup or DDL. Missing historical V13 is expected on a fresh installation and says nothing about V1 application.
+
+Local fix/history-diagnostics validation: baseline failed the quoted fixture and two error distinctions. Seven Java checks passed using direct JDK 25/JUnit and synthetic H2 Oracle-mode owner catalog and context fixtures. Four frontend diagnostics tests, TypeScript and admin build passed with the existing bundle warning. Before release verify full CI and authenticated read-only diagnostics with actual Oracle schema, grants and driver mappings. Rollback is a code revert only.
+
+C4-002 follow-up. Three previous service tests passed on 0d7410e0 and failed strict stubbing on 6ab35070. Added catalog fixtures and Spring data-access failures, SELECT-only verification and assertions for sanitized errors, counts, history flags and descriptions. All 10 focused Java and 4 frontend checks passed, plus TypeScript and admin build. Chromium at 390px with a synthetic hook passed all four reasons, legacy and unknown fallback, failed V13 and absent V13. Refresh was the only button. No live Oracle or full security-chain validation.
