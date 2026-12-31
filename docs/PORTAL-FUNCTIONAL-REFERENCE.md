@@ -179,3 +179,23 @@ Verification: `e2e/local/shared-ui.spec.ts` uses an isolated Vite fixture and sy
 ### Rider dispatch validation
 
 When going online succeeds but the subsequent pickup read fails, the dashboard keeps the confirmed online state and offers Retry dispatch. Retry does not resubmit availability. The synthetic 503 fixture previously displayed live dispatch and an empty list at 320, 390 and 1280 CSS pixels. It now reports unconfirmed pickup availability. The availability control increased from 32 to 48 CSS pixels high. The separate intercepted availability test checks that only one update occurs. No real rider requests or transactions are required.
+
+### Rider handover confirmation · Local validation on #529
+
+Main 3772bde4 and UI base 163c059b already trim and validate four digits, covering the identical corrections in #27 and #28. #25's duplicate-submit concern remained, while its historical API call and escaped expression no longer fit the active implementation. The portal uses useMarketplaceOperations → useOrderDeliveryOperations → deliveryApi.verifyDeliveryOtp. Two clicks and Enter during a delayed response produced three intercepted POSTs before this change.
+
+A per-job lock protects verification and resend. Pending controls are disabled. Only an explicit successful server response confirms delivery. A confirmed stale card stays locked for the mounted dashboard. Rejection retains input. An uncertain result prompts a status check and refreshes dispatch without another verification. No local payment, payout or delivery update is inferred. DeliveryService still owns rider and order locks, assignment, status, OTP and accounting checks.
+
+Local Chromium with synthetic dispatch, intercepted requests and the actual dashboard and completion hook: one pending verification at 320, 390 and 1280 px. All 10 rider browser checks, 27 delivery/module checks, TypeScript and delivery build passed. Direct JDK/JUnit ran 44 DeliveryService tests using cached dependencies. No live authentication, OTP, Oracle concurrency or payout was tested. Recheck after deployment before retiring historical PRs. A remount resets the UI lock and separate tabs still rely on backend serialization.
+
+### Rider payout display · Local follow-up
+
+AvailableDeliveryJobResponse, DeliveryJobResponse and the route summary expose no authoritative job payout estimate. A missing distance previously produced ₹51 on both job lists and the claim button. The dashboard now says the estimate is unavailable and retains the server route distance. Only finite numeric todayEarnings and totalEarnings from the rider profile are displayed as money. Missing earnings remain unavailable and explicit zero is preserved. The backend determines any route credit at completion.
+
+The assigned-jobs feed controls handover cards. Cached orders cannot repopulate removed jobs. A confirmed claim refreshes assignments, and stale assignment/profile reads disable collection and verification. Synthetic Chromium checked missing, zero and ₹123.45 earnings, cancelled and stale jobs, a two-store claim with collection still required, resend exclusion, rejection, lost response and stale confirmed cards. All 13 rider cases, 27 frontend checks, source TypeScript and delivery build passed. Live route settlement, Oracle, authentication and competing device updates remain unverified.
+
+### Rider dispatch freshness
+
+Malformed assignment and route responses preserve the last known cards and show a retry warning. Only a valid empty assignment array clears all assignments. An unknown route blocks claims. With a verified inactive route, a verified available pickup remains claimable during an assigned-feed outage if no active orders are known. Handover and location sharing require fresh assignments and a confirmed rider profile. A claim or collection followed by an unreadable refresh requires a new dispatch read before continuing. Earlier polls cannot overwrite that outcome.
+
+Local Chromium coverage in `e2e/local/rider-stale.spec.ts` uses intercepted reads and a synthetic claim callback. It covers malformed and unavailable responses, retry, confirmed empty state and post-claim recovery. Live session changes, device GPS and server-side claim concurrency require separate verification.

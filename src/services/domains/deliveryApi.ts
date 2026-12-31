@@ -76,7 +76,8 @@ export const deliveryApi = {
 
       const res = await fetch(`${API_BASE_URL}/delivery/me`, { headers: authHeaders(token) });
       if (!res.ok) return null;
-      return await res.json() as DeliveryAgentProfile;
+      const profile = await res.json() as DeliveryAgentProfile;
+      return profile?.agentId?.trim() && profile.status?.trim() ? profile : null;
     } catch (err) {
       console.warn('Backend getCurrentDeliveryAgent failed:', err);
       return null;
@@ -117,7 +118,13 @@ export const deliveryApi = {
     });
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || data?.error || `Unable to load your active route (HTTP ${res.status})`);
-    return (data || { active: false, stops: [], orders: [] }) as DeliveryRouteResponse;
+    const route = data as DeliveryRouteResponse;
+    if (typeof route?.active !== 'boolean' || !Array.isArray(route.orders) || !Array.isArray(route.stops)
+      || route.orders.some(order => !order?.orderId?.trim()) || route.stops.some(stop => !stop?.stopId?.trim())
+      || (route.active ? !route.route?.routeId?.trim() : data.route || route.orders.length || route.stops.length)) {
+      throw new Error('Invalid active route response');
+    }
+    return route;
   },
 
   async getMyAssignedJobs(): Promise<Order[]> {
@@ -126,9 +133,12 @@ export const deliveryApi = {
     const res = await fetch(`${API_BASE_URL}/delivery/jobs/mine`, {
       headers: authHeaders(token), cache: 'no-store',
     });
-    const data: unknown = await res.json().catch(() => []);
+    const data: unknown = await res.json().catch(() => null);
     if (!res.ok) throw new Error(responseErrorMessage(data) || `Unable to load assigned deliveries (HTTP ${res.status})`);
-    const jobs = Array.isArray(data) ? data as DeliveryJobResponse[] : [];
+    if (!Array.isArray(data) || data.some(job => !job?.orderId?.trim() || !job.status?.trim())) {
+      throw new Error('Invalid assigned deliveries response');
+    }
+    const jobs = data as DeliveryJobResponse[];
     return jobs.map(toDeliveryOrderViewModel);
   },
 
@@ -174,12 +184,17 @@ export const deliveryApi = {
         headers: { ...authHeaders(token), 'Content-Type': 'application/json' },
         body: JSON.stringify({ otp }),
       });
-      const data = await res.json().catch(() => ({}));
-      return { success: res.ok && data.success !== false, message: data.message || (res.ok ? 'OTP verified' : 'Unable to verify OTP') };
-    } catch (err: unknown) {
-      console.warn('Backend verifyDeliveryOtp failed:', err);
-      return { success: false, message: err instanceof Error ? err.message : 'Failed to verify OTP' };
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success === true) {
+        return { success: true, message: responseErrorMessage(data) || 'Delivery confirmed.' };
+      }
+      if ((res.status >= 400 && res.status < 500) || (res.ok && data?.success === false)) {
+        return { success: false, message: responseErrorMessage(data) || 'Unable to verify OTP.' };
+      }
+    } catch {
+      // A lost response may follow a committed delivery. Never auto-retry.
     }
+    return { success: false, message: 'Delivery not confirmed. Check assigned jobs before retrying.' };
   },
 
   async resendDeliveryOtp(orderId: string): Promise<{ success: boolean; message: string }> {
