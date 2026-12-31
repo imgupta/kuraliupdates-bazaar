@@ -104,7 +104,8 @@ export const deliveryApi = {
     });
     const data: unknown = await res.json().catch(() => null);
     if (!res.ok) throw new Error(responseErrorMessage(data) || `Unable to load available delivery jobs (HTTP ${res.status})`);
-    const jobs = Array.isArray(data) ? data as AvailableDeliveryJobResponse[] : [];
+    if (!Array.isArray(data)) throw new Error('Invalid available delivery jobs response');
+    const jobs = data as AvailableDeliveryJobResponse[];
     return jobs.map(toDeliveryOrderViewModel);
   },
 

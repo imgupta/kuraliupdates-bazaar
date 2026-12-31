@@ -1,3 +1,4 @@
+import { Button } from '../../shared/ui';
 import React, { useEffect, useState } from 'react';
 import { ShoppingBag } from 'lucide-react';
 import { SellerActionButton as ActionButton } from './SellerActionButton';
@@ -88,6 +89,8 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
     try { const details = await onRevealRefund(batchId); setRevealedDestinations(current => ({...current,[batchId]:details})); }
     finally { setRevealingBatchId(null); }
   };
+  const filtering = Boolean(orderSearch.trim()) || orderStatusFilter !== 'ALL';
+  const searchInput = React.useRef<HTMLInputElement>(null);
   const active = filteredOrders.filter(order =>
     !['DELIVERED', 'COMPLETED', 'CANCELLED'].includes(String(order.status || '').toUpperCase()),
   ).slice().sort((a, b) => {
@@ -113,16 +116,17 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
         <label className="min-w-0">
           <span className="mb-1 block text-[11px] font-bold text-slate-600">Search orders</span>
           <input
+            ref={searchInput}
             type="search"
             value={orderSearch}
             onChange={event => onSearchChange(event.target.value)}
             placeholder="Search order ID, buyer or address"
-            className="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+            className="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-base sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
           />
         </label>
         <label>
           <span className="mb-1 block text-[11px] font-bold text-slate-600">Filter by status</span>
-          <select value={orderStatusFilter} onChange={event => onStatusChange(event.target.value)} className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+          <select value={orderStatusFilter} onChange={event => onStatusChange(event.target.value)} className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
             <option value="ALL">All statuses</option>
             <option value="PLACED">Needs acceptance</option>
             <option value="ACCEPTED_BY_SELLER">Accepted · preparing</option>
@@ -132,15 +136,25 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
             <option value="CANCELLED">Cancelled</option>
           </select>
         </label>
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-1 sm:col-span-2">
+          <span role="status" aria-atomic="true" className="text-sm font-semibold text-slate-700">
+            {filtering && !filteredOrders.length ? 'No orders match these filters.' :
+              `${filteredOrders.length} ${filteredOrders.length === 1 ? 'order' : 'orders'}${filtering ? ' found' : ' total'}`}
+          </span>
+          {filtering && <Button type="button" variant="secondary" onClick={() => {
+            onSearchChange('');
+            onStatusChange('ALL');
+            searchInput.current?.focus();
+          }}>Clear filters</Button>}
+        </div>
       </section>
 
-      <section className="space-y-3">
+      {(!filtering || active.length > 0) && <section className="space-y-3">
         <h2 className="text-sm font-extrabold text-slate-800">Active orders ({active.length})</h2>
         {active.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
             <ShoppingBag aria-hidden="true" className="mx-auto mb-3 h-10 w-10 text-slate-300" />
-            <p className="text-sm font-bold">{orderSearch || orderStatusFilter !== 'ALL' ? 'No orders match these filters.' : 'No pending orders. New orders will appear here.'}</p>
-            {(orderSearch || orderStatusFilter !== 'ALL') && <button type="button" onClick={() => { onSearchChange(''); onStatusChange('ALL'); }} className="mt-3 text-xs font-bold text-blue-700">Clear filters</button>}
+            <p className="text-sm font-bold">No pending orders. New orders will appear here.</p>
           </div>
         ) : active.map(order => {
           const status = String(order.status || '').toUpperCase();
@@ -265,7 +279,7 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
             </article>
           );
         })}
-      </section>
+      </section>}
 
       {orderAdjustments.length > 0 && <section className="space-y-3 border-t border-slate-200 pt-4">
         <div><h2 className="text-sm font-extrabold text-slate-800">Item availability & refunds ({orderAdjustments.length})</h2><p className="mt-1 text-xs text-slate-500">This queue stays visible even if an order was cancelled because every item was unavailable.</p></div>
@@ -285,7 +299,7 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
               })}
       </section>}
 
-      <section className="space-y-3 border-t border-slate-200 pt-4">
+      {(!filtering || completed.length > 0) && <section className="space-y-3 border-t border-slate-200 pt-4">
         <h2 className="text-sm font-extrabold text-slate-800">Completed orders ({completed.length})</h2>
         {completed.length === 0 ? <p className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">Completed orders will appear here.</p> : completed.map(order => (
           <article key={order.orderId} className="flex min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 md:flex-row md:items-center">
@@ -300,7 +314,7 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
             <span className="whitespace-nowrap text-sm font-black tabular-nums">{money(order.totalAmount)}</span>
           </article>
         ))}
-      </section>
+      </section>}
 
       {cancelled.length > 0 && (
         <section className="space-y-3 border-t border-slate-200 pt-4">

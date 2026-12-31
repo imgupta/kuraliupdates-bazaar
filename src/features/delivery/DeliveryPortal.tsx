@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   RefreshCw,
 } from 'lucide-react';
+import { Button } from '../../shared/ui';
 import { useApp } from '../../context/AppContext';
 import { Order } from '../../types';
 import { deliveryApi } from '../../services/domains/deliveryApi';
@@ -59,7 +60,9 @@ export const DeliveryDashboard: React.FC = () => {
   } = useApp();
 
   const [otpInputs, setOtpInputs] = useState<{ [orderId: string]: string }>({});
-  const [deliveryJobsLoading, setDeliveryJobsLoading] = useState(false);
+  const [deliveryJobsLoading, setDeliveryJobsLoading] = useState(true);
+  const [failedReads, setFailedReads] = useState<string[] | null>(null);
+  const retryDispatch = React.useRef<(() => Promise<void>) | null>(null);
   const [backendAgent, setBackendAgent] = useState<any | null>(null);
   const [availabilitySaving, setAvailabilitySaving] = useState(false);
   const [liveAvailableOrders, setLiveAvailableOrders] = useState<Order[]>([]);
@@ -77,8 +80,10 @@ export const DeliveryDashboard: React.FC = () => {
 
   useEffect(() => {
     let active = true;
+    let refreshing = false;
     const refresh = async () => {
-      if (!active) return;
+      if (!active || refreshing) return;
+      refreshing = true;
       setDeliveryJobsLoading(true);
       try {
         // Keep the three live reads independent: a failure in the assigned-jobs
@@ -89,6 +94,13 @@ export const DeliveryDashboard: React.FC = () => {
           deliveryApi.getMyAssignedJobs(),
           deliveryApi.getCurrentRoute(),
         ]);
+        if (!active) return;
+        const failures: string[] = [];
+        if (agentResult.status !== 'fulfilled' || !agentResult.value) failures.push('rider profile');
+        if (jobsResult.status === 'rejected') failures.push('available pickups');
+        if (assignedResult.status === 'rejected') failures.push('assigned jobs');
+        if (routeResult.status === 'rejected') failures.push('active route');
+        setFailedReads(failures);
         if (agentResult.status === 'fulfilled') setBackendAgent(agentResult.value);
         else console.warn('Unable to refresh delivery-agent profile:', agentResult.reason);
 
@@ -106,13 +118,16 @@ export const DeliveryDashboard: React.FC = () => {
           console.warn('Unable to refresh cached portal data:', error);
         }
       } finally {
+        refreshing = false;
         if (active) setDeliveryJobsLoading(false);
       }
     };
+    retryDispatch.current = refresh;
     void refresh();
     const interval = window.setInterval(refresh, 10000);
     return () => {
       active = false;
+      retryDispatch.current = null;
       window.clearInterval(interval);
     };
   }, []);
@@ -210,7 +225,18 @@ export const DeliveryDashboard: React.FC = () => {
     try {
       const updated = await deliveryApi.setAvailability(backendAgent.availableForJobs === false);
       setBackendAgent(updated);
-      setLiveAvailableOrders(updated.availableForJobs === false ? [] : await deliveryApi.getDeliveryAvailableJobs() as Order[]);
+      if (updated.availableForJobs === false) {
+        setLiveAvailableOrders([]);
+      } else {
+        try {
+          setLiveAvailableOrders(await deliveryApi.getDeliveryAvailableJobs() as Order[]);
+          setFailedReads(previous => previous?.filter(read => read !== 'available pickups') ?? null);
+        } catch {
+          setFailedReads(previous => [...new Set([...(previous ?? []), 'available pickups'])]);
+          showToast('You are online. Pickup availability is unconfirmed. Retry dispatch.', 'error');
+          return;
+        }
+      }
       showToast(updated.availableForJobs === false ? 'You are offline. No new jobs will be assigned.' : 'You are online and can accept new jobs.', 'success');
     } catch (error: any) { showToast(error?.message || 'Unable to update availability.', 'error'); }
     finally { setAvailabilitySaving(false); }
@@ -237,6 +263,9 @@ export const DeliveryDashboard: React.FC = () => {
           && !o.deliveryAgentId
       )).filter(o => !activeOrderIds.has(o.id))
     : [];
+
+  const pickupUnavailable = !failedReads || failedReads.includes('available pickups') || failedReads.includes('rider profile');
+  const pickupsPaused = backendAgent?.availableForJobs === false;
 
   // Delivered completed orders
   const completedOrders = groupCheckoutOrders(uniqueOrdersById(uniqueOrders.filter(
@@ -336,7 +365,7 @@ export const DeliveryDashboard: React.FC = () => {
                   {agent?.name || 'Kurali Express Partner'}
                 </h1>
                 <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
-                  {agent?.status || 'Active Driver'}
+                  {agent?.status || 'Status unknown'}
                 </span>
               </div>
               <p className="text-xs text-emerald-100 mt-1">
@@ -348,7 +377,7 @@ export const DeliveryDashboard: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2">
             {backendAgent && String(backendAgent.status || '').toUpperCase() === 'ACTIVE' && (
               <button type="button" onClick={() => void toggleRiderAvailability()} disabled={availabilitySaving}
-                className={`rounded-xl px-4 py-2 text-xs font-extrabold transition-colors disabled:opacity-60 ${backendAgent.availableForJobs === false ? 'bg-slate-200 text-slate-800' : 'bg-emerald-500 text-white'}`}>
+                className={`ku-ui-focus min-h-12 rounded-xl px-4 py-2 text-sm font-extrabold motion-safe:transition-colors disabled:opacity-60 ${backendAgent.availableForJobs === false ? 'bg-slate-200 text-slate-800' : 'bg-white text-emerald-900'}`}>
                 {availabilitySaving ? 'Updating…' : backendAgent.availableForJobs === false ? 'Go Online' : 'Go Offline'}
               </button>
             )}
@@ -379,6 +408,22 @@ export const DeliveryDashboard: React.FC = () => {
             <span className="text-xl font-black text-white">{myActiveOrders.length}</span>
           </div>
         </div>
+      </div>
+
+      <div role="status" aria-atomic="true" className="empty:hidden">
+        {failedReads === null ? <p className="font-semibold">Checking dispatch…</p> :
+          failedReads.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400 bg-amber-50 p-4 text-amber-950">
+              <div className="min-w-0 flex-1 basis-60">
+                <p className="font-bold">Could not refresh {failedReads.join(', ')}.</p>
+                <p className="mt-1 text-sm">Details may be out of date. Check your connection and retry when stopped.</p>
+              </div>
+              <Button type="button" className="min-h-12" disabled={deliveryJobsLoading}
+                onClick={() => void retryDispatch.current?.()}>
+                {deliveryJobsLoading ? 'Refreshing…' : 'Retry dispatch'}
+              </Button>
+            </div>
+          )}
       </div>
 
       {/* Active Deliveries En Route */}
@@ -549,19 +594,19 @@ export const DeliveryDashboard: React.FC = () => {
 
       {/* Available Job Board */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-extrabold text-slate-900">
-            Available Pickup Orders in Kurali ({availableOrders.length})
-          </h3>
-          <span className="text-xs text-slate-500">{deliveryJobsLoading ? 'Refreshing…' : 'Live pickup dispatch'}</span>
-        </div>
+        <h3 className="text-base font-extrabold text-slate-900">
+          Available Pickup Orders in Kurali{!pickupUnavailable && agent?.status === 'active' && !pickupsPaused && ` (${availableOrders.length})`}
+        </h3>
 
         {availableOrders.length === 0 ? (
-          <div className="p-12 text-center bg-white rounded-3xl border border-slate-200">
-            <Package className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-            <p className="font-bold text-slate-700 text-sm">No new orders waiting for pickup right now.</p>
-            <p className="text-xs text-slate-400 mt-1">
-              As soon as Kurali shopkeepers pack an order, it will appear here for you to claim.
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 text-center">
+            <Package aria-hidden="true" className="mx-auto mb-2 size-8 text-slate-600" />
+            <p className="font-bold text-slate-900">
+              {failedReads === null ? 'Loading pickups…' :
+                pickupUnavailable ? 'Pickup availability is unconfirmed.' :
+                agent?.status !== 'active' ? 'An active rider profile is required for pickups.' :
+                pickupsPaused ? 'Pickups paused. Choose Go Online to see new jobs.' :
+                'No new orders waiting for pickup right now.'}
             </p>
           </div>
         ) : (
@@ -594,7 +639,7 @@ export const DeliveryDashboard: React.FC = () => {
                   <button
                     onClick={() => void handleClaim(ord)}
                     disabled={!!claimingOrderIds[ord.checkoutGroupId || ord.id]}
-                    className="w-full py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold rounded-xl text-xs transition-all shadow-sm cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
+                    className="ku-ui-focus min-h-12 w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold rounded-xl text-sm motion-safe:transition-colors shadow-sm cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
                   >
                     <Truck className="w-4 h-4" />
                     <span>{claimingOrderIds[ord.checkoutGroupId || ord.id]

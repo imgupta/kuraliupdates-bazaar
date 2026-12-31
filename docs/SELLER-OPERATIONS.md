@@ -95,3 +95,11 @@ Seller identity is resolved from the authenticated session. Never accept a selle
 - Admin Seller Billing exposes seller credit assessment and policy controls for PREPAID/POSTPAID, minimum balance, credit limit, due/grace days and manual pause. The global OFF/WARN_ONLY/ENFORCE gate is changed only after loading a seller assessment so the current gate value is visible. Every policy/gate mutation requires reason and evidence.
 - Configured due days apply to newly issued commercial statements. Grace days are used to evaluate overdue postpaid invoices. Existing invoices are not rewritten.
 - Buyer payments remain seller-direct. PREPAID credit is seller money separately transferred and verified for payment to KuraliUpdates; it is not buyer money, escrow or an automatic bank debit.
+
+### Seller overview and order filters
+
+The Overview shortcuts use Needs acceptance (PLACED), Preparing (ACCEPTED_BY_SELLER) and Ready for pickup (READY_FOR_PICKUP). Each replaces the previous search and status. All orders clears both. The five-row action queue shows placed orders before those in preparation. Review opens Orders with the order ID as the existing text search, which can also match similar IDs. It never advances an order. Inventory shortcuts retain their existing destinations.
+
+Orders announces the filtered count in a status region. Clear filters resets both fields and focuses search. With filters applied, only matching order sections appear. The no-match message uses the total filtered list, including completed and cancelled orders. The separate adjustments and refund workspace remains independent of order filtering.
+
+Local synthetic Chromium checks in e2e/local/seller-queue.spec.ts cover 320, 390 and 1280 CSS pixels, keyboard, reduced motion, touch and filter reset. At 320px the first Review target moved from y=516 to 422.5 and grew from 32.5 to 44 CSS pixels high. Measurements exclude the surrounding portal shell. Staging and physical-device validation remain pending.

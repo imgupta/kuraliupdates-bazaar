@@ -58,6 +58,11 @@ Frontend clients include `sellerApi.ts`, `sellerOnboardingApi.ts`, `sellerPaymen
 
 ## Delivery
 
+The rider dashboard distinguishes checking dispatch, failed reads, paused pickup availability, inactive profiles and confirmed empty results. A failed pickup request or non-list response cannot confirm an empty queue. A status region names affected reads and warns that retained cards may be stale. Retry dispatch repeats the same read cycle as the ten-second poll, with one cycle at a time. It does not change availability or submit a claim. Stop safely before retrying. Go Online, Go Offline, retry and pickup claim controls have a 48 CSS pixel minimum height.
+
+Local Chromium fixtures at 320, 390 and 1280 pixels check synthetic failures and recovery. They do not verify live rider assignment, route changes, geolocation, OTP or payouts. Existing polling still waits for outstanding requests before another refresh. Real network recovery and physical-device checks remain pending.
+
+
 - Profile, availability and assigned-role access.
 - Available jobs, claim/assignment, pickup and delivery status.
 - Handover OTP verification and tracking/location updates.
@@ -152,3 +157,7 @@ All five role entries (`src/entries/{buyer,seller,delivery,daily-help,admin}.tsx
 | Reduced motion | `src/shared/design-tokens.css` respects the system preference across the `#root` mounted application and existing `.ku-motion-safe` opt-in surfaces. | Animations, transitions and smooth scrolling are minimized for reduced-motion users; normal-motion UI remains unchanged by this preference rule. |
 
 Verification: `e2e/local/shared-ui.spec.ts` uses an isolated Vite fixture and synthetic UI state only. It covers nested dialog focus and opener restoration, disabled/ineligible controls and radio-group traversal, tab navigation and panel linkage, Field descriptions and invalid state, native form submission, 320/390/768/1280px responsive layout, control size and visible focus, caller style override, reduced-motion behavior, live toast semantics and the replacement timer. The existing local CI Playwright suite automatically discovers the spec. Run `bunx playwright test --config=playwright.local.config.ts e2e/local/shared-ui.spec.ts` with Playwright Chromium installed; run `bun run lint` and `bun run build` for source/build validation. The isolated local validation used the exact main archive plus this change: TypeScript and all six Vite builds passed; 5 new Chromium cases, 11 existing mocked-browser cases, 25 seller regressions and 5 shared formatter regressions passed. One existing port-4173-specific mocked handoff case was excluded only from the isolated local run to avoid colliding with another task; normal CI still runs it. The two unregistered historical source-pattern suites, buyerUiFoundation and cartDrawerResponsiveLayout, have five pre-existing failures on pristine main (stale import and utility-class patterns); the same five cases remain outside this change. Combined build gzip measurements from the same local dependency set: entry 98.80 to 99.00 kB, lazy UI chunk 1.74 to 1.99 kB, CSS 14.56 to 15.41 kB. The admin >500 kB minified chunk warning also exists before this change. CI and hosted verification must be recorded against the resulting exact commit; no real customer data, transaction, migration, WCAG certification or Core Web Vitals measurement is implied by these tests.
+
+### Rider dispatch validation
+
+When going online succeeds but the subsequent pickup read fails, the dashboard keeps the confirmed online state and offers Retry dispatch. Retry does not resubmit availability. The synthetic 503 fixture previously displayed live dispatch and an empty list at 320, 390 and 1280 CSS pixels. It now reports unconfirmed pickup availability. The availability control increased from 32 to 48 CSS pixels high. The separate intercepted availability test checks that only one update occurs. No real rider requests or transactions are required.

@@ -623,14 +623,14 @@ export const SellerDashboard: React.FC = () => {
       {activeTab === 'overview' && (
         <SellerWorkspaceLoader>
         <SellerOverviewWorkspace
-          orders={orders}
+          preparing={awaitingPickup}
           awaitingAcceptance={awaitingAcceptance}
-          awaitingPickup={awaitingPickup}
+          awaitingPickup={orderBuckets.readyForPickup}
           lowStockProducts={lowStockProducts}
           outOfStockProducts={outOfStockProducts}
           onNavigate={setActiveTab}
           onEditProduct={startEdit}
-          onFilterOrders={status => { setOrderStatusFilter(status); setActiveTab('orders'); }}
+          onFilterOrders={(status, search = '') => { setOrderSearch(search); setOrderStatusFilter(status); setActiveTab('orders'); }}
         />
         </SellerWorkspaceLoader>
       )}
