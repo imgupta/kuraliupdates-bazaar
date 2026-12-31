@@ -19,7 +19,12 @@ const walk = directory => {
   });
 };
 const relative = file => path.relative(repositoryRoot, file).split(path.sep).join('/');
-const read = file => fs.readFileSync(file, 'utf8');
+// Each file is read once per invocation even when matching many table names.
+const contents = new Map();
+const read = file => {
+  if (!contents.has(file)) contents.set(file, fs.readFileSync(file, 'utf8'));
+  return contents.get(file);
+};
 const migrations = migrationRoots.flatMap(root => walk(path.join(repositoryRoot, root)))
   .filter(file => /\.sql$|\.java$/i.test(file))
   .sort();
@@ -74,21 +79,22 @@ for (const file of migrations) {
 
 // Scan checked-in implementation and integration files for exact identifiers, including
 // dynamically assembled SQL and configuration. Documentation is intentionally excluded.
-const sourceRoots = ['backend-java-spring/src/main', 'src', 'scripts', '.github/workflows'];
+const sourceRoots = ['backend-java-spring/src/main', 'backend-java-spring/scripts', 'src', 'apps/ios/src', 'scripts', '.github/workflows'];
 const integrationSources = sourceRoots.flatMap(root => walk(path.join(repositoryRoot, root)))
   .filter(file => /\.(?:java|sql|js|jsx|ts|tsx|mjs|cjs|json|ya?ml|properties|xml|sh|py)$/i.test(file))
   .filter(file => !migrations.includes(file))
-  .filter(file => path.basename(file) !== 'schema-oracle.sql')
   .filter(file => !relative(file).startsWith('scripts/audit-schema-ownership'));
 const testSources = ['backend-java-spring/src/test', 'tests', 'test', 'e2e', 'playwright']
   .flatMap(root => walk(path.join(repositoryRoot, root)))
   .filter(file => /\.(?:java|sql|js|jsx|ts|tsx|mjs|cjs|json|ya?ml|properties|xml|sh|py)$/i.test(file));
 const exactIdentifierReferences = new Map();
 const testIdentifierReferences = new Map();
+const runtimeIdentifierReferences = new Map();
 for (const name of migrationObjects.keys()) {
   const escapedName = [...name].map(character => /[A-Za-z0-9_]/.test(character) ? character : String.fromCharCode(92) + character).join('');
   const identifier = new RegExp('(?<![A-Za-z0-9_$#])' + escapedName + '(?![A-Za-z0-9_$#])', 'i');
   exactIdentifierReferences.set(name, integrationSources.filter(file => identifier.test(read(file))).map(relative));
+  runtimeIdentifierReferences.set(name, runtimeSources.filter(file => identifier.test(read(file))).map(relative));
   testIdentifierReferences.set(name, testSources.filter(file => identifier.test(read(file))).map(relative));
 }
 
@@ -126,8 +132,9 @@ const duplicateMigrationVersions = versions.filter((version, index) =>
 const unversionedMigrations = migrations.filter(file => versionOf(file) === null).map(relative);
 const pom = read(path.join(repositoryRoot, 'backend-java-spring/pom.xml'));
 const resourceRoot = path.join(repositoryRoot, 'backend-java-spring/src/main/resources');
-const applicationConfigs = walk(resourceRoot)
-  .filter(file => /^application(?:-[^.]+)?\.(?:yml|yaml|properties)$/i.test(path.basename(file)))
+const resourceFiles = walk(resourceRoot);
+const applicationConfigs = resourceFiles
+  .filter(file => /^application(?:-.+)?\.(?:yml|yaml|properties)$/i.test(path.basename(file)))
   .map(file => ({ path: relative(file), source: read(file) }));
 const applicationConfig = applicationConfigs.find(file => file.path.endsWith('/application.yml'))?.source || '';
 const flywayDisabledOverride = applicationConfigs.some(({ source }) =>
@@ -142,6 +149,34 @@ const flywayAuthoritative = pom.includes('spring-boot-starter-flyway')
   && !flywayDisabledOverride;
 const hibernateDdlDisabled = /ddl-auto:\s*(?:none|validate)\b/i.test(applicationConfig)
   && !hibernateDdlGenerationEnabled;
+// Flyway is the sole schema/bootstrap authority. No alternative runtime SQL
+// script is supported; historical manual schema and seed files have been retired.
+const nonFlywaySqlResources = resourceFiles
+  .filter(file => /\.sql$/i.test(file) && !migrations.includes(file))
+  .map(relative).sort();
+// Check the currently supported nested YAML and flat property forms. Deployment
+// environment overrides still require independent release verification.
+const sqlInitModes = source => {
+  const modes = [...source.matchAll(/^\s*spring\.sql\.init\.mode\s*=\s*([^\s#]+)/gmi)]
+    .map(match => match[1]);
+  const sections = [];
+  for (const line of source.split(/\r?\n/)) {
+    if (/^\s*---\s*$/.test(line)) { sections.length = 0; continue; }
+    const match = line.match(/^( *)([\w.-]+):\s*([^#]*?)(?:\s*#.*)?$/);
+    if (!match) continue;
+    const [, spaces, key, raw] = match;
+    while (sections.length && sections.at(-1).indent >= spaces.length) sections.pop();
+    const qualifiedKey = [...sections.map(section => section.key), key].join('.');
+    const value = raw.trim();
+    if (qualifiedKey.toLowerCase() === 'spring.sql.init.mode') modes.push(value);
+    if (!value) sections.push({ indent: spaces.length, key });
+  }
+  return modes.map(mode => mode.replace(/^['"]|['"]$/g, '').toLowerCase());
+};
+const sqlInitModeOverrides = applicationConfigs.flatMap(({ path, source }) =>
+  sqlInitModes(source).map(mode => ({ path, mode })));
+const sqlInitializationDisabled = sqlInitModes(applicationConfig).includes('never')
+  && sqlInitModeOverrides.every(({ mode }) => mode === 'never');
 const destructiveResetUtilityPresent = fs.existsSync(
   path.join(repositoryRoot, 'backend-java-spring/scripts/OracleStagingReset.java')
 );
@@ -170,6 +205,8 @@ const historicalRegister = JSON.parse(read(path.join(repositoryRoot, 'docs/oracl
 const historicalCoverage = historicalRegister.rows.map(row => ({
   ...row,
   migrationCreateFiles: [...(createOwners.get(row.name) || [])].sort(),
+  runtimeReferences: runtimeReferences.get(row.name) || [],
+  exactRuntimeReferences: runtimeIdentifierReferences.get(row.name) || [],
   exactImplementationReferences: exactIdentifierReferences.get(row.name) || [],
   testReferences: testIdentifierReferences.get(row.name) || [],
 }));
@@ -178,6 +215,12 @@ const registeredApplicationNames = new Set(historicalRegister.rows.filter(row =>
 const unregisteredCreatedTables = [...createOwners.keys()].filter(name => !registeredApplicationNames.has(name)).sort();
 const registeredTablesWithoutCreate = historicalCoverage.filter(row =>
   !['oracle_tooling', 'flyway_metadata'].includes(row.classification) && row.migrationCreateFiles.length === 0).map(row => row.name).sort();
+const tablesWithMultipleCreateSites = [...createOwners].filter(([, files]) => files.size > 1)
+  .map(([name, files]) => ({ name, files: [...files].sort() })).sort((a,b) => a.name.localeCompare(b.name));
+// The historical register is immutable evidence. A future intentional new CREATE
+// requires a reviewed source-audit evolution, not silent edits to that register.
+const historicalCreateSetMatches = unregisteredCreatedTables.length === 0
+  && registeredTablesWithoutCreate.length === 0;
 
 const report = {
   historicalCoverage,
@@ -188,6 +231,8 @@ const report = {
   migrationVersions: versions,
   discoveredObjectCount: migrationObjects.size,
   createdTableCount: createOwners.size,
+  nonFlywaySqlResources,
+  sqlInitModeOverrides,
   foundationTables: foundationTables.sort(),
   duplicateFoundationOwners: duplicateFoundationOwners.sort(),
   missingFoundationTables: missingFoundationTables.sort(),
@@ -197,14 +242,16 @@ const report = {
     (runtimeReferences.get(name) || []).length === 0).sort(),
   createdTablesWithoutStaticRuntimeReferencesOrForeignKeys: [...createOwners.keys()].filter(name =>
     (runtimeReferences.get(name) || []).length === 0 && !referencedByMigrations.has(name)).sort(),
-  tablesWithMultipleCreateSites: [...createOwners].filter(([, files]) => files.size > 1)
-    .map(([name, files]) => ({ name, files: [...files].sort() })).sort((a,b) => a.name.localeCompare(b.name)),
+  createdTablesWithoutAnyRuntimeIdentifier: [...createOwners.keys()].filter(name =>
+    (runtimeIdentifierReferences.get(name) || []).length === 0).sort(),
+  tablesWithMultipleCreateSites,
   objects: [...migrationObjects.keys()].sort().map(name => ({
     name,
     createFiles: [...(createOwners.get(name) || [])].sort(),
     referencedByMigrations: [...(referencedByMigrations.get(name) || [])].sort(),
     migrationFiles: [...migrationObjects.get(name)].sort(),
     runtimeReferences: runtimeReferences.get(name) || [],
+    exactRuntimeReferences: runtimeIdentifierReferences.get(name) || [],
     exactImplementationReferences: exactIdentifierReferences.get(name) || [],
     testReferences: testIdentifierReferences.get(name) || [],
   })),
@@ -221,6 +268,10 @@ const report = {
     flywayRemainsAuthoritative: flywayAuthoritative,
     hibernateSchemaGenerationDisabled: hibernateDdlDisabled,
     destructiveResetUtilityAbsent: !destructiveResetUtilityPresent,
+    nonFlywaySqlResourcesAbsent: nonFlywaySqlResources.length === 0,
+    sqlInitializationDisabled,
+    historicalCreateSetMatches,
+    singleCreateOwnerPerTable: tablesWithMultipleCreateSites.length === 0,
     applicationConfigFilesScanned: applicationConfigs.map(file => file.path),
     flywayDisabledProfileOverrideAbsent: !flywayDisabledOverride,
     hibernateSchemaCreationOverrideAbsent: !hibernateDdlGenerationEnabled,
@@ -228,6 +279,7 @@ const report = {
   limitations: [
     'Lexical source scan only; comments and string literals can create false-positive references. Exact identifier scanning includes checked-in frontend, backend, scripts and workflows, but not external systems.',
     'Dynamically assembled SQL, stored procedures, triggers, external writers and runtime-generated identifiers are not resolved.',
+    'The CREATE-set comparison is source history, not a live Oracle object inventory or final table count after forward drops.',
     'Migration source presence does not prove a migration has been applied in an environment.',
     'Only checked-in application*.yml/yaml/properties files are scanned; environment variables and external deployment overrides are not visible to this source audit.',
     'This report is not a substitute for full DDL/JPA/JDBC column, index and constraint reconciliation.',
@@ -251,6 +303,11 @@ if (process.argv.includes('--check')) {
   if (!report.checks.flywayRemainsAuthoritative) failures.push('Flyway SQL/Java migration authority must remain enabled for Oracle.');
   if (!report.checks.hibernateSchemaGenerationDisabled) failures.push('Hibernate schema generation must remain disabled (ddl-auto none/validate).');
   if (!report.checks.destructiveResetUtilityAbsent) failures.push('A destructive Oracle reset utility must not be merged into the application repository.');
+  if (!report.checks.nonFlywaySqlResourcesAbsent) failures.push('Non-Flyway SQL resources must not be packaged in the application: ' + nonFlywaySqlResources.join(', '));
+  if (!report.checks.sqlInitializationDisabled) failures.push('Spring SQL initialization must remain disabled (spring.sql.init.mode: never) in checked-in application profiles.');
+  if (unregisteredCreatedTables.length) failures.push('Migration CREATE tables outside historical register: ' + unregisteredCreatedTables.join(', '));
+  if (registeredTablesWithoutCreate.length) failures.push('Historical application tables missing from migration CREATE sites: ' + registeredTablesWithoutCreate.join(', '));
+  if (!report.checks.singleCreateOwnerPerTable) failures.push('Tables with multiple migration CREATE owners: ' + tablesWithMultipleCreateSites.map(({ name }) => name).join(', '));
   if (flywayDisabledOverride) failures.push('A profile-specific application config disables Flyway.');
   if (hibernateDdlGenerationEnabled) failures.push('A profile-specific application config enables Hibernate schema creation/update.');
   if (failures.length) {
