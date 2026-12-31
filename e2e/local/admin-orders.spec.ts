@@ -286,3 +286,61 @@ test("paid order refund request and provider-reference processing preserve the e
   expect(calls.some(call => call.method === "POST" && call.path.endsWith("/processed")
     && call.body?.transactionReference === "PAYMENT-REF-LOCAL-001")).toBe(true);
 });
+
+const billingModule = /\/AdminSellerBilling\.tsx(?:\?.*)?$/;
+const crmModule = /\/SellerOnboardingCRM\.tsx(?:\?.*)?$/;
+
+test("unverified admins do not request the seller workspaces", async ({page}) => {
+  await page.route("**/admin/mfa/status", route =>
+    route.fulfill({json: {enabled: true, stepUpValid: false}}));
+  const requests: string[] = [];
+  page.on("request", request => {
+    if (billingModule.test(request.url()) || crmModule.test(request.url())) requests.push(request.url());
+  });
+  await page.goto("/admin");
+  await expect(page.getByRole("heading", {name:"Administrator verification"})).toBeVisible();
+  await expect(page.getByRole("navigation", {name:"Admin sections"})).toHaveCount(0);
+  expect(requests).toEqual([]);
+});
+
+test("billing loads only on selection and a CRM failure leaves billing usable", async ({page}) => {
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  let billingRequests = 0;
+  let crmRequests = 0;
+  await page.route(billingModule, async route => {
+    billingRequests++;
+    await gate;
+    await route.continue();
+  });
+  await page.route(crmModule, route => {
+    crmRequests++;
+    return route.abort();
+  }, {times:1});
+  await page.goto("/admin");
+  const summary = page.locator("summary").filter({hasText:"Seller Management"});
+  await expect(summary).toBeVisible();
+  expect([billingRequests,crmRequests]).toEqual([0,0]);
+  await summary.click();
+  const billing = page.getByRole("button", {name:"Seller billing & prepaid verification"});
+  const crm = page.getByRole("button", {name:"Merchant onboarding CRM"});
+  await billing.click();
+  try {
+    await expect(page.getByText("Loading seller billing…")).toBeVisible();
+  } finally {
+    release();
+  }
+  const heading = page.getByRole("heading", {name:"Seller prepaid verification"});
+  await expect(heading).toBeVisible();
+  expect([billingRequests,crmRequests]).toEqual([1,0]);
+  await crm.click();
+  await expect(page.getByRole("alert")).toContainText("Merchant onboarding could not load");
+  await billing.click();
+  await expect(heading).toBeVisible();
+  expect([billingRequests,crmRequests]).toEqual([1,1]);
+  await crm.click();
+  await page.getByRole("button", {name:"Reload portal"}).click();
+  await summary.click();
+  await crm.click();
+  await expect(page.getByRole("heading", {name:"Merchant onboarding",exact:true})).toBeVisible();
+});

@@ -85,6 +85,19 @@ Frontend client: `dailyHelpProviderApi.ts`. Buyer-facing service discovery and b
 
 ## Admin
 
+On `/admin`, Trends remains the default. After role and MFA checks, **Seller Management** loads **Seller billing & prepaid verification** and **Merchant onboarding CRM** independently on first selection. Each section announces loading. A failed import leaves navigation available. **Reload portal** reloads the page, then the admin can reopen the section. No financial request is retried by the loader.
+
+Local production build comparison against #529 `38789ef9` using synthetic Chromium sessions. Sizes sum requested JS assets, including shared modules, with Node gzip per file. They exclude CSS, HTML and API responses.
+
+| Route sequence | JS requests | Raw bytes | Gzip bytes |
+|---|---:|---:|---:|
+| Baseline Trends, including both workspaces | 1 | 614237 | 154259 |
+| Trends | 2 | 509780 | 133843 |
+| Then billing | 3 | 588185 | 150860 |
+| Then CRM and revisit billing | 4 | 615643 | 157839 |
+
+The initial route saves 104457 raw bytes and 20416 gzip bytes. Opening both sections incurs 3580 additional gzip bytes overall and first-use latency. The entry chunk still triggers the 500 kB warning. These measurements do not establish field Web Vitals. Run `npm run build:admin` and `npx playwright test --config=playwright.local.config.ts admin-orders` to check the build and local navigation, MFA gating and import recovery.
+
 - Seller lead/application CRM, assignment, notes, document review and activation.
 - Seller and delivery account operations; Daily Help professional and service configuration.
 - Order changes, cancellation, notes, events, refunds and returns.

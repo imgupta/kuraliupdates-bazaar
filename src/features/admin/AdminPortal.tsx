@@ -29,7 +29,6 @@ import { useApp } from '../../context/AppContext';
 import { adminApi } from '../../services/domains/adminApi';
 import { MarketTrendsVisualization } from '../../components/Admin/MarketTrendsVisualization';
 import { ROOT_ADMIN_EMAIL, isRootAdminEmail } from '../../data/initialData';
-import { SellerOnboardingCRM } from '../../components/Admin/SellerOnboardingCRM';
 import { SellerRegistrationOtpConfig } from '../../components/Admin/SellerRegistrationOtpConfig';
 import { IndiaComplianceSettings } from '../../components/Admin/IndiaComplianceSettings';
 import { AdminDirectoryTab } from './AdminDirectoryTab';
@@ -52,7 +51,25 @@ import { AdminSellerPaymentReview } from '../../components/Admin/AdminSellerPaym
 import { AdminSellerManagement } from '../../components/Admin/AdminSellerManagement';
 import { AdminReturnPolicies } from './AdminReturnPolicies';
 import { AdminComplaintsTab } from './AdminComplaintsTab';
-import { AdminSellerBilling } from '../../components/Admin/AdminSellerBilling';
+
+// These workspaces are independent of the default Trends route.
+const AdminSellerBilling = React.lazy(() => import('../../components/Admin/AdminSellerBilling')
+  .then(module => ({ default: module.AdminSellerBilling }))
+  .catch(() => ({ default: () => <WorkspaceLoadFailure name="Seller billing" /> })));
+const SellerOnboardingCRM = React.lazy(() => import('../../components/Admin/SellerOnboardingCRM')
+  .then(module => ({ default: module.SellerOnboardingCRM }))
+  .catch(() => ({ default: () => <WorkspaceLoadFailure name="Merchant onboarding" /> })));
+
+function WorkspaceLoadFailure({ name }: { name: string }) {
+  return (
+    <section role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
+      <h2 className="font-bold">{name} could not load</h2>
+      <p>Check your connection, then reload the portal and reopen {name}.</p>
+      <button type="button" onClick={() => window.location.reload()}
+        className="mt-3 min-h-11 rounded-xl bg-rose-900 px-4 font-bold text-white">Reload portal</button>
+    </section>
+  );
+}
 
 const AdminDashboardContent: React.FC = () => {
   const {
@@ -310,7 +327,11 @@ const AdminDashboardContent: React.FC = () => {
       </nav>
 
       {activeAdminTab === 'seller-management' && <AdminSellerManagement />}
-      {activeAdminTab === 'seller-billing' && isRootAdmin && <AdminSellerBilling />}
+      {activeAdminTab === 'seller-billing' && isRootAdmin && (
+        <React.Suspense fallback={<p role="status" className="rounded-2xl border bg-white p-5 text-sm">Loading seller billing…</p>}>
+          <AdminSellerBilling />
+        </React.Suspense>
+      )}
       {activeAdminTab === 'return-policies' && isRootAdmin && <AdminReturnPolicies />}
       {activeAdminTab === 'directory' && <AdminDirectoryTab groups={directoryGroups} onCopy={copyDirectoryValue} />}
 
@@ -354,7 +375,11 @@ const AdminDashboardContent: React.FC = () => {
         </div>
       )}
 
-      {activeAdminTab === 'seller-leads' && <SellerOnboardingCRM />}
+      {activeAdminTab === 'seller-leads' && (
+        <React.Suspense fallback={<p role="status" className="rounded-2xl border bg-white p-5 text-sm">Loading merchant onboarding…</p>}>
+          <SellerOnboardingCRM />
+        </React.Suspense>
+      )}
       {activeAdminTab === 'registration-otp-config' && <SellerRegistrationOtpConfig />}
       {activeAdminTab === 'india-compliance' && <IndiaComplianceSettings />}
       {activeAdminTab === 'seller-payment-review' && <AdminSellerPaymentReview />}
