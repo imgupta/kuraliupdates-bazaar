@@ -17,6 +17,16 @@ The historical migration-removal commit `1c43319281573d23f1b22e1bc97f64ae5548e29
 
 The Daily Help catalogue seed is retained; no buyer, seller, order or historical operational data is seeded. Later Flyway migrations remain responsible for current columns, constraints, configuration and audit tables.
 
+## Distinguishing bootstrap failures from history drift
+
+At main `3772bde4`, V1 line 287 contains a standalone `COMMIT;` between seed inserts and later DDL. This is a source observation only. Oracle DDL also commits implicitly. Neither the statement nor a later V14 error establishes which statement failed. Removing it changes the SQL checksum and cannot correct a V1 already recorded or skipped. Preserve historical SQL.
+
+- Record the release SHA, resolved Flyway settings, schema identity and redacted first error (version, script, line and Oracle code). For every relevant environment compare installed rank, type, version, script, checksum where available and success, including any baseline row. A baseline is distinct from executing V1. Missing-migration tolerance is not fresh-install evidence.
+- The default baseline version is 0 with automatic baselining off. The tools-only opt-in is conditional. The recovery strategy handles specific V30 and V77 failures only. V1, V14 and V49 failures require investigation before any write.
+- Check PRODUCTS.PRODUCT_ID and SELLERS.SELLER_ID keys and column compatibility before V14, then negotiation tables, foreign keys and indexes for partial DDL. The source audit checks both exact V14 CREATE owners, not live constraints.
+- V49 guards the initial ORDERS.BUYER_USER_ID column and its foreign key. Later DDL must be inventoried separately. Do not assume a partially completed script can be replayed.
+- Keep startup blocked pending a verified recovery point and isolated Oracle replay of the exact artifact, including Flyway validation, Hibernate validation and post-migration checks. No change to a later migration can unblock an earlier failed step by itself.
+
 ## Release gate
 
 Run the complete Flyway chain on a genuinely empty Oracle application schema. Verify Hibernate schema validation, authentication, onboarding, catalogue, checkout, delivery and Daily Help before deployment. A failed V14 history row must not be treated as proof of a successful fresh migration. Do not run this baseline manually against a populated schema.

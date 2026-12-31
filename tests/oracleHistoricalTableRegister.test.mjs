@@ -121,3 +121,19 @@ test('forward declarations bind each new table to one exact post-baseline migrat
     fs.rmSync(fixture, { recursive: true, force: true });
   }
 });
+
+test('V14 must own both negotiation tables even when the table set and version coverage match', () => {
+  const { fixture, resources } = makeFixture();
+  try {
+    const java = path.resolve(resources, '../java/db/migration');
+    const owner = path.join(java, 'V14__NegotiationChatSchema.java');
+    // Simulate misplaced CREATEs only in the disposable copy. V14 still exists.
+    fs.renameSync(owner, path.join(java, 'V901__MovedNegotiation.java'));
+    fs.writeFileSync(owner, 'package db.migration; class V14__NegotiationChatSchema {}\n');
+    const result = runAudit(fixture, ['--check']);
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /V14__NegotiationChatSchema\.java.*NEGOTIATION_CHATS, CHAT_MESSAGES/);
+  } finally {
+    fs.rmSync(fixture, { recursive: true, force: true });
+  }
+});

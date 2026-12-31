@@ -190,6 +190,11 @@ const orderEntity = 'backend-java-spring/src/main/java/com/kuraliupdates/bazaar/
 const orderEntityMapped = (runtimeReferences.get('ORDERS') || []).includes(orderEntity);
 
 // Fresh-schema guard: only V1 owns foundational CREATEs; V14 owns negotiation.
+const negotiationOwner = 'backend-java-spring/src/main/java/db/migration/V14__NegotiationChatSchema.java';
+const misplacedNegotiationTables = ['NEGOTIATION_CHATS', 'CHAT_MESSAGES'].filter(name => {
+  const owners = createOwners.get(name);
+  return owners?.size !== 1 || !owners.has(negotiationOwner);
+});
 const foundation = migrations.find(file => path.basename(file) === 'V1__fresh_oracle_foundation.sql');
 const foundationTables = foundation ? [...createOwners].filter(([, files]) => files.has(relative(foundation))).map(([name]) => name) : [];
 const duplicateFoundationOwners = foundationTables.filter(name => createOwners.get(name).size > 1);
@@ -259,6 +264,7 @@ const report = {
   createdTableCount: createOwners.size,
   nonFlywaySqlResources,
   sqlInitModeOverrides,
+  misplacedNegotiationTables,
   foundationTables: foundationTables.sort(),
   duplicateFoundationOwners: duplicateFoundationOwners.sort(),
   missingFoundationTables: missingFoundationTables.sort(),
@@ -282,6 +288,7 @@ const report = {
     testReferences: testIdentifierReferences.get(name) || [],
   })),
   checks: {
+    negotiationTablesOwnedByV14: misplacedNegotiationTables.length === 0,
     requiredObjectsPresent: missingObjects.length === 0,
     missingObjects,
     deliveryRouteTablesReferencedByDeliveryService: missingDeliveryReferences.length === 0,
@@ -315,6 +322,9 @@ const report = {
 if (process.argv.includes('--check')) {
   const hasVersion = version => versions.some(candidate => compareVersions(candidate, version) === 0);
   const failures = [];
+  if (!report.checks.negotiationTablesOwnedByV14) {
+    failures.push(negotiationOwner + ' must be the sole CREATE owner for: ' + misplacedNegotiationTables.join(', '));
+  }
   if (!foundation) failures.push('Fresh Oracle V1 foundation is missing.');
   if (missingFoundationTables.length || unexpectedFoundationTables.length) failures.push('Foundation table manifest mismatch. Missing: ' + missingFoundationTables.join(', ') + '; unexpected: ' + unexpectedFoundationTables.join(', '));
   if (duplicateFoundationOwners.length) failures.push('Foundation tables have multiple CREATE owners: ' + duplicateFoundationOwners.join(', '));
