@@ -162,7 +162,13 @@ The complete checked-out repository was searched for these three filenames, Spri
 - 100 distinct lexical CREATE TABLE identifiers, matching the historical register's 100 application tables exactly, with no table having multiple CREATE-owner files. The 102-row historical register also retains the Oracle tooling and Flyway metadata rows.
 - The full 245-production-Java-file scan found 97 tables with direct lexical SQL/JPA matches and 98 tables with exact Java identifier matches. The direct/exact distinction prevents administrative diagnostics and test references being misrepresented as proof of active business persistence.
 - The source scan found 128 distinct named explicit CREATE INDEX declarations across the migration history and ten named trigger declarations; a later migration drops an index. These are CREATE-history inventories, not current live index/trigger counts. Implicit Oracle indexes, dynamic definitions, external consumers and actual applied state require dictionary verification.
-- The audit now makes CREATE-set mismatch and multiple CREATE-owner files a failing source gate. If a future approved migration intentionally introduces a table, evolve the audit with explicit forward-schema evidence rather than rewriting the historical inventory. Forward DROP operations will not erase CREATE history and are never certified by this lexical comparison.
+- The audit now makes CREATE-set mismatch and multiple CREATE-owner files a failing source gate. Keep the historical inventory unchanged. For each new table after V78, include one reviewed entry in `docs/oracle-forward-table-owners.json` with the migration change. Forward DROP operations will not erase CREATE history and are never certified by this lexical comparison.
+
+#### Forward CREATE review
+
+The forward file starts as an empty JSON array. Each entry requires an uppercase Oracle identifier in `name`, a canonical dotted string in `version`, the exact versioned SQL or Java filename in `migration`, and a nonempty business `purpose`. For example, a synthetic `V901_1__example.sql` would use version `"901.1"`. The file must own the named CREATE at the root of the corresponding Flyway migration directory. Multiple tables in one migration require individual entries. Do not register proposed tables before their migration review. Reviewers must independently verify the rationale, dependencies, data handling and recovery plan. A passing source audit does not authorize SQL execution or attest to deployment.
+
+Run `node scripts/audit-schema-ownership.mjs --check` and `node --test tests/oracleHistoricalTableRegister.test.mjs` together. Unknown tables, missing or mismatched owners, historical name reuse and duplicate declarations or owner files block validation.
 
 ### Retained candidates — no table deletion approval
 

@@ -33,7 +33,9 @@ test('migration CREATE history matches every historical application table exactl
   const expected = register.rows.filter(row =>
     !['oracle_tooling', 'flyway_metadata'].includes(row.classification)).map(row => row.name).sort();
   const actual = report.objects.filter(row => row.createFiles.length).map(row => row.name).sort();
-  assert.deepEqual(actual, expected);
+  const forward = JSON.parse(fs.readFileSync(new URL('../docs/oracle-forward-table-owners.json', import.meta.url), 'utf8'));
+  assert.deepEqual(actual, [...expected, ...forward.map(row => row.name)].sort());
+  assert.deepEqual(report.ownerErrors, []);
   assert.deepEqual(report.tablesWithMultipleCreateSites, []);
   assert.deepEqual(report.nonFlywaySqlResources, []);
   assert.equal(report.checks.historicalCreateSetMatches, true);
@@ -41,15 +43,8 @@ test('migration CREATE history matches every historical application table exactl
 });
 
 test('source audit rejects CREATE drift and alternative runtime SQL initialization', () => {
-  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'ku-schema-audit-'));
+  const { fixture, resources } = makeFixture();
   try {
-    for (const relative of ['scripts/audit-schema-ownership.mjs', 'docs/oracle-historical-table-register.json',
-      'backend-java-spring/pom.xml', 'backend-java-spring/src/main']) {
-      const destination = path.join(fixture, relative);
-      fs.mkdirSync(path.dirname(destination), { recursive: true });
-      fs.cpSync(path.join(repositoryRoot, relative), destination, { recursive: true });
-    }
-    const resources = path.join(fixture, 'backend-java-spring/src/main/resources');
     fs.writeFileSync(path.join(resources, 'schema-legacy.sql'), 'DROP TABLE USERS;\n');
     fs.writeFileSync(path.join(resources, 'application-extra.properties'), 'spring.sql.init.mode=always\n');
     fs.writeFileSync(path.join(resources, 'application-region.stage.properties'), 'spring.sql.init.mode=always\n');
@@ -72,6 +67,56 @@ test('source audit rejects CREATE drift and alternative runtime SQL initializati
     assert.ok(report.sqlInitModeOverrides.some(item => item.mode === 'always'));
     assert.ok(report.sqlInitModeOverrides.some(item => item.path.endsWith('/application-region.stage.properties') && item.mode === 'always'));
     assert.ok(report.sqlInitModeOverrides.some(item => item.mode === 'embedded'));
+  } finally {
+    fs.rmSync(fixture, { recursive: true, force: true });
+  }
+});
+
+
+function makeFixture() {
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'ku-schema-audit-'));
+  try {
+    for (const relative of ['scripts/audit-schema-ownership.mjs', 'docs/oracle-historical-table-register.json', 'docs/oracle-forward-table-owners.json',
+      'backend-java-spring/pom.xml', 'backend-java-spring/src/main']) {
+      const destination = path.join(fixture, relative);
+      fs.mkdirSync(path.dirname(destination), { recursive: true });
+      fs.cpSync(path.join(repositoryRoot, relative), destination, { recursive: true });
+    }
+    const resources = path.join(fixture, 'backend-java-spring/src/main/resources');
+    return { fixture, resources };
+  } catch (error) {
+    fs.rmSync(fixture, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+test('forward declarations bind each new table to one exact post-baseline migration', () => {
+  const { fixture, resources } = makeFixture();
+  try {
+    const owner = { name: 'KU_TEST_EVENT', version: '901', migration: 'V901__test_event.sql', purpose: 'Synthetic audit fixture' };
+    const registry = path.join(fixture, 'docs/oracle-forward-table-owners.json');
+    const previous = JSON.parse(fs.readFileSync(registry, 'utf8'));
+    const check = (...entries) => {
+      fs.writeFileSync(registry, JSON.stringify([...previous, ...entries]));
+      return runAudit(fixture, ['--check']);
+    };
+    const reject = (result, message) => {
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, message);
+    };
+    const ddl = 'CREATE TABLE KU_TEST_EVENT (ID NUMBER);';
+    fs.writeFileSync(path.join(resources, 'db/migration', owner.migration), ddl);
+    reject(check(), /outside historical register: .*KU_TEST_EVENT/);
+    const accepted = check(owner);
+    assert.equal(accepted.status, 0, accepted.stderr);
+    reject(check({ ...owner, version: '902' }), /Invalid forward table declaration/);
+    reject(check({ ...owner, migration: 'V901__wrong.sql' }), /mismatched forward CREATE owner/);
+    reject(check({ ...owner, name: 'KU_ABSENT' }), /mismatched forward CREATE owner: KU_ABSENT/);
+    reject(check(owner, owner), /Duplicate or historical forward table/);
+    reject(check(owner, { ...owner, name: 'ORDERS' }), /Duplicate or historical forward table: ORDERS/);
+    reject(check({ ...owner, version: '78', migration: 'V78__old.sql' }), /Invalid forward table declaration/);
+    fs.writeFileSync(path.join(resources, 'db/migration/V902__duplicate.sql'), ddl);
+    reject(check(owner), /multiple migration CREATE owners: KU_TEST_EVENT/);
   } finally {
     fs.rmSync(fixture, { recursive: true, force: true });
   }

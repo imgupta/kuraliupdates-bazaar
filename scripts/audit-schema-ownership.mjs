@@ -212,17 +212,43 @@ const historicalCoverage = historicalRegister.rows.map(row => ({
 }));
 const registeredApplicationNames = new Set(historicalRegister.rows.filter(row =>
   !['oracle_tooling', 'flyway_metadata'].includes(row.classification)).map(row => row.name));
+// Freeze the V78 inventory. Only exact, reviewed forward CREATE owners may extend it.
+const forwardOwners = JSON.parse(read(path.join(repositoryRoot, 'docs/oracle-forward-table-owners.json')));
+if (!Array.isArray(forwardOwners)) throw new Error('Forward table owners must be an array');
+const ownerErrors = [];
+const reservedNames = new Set(historicalRegister.rows.map(row => row.name));
+for (const entry of forwardOwners) {
+  const { name, migration, version, purpose } = entry ?? {};
+  if (typeof name !== 'string' || !/^[A-Z][A-Z0-9_$#]*$/.test(name) ||
+      typeof purpose !== 'string' || !purpose.trim() || typeof migration !== 'string' ||
+      !/^V\d+(?:[_.]\d+)*__[A-Za-z0-9_]+\.(sql|java)$/.test(migration) ||
+      versionOf(migration) !== version || compareVersions(version, '78') <= 0) {
+    ownerErrors.push('Invalid forward table declaration: ' + name);
+    continue;
+  }
+  if (reservedNames.has(name)) {
+    ownerErrors.push('Duplicate or historical forward table: ' + name);
+    continue;
+  }
+  reservedNames.add(name);
+  const root = migration.endsWith('.sql') ? migrationRoots[0] : migrationRoots[1];
+  if (!createOwners.get(name)?.has(root + '/' + migration)) {
+    ownerErrors.push('Missing or mismatched forward CREATE owner: ' + name + ' in ' + migration);
+    continue;
+  }
+  registeredApplicationNames.add(name);
+}
 const unregisteredCreatedTables = [...createOwners.keys()].filter(name => !registeredApplicationNames.has(name)).sort();
 const registeredTablesWithoutCreate = historicalCoverage.filter(row =>
   !['oracle_tooling', 'flyway_metadata'].includes(row.classification) && row.migrationCreateFiles.length === 0).map(row => row.name).sort();
 const tablesWithMultipleCreateSites = [...createOwners].filter(([, files]) => files.size > 1)
   .map(([name, files]) => ({ name, files: [...files].sort() })).sort((a,b) => a.name.localeCompare(b.name));
-// The historical register is immutable evidence. A future intentional new CREATE
-// requires a reviewed source-audit evolution, not silent edits to that register.
 const historicalCreateSetMatches = unregisteredCreatedTables.length === 0
-  && registeredTablesWithoutCreate.length === 0;
+  && registeredTablesWithoutCreate.length === 0 && ownerErrors.length === 0;
 
 const report = {
+  forwardOwners,
+  ownerErrors,
   historicalCoverage,
   unregisteredCreatedTables,
   registeredTablesWithoutCreate,
@@ -305,6 +331,7 @@ if (process.argv.includes('--check')) {
   if (!report.checks.destructiveResetUtilityAbsent) failures.push('A destructive Oracle reset utility must not be merged into the application repository.');
   if (!report.checks.nonFlywaySqlResourcesAbsent) failures.push('Non-Flyway SQL resources must not be packaged in the application: ' + nonFlywaySqlResources.join(', '));
   if (!report.checks.sqlInitializationDisabled) failures.push('Spring SQL initialization must remain disabled (spring.sql.init.mode: never) in checked-in application profiles.');
+  failures.push(...ownerErrors);
   if (unregisteredCreatedTables.length) failures.push('Migration CREATE tables outside historical register: ' + unregisteredCreatedTables.join(', '));
   if (registeredTablesWithoutCreate.length) failures.push('Historical application tables missing from migration CREATE sites: ' + registeredTablesWithoutCreate.join(', '));
   if (!report.checks.singleCreateOwnerPerTable) failures.push('Tables with multiple migration CREATE owners: ' + tablesWithMultipleCreateSites.map(({ name }) => name).join(', '));
