@@ -70,3 +70,15 @@ The Buyer order-tracking page supports one optional first-party sponsored card. 
 The Buyer portal exposes persistent Shop, Daily Help, Orders, Account and Help destinations in a mobile-first bottom navigation that respects the device safe area. Orders, profile, saved addresses, Daily Help history and support remain within the existing account workflows. The Shop destination retains catalogue search, categories, product details, seller comparison, bargaining, favourites/saved lists, cart and checkout. The tracking page continues to own seller-direct payment status, issue reporting, returns, order adjustments, live map and delivery/pickup status.
 
 The navigation is presentation-only: it does not change authentication, session, OTP, order placement, seller-direct payment, refund, financial, or Daily Help booking semantics. See [UI refactor parity matrix](UI-REFACTOR-PARITY-MATRIX.md) for the component-level inventory.
+
+### Buyer discovery · local validation
+
+On narrow screens, focusing the catalogue field expands it by 16 CSS pixels. The clear control is 44 × 44 CSS pixels, up from 24 × 24. Reduced motion disables the width transition. The existing product matcher still prioritizes in-stock matches and shows up to six suggestions. Daily Help uses its own search without product suggestions.
+
+Use Up or Down to move through matches, Enter to use the highlighted title, Escape to dismiss suggestions while retaining the query, or Tab to leave the input. Tapping a match applies its title. Clearing returns focus to the field. The search control adds no history storage or network request.
+
+The synthetic component fixture in e2e/local/buyer-search.spec.ts checks touch, keyboard and reduced-motion behavior in Chromium at 320, 390, 768 and 1280 CSS pixels. Full portal integration, physical phone keyboards, Safari and assistive technology still need device checks.
+
+The Online Shop and Daily Help controls share a sticky header with search, preventing overlap when content is short. Each button exposes its pressed state. Changing modes clears the query and moves a single indicator using the shared motion duration and easing. Reduced motion switches it immediately. Selecting the same mode preserves the query. Category and text filtering use in-memory products. No loading state is inferred from an empty product array.
+
+Chromium fixture checks cover Tab and Space, query retention and clearing, indicator alignment and unchanged search bounds after mode switches at 320, 390, 768 and 1280 CSS pixels. These measurements apply to the header only.
