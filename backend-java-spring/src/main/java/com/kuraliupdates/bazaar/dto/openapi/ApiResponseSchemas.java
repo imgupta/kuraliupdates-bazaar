@@ -1912,6 +1912,7 @@ public final class ApiResponseSchemas {
 
     @Schema(name = "AdminSellerInvoicePreview", description = "Source-derived service response projection")
     public static class AdminSellerInvoicePreview {
+        @Schema(description = "Required when issuing this preview") public String previewRevision;
         @Schema(name = "sellerId", description = "sellerId returned by the service") public String sellerId;
         @Schema(name = "storeName", description = "storeName returned by the service") public String storeName;
         @Schema(name = "periodStart", description = "periodStart returned by the service") public LocalDate periodStart;

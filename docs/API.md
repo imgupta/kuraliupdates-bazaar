@@ -504,9 +504,9 @@ The following examples are deliberately limited to endpoints whose method body h
 
 **Auth:** ADMIN. **Response:** object containing `snapshot`, `components`, `commissionLedger`, `sellerCharges`. A missing snapshot returns 404. Snapshot component rows expose the selected columns in the controller query; ledger and charge rows are ordered by creation time/ID.
 
-### GET /admin/seller-billing/sellers/{sellerId}/invoices/preview and POST the same path
+### GET /admin/seller-billing/sellers/{sellerId}/invoices/preview and POST /admin/seller-billing/sellers/{sellerId}/invoices
 
-**Auth:** ADMIN. Required query `periodStart` as ISO date. Preview is read-only; POST calls the idempotent seller-month statement issuance service. The exact nested response fields are defined by `SellerBillingInvoiceService`; inspect that service before hard-coding a client DTO.
+**Auth:** ADMIN. Required query `periodStart` as ISO date. The read-only preview returns `previewRevision`. Manual POST requires that opaque revision as a second query parameter. Missing or invalid revisions return 400. A different set of billable sources under the seller lock returns 409 before writing a new invoice. Discard the preview and review again. Existing invoices retain idempotent replay. Deploy the API and admin client together. Automated monthly billing does not use the manual preview contract. The exact nested response fields are defined by `SellerBillingInvoiceService`; inspect that service before hard-coding a client DTO.
 
 ### Admin financial configuration
 

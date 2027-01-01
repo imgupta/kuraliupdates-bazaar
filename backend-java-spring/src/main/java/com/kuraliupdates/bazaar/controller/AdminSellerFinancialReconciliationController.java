@@ -94,10 +94,11 @@ public class AdminSellerFinancialReconciliationController {
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Issued or idempotently replayed seller monthly invoice", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.AdminSellerInvoiceIssueResult.class)))
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid or open billing period", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Administrator access required", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.api.ErrorResponse.class)))
-    public Map<String,Object> generate(@PathVariable String sellerId,
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409", description = "Statement changed since preview")
+    public Map<String,Object> generate(@PathVariable String sellerId, @io.swagger.v3.oas.annotations.Parameter(required = true) @RequestParam(name = "previewRevision", defaultValue = "") String previewRevision,
             @RequestParam LocalDate periodStart, Authentication actor) {
         requireAdmin(actor);
-        return invoices.generateSellerMonthly(sellerId, periodStart);
+        return invoices.issueReviewed(sellerId, periodStart, previewRevision);
     }
 
     @GetMapping("/admin/seller-billing/invoices/{invoiceId}/pdf")
