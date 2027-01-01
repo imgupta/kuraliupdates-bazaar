@@ -58,6 +58,10 @@ const getInitialSellerWorkspaceTab = (): SellerWorkspaceTab => {
 export const SellerDashboard: React.FC = () => {
   const { user, setIsSellerRegisterOpen, showToast, chats, setActiveChatId } = useApp();
   const [seller, setSeller] = useState<any | null>(null);
+  const [inventoryUnavailable, setInventoryUnavailable] = useState(false);
+  const [profileUnavailable, setProfileUnavailable] = useState(false);
+  // React may batch several clicks before the pending state renders.
+  const inventoryRequest = useRef(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
   const [sellerPayments, setSellerPayments] = useState<any[]>([]);
@@ -107,6 +111,12 @@ export const SellerDashboard: React.FC = () => {
   const [form, setForm] = useState(emptyForm);
 
   const load = async () => {
+    if (inventoryRequest.current) return;
+    if (saving || productRemovalBusy) {
+      showToast('Wait for the inventory update before refreshing.', 'info');
+      return;
+    }
+    inventoryRequest.current = true;
     if (!seller) setLoading(true);
     else setRefreshing(true);
     try {
@@ -123,8 +133,15 @@ export const SellerDashboard: React.FC = () => {
       ]);
       const [sellerResult, productsResult, ordersResult, discountsResult, documentsResult, onboardingResult, paymentsResult, adjustmentsResult, complaintSummaryResult] = results;
       const remoteSeller = sellerResult.status === 'fulfilled' ? sellerResult.value : null;
-      if (sellerResult.status === 'rejected') throw sellerResult.reason;
-      const remoteProducts = productsResult.status === 'fulfilled' ? productsResult.value : [];
+      if (typeof remoteSeller?.sellerId !== 'string' || !remoteSeller.sellerId.trim()
+        || (remoteSeller.status !== null && (typeof remoteSeller.status !== 'string' || !remoteSeller.status.trim()))
+        || (seller?.sellerId && seller.sellerId !== remoteSeller.sellerId)) {
+        setProfileUnavailable(true);
+        setInventoryUnavailable(true);
+        return;
+      }
+      setProfileUnavailable(false);
+      const remoteProducts = productsResult.status === 'fulfilled' ? productsResult.value : null;
       const remoteOrders = ordersResult.status === 'fulfilled' ? ordersResult.value : [];
       const remoteDiscounts = discountsResult.status === 'fulfilled' ? discountsResult.value : [];
       const remoteDocuments = documentsResult.status === 'fulfilled' ? documentsResult.value : [];
@@ -132,9 +149,10 @@ export const SellerDashboard: React.FC = () => {
       const remotePayments = paymentsResult.status === 'fulfilled' ? paymentsResult.value : [];
       const remoteAdjustments = adjustmentsResult.status === 'fulfilled' ? adjustmentsResult.value : [];
       const remoteComplaintSummary = complaintSummaryResult.status === 'fulfilled' ? complaintSummaryResult.value : null;
-      const partialFailures = results.slice(1).filter(result => result.status === 'rejected').length;
+      const partialFailures = results.slice(2).filter(result => result.status === 'rejected').length;
       setSeller(remoteSeller);
-      setProducts((remoteProducts || []).map((p: any) => mapSellerProduct(p, remoteSeller)));
+      setInventoryUnavailable(!remoteProducts);
+      if (remoteProducts) setProducts(remoteProducts.map(p => mapSellerProduct(p, remoteSeller)));
       setOrders(remoteOrders || []);
       setSellerPayments(remotePayments || []);
       setOrderAdjustments(remoteAdjustments || []);
@@ -147,8 +165,12 @@ export const SellerDashboard: React.FC = () => {
       setOnboardingStatus(remoteOnboarding || null);
       setOnboardingError('');
       setLoadWarning(partialFailures ? 'Some seller information could not be refreshed. Retry to load the missing sections.' : '');
-      if (!remoteSeller) showToast('Seller store profile could not be loaded. Please sign in again.', 'error');
+    } catch {
+      setProfileUnavailable(true);
+      setInventoryUnavailable(true);
+      setLoadWarning('Store information could not be loaded. Try again.');
     } finally {
+      inventoryRequest.current = false;
       setLoading(false);
       setRefreshing(false);
     }
@@ -338,10 +360,37 @@ export const SellerDashboard: React.FC = () => {
     }
   };
 
-  const sellerStatus = String(seller?.status || 'PENDING').toLowerCase();
+  const sellerStatus = profileUnavailable ? 'unverified' : String(seller?.status || 'PENDING').toLowerCase();
   const isApproved = sellerStatus === 'approved';
 
+  const inventoryBusy = refreshing || saving || !!productRemovalBusy;
+  const reconcileInventory = async () => {
+    try {
+      const latest = await sellerApi.getSellerProducts();
+      setProducts(latest.map(product => mapSellerProduct(product, seller)));
+      setInventoryUnavailable(false);
+      return true;
+    } catch {
+      setInventoryUnavailable(true);
+      return false;
+    }
+  };
+
+  const retryInventory = async () => {
+    if (profileUnavailable || !seller) return load();
+    if (inventoryBusy || inventoryRequest.current) return;
+    inventoryRequest.current = true;
+    setRefreshing(true);
+    try {
+      if (!await reconcileInventory()) showToast('Inventory is still unavailable. Try again later.', 'error');
+    } finally {
+      inventoryRequest.current = false;
+      setRefreshing(false);
+    }
+  };
+
   const startEdit = (p: Product) => {
+    if (!isApproved || inventoryBusy || inventoryUnavailable) return;
     setEditingId(p.id);
     setForm({
       title: p.title, category: p.category, mrp: String(p.mrp), sellerPrice: String(p.sellerPrice),
@@ -353,6 +402,7 @@ export const SellerDashboard: React.FC = () => {
 
   const submitProduct = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isApproved || inventoryBusy || inventoryUnavailable || inventoryRequest.current) return;
     const mrp = Number(form.mrp), price = Number(form.sellerPrice), stock = Number(form.stock), discount = Number(form.additionalDiscount || 0);
     if (!form.title.trim() || !Number.isFinite(mrp) || !Number.isFinite(price) || mrp <= 0 || price <= 0) {
       showToast('Enter a valid product name, MRP and selling price.', 'error'); return;
@@ -367,6 +417,7 @@ export const SellerDashboard: React.FC = () => {
       tags: ['Kurali', form.category], isFeatured: false,
     };
 
+    inventoryRequest.current = true;
     setSaving(true);
     try {
       const saved = editingId
@@ -378,37 +429,28 @@ export const SellerDashboard: React.FC = () => {
       showToast(editingId ? 'Product updated successfully.' : 'Product published successfully.', 'success');
       setForm(emptyForm); setEditingId(null); setActiveTab('inventory');
     } catch (err: any) {
-      let reconciled = false;
-      try {
-        const latest = await sellerApi.getSellerProducts();
-        setProducts((latest || []).map((product: any) => mapSellerProduct(product, seller)));
-        reconciled = true;
-      } catch { /* Preserve the form and last-known catalogue. */ }
+      const reconciled = await reconcileInventory();
       showToast((err?.message || 'Unable to confirm product save.') + (reconciled
         ? ' Your catalogue was refreshed. Check whether the product was saved before submitting again.'
         : ' Your catalogue could not be refreshed. Keep the form and verify the product list before retrying.'), 'error');
-    } finally { setSaving(false); }
+    } finally { inventoryRequest.current = false; setSaving(false); }
   };
 
   const removeProduct = async (id: string) => {
-    if (productRemovalBusy || !window.confirm('Remove this product from your store?')) return;
+    if (!isApproved || inventoryBusy || inventoryUnavailable || inventoryRequest.current || !window.confirm('Remove this product from your store?')) return;
+    inventoryRequest.current = true;
     setProductRemovalBusy(id);
     try {
       await sellerApi.deleteSellerProduct(id);
       setProducts(prev => prev.filter(p => p.id !== id));
       showToast('Product removed from inventory.', 'success');
     } catch (err: any) {
-      let reconciled = false;
-      try {
-        const latest = await sellerApi.getSellerProducts();
-        setProducts((latest || []).map((product: any) => mapSellerProduct(product, seller)));
-        reconciled = true;
-      } catch { /* Keep the last-known catalogue. */ }
+      const reconciled = await reconcileInventory();
       showToast((err?.message || 'Unable to confirm product removal.') + (reconciled
         ? ' Inventory was refreshed; verify whether the product is still listed before trying again.'
         : ' Inventory could not be refreshed. Verify the product status before retrying.'), 'error');
     }
-    finally { setProductRemovalBusy(null); }
+    finally { inventoryRequest.current = false; setProductRemovalBusy(null); }
   };
 
   const addDiscount = async (e: React.FormEvent) => {
@@ -580,7 +622,7 @@ export const SellerDashboard: React.FC = () => {
           <SellerActionButton type="button" onClick={() => void load()} pending={refreshing} pendingLabel="Refreshing…" className="rounded-lg border border-amber-300 bg-white px-3 py-2 font-bold">Retry</SellerActionButton>
         </div>
       )}
-      {!isApproved && (
+      {!profileUnavailable && !isApproved && (
         <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-sm font-extrabold text-amber-950">Seller application · {String(onboardingStatus?.status || seller?.status || 'PENDING').replaceAll('_',' ')}</h2><p className="mt-1 text-xs text-amber-900">Your shop remains inactive until admin approval and verification of applicable documents.</p></div><button type="button" onClick={()=>void load()} className="rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs font-bold text-amber-900">Refresh status</button></div>
           {onboardingError && <p role="alert" className="mt-2 text-xs text-rose-800">{onboardingError}</p>}
@@ -593,7 +635,8 @@ export const SellerDashboard: React.FC = () => {
         storeName={seller?.storeName || 'Your Store'} status={sellerStatus}
         ownerName={seller?.ownerName || user.name} locality={seller?.locality || user.locality}
         isApproved={isApproved} storeOpen={seller?.storeOpen !== false}
-        productCount={sellerProducts.length} orderCount={orders.length} rating={seller?.rating || 0}
+        inventoryBusy={inventoryBusy}
+        productCount={inventoryUnavailable ? null : sellerProducts.length} orderCount={orders.length} rating={seller?.rating || 0}
         sellerId={seller?.sellerId} refreshing={refreshing}
         alertsEnabled={soundAlertsEnabled} desktopAlertsEnabled={desktopAlertsEnabled}
         onRefresh={() => void load()}
@@ -613,7 +656,7 @@ export const SellerDashboard: React.FC = () => {
         activeTab={activeTab}
         onChange={setActiveTab}
         orderCount={incomingOrders.length}
-        productCount={sellerProducts.length}
+        productCount={inventoryUnavailable ? undefined : sellerProducts.length}
         chatCount={sellerChats.length}
         complaintCount={complaintSummary?.unresolvedComplaintCount || 0}
         isEditing={!!editingId}
@@ -623,6 +666,9 @@ export const SellerDashboard: React.FC = () => {
       {activeTab === 'overview' && (
         <SellerWorkspaceLoader>
         <SellerOverviewWorkspace
+          inventoryUnavailable={inventoryUnavailable}
+          inventoryBusy={inventoryBusy || !isApproved}
+          onStockFilter={filter => { setInventorySearch(''); setInventoryStockFilter(filter); setActiveTab('inventory'); }}
           preparing={awaitingPickup}
           awaitingAcceptance={awaitingAcceptance}
           awaitingPickup={orderBuckets.readyForPickup}
@@ -643,7 +689,15 @@ export const SellerDashboard: React.FC = () => {
 
       <NegotiationChatModal />
 
-      {activeTab === 'inventory' && (
+      {inventoryUnavailable && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
+          <span>{profileUnavailable
+            ? 'Seller profile unverified. Refresh to check approval and inventory before making changes.'
+            : 'Inventory unavailable. Refresh to verify stock before making changes.'}</span>
+          <SellerActionButton onClick={() => void retryInventory()} pending={refreshing} pendingLabel="Refreshing…" className="ku-ui-control rounded-xl border bg-white px-3 font-bold">Retry inventory</SellerActionButton>
+        </div>
+      )}
+      {activeTab === 'inventory' && !inventoryUnavailable && (
         <SellerWorkspaceLoader>
         <SellerInventoryWorkspace
           products={filteredProducts}
@@ -651,6 +705,7 @@ export const SellerDashboard: React.FC = () => {
           search={inventorySearch}
           stockFilter={inventoryStockFilter}
           isApproved={isApproved}
+          busy={inventoryBusy}
           removalBusy={productRemovalBusy}
           lowStockCount={lowStockProducts.length}
           outOfStockCount={outOfStockProducts.length}
@@ -664,7 +719,7 @@ export const SellerDashboard: React.FC = () => {
       )}
 
       {activeTab === 'add' && (
-        <SellerProductFormWorkspace form={form} editing={!!editingId} saving={saving} isApproved={isApproved}
+        <SellerProductFormWorkspace form={form} editing={!!editingId} saving={saving} isApproved={isApproved && !inventoryUnavailable && !inventoryBusy}
           onChange={patch => setForm(current => ({ ...current, ...patch }))} onSubmit={submitProduct}
           onCancel={() => { setEditingId(null); setForm(emptyForm); setActiveTab('inventory'); }} />
       )}

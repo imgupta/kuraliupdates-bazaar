@@ -10,7 +10,7 @@ type Props = {
   onChange: (tab: SellerWorkspaceTab) => void;
   orderCount: number;
   complaintCount: number;
-  productCount: number;
+  productCount?: number;
   chatCount: number;
   isEditing: boolean;
 };
