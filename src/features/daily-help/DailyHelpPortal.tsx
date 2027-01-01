@@ -27,12 +27,17 @@ const statusLabel: Record<string, string> = {
 
 export const DailyHelpProfessionalDashboard: React.FC = () => {
   const {
-    professional, earnings, availableJobs, jobs, loading, profileError, refreshing, setRefreshing, load, otpInputs, setOtpInputs, completionOtpInputs, setCompletionOtpInputs, overrideReasons, setOverrideReasons, now,
+    professional, earnings, availableJobs, jobs, readWarning, loading, profileError, refreshing, setRefreshing, load, otpInputs, setOtpInputs, completionOtpInputs, setCompletionOtpInputs, overrideReasons, setOverrideReasons, now,
     slotDate, setSlotDate, slotStart, setSlotStart, slotEnd, setSlotEnd, mySlots, slotBusy, retrySlots,
     registrationName, setRegistrationName,
     registrationWardNumber, setRegistrationWardNumber, registering, activeJobs,
     register, toggleAvailability, accept, setStatus, start, complete, openNavigation, createSlot, cancelSlot,
   } = useDailyHelpProviderOperations();
+
+  const refreshDashboard = () => {
+    setRefreshing(true);
+    void load(true).finally(() => setRefreshing(false));
+  };
 
   if (loading) {
     return <div role="status" className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">Loading Daily Help professional workspace...</div>;
@@ -100,11 +105,23 @@ export const DailyHelpProfessionalDashboard: React.FC = () => {
             <Power className="w-4 h-4" /> {professional.status === 'AVAILABLE' ? 'Available' : 'Go Available'}
           </button>
         </div>
-        <div className="grid grid-cols-3 gap-2 mt-6 pt-5 border-t border-white/10">
-          <div><p className="text-[10px] uppercase text-slate-400 font-bold">Today</p><p className="text-lg font-black">₹{earnings?.today || 0}</p></div>
-          <div><p className="text-[10px] uppercase text-slate-400 font-bold">Lifetime</p><p className="text-lg font-black">₹{earnings?.lifetime || 0}</p></div>
-          <div><p className="text-[10px] uppercase text-slate-400 font-bold">Completed</p><p className="text-lg font-black">{earnings?.completedBookings || 0}</p></div>
-        </div>
+        {earnings ? (
+          <div className="grid grid-cols-3 gap-2 mt-6 pt-5 border-t border-white/10 [overflow-wrap:anywhere]">
+            <div><p className="text-xs text-slate-300">Today</p><p className="text-lg font-black">₹{earnings.today}</p></div>
+            <div><p className="text-xs text-slate-300">Lifetime</p><p className="text-lg font-black">₹{earnings.lifetime}</p></div>
+            <div><p className="text-xs text-slate-300">Completed</p><p className="text-lg font-black">{earnings.completedBookings}</p></div>
+          </div>
+        ) : <p className="mt-4 text-sm">Earnings and completed count unavailable.</p>}
+        {readWarning && (
+          <div className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
+            <p role="alert">{readWarning}</p>
+            {!jobs && <p>Active bookings and history could not be verified.</p>}
+            <button type="button" disabled={refreshing} onClick={refreshDashboard}
+              className="mt-2 min-h-11 rounded-xl bg-slate-900 px-4 font-bold text-white">
+              {refreshing ? 'Checking…' : 'Retry dashboard'}
+            </button>
+          </div>
+        )}
       </section>
 
       <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
@@ -221,9 +238,11 @@ export const DailyHelpProfessionalDashboard: React.FC = () => {
       )}
 
       <section>
-        <div className="flex items-center justify-between mb-3"><h2 className="text-sm font-black uppercase tracking-wide text-slate-800">Available Jobs</h2><button onClick={() => {setRefreshing(true); void load(true).finally(() => setRefreshing(false));}} className="text-xs font-bold text-slate-500 flex items-center gap-1 cursor-pointer"><RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} /> Refresh</button></div>
+        <div className="flex items-center justify-between mb-3"><h2 className="text-sm font-black uppercase tracking-wide text-slate-800">Available Jobs</h2><button disabled={refreshing} onClick={refreshDashboard} className="min-h-11 px-2 text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer"><RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'motion-safe:animate-spin' : ''}`} /> Refresh</button></div>
         {professional.status !== 'AVAILABLE' ? (
           <div className="bg-white border border-slate-200 rounded-2xl p-7 text-center"><Power className="w-7 h-7 mx-auto text-slate-300" /><p className="font-bold text-slate-700 mt-2">You are offline</p><p className="text-xs text-slate-500 mt-1">Go available to receive nearby Daily Help jobs.</p></div>
+        ) : !availableJobs ? (
+          <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-950">Nearby jobs unavailable. Refresh to check again.</p>
         ) : availableJobs.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-2xl p-7 text-center"><Clock3 className="w-7 h-7 mx-auto text-slate-300" /><p className="font-bold text-slate-700 mt-2">No nearby jobs right now</p><p className="text-xs text-slate-500 mt-1">We will keep checking for jobs in {professional.currentLocality}.</p></div>
         ) : (
@@ -242,7 +261,7 @@ export const DailyHelpProfessionalDashboard: React.FC = () => {
       <section>
         <div className="flex items-center gap-2 mb-3"><Wallet className="w-4 h-4 text-amber-700" /><h2 className="text-sm font-black uppercase tracking-wide text-slate-800">Booking History</h2></div>
         <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-          {jobs.length === 0 ? <p className="p-6 text-center text-xs text-slate-500">No bookings yet.</p> : jobs.map(job => (
+          {!jobs ? <p className="p-4 text-sm">Booking history unavailable.</p> : jobs.length === 0 ? <p className="p-6 text-center text-xs text-slate-500">No bookings yet.</p> : jobs.map(job => (
             <div key={job.id} className="p-4 border-b last:border-b-0 border-slate-100 flex flex-wrap items-center justify-between gap-3">
               <div><p className="font-mono text-[10px] text-slate-400">{job.id}</p><p className="font-bold text-sm">{job.serviceName} · {job.buyerName}</p><p className="text-[11px] text-slate-500">{new Date(job.scheduledStart).toLocaleString()} · {statusLabel[job.status] || job.status}</p></div>
               <div className="text-right"><p className="font-black text-slate-900">₹{job.estimatedTotal}</p>{job.status === 'COMPLETED' ? <span className="text-[10px] text-emerald-700 font-bold flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> Earned</span> : <span className="text-[10px] text-slate-400">Not completed</span>}</div>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { dailyHelpProviderApi } from '../../services/domains/dailyHelpProviderApi';
+import { dailyHelpProviderApi, ProviderReadError } from '../../services/domains/dailyHelpProviderApi';
 import type { DailyHelpBooking, DailyHelpProfessional, DailyHelpProfessionalEarnings, DailyHelpSlot } from '../../types';
 
 const indiaDateString = (date = new Date()) => new Intl.DateTimeFormat('en-CA', {
@@ -13,8 +13,9 @@ export const useDailyHelpProviderOperations = () => {
   const { user, showToast } = useApp();
   const [professional, setProfessional] = useState<DailyHelpProfessional | null>(null);
   const [earnings, setEarnings] = useState<DailyHelpProfessionalEarnings | null>(null);
-  const [availableJobs, setAvailableJobs] = useState<DailyHelpBooking[]>([]);
-  const [jobs, setJobs] = useState<DailyHelpBooking[]>([]);
+  const [availableJobs, setAvailableJobs] = useState<DailyHelpBooking[] | null>(null);
+  const [jobs, setJobs] = useState<DailyHelpBooking[] | null>(null);
+  const [readWarning, setReadWarning] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [otpInputs, setOtpInputs] = useState<Record<string, string>>({});
@@ -53,16 +54,21 @@ export const useDailyHelpProviderOperations = () => {
         setProfileError(false);
         return;
       }
-      const [nextJobs, history, money] = await Promise.all([
+      const [nextJobs, history, money] = await Promise.allSettled([
         dailyHelpProviderApi.getDailyHelpProfessionalAvailableJobs(profile.professionalId),
         dailyHelpProviderApi.getDailyHelpProfessionalJobs(profile.professionalId),
         dailyHelpProviderApi.getDailyHelpProfessionalEarnings(profile.professionalId),
       ]);
       if (request !== generation.current) return;
       setProfessional(profile);
-      setAvailableJobs(nextJobs);
-      setJobs(history);
-      setEarnings(money);
+      setAvailableJobs(nextJobs.status === 'fulfilled' ? nextJobs.value : null);
+      setJobs(history.status === 'fulfilled' ? history.value : null);
+      setEarnings(money.status === 'fulfilled' ? money.value : null);
+      const failures = [nextJobs, history, money].flatMap(result =>
+        result.status === 'rejected' ? [result.reason instanceof ProviderReadError ? result.reason.status : 0] : []);
+      setReadWarning(failures.includes(401) ? 'Sign in again to refresh your workspace.'
+        : failures.includes(403) ? 'Access denied for part of your workspace. Check your active role.'
+        : failures.length ? 'Some information is unavailable. Check your connection and retry.' : '');
       setProfileError(false);
     } catch {
       if (request === generation.current) setProfileError(true);
@@ -96,7 +102,7 @@ export const useDailyHelpProviderOperations = () => {
   }, [professional?.professionalId, user.phone]);
 
   useEffect(() => {
-    const hasRunningTimer = () => jobs.some(j =>
+    const hasRunningTimer = () => jobs?.some(j =>
       j.status === 'IN_PROGRESS' && j.serviceStartedAt &&
       Date.now() < new Date(j.serviceStartedAt).getTime() + Math.max(0, Number(j.requestedHours || 0)) * 3600000
     );
@@ -109,7 +115,7 @@ export const useDailyHelpProviderOperations = () => {
   }, [jobs]);
 
   const activeJobs = useMemo(
-    () => jobs.filter(j => ACTIVE_STATUSES.includes(j.status)),
+    () => (jobs ?? []).filter(j => ACTIVE_STATUSES.includes(j.status)),
     [jobs]
   );
 
@@ -258,7 +264,7 @@ export const useDailyHelpProviderOperations = () => {
   const cancelSlot = (slotId: string) => changeSlot(slotId);
 
   return {
-    professional, earnings, availableJobs, jobs, loading, profileError, refreshing, setRefreshing, otpInputs, setOtpInputs, completionOtpInputs, setCompletionOtpInputs, overrideReasons, setOverrideReasons, now,
+    professional, earnings, availableJobs, jobs, readWarning, loading, profileError, refreshing, setRefreshing, otpInputs, setOtpInputs, completionOtpInputs, setCompletionOtpInputs, overrideReasons, setOverrideReasons, now,
     slotDate, setSlotDate, slotStart, setSlotStart, slotEnd, setSlotEnd, mySlots, slotBusy, retrySlots,
     registrationName, setRegistrationName,
     registrationWardNumber, setRegistrationWardNumber, registering, activeJobs,

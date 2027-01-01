@@ -2,7 +2,31 @@ import type { DailyHelpBooking, DailyHelpProfessional, DailyHelpProfessionalEarn
 import type { DailyHelpProfessionalRegistrationRequest, DailyHelpProfessionalSlotRequest } from '../apiTypes';
 import { API_BASE_URL } from '../http/apiConfig';
 
-/** Domain-owned API operations; endpoint and fallback behavior retained from the legacy client. */
+export class ProviderReadError extends Error {
+  constructor(readonly status: number) {
+    super(`Provider dashboard request failed (HTTP ${status})`);
+  }
+}
+
+const readDashboard = async (professionalId: string, path: 'jobs' | 'jobs/available' | 'earnings') => {
+  const res = await fetch(`${API_BASE_URL}/daily-help/professionals/${encodeURIComponent(professionalId)}/${path}`, {
+    headers: { Accept: 'application/json' },
+  });
+  if (!res.ok) throw new ProviderReadError(res.status);
+  return res.json();
+};
+
+const readJobs = async (professionalId: string, path: 'jobs' | 'jobs/available'): Promise<DailyHelpBooking[]> => {
+  const rows = await readDashboard(professionalId, path);
+  if (!Array.isArray(rows) || rows.some(row =>
+    typeof row?.id !== 'string' || !row.id.trim() ||
+    typeof row.status !== 'string' || !row.status.trim() ||
+    (path === 'jobs' ? row.professionalId !== professionalId
+      : row.status !== 'SEARCHING' || row.professionalId != null)
+  )) throw new Error('Invalid provider job list');
+  return rows;
+};
+
 export const dailyHelpProviderApi = {
   async getDailyHelpProfessionalSlots(professionalId: string, date: string): Promise<DailyHelpSlot[]> {
     const res = await fetch(`${API_BASE_URL}/daily-help/professionals/${encodeURIComponent(professionalId)}/slots?date=${encodeURIComponent(date)}`, {
@@ -103,18 +127,8 @@ export const dailyHelpProviderApi = {
     },
 
   async getDailyHelpProfessionalAvailableJobs(professionalId: string): Promise<DailyHelpBooking[]> {
-      try {
-        const token = '';
-        const res = await fetch(`${API_BASE_URL}/daily-help/professionals/${encodeURIComponent(professionalId)}/jobs/available`, {
-          headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        });
-        if (!res.ok) return [];
-        return await res.json();
-      } catch (err) {
-        console.warn('Backend getDailyHelpProfessionalAvailableJobs failed:', err);
-        return [];
-      }
-    },
+    return readJobs(professionalId, 'jobs/available');
+  },
 
   async acceptDailyHelpJob(professionalId: string, bookingId: string): Promise<DailyHelpBooking | null> {
       try {
@@ -132,32 +146,17 @@ export const dailyHelpProviderApi = {
     },
 
   async getDailyHelpProfessionalJobs(professionalId: string): Promise<DailyHelpBooking[]> {
-      try {
-        const token = '';
-        const res = await fetch(`${API_BASE_URL}/daily-help/professionals/${encodeURIComponent(professionalId)}/jobs`, {
-          headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        });
-        if (!res.ok) return [];
-        return await res.json();
-      } catch (err) {
-        console.warn('Backend getDailyHelpProfessionalJobs failed:', err);
-        return [];
-      }
-    },
+    return readJobs(professionalId, 'jobs');
+  },
 
-  async getDailyHelpProfessionalEarnings(professionalId: string): Promise<DailyHelpProfessionalEarnings | null> {
-      try {
-        const token = '';
-        const res = await fetch(`${API_BASE_URL}/daily-help/professionals/${encodeURIComponent(professionalId)}/earnings`, {
-          headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        });
-        if (!res.ok) return null;
-        return await res.json();
-      } catch (err) {
-        console.warn('Backend getDailyHelpProfessionalEarnings failed:', err);
-        return null;
-      }
-    },
+  async getDailyHelpProfessionalEarnings(professionalId: string): Promise<DailyHelpProfessionalEarnings> {
+    const data = await readDashboard(professionalId, 'earnings');
+    if (!Number.isFinite(data?.today) || !Number.isFinite(data?.lifetime) ||
+        !Number.isSafeInteger(data?.completedBookings) || data.completedBookings < 0) {
+      throw new Error('Invalid provider earnings');
+    }
+    return data;
+  },
 
   async updateDailyHelpBookingStatus(bookingId: string, professionalId: string, status: 'ARRIVING' | 'READY_TO_START'): Promise<DailyHelpBooking | null> {
       try {

@@ -96,3 +96,9 @@ Local Chromium coverage in `e2e/local/buyer-shortcuts.spec.ts` uses synthetic co
 The provider dashboard only shows an empty schedule after a successful empty list for the selected professional and date. Changing dates hides previous actions immediately. Unavailable or mismatched results disable edits until **Retry availability** obtains the selected schedule. Retry reads the list only.
 
 While an availability change is pending, the date and time controls are locked. The dashboard reads the schedule again after success or failure, including a lost response. Check that schedule before trying another change. The in-page guard prevents duplicate taps within the mounted dashboard. It does not establish cross-tab idempotency or replace server ownership, overlap or active-booking checks.
+
+### Provider work status and earnings
+
+The dashboard checks nearby jobs, assigned bookings and earnings separately after profile verification. Only a valid empty list means no jobs. An unavailable assigned list hides active actions until the provider's bookings can be verified. The available list accepts only unassigned SEARCHING jobs. A malformed earnings summary is unavailable, while numeric zero is displayed as reported. The server continues to calculate the totals.
+
+A 401 prompts sign-in and a 403 prompts an active-role check. Retry dashboard and Refresh request current data without resubmitting any booking, OTP or status action. Scheduled refresh remains unchanged. These checks supplement server ownership checks and do not grant permission to perform an action.
