@@ -82,3 +82,11 @@ The synthetic component fixture in e2e/local/buyer-search.spec.ts checks touch, 
 The Online Shop and Daily Help controls share a sticky header with search, preventing overlap when content is short. Each button exposes its pressed state. Changing modes clears the query and moves a single indicator using the shared motion duration and easing. Reduced motion switches it immediately. Selecting the same mode preserves the query. Category and text filtering use in-memory products. No loading state is inferred from an empty product array.
 
 Chromium fixture checks cover Tab and Space, query retention and clearing, indicator alignment and unchanged search bounds after mode switches at 320, 390, 768 and 1280 CSS pixels. These measurements apply to the header only.
+
+### Mobile catalogue and cart controls
+
+The shop dock opens the basket in one action and labels its amount as an estimate. Checkout confirms the total. The adjacent order shortcut tracks the latest active order. Navigation keeps its quantity badge without repeating a payable amount. At heights below 640 CSS pixels, the marketplace header scrolls with the catalogue so price and stock can be read together with quantity controls.
+
+Keyboard quantity updates retain focus when the Add button and stepper replace one another. Clearing an empty search resets the category, price limit and stock filter while preserving locality and sort order. An empty catalogue does not establish whether a network failure occurred.
+
+Local Chromium coverage in `e2e/local/buyer-shortcuts.spec.ts` uses synthetic context and the actual buyer portal, commerce hook, product cards and basket. At 320, 390 and 1280 CSS pixels the quantity controls grew from 32 to 44 pixels and 18 pixels of dock overlap became a 5-pixel gap. This does not verify authenticated checkout, physical devices, field performance or real offer redemption.

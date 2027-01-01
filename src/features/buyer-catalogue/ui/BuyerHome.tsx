@@ -40,7 +40,7 @@ export const BuyerHome: React.FC<BuyerHomeProps> = (props) => {
   }, [orders, user.email, user.phone]);
 
   return (
-    <div className="space-y-4 sm:space-y-5 pb-36">
+    <div className="space-y-4 sm:space-y-5 pb-[calc(10rem+env(safe-area-inset-bottom))]">
       <BuyerDiscoveryHeader products={products} searchQuery={props.searchQuery} mode={mode} setSearchQuery={props.setSearchQuery} onModeChange={next => {
         setMode(next);
         props.onModeChange?.(next);
@@ -49,25 +49,29 @@ export const BuyerHome: React.FC<BuyerHomeProps> = (props) => {
 
       {/* Keep the order shortcut compact: the previous two-row dock obscured Daily Help content on iPhone Safari. */}
       {((mode === 'shop' && cart.length > 0) || activeOrders.length > 0) && !props.isCheckoutOpen && (
-        <section className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-50 px-3 pb-1" aria-label="Cart and current orders">
+        <section className="fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-50 px-3 pb-1" aria-label="Cart and current orders">
           <div className="mx-auto flex max-w-screen-xl items-center gap-2 rounded-2xl border border-slate-200 bg-white/95 p-2 shadow-[0_-6px_22px_rgba(15,23,42,0.16)] backdrop-blur-md">
             {activeOrders.length > 0 && (
-              <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-emerald-50 px-2.5 py-2" aria-label="Your current orders">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700"><Truck className="h-4 w-4" /></span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[11px] font-extrabold text-slate-900">{activeOrders.length} active {activeOrders.length === 1 ? 'order' : 'orders'}</p>
-                  <p className="truncate text-[10px] text-slate-600">#{activeOrders[0].id} · {String(activeOrders[0].status || 'placed').replace(/_/g, ' ').toLowerCase()}</p>
-                </div>
-                <Button type="button" variant="secondary" onClick={() => props.onOpenTracking(activeOrders[0].id)} className="min-h-10 shrink-0 rounded-lg border-emerald-200 px-2 py-2 text-[11px] font-extrabold text-emerald-800">Track ›</Button>
-              </div>
+              <Button type="button" variant="secondary" onClick={() => props.onOpenTracking(activeOrders[0].id)}
+                aria-label={`Track order ${activeOrders[0].id}, ${activeOrders[0].status || 'placed'}. ${activeOrders.length} active orders`}
+                className="min-w-0 flex-1 rounded-xl bg-emerald-50 px-2 py-1 text-emerald-900 motion-reduce:transition-none">
+                <Truck aria-hidden="true" className="hidden size-4 shrink-0 sm:block" />
+                <span className="min-w-0 text-left">
+                  <span className="block text-xs font-bold">Track › {activeOrders.length} active</span>
+                  <span className="block truncate text-[11px] font-medium">{String(activeOrders[0].status || 'placed').replace(/_/g, ' ').toLowerCase()} · #{activeOrders[0].id}</span>
+                </span>
+              </Button>
             )}
             {mode === 'shop' && cart.length > 0 && (
               <Button type="button" onClick={() => setIsCartOpen(true)}
-                aria-label={`Open cart, ${cart.reduce((sum, item) => sum + item.quantity, 0)} items, total ${formatINR(cartCalculations.finalTotal)}`}
-                className="min-h-11 flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-slate-900 px-3 py-2.5 text-left text-white hover:bg-slate-800">
-                <ShoppingBag className="h-4 w-4 shrink-0" />
-                <span className="min-w-0 flex-1 truncate text-[11px] font-extrabold">Cart · {formatINR(cartCalculations.finalTotal)}</span>
-                <span className="shrink-0 text-[10px] font-bold text-slate-300">Checkout ›</span>
+                aria-description="Shopping cart shortcut. Final total at checkout."
+                aria-label={`Open cart, ${cart.reduce((sum, item) => sum + item.quantity, 0)} items, estimated total ${formatINR(cartCalculations.finalTotal)}`}
+                className="min-w-0 flex-1 rounded-xl px-2 py-1 text-left motion-reduce:transition-none">
+                <ShoppingBag aria-hidden="true" className="hidden size-4 shrink-0 sm:block" />
+                <span className="min-w-0">
+                  <span className="block text-xs font-bold">View cart ›</span>
+                  <span className="block break-words text-xs font-semibold tabular-nums">Est. {formatINR(cartCalculations.finalTotal)}</span>
+                </span>
               </Button>
             )}
           </div>
@@ -87,7 +91,7 @@ export function BuyerDiscoveryHeader({ mode, setSearchQuery, onModeChange, produ
   onModeChange: (next: BuyerMode) => void;
 }) {
   return (
-    <div className="sticky top-[108px] sm:top-[68px] z-30">
+    <div className="sticky top-[108px] sm:top-[68px] [@media(max-height:639px)]:static z-30">
       <div className="rounded-2xl border border-slate-200 bg-white/95 p-1.5 shadow-sm backdrop-blur-md">
         <div role="group" aria-label="Marketplace" className="relative grid grid-cols-2">
           <span aria-hidden="true"

@@ -6,7 +6,6 @@ import { CartDrawer, CheckoutModal } from '../buyer-cart-checkout';
 import { BuyerOrderConfirmation, OrderTrackingPage } from '../buyer-orders';
 import { BuyerAccountPage } from '../buyer-account';
 import { Badge } from '../../shared/ui';
-import { formatINR } from '../../shared/formatters/money';
 import { NegotiationChatModal } from '../buyer-catalogue';
 import type { CartItem, Order, Product } from '../../types';
 
@@ -29,7 +28,7 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
   selectedCategory,
   setSelectedCategory,
 }) => {
-  const { setTrackingOrderId, trackingOrderId, isCartOpen, setIsCartOpen, cart, cartCalculations } = useApp();
+  const { setTrackingOrderId, trackingOrderId, isCartOpen, setIsCartOpen, cart } = useApp();
   const [activeTab, setActiveTab] = useState<'shop' | 'daily-help' | 'orders' | 'account' | 'help'>('shop');
   const [isAccountTracking, setIsAccountTracking] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -96,13 +95,12 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
             ] as const).map(([id, label, Icon]) => {
               const active = activeTab === id;
               return <button key={id} type="button" onClick={() => selectTab(id)} aria-current={active ? 'page' : undefined}
-                className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-extrabold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 ${active ? 'bg-amber-50 text-amber-800' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'}`}>
+                className={`flex min-h-12 flex-col motion-reduce:transition-none items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-extrabold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 ${active ? 'bg-amber-50 text-amber-800' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'}`}>
                 <span className="relative"><Icon className="h-4 w-4" />{id === 'shop' && cart.length > 0 && <Badge tone="danger" className="absolute -right-4 -top-3 min-w-4 justify-center px-1">{cart.reduce((sum,item)=>sum+item.quantity,0)}</Badge>}</span>
                 <span>{label}</span>
               </button>;
             })}
           </div>
-          {activeTab === 'shop' && cart.length > 0 && <div className="mx-auto mt-1 max-w-xl text-center text-[10px] font-semibold text-slate-500">{cart.length} product line(s) · {formatINR(cartCalculations.finalTotal)}</div>}
         </nav>
       )}
     </>
