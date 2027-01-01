@@ -90,3 +90,9 @@ The shop dock opens the basket in one action and labels its amount as an estimat
 Keyboard quantity updates retain focus when the Add button and stepper replace one another. Clearing an empty search resets the category, price limit and stock filter while preserving locality and sort order. An empty catalogue does not establish whether a network failure occurred.
 
 Local Chromium coverage in `e2e/local/buyer-shortcuts.spec.ts` uses synthetic context and the actual buyer portal, commerce hook, product cards and basket. At 320, 390 and 1280 CSS pixels the quantity controls grew from 32 to 44 pixels and 18 pixels of dock overlap became a 5-pixel gap. This does not verify authenticated checkout, physical devices, field performance or real offer redemption.
+
+### Provider availability recovery
+
+The provider dashboard only shows an empty schedule after a successful empty list for the selected professional and date. Changing dates hides previous actions immediately. Unavailable or mismatched results disable edits until **Retry availability** obtains the selected schedule. Retry reads the list only.
+
+While an availability change is pending, the date and time controls are locked. The dashboard reads the schedule again after success or failure, including a lost response. Check that schedule before trying another change. The in-page guard prevents duplicate taps within the mounted dashboard. It does not establish cross-tab idempotency or replace server ownership, overlap or active-booking checks.

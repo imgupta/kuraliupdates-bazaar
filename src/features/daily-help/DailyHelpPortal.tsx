@@ -28,7 +28,7 @@ const statusLabel: Record<string, string> = {
 export const DailyHelpProfessionalDashboard: React.FC = () => {
   const {
     professional, earnings, availableJobs, jobs, loading, profileError, refreshing, setRefreshing, load, otpInputs, setOtpInputs, completionOtpInputs, setCompletionOtpInputs, overrideReasons, setOverrideReasons, now,
-    slotDate, setSlotDate, slotStart, setSlotStart, slotEnd, setSlotEnd, mySlots,
+    slotDate, setSlotDate, slotStart, setSlotStart, slotEnd, setSlotEnd, mySlots, slotBusy, retrySlots,
     registrationName, setRegistrationName,
     registrationWardNumber, setRegistrationWardNumber, registering, activeJobs,
     register, toggleAvailability, accept, setStatus, start, complete, openNavigation, createSlot, cancelSlot,
@@ -117,22 +117,30 @@ export const DailyHelpProfessionalDashboard: React.FC = () => {
         </div>
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2">
           <label className="text-[11px] font-bold text-slate-700">Date
-            <input type="date" min={new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())} value={slotDate} onChange={e => setSlotDate(e.target.value)} className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2.5" />
+            <input disabled={slotBusy} type="date" min={new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())} value={slotDate} onChange={e => setSlotDate(e.target.value)} className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2.5" />
           </label>
           <label className="text-[11px] font-bold text-slate-700">Start
-            <input type="time" value={slotStart} onChange={e => setSlotStart(e.target.value)} className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2.5" />
+            <input disabled={slotBusy} type="time" value={slotStart} onChange={e => setSlotStart(e.target.value)} className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2.5" />
           </label>
           <label className="text-[11px] font-bold text-slate-700">End
-            <input type="time" value={slotEnd} onChange={e => setSlotEnd(e.target.value)} className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2.5" />
+            <input disabled={slotBusy} type="time" value={slotEnd} onChange={e => setSlotEnd(e.target.value)} className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2.5" />
           </label>
         </div>
         <button
+          disabled={!mySlots || slotBusy}
           onClick={() => void createSlot()}
-          className="mt-3 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-black cursor-pointer"
+          className="mt-3 min-h-11 disabled:opacity-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-black cursor-pointer"
         >Add Availability Window</button>
 
         <div className="mt-4 space-y-2">
-          {mySlots.length === 0 ? (
+          {!slotDate ? <p role="status">Choose a date to check availability.</p>
+            : slotBusy || mySlots === undefined ? <p role="status">{slotBusy ? 'Saving availability…' : 'Checking availability…'}</p>
+            : mySlots === null ? (
+              <div role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
+                <p>Could not verify availability for this date. Check the list before making changes.</p>
+                <button type="button" className="mt-2 min-h-11 rounded-xl bg-slate-900 px-4 font-bold text-white" onClick={retrySlots}>Retry availability</button>
+              </div>
+            ) : mySlots.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">No slots added for this date.</div>
           ) : mySlots.map(slot => (
             <div key={slot.slotId} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3">
@@ -143,7 +151,7 @@ export const DailyHelpProfessionalDashboard: React.FC = () => {
               {slot.status === 'AVAILABLE' && (
                 <button
                   onClick={() => void cancelSlot(slot.slotId)}
-                  className="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-[10px] font-black cursor-pointer"
+                  className="min-h-11 px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-xs font-black cursor-pointer"
                 >Remove</button>
               )}
             </div>

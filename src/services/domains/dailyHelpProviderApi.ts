@@ -5,18 +5,21 @@ import { API_BASE_URL } from '../http/apiConfig';
 /** Domain-owned API operations; endpoint and fallback behavior retained from the legacy client. */
 export const dailyHelpProviderApi = {
   async getDailyHelpProfessionalSlots(professionalId: string, date: string): Promise<DailyHelpSlot[]> {
-      try {
-        const token = '';
-        const res = await fetch(`${API_BASE_URL}/daily-help/professionals/${encodeURIComponent(professionalId)}/slots?date=${encodeURIComponent(date)}`, {
-          headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        });
-        if (!res.ok) return [];
-        return await res.json();
-      } catch (err) {
-        console.warn('Backend getDailyHelpProfessionalSlots failed:', err);
-        return [];
-      }
-    },
+    const res = await fetch(`${API_BASE_URL}/daily-help/professionals/${encodeURIComponent(professionalId)}/slots?date=${encodeURIComponent(date)}`, {
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) throw new Error(`Availability request failed (HTTP ${res.status})`);
+    const slots = await res.json();
+    const time = /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?$/;
+    if (!Array.isArray(slots) || slots.some(row =>
+      row?.professionalId !== professionalId || row.slotDate !== date ||
+      typeof row.slotId !== 'string' || !row.slotId.trim() ||
+      typeof row.startTime !== 'string' || !time.test(row.startTime) ||
+      typeof row.endTime !== 'string' || !time.test(row.endTime) ||
+      !['AVAILABLE', 'BOOKED', 'CANCELLED'].includes(row.status)
+    )) throw new Error('Invalid availability response');
+    return slots;
+  },
 
   async createDailyHelpProfessionalSlot(professionalId: string, slotDate: string, startTime: string, endTime: string): Promise<DailyHelpSlot | null> {
       try {

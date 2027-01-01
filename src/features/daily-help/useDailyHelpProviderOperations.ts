@@ -21,10 +21,18 @@ export const useDailyHelpProviderOperations = () => {
   const [completionOtpInputs, setCompletionOtpInputs] = useState<Record<string, string>>({});
   const [overrideReasons, setOverrideReasons] = useState<Record<string, string>>({});
   const [now, setNow] = useState(Date.now());
-  const [slotDate, setSlotDate] = useState(indiaDateString());
+  const [slotDate, selectDate] = useState(indiaDateString());
   const [slotStart, setSlotStart] = useState('09:00');
   const [slotEnd, setSlotEnd] = useState('11:00');
-  const [mySlots, setMySlots] = useState<DailyHelpSlot[]>([]);
+  const providerId = professional?.professionalId;
+  const [revision, setRevision] = useState(0);
+  const [slotResult, setSlotResult] = useState<{ key: string; rows: DailyHelpSlot[] | null }>();
+  const slotKey = JSON.stringify([providerId, slotDate, revision]);
+  const mySlots = slotResult?.key === slotKey ? slotResult.rows : undefined;
+  const retrySlots = () => setRevision(value => value + 1);
+  const setSlotDate = (date: string) => { selectDate(date); retrySlots(); };
+  const writing = useRef(false);
+  const [slotBusy, setSlotBusy] = useState(false);
   const [registrationName, setRegistrationName] = useState(user.name || '');
   const [registrationWardNumber, setRegistrationWardNumber] = useState('');
   const [registering, setRegistering] = useState(false);
@@ -72,12 +80,14 @@ export const useDailyHelpProviderOperations = () => {
   }, [user.phone]);
 
   useEffect(() => {
-    if (!professional?.professionalId) return;
+    if (!providerId || !slotDate) return;
     let cancelled = false;
-    dailyHelpProviderApi.getDailyHelpProfessionalSlots(professional.professionalId, slotDate)
-      .then(data => { if (!cancelled) setMySlots(data as DailyHelpSlot[]); });
+    dailyHelpProviderApi.getDailyHelpProfessionalSlots(providerId, slotDate).then(
+      rows => { if (!cancelled) setSlotResult({ key: slotKey, rows }); },
+      () => { if (!cancelled) setSlotResult({ key: slotKey, rows: null }); },
+    );
     return () => { cancelled = true; };
-  }, [professional?.professionalId, slotDate]);
+  }, [providerId, slotDate, slotKey]);
 
   useEffect(() => {
     if (!professional?.professionalId) return;
@@ -218,41 +228,38 @@ export const useDailyHelpProviderOperations = () => {
     window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`, '_blank', 'noopener,noreferrer');
   };
 
-  const createSlot = async () => {
-    if (!professional) return;
-    if (slotEnd <= slotStart) {
+  const changeSlot = async (slotId?: string) => {
+    if (!providerId || !mySlots || writing.current) return;
+    if (slotId && !mySlots.some(row => row.slotId === slotId && row.status === 'AVAILABLE')) return;
+    if (!slotId && slotEnd <= slotStart) {
       showToast('End time must be later than start time.', 'error');
       return;
     }
+    writing.current = true;
+    setSlotBusy(true);
     try {
-      const created = await dailyHelpProviderApi.createDailyHelpProfessionalSlot(professional.professionalId, slotDate, slotStart, slotEnd);
-      if (created) {
-        setMySlots(current => [...current.filter(slot => slot.slotId !== created.slotId), created as DailyHelpSlot]
-          .sort((a, b) => a.startTime.localeCompare(b.startTime)));
+      const result = slotId
+        ? await dailyHelpProviderApi.cancelDailyHelpProfessionalSlot(providerId, slotId)
+        : await dailyHelpProviderApi.createDailyHelpProfessionalSlot(providerId, slotDate, slotStart, slotEnd);
+      if (!result?.slotId || result.professionalId !== providerId || result.slotDate !== slotDate ||
+          (slotId ? result.slotId !== slotId || result.status !== 'CANCELLED' : result.status !== 'AVAILABLE')) {
+        throw new Error('Availability change unconfirmed. Check the refreshed date before retrying.');
       }
-      showToast('Availability window added. Buyers can book available time within it.', 'success');
+      showToast(slotId ? 'Availability slot removed.' : 'Availability window added. Buyers can book available time within it.', 'success');
     } catch (error: unknown) {
-      showToast(error instanceof Error ? error.message : 'Unable to add availability.', 'error');
+      showToast(error instanceof Error ? error.message : 'Unable to confirm availability.', 'error');
     } finally {
-      const latest = await dailyHelpProviderApi.getDailyHelpProfessionalSlots(professional.professionalId, slotDate);
-      setMySlots(latest as DailyHelpSlot[]);
+      retrySlots();
+      writing.current = false;
+      setSlotBusy(false);
     }
   };
-
-  const cancelSlot = async (slotId: string) => {
-    if (!professional) return;
-    try {
-      await dailyHelpProviderApi.cancelDailyHelpProfessionalSlot(professional.professionalId, slotId);
-      setMySlots(await dailyHelpProviderApi.getDailyHelpProfessionalSlots(professional.professionalId, slotDate) as DailyHelpSlot[]);
-      showToast('Availability slot removed.', 'success');
-    } catch (error: unknown) {
-      showToast(error instanceof Error ? error.message : 'Unable to remove slot.', 'error');
-    }
-  };
+  const createSlot = () => changeSlot();
+  const cancelSlot = (slotId: string) => changeSlot(slotId);
 
   return {
     professional, earnings, availableJobs, jobs, loading, profileError, refreshing, setRefreshing, otpInputs, setOtpInputs, completionOtpInputs, setCompletionOtpInputs, overrideReasons, setOverrideReasons, now,
-    slotDate, setSlotDate, slotStart, setSlotStart, slotEnd, setSlotEnd, mySlots,
+    slotDate, setSlotDate, slotStart, setSlotStart, slotEnd, setSlotEnd, mySlots, slotBusy, retrySlots,
     registrationName, setRegistrationName,
     registrationWardNumber, setRegistrationWardNumber, registering, activeJobs,
     register, toggleAvailability, accept, setStatus, start, complete, openNavigation, createSlot, cancelSlot, load,
