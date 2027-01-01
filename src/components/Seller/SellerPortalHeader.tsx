@@ -4,7 +4,7 @@ import { SellerActionButton } from './SellerActionButton';
 
 type Props = {
   storeName: string; status: string; ownerName: string; locality: string;
-  isApproved: boolean; storeOpen: boolean; productCount: number | null; inventoryBusy?: boolean; orderCount: number;
+  isApproved: boolean; storeOpen: boolean; productCount: number | null; inventoryBusy?: boolean; orderCount: number | '—';
   rating: number | string; sellerId?: string | number | null; refreshing: boolean;
   alertsEnabled: boolean; desktopAlertsEnabled: boolean;
   onRefresh: () => void; onAddInventory: () => void; onManageStore: () => void; onEnableAlerts: () => void;

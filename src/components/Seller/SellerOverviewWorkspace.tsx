@@ -10,6 +10,7 @@ type SellerOrder = {
 };
 
 type Props = {
+  ordersUnavailable?: boolean;
   preparing: SellerOrder[];
   awaitingAcceptance: SellerOrder[];
   awaitingPickup: SellerOrder[];
@@ -50,7 +51,7 @@ const AttentionCard: React.FC<{
 };
 
 export const SellerOverviewWorkspace: React.FC<Props> = ({
-  preparing, awaitingAcceptance, awaitingPickup, lowStockProducts, outOfStockProducts,
+  ordersUnavailable, preparing, awaitingAcceptance, awaitingPickup, lowStockProducts, outOfStockProducts,
   onNavigate, onEditProduct, onFilterOrders, inventoryUnavailable, inventoryBusy, onStockFilter,
 }) => {
   const needsAttention = awaitingAcceptance.length + preparing.length + awaitingPickup.length
@@ -66,16 +67,18 @@ export const SellerOverviewWorkspace: React.FC<Props> = ({
           <p className="mt-1 text-xs text-slate-500">The work that needs your attention, in one place.</p>
         </div>
         <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-700">
-          {inventoryUnavailable ? 'Inventory unavailable' : needsAttention === 0 ? 'All caught up' : needsAttention + ' items need attention'}
+          {ordersUnavailable ? 'Orders unavailable' : inventoryUnavailable ? 'Inventory unavailable' : needsAttention === 0 ? 'All caught up' : needsAttention + ' items need attention'}
         </span>
       </div>
 
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+        {!ordersUnavailable && <>
         <div className="col-span-2 grid lg:col-span-1">
           <AttentionCard label="Needs acceptance" count={awaitingAcceptance.length} detail="Review new orders" tone="blue" onClick={() => onFilterOrders('PLACED')} />
         </div>
         <AttentionCard label="Preparing" count={preparing.length} detail="Mark ready" tone="amber" onClick={() => onFilterOrders('ACCEPTED_BY_SELLER')} />
         <AttentionCard label="Ready for pickup" count={awaitingPickup.length} detail="View handoffs" tone="slate" onClick={() => onFilterOrders('READY_FOR_PICKUP')} />
+        </>}
         {inventoryUnavailable ? (
           <Button type="button" variant="secondary" className="col-span-2" onClick={() => onNavigate('inventory')}>Check inventory</Button>
         ) : <>
@@ -85,7 +88,7 @@ export const SellerOverviewWorkspace: React.FC<Props> = ({
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4" aria-labelledby="seller-order-queue-title">
+        {!ordersUnavailable && <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4" aria-labelledby="seller-order-queue-title">
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <h2 id="seller-order-queue-title" className="text-sm font-extrabold">Action queue</h2>
@@ -103,7 +106,7 @@ export const SellerOverviewWorkspace: React.FC<Props> = ({
             </div>
           ))}
           {actionOrders.length === 0 && <p className="mt-4 rounded-xl bg-slate-50 p-4 text-xs text-slate-500">No orders need action right now.</p>}
-        </section>
+        </section>}
 
         <section className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4" aria-labelledby="seller-inventory-attention-title">
           <h2 id="seller-inventory-attention-title" className="text-sm font-extrabold">Inventory attention</h2>
