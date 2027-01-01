@@ -117,3 +117,34 @@ for (const width of [320,390,1280]) test('private details appear only after assi
   expect(writes).toBe(1);
   await page.screenshot({path:info.outputPath('assigned.png'),fullPage:true});
 });
+
+for (const width of [320,390,1280]) test('completed estimates do not claim payment '+width,async({page},info)=>{
+  await page.setViewportSize({width,height:844});
+  await page.route('**/src/context/AppContext.tsx*',r=>r.fulfill({
+    contentType:'application/javascript',body:"export const useApp=()=>({user:{phone:'0000000000'},showToast:()=>{}})",
+  }));
+  const writes:string[]=[];
+  await page.route('**/api/**',route=>{
+    const req=route.request();
+    if(req.method()!=='GET'){writes.push(req.method());return route.abort();}
+    const path=new URL(req.url()).pathname;
+    if(path.includes('/by-phone/')) return route.fulfill({json:{professionalId:'demo',fullName:'Provider',status:'AVAILABLE',verified:true}});
+    if(path.endsWith('/earnings')) return route.fulfill({json:{today:0,lifetime:120.75,completedBookings:1}});
+    if(path.endsWith('/jobs')) return route.fulfill({json:[
+      {...job,status:'COMPLETED',estimatedTotal:120.75},
+      {...job,id:'cancelled',status:'CANCELLED_BY_BUYER',estimatedTotal:90},
+    ]});
+    return route.fulfill({json:[]});
+  });
+  await page.goto('/e2e/local/fixtures/help-profile.html');
+  await expect(page.getByText('₹120.75',{exact:true})).toHaveCount(2);
+  await page.screenshot({path:info.outputPath('estimates.png'),fullPage:true});
+  await expect(page.getByText('Earned',{exact:true})).toHaveCount(0,{timeout:1000});
+  await expect(page.getByText('Completed booking estimates')).toBeVisible();
+  await expect(page.getByText('Before commission. Payout status unavailable.')).toBeVisible();
+  await expect(page.getByText('Booking estimate',{exact:true})).toHaveCount(2);
+  await expect(page.getByText('₹0',{exact:true})).toBeVisible();
+  await expect(page.getByText('Cancelled by buyer',{exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+  expect(writes).toEqual([]);
+});

@@ -863,6 +863,23 @@ class DailyHelpServiceTest {
         assertEquals(List.of(assigned), controller.professionalJobs("DHP-1", auth).getBody());
     }
 
+    @Test
+    void completedSummaryUsesStoredEstimatesWithoutPaymentEvidence() {
+        var completed = booking("completed", "COMPLETED");
+        completed.setEstimatedTotal(new BigDecimal("120.75"));
+        completed.setServiceCompletedAt(LocalDateTime.now().minusDays(2));
+        when(professionalRepository.findById("DHP-1")).thenReturn(Optional.of(professional()));
+        when(bookingRepository.findByProfessionalProfessionalIdAndStatusOrderByScheduledStartDesc(
+                "DHP-1", "COMPLETED")).thenReturn(List.of(completed));
+
+        var summary = dailyHelpService.getProfessionalEarnings("DHP-1");
+        assertEquals(BigDecimal.ZERO, summary.today());
+        assertEquals(new BigDecimal("120.75"), summary.lifetime());
+        assertEquals(1, summary.completedBookings());
+        assertEquals(summary, dailyHelpService.getProfessionalEarnings("DHP-1"));
+        verify(bookingRepository, never()).save(any());
+    }
+
     private DailyHelpBookingEntity booking(String bookingId, String status) {
         LocalDateTime now = LocalDateTime.now();
         return DailyHelpBookingEntity.builder()

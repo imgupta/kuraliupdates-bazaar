@@ -23,6 +23,7 @@ const statusLabel: Record<string, string> = {
   IN_PROGRESS: 'Service in progress',
   COMPLETED: 'Completed',
   CANCELLED: 'Cancelled',
+  CANCELLED_BY_BUYER: 'Cancelled by buyer',
 };
 
 export const DailyHelpProfessionalDashboard: React.FC = () => {
@@ -106,12 +107,16 @@ export const DailyHelpProfessionalDashboard: React.FC = () => {
           </button>
         </div>
         {earnings ? (
-          <div className="grid grid-cols-3 gap-2 mt-6 pt-5 border-t border-white/10 [overflow-wrap:anywhere]">
-            <div><p className="text-xs text-slate-300">Today</p><p className="text-lg font-black">₹{earnings.today}</p></div>
-            <div><p className="text-xs text-slate-300">Lifetime</p><p className="text-lg font-black">₹{earnings.lifetime}</p></div>
-            <div><p className="text-xs text-slate-300">Completed</p><p className="text-lg font-black">{earnings.completedBookings}</p></div>
+          <div className="mt-6 border-t border-white/10 pt-5">
+            <h2 className="text-sm font-bold">Completed booking estimates</h2>
+            <p className="mt-1 text-xs text-slate-300">Before commission. Payout status unavailable.</p>
+            <div className="mt-3 grid grid-cols-3 gap-2 [overflow-wrap:anywhere]">
+              <div><p className="text-xs text-slate-300">Today</p><p className="text-lg font-black">₹{earnings.today}</p></div>
+              <div><p className="text-xs text-slate-300">Lifetime</p><p className="text-lg font-black">₹{earnings.lifetime}</p></div>
+              <div><p className="text-xs text-slate-300">Completed</p><p className="text-lg font-black">{earnings.completedBookings}</p></div>
+            </div>
           </div>
-        ) : <p className="mt-4 text-sm">Earnings and completed count unavailable.</p>}
+        ) : <p className="mt-4 text-sm">Booking estimates and completed count unavailable.</p>}
         {readWarning && (
           <div className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
             <p role="alert">{readWarning}</p>
@@ -249,7 +254,7 @@ export const DailyHelpProfessionalDashboard: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {availableJobs.map(job => (
               <article key={job.id} className="bg-white border border-slate-200 rounded-2xl p-4 hover:border-amber-300 transition-colors">
-                <div className="flex justify-between gap-3"><div><p className="text-[10px] uppercase font-black text-amber-700">{job.serviceName}</p><h3 className="font-black mt-1">{job.locality}</h3></div><span className="font-black text-emerald-700">₹{job.estimatedTotal}</span></div>
+                <div className="flex justify-between gap-3"><div><p className="text-[10px] uppercase font-black text-amber-700">{job.serviceName}</p><h3 className="font-black mt-1">{job.locality}</h3></div><div className="text-right"><p className="text-xs text-slate-600">Booking estimate</p><span className="font-black text-slate-900">₹{job.estimatedTotal}</span></div></div>
                 <p className="text-xs text-slate-500 mt-2 flex gap-1.5">Contact details and address appear after you accept.</p>
                 <div className="mt-3 flex justify-between items-center"><span className="text-[11px] font-bold text-slate-500">{job.requestedHours} hr · {new Date(job.scheduledStart).toLocaleString()}</span><button onClick={() => accept(job.id)} className="min-h-11 shrink-0 px-3 py-2 rounded-xl bg-slate-900 text-white text-[11px] font-black cursor-pointer">Accept Job</button></div>
               </article>
@@ -263,8 +268,11 @@ export const DailyHelpProfessionalDashboard: React.FC = () => {
         <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
           {!jobs ? <p className="p-4 text-sm">Booking history unavailable.</p> : jobs.length === 0 ? <p className="p-6 text-center text-xs text-slate-500">No bookings yet.</p> : jobs.map(job => (
             <div key={job.id} className="p-4 border-b last:border-b-0 border-slate-100 flex flex-wrap items-center justify-between gap-3">
-              <div><p className="font-mono text-[10px] text-slate-400">{job.id}</p><p className="font-bold text-sm">{job.serviceName} · {job.buyerName}</p><p className="text-[11px] text-slate-500">{new Date(job.scheduledStart).toLocaleString()} · {statusLabel[job.status] || job.status}</p></div>
-              <div className="text-right"><p className="font-black text-slate-900">₹{job.estimatedTotal}</p>{job.status === 'COMPLETED' ? <span className="text-[10px] text-emerald-700 font-bold flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> Earned</span> : <span className="text-[10px] text-slate-400">Not completed</span>}</div>
+              <div><p className="font-mono text-[10px] text-slate-400">{job.id}</p><p className="font-bold text-sm">{job.serviceName} · {job.buyerName}</p><p className="text-[11px] text-slate-500">{new Date(job.scheduledStart).toLocaleString()} · <span>{statusLabel[job.status] || job.status}</span></p></div>
+              <div className="text-right">
+                <p className="text-xs text-slate-600">Booking estimate</p>
+                <p className="font-black text-slate-900">₹{job.estimatedTotal}</p>
+              </div>
             </div>
           ))}
         </div>

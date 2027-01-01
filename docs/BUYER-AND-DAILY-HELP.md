@@ -31,7 +31,7 @@ Return eligibility is determined by backend policy and order state. Buyer reques
 3. Backend validates the service, slot and booking constraints, then creates the booking and reserves the slot transactionally.
 4. Buyer sees assigned professional and booking lifecycle status.
 5. Professional starts the service with the start OTP and completes with the completion OTP. An authorized admin override requires a recorded reason.
-6. Booking and professional earnings/dashboard are derived from persisted backend state.
+6. The provider dashboard summarizes stored estimates for completed bookings.
 
 ## Daily Help lifecycle
 
@@ -97,9 +97,9 @@ The provider dashboard only shows an empty schedule after a successful empty lis
 
 While an availability change is pending, the date and time controls are locked. The dashboard reads the schedule again after success or failure, including a lost response. Check that schedule before trying another change. The in-page guard prevents duplicate taps within the mounted dashboard. It does not establish cross-tab idempotency or replace server ownership, overlap or active-booking checks.
 
-### Provider work status and earnings
+### Provider work status and booking estimates
 
-The dashboard checks nearby jobs, assigned bookings and earnings separately after profile verification. Only a valid empty list means no jobs. An unavailable assigned list hides active actions until the provider's bookings can be verified. The available list accepts only unassigned SEARCHING jobs. A malformed earnings summary is unavailable, while numeric zero is displayed as reported. The server continues to calculate the totals.
+The dashboard checks nearby jobs, assigned bookings and completed estimates separately after profile verification. Only a valid empty list means no jobs. An unavailable assigned list hides active actions until the provider's bookings can be verified. The available list accepts only unassigned SEARCHING jobs. A malformed estimate summary is unavailable, while numeric zero is displayed as reported. The server continues to calculate the totals.
 
 A 401 prompts sign-in and a 403 prompts an active-role check. Retry dashboard and Refresh request current data without resubmitting any booking, OTP or status action. Scheduled refresh remains unchanged. These checks supplement server ownership checks and do not grant permission to perform an action.
 
@@ -108,3 +108,11 @@ A 401 prompts sign-in and a 403 prompts an active-role check. Retry dashboard an
 For an authenticated professional's own profile, GET `/daily-help/professionals/{professionalId}/jobs/available` returns a list of `DailyHelpAvailableJobResponse` previews. Each contains only `id`, `serviceId`, `serviceName`, `locality`, `scheduledStart`, `requestedHours`, `estimatedTotal` and `status`. The dashboard discards additional fields from older responses. The server update is required for network privacy.
 
 After successful assignment, the accept response and the provider's assigned bookings include buyer contact and address details. Neither provider response reveals start or completion codes. Buyer and admin views retain their existing contracts.
+
+### What a completed booking proves
+
+The existing provider `/earnings` route retains its response fields. `lifetime` sums stored `estimatedTotal` values on COMPLETED bookings. `today` sums those with a completion timestamp since server-local midnight. `completedBookings` counts the completed rows. Cancellation excludes a booking from these totals. Service completion and cancellation alone establish neither collection nor refund.
+
+The approved model calls for platform collection, a 10% commission and provider payouts. This summary contains no verified collection, deduction, refund or transfer records. Do not calculate a net amount from it. Settlement needs a booking-linked payment and payout source, approved monetary basis and rounding, cancellation/refund treatment, and duplicate-safe reconciliation before any paid balance can be shown.
+
+Separate precision risk: the service accepts 15-minute increments but V1 and the entity map REQUESTED_HOURS to one decimal place. A duration of 1.25 hours cannot be represented exactly. Verify deployed column precision, historical evidence and scheduling behavior before any forward correction. Do not infer original durations from rounded values.
