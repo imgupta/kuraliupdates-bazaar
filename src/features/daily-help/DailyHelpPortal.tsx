@@ -32,7 +32,7 @@ export const DailyHelpProfessionalDashboard: React.FC = () => {
     slotDate, setSlotDate, slotStart, setSlotStart, slotEnd, setSlotEnd, mySlots, slotBusy, retrySlots,
     registrationName, setRegistrationName,
     registrationWardNumber, setRegistrationWardNumber, registering, activeJobs,
-    register, toggleAvailability, accept, setStatus, start, complete, completing, openNavigation, createSlot, cancelSlot,
+    register, toggleAvailability, accept, setStatus, start, complete, bookingActions, openNavigation, createSlot, cancelSlot,
   } = useDailyHelpProviderOperations();
 
   const refreshDashboard = () => {
@@ -210,9 +210,10 @@ export const DailyHelpProfessionalDashboard: React.FC = () => {
                     <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
                       <p className="text-[10px] uppercase font-black tracking-wide text-amber-800">Customer OTP</p>
                       <div className="flex gap-2 mt-2">
-                        <div className="relative flex-1"><KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" /><input value={otpInputs[job.id] || ''} onChange={e => setOtpInputs(p => ({...p, [job.id]: e.target.value.replace(/\D/g, '').slice(0,4)}))} maxLength={4} inputMode="numeric" placeholder="4-digit OTP" className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-center font-mono font-black" /></div>
-                        <button onClick={() => start(job)} className="px-4 rounded-xl bg-emerald-600 text-white text-xs font-black cursor-pointer">Start Timer</button>
+                        <div className="relative flex-1"><KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" /><input aria-label="Customer start OTP" disabled={bookingActions.has(job.id)} value={otpInputs[job.id] || ''} onChange={e => setOtpInputs(p => ({...p, [job.id]: e.target.value.replace(/\D/g, '').slice(0,4)}))} maxLength={4} inputMode="numeric" placeholder="4-digit OTP" className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-center font-mono font-black" /></div>
+                        <button disabled={bookingActions.has(job.id)} onClick={() => start(job)} className="min-h-11 disabled:opacity-60 px-4 rounded-xl bg-emerald-600 text-white text-xs font-black cursor-pointer">Start Timer</button>
                       </div>
+                      {bookingActions.get(job.id) === 'start' && <p role="status">Checking service start…</p>}
                       <p className="text-[10px] text-amber-800 mt-2">Only enter the OTP provided by the customer after you have arrived.</p>
                     </div>
                   )}
@@ -224,15 +225,15 @@ export const DailyHelpProfessionalDashboard: React.FC = () => {
                       <p className="text-[10px] text-slate-300 mt-1 text-center">Timer starts after start OTP and is capped at the booked {job.requestedHours} hour duration.</p>
                       {elapsedRaw >= bookedSeconds && <p className="mt-2 rounded-lg bg-amber-400/15 p-2 text-[10px] text-amber-200 text-center">Booked duration reached. Job remains open until customer OTP or audited override is submitted.</p>}
                       <label className="block mt-3 text-[11px] font-bold text-slate-200">Customer completion OTP
-                        <input disabled={completing.has(job.id)} value={completionOtpInputs[job.id] || ''} onChange={e => setCompletionOtpInputs(p => ({...p, [job.id]: e.target.value.replace(/\D/g, '').slice(0,4)}))} maxLength={4} inputMode="numeric" placeholder="4-digit end OTP" className="mt-1 w-full rounded-xl border border-slate-600 bg-white px-3 py-2.5 text-center font-mono font-black text-slate-900" />
+                        <input disabled={bookingActions.has(job.id)} value={completionOtpInputs[job.id] || ''} onChange={e => setCompletionOtpInputs(p => ({...p, [job.id]: e.target.value.replace(/\D/g, '').slice(0,4)}))} maxLength={4} inputMode="numeric" placeholder="4-digit end OTP" className="mt-1 w-full rounded-xl border border-slate-600 bg-white px-3 py-2.5 text-center font-mono font-black text-slate-900" />
                       </label>
-                      <button disabled={completing.has(job.id)} onClick={() => complete(job)} className="min-h-11 disabled:opacity-60 mt-2 w-full px-4 py-2.5 rounded-xl bg-emerald-500 text-white text-xs font-black cursor-pointer flex items-center justify-center gap-1.5"><CheckCircle2 className="w-4 h-4" /> Verify OTP & Complete</button>
-                      {completing.has(job.id) && <p role="status" className="mt-2 text-sm">Checking completion…</p>}
+                      <button disabled={bookingActions.has(job.id)} onClick={() => complete(job)} className="min-h-11 disabled:opacity-60 mt-2 w-full px-4 py-2.5 rounded-xl bg-emerald-500 text-white text-xs font-black cursor-pointer flex items-center justify-center gap-1.5"><CheckCircle2 className="w-4 h-4" /> Verify OTP & Complete</button>
+                      {bookingActions.get(job.id) === 'complete' && <p role="status" className="mt-2 text-sm">Checking completion…</p>}
                       <details className="mt-3 rounded-xl border border-white/15 p-3">
                         <summary className="cursor-pointer text-[11px] font-bold text-amber-200">Customer cannot provide OTP? Use rare override</summary>
                         <p className="mt-2 text-[10px] text-slate-300">Use only when the customer is genuinely unable to share the code. Your reason and identity are permanently recorded.</p>
-                        <textarea aria-label="Reason for override" disabled={completing.has(job.id)} value={overrideReasons[job.id] || ''} onChange={e => setOverrideReasons(p => ({...p, [job.id]: e.target.value.slice(0,1000)}))} rows={3} maxLength={1000} placeholder="Explain why the customer completion OTP is unavailable (minimum 10 characters)" className="mt-2 w-full rounded-lg bg-white p-2 text-xs text-slate-900" />
-                        <button disabled={completing.has(job.id)} onClick={() => complete(job, true)} className="min-h-11 disabled:opacity-60 mt-2 w-full rounded-lg bg-amber-500 px-3 py-2 text-xs font-black text-slate-950">Complete with reasoned override</button>
+                        <textarea aria-label="Reason for override" disabled={bookingActions.has(job.id)} value={overrideReasons[job.id] || ''} onChange={e => setOverrideReasons(p => ({...p, [job.id]: e.target.value.slice(0,1000)}))} rows={3} maxLength={1000} placeholder="Explain why the customer completion OTP is unavailable (minimum 10 characters)" className="mt-2 w-full rounded-lg bg-white p-2 text-xs text-slate-900" />
+                        <button disabled={bookingActions.has(job.id)} onClick={() => complete(job, true)} className="min-h-11 disabled:opacity-60 mt-2 w-full rounded-lg bg-amber-500 px-3 py-2 text-xs font-black text-slate-950">Complete with reasoned override</button>
                       </details>
                     </div>
                   )}

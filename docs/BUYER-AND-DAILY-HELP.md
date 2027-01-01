@@ -103,6 +103,12 @@ The dashboard checks nearby jobs, assigned bookings and completed estimates sepa
 
 A 401 prompts sign-in and a 403 prompts an active-role check. Retry dashboard and Refresh request current data without resubmitting any booking, OTP or status action. Scheduled refresh remains unchanged. These checks supplement server ownership checks and do not grant permission to perform an action.
 
+### Provider start OTP
+
+Submit the customer code once after arrival. Start and completion share a per-booking request guard. Different bookings can progress independently, regardless of response order. A failed or uncertain start triggers a read-only refresh, never an automatic OTP resubmission. Check current status before retrying because the server counts invalid attempts.
+
+The start response must match the booking and provider and supply IN_PROGRESS with a valid start timestamp. During the mounted session a lagging pre-start status cannot reopen that OTP form after a confirmed start. Elapsed time uses the last valid server start timestamp if a later history response omits it. Full reloads still rely on server history.
+
 ### Provider completion and timer recovery
 
 OTP and audited override share a per-booking pending guard. A matching provider, booking and COMPLETED response stops the timer immediately. A later IN_PROGRESS history row cannot reopen that confirmed timer within the mounted session. Elapsed time alone never confirms completion.

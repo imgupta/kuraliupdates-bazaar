@@ -7,6 +7,8 @@ const indiaDateString = (date = new Date()) => new Intl.DateTimeFormat('en-CA', 
   timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
 }).format(date);
 
+type BookingActions = Map<string, 'start' | 'complete'>;
+
 const ACTIVE_STATUSES = ['PROFESSIONAL_ASSIGNED', 'ARRIVING', 'READY_TO_START', 'IN_PROGRESS'];
 
 export const useDailyHelpProviderOperations = () => {
@@ -40,9 +42,10 @@ export const useDailyHelpProviderOperations = () => {
 
   const [profileError, setProfileError] = useState(false);
   // Keep terminal confirmations across lagging history reads within this session.
+  const startedAt = useRef(new Map<string, string>());
   const confirmed = useRef(new Set<string>());
-  const inFlight = useRef(new Set<string>());
-  const [completing, setCompleting] = useState(new Set<string>());
+  const inFlight = useRef<BookingActions>(new Map());
+  const [bookingActions, setBookingActions] = useState<BookingActions>(new Map());
   const generation = useRef(0);
   const pending = useRef(false);
   const load = async (silent = false) => {
@@ -69,8 +72,19 @@ export const useDailyHelpProviderOperations = () => {
       setJobs(history.status === 'fulfilled' ? history.value.map(job => {
         const key = JSON.stringify([profile.professionalId, job.id]);
         if (job.status === 'COMPLETED') confirmed.current.add(key);
-        return job.status === 'IN_PROGRESS' && confirmed.current.has(key)
-          ? { ...job, status: 'COMPLETED' as const } : job;
+        if (confirmed.current.has(key) && ACTIVE_STATUSES.includes(job.status)) {
+          return { ...job, status: 'COMPLETED' as const };
+        }
+        // A lagging pre-start read must not reopen an already consumed OTP.
+        if (job.status === 'IN_PROGRESS' && job.serviceStartedAt && Number.isFinite(Date.parse(job.serviceStartedAt))) {
+          startedAt.current.set(key, job.serviceStartedAt);
+          return job;
+        }
+        const startTime = startedAt.current.get(key);
+        if (startTime && ACTIVE_STATUSES.includes(job.status)) {
+          return { ...job, status: 'IN_PROGRESS' as const, serviceStartedAt: startTime };
+        }
+        return job;
       }) : null);
       setEarnings(money.status === 'fulfilled' ? money.value : null);
       const failures = [nextJobs, history, money].flatMap(result =>
@@ -91,11 +105,12 @@ export const useDailyHelpProviderOperations = () => {
 
   useEffect(() => {
     void load();
-    setCompleting(new Set());
+    setBookingActions(new Map());
     return () => {
       generation.current++;
       confirmed.current.clear();
-      inFlight.current = new Set();
+      startedAt.current.clear();
+      inFlight.current = new Map();
     };
   }, [user.phone]);
 
@@ -202,20 +217,37 @@ export const useDailyHelpProviderOperations = () => {
   };
 
   const start = async (booking: DailyHelpBooking) => {
-    if (!professional) return;
+    const requests = inFlight.current;
+    const key = JSON.stringify([providerId, booking.id]);
+    if (!providerId || booking.professionalId !== providerId || booking.status !== 'READY_TO_START' ||
+        requests.has(booking.id) || confirmed.current.has(key) || startedAt.current.has(key)) return;
     const otp = (otpInputs[booking.id] || '').replace(/\D/g, '');
     if (otp.length !== 4) {
       showToast('Enter the 4-digit customer OTP.', 'error');
       return;
     }
-    const result = await dailyHelpProviderApi.startDailyHelpBooking(booking.id, professional.professionalId, otp);
-    if (!result) {
-      showToast('OTP verification failed or the booking is not ready.', 'error');
-      return;
+    requests.set(booking.id, 'start');
+    setBookingActions(new Map(requests));
+    try {
+      const result = await dailyHelpProviderApi.startDailyHelpBooking(booking.id, providerId, otp);
+      if (requests !== inFlight.current || confirmed.current.has(key)) return;
+      const timestamp = result?.serviceStartedAt;
+      if (result?.id === booking.id && result.professionalId === providerId && result.status === 'IN_PROGRESS' &&
+          typeof timestamp === 'string' && Number.isFinite(Date.parse(timestamp))) {
+        startedAt.current.set(key, timestamp);
+        setNow(Date.now());
+        setJobs(rows => rows?.map(row => row.id === booking.id && row.professionalId === providerId &&
+          row.status === 'READY_TO_START' ? { ...row, status: 'IN_PROGRESS' as const, serviceStartedAt: timestamp } : row) ?? null);
+        setOtpInputs(prev => ({ ...prev, [booking.id]: '' }));
+        showToast('Service start confirmed.', 'success');
+      } else {
+        showToast('Start not confirmed. Check booking status and the customer OTP before retrying.', 'error');
+      }
+      await load(true);
+    } finally {
+      requests.delete(booking.id);
+      if (requests === inFlight.current) setBookingActions(new Map(requests));
     }
-    setOtpInputs(prev => ({ ...prev, [booking.id]: '' }));
-    showToast('OTP verified. Service timer has started.', 'success');
-    await load(true);
   };
 
   const complete = async (booking: DailyHelpBooking, useOverride = false) => {
@@ -233,8 +265,8 @@ export const useDailyHelpProviderOperations = () => {
       showToast('Enter at least 10 characters explaining why the customer OTP is unavailable.', 'error');
       return;
     }
-    requests.add(booking.id);
-    setCompleting(new Set(requests));
+    requests.set(booking.id, 'complete');
+    setBookingActions(new Map(requests));
     try {
       const result = await dailyHelpProviderApi.completeDailyHelpBooking(
         booking.id, providerId, useOverride ? { overrideReason } : { otp }
@@ -253,7 +285,7 @@ export const useDailyHelpProviderOperations = () => {
       await load(true);
     } finally {
       requests.delete(booking.id);
-      if (requests === inFlight.current) setCompleting(new Set(requests));
+      if (requests === inFlight.current) setBookingActions(new Map(requests));
     }
   };
 
@@ -295,6 +327,6 @@ export const useDailyHelpProviderOperations = () => {
     slotDate, setSlotDate, slotStart, setSlotStart, slotEnd, setSlotEnd, mySlots, slotBusy, retrySlots,
     registrationName, setRegistrationName,
     registrationWardNumber, setRegistrationWardNumber, registering, activeJobs,
-    register, toggleAvailability, accept, setStatus, start, complete, completing, openNavigation, createSlot, cancelSlot, load,
+    register, toggleAvailability, accept, setStatus, start, complete, bookingActions, openNavigation, createSlot, cancelSlot, load,
   };
 };
