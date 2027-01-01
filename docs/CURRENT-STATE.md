@@ -226,3 +226,9 @@ Verify live route provider, Oracle rollback, direct payment and authenticated re
 - Cart and shared estimate now exclude unsupported bill and coupon reductions. Coupon application is disabled. Saved coupons can be removed. Local potential offers still inform the checkout warning. Product and negotiated prices remain included. Delivery is estimated until server review.
 - Chromium with synthetic storage, real cart hook/drawer/modal and intercepted quote at 320/390/1280 px reproduced ₹45 versus ₹55 (₹20 items + ₹35 delivery less ₹4 bill and ₹6 coupon locally). Candidate shows ₹55 in both views. Seven browser cases and 49 focused Node tests passed, including saved coupon removal and negotiated pricing. TypeScript and buyer build passed with existing BuyerAccountPage mixed-import warning.
 - Pending review, CI and authenticated staging validation. ST-12 recovery and live routing/payment gates remain. Redemption requires an approved server contract before enabling controls.
+
+### ST-14 · P0 · Issued-month disclosure · Local validation
+
+On #527 base 9f9a1e36, the admin monthly preview distinguishes the issued statement amount from remaining unbilled source rows. A nonempty list requires review even when its net is zero or negative. An empty result supplies no settlement evidence. The seller statement history only exposes issued documents. No new seller access, issuance, ledger changes or adjustments.
+
+The source query and existing-statement lookup are separate reads. Refresh after concurrent issuance. An isolated H2 test reproduced ₹17 remaining unbilled after a ₹2 statement. Live incidence is unknown. Release remains blocked on approved late debit and credit treatment, source reconciliation and isolated Oracle month-end concurrency checks. The disclosure does not recover omitted charges.

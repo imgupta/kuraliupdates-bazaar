@@ -243,7 +243,37 @@ export const AdminSellerFinancialReconciliation: React.FC = () => {
       <p className="text-[11px] text-slate-500">This panel identifies review exceptions; it does not auto-correct or backfill historical orders.</p>
     </section>}
     {orders.length === 0 && sellerId && <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">No reconciliation rows loaded for this selection.</p>}
-    {preview && <section className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/40 p-3"><div><h3 className="text-sm font-extrabold">Invoice preview · commercial statement only</h3><p className="mt-1 text-xs text-slate-600">{preview.storeName} · {preview.periodStart} to {preview.periodEnd} · {preview.lineCount} source lines</p></div><div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4"><div><p className="text-slate-500">Subtotal</p><strong>{money(preview.subtotal)}</strong></div><div><p className="text-slate-500">Tax assessment</p><strong>{preview.taxAmount == null ? 'Not assessed' : money(preview.taxAmount)}</strong></div><div><p className="text-slate-500">Total</p><strong>{money(preview.totalAmount)}</strong></div><div><p className="text-slate-500">Document</p><strong>Not a GST invoice</strong></div></div><div className="max-h-48 overflow-auto rounded-lg border bg-white"><table className="w-full text-left text-xs"><thead><tr><th className="p-2">Source</th><th className="p-2">Order</th><th className="p-2">Description</th><th className="p-2 text-right">Amount</th></tr></thead><tbody>{(preview.lines || []).map((line: any) => <tr key={line.SOURCE_TYPE + ':' + line.SOURCE_ID} className="border-t"><td className="p-2">{line.SOURCE_TYPE}</td><td className="p-2">{line.ORDER_ID || '—'}</td><td className="p-2">{line.DESCRIPTION}</td><td className="p-2 text-right">{money(line.LINE_AMOUNT)}</td></tr>)}</tbody></table></div>{preview.existingInvoice && <p className="text-xs text-amber-800">An invoice already exists for this seller and period: {preview.existingInvoice.INVOICE_ID}</p>}<p className="text-xs text-slate-600">Tax remains unconfigured/unapproved. This document is a commercial account statement, not a statutory tax invoice. No tax amount is inferred.</p><button type="button" disabled={!preview.canIssue || busy === 'generate'} onClick={() => void generateInvoice()} className="min-h-10 rounded-lg bg-indigo-700 px-4 text-xs font-bold text-white disabled:opacity-50">{busy === 'generate' ? 'Issuing…' : 'Issue selected seller statement'}</button></section>}
+    {preview && <section className="min-w-0 space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/40 p-3">
+      <div>
+        <h3 className="text-sm font-extrabold">{preview.existingInvoice ? 'Issued month review' : 'Invoice preview · commercial statement only'}</h3>
+        <p className="mt-1 text-xs text-slate-600">{preview.storeName} · {preview.periodStart} to {preview.periodEnd} · {preview.lineCount} unbilled source lines</p>
+      </div>
+      {preview.existingInvoice ? <div role="status" className="space-y-2 break-words rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
+        <strong>Issued statement {preview.existingInvoice.INVOICE_ID} · {money(preview.existingInvoice.TOTAL_AMOUNT)}</strong>
+        {preview.lineCount > 0 ? <>
+          <p>Review required. This preview marks the sources below as excluded from the issued statement. Their net amount does not establish a balance due or payment. Refresh the preview if the statement was just issued.</p>
+          <p><span>Unbilled net</span> <strong>{money(preview.totalAmount)}</strong></p>
+        </> : <p>No unbilled sources returned for this month. This does not confirm settlement.</p>}
+        <p>Another statement cannot be issued for this month.</p>
+      </div> : <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+        <div><p className="text-slate-500">Subtotal</p><strong>{money(preview.subtotal)}</strong></div>
+        <div><p className="text-slate-500">Tax assessment</p><strong>{preview.taxAmount == null ? 'Not assessed' : money(preview.taxAmount)}</strong></div>
+        <div><p className="text-slate-500">Total</p><strong>{money(preview.totalAmount)}</strong></div>
+        <div><p className="text-slate-500">Document</p><strong>Not a GST invoice</strong></div>
+      </div>}
+      {preview.lineCount > 0 && <div className="max-h-48 overflow-auto rounded-lg border bg-white">
+        <table className="w-full text-left text-xs" aria-label="Unbilled sources">
+          <thead><tr><th className="p-2">Source</th><th className="p-2">Order</th><th className="p-2">Description</th><th className="p-2 text-right">Amount</th></tr></thead>
+          <tbody>{preview.lines.map((line: any) => <tr key={line.SOURCE_TYPE + ':' + line.SOURCE_ID} className="border-t">
+            <td className="p-2">{line.SOURCE_TYPE}{preview.existingInvoice && <span className="block break-all">{line.SOURCE_ID}</span>}</td>
+            <td className="p-2">{line.ORDER_ID || '—'}</td><td className="p-2">{line.DESCRIPTION}</td>
+            <td className="p-2 text-right">{money(line.LINE_AMOUNT)}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>}
+      <p className="text-xs text-slate-600">Tax remains unconfigured/unapproved. This document is a commercial account statement, not a statutory tax invoice. No tax amount is inferred.</p>
+      <button type="button" disabled={!preview.canIssue || busy === 'generate'} onClick={() => void generateInvoice()} className="min-h-10 rounded-lg bg-indigo-700 px-4 text-xs font-bold text-white disabled:opacity-50">{busy === 'generate' ? 'Issuing…' : 'Issue selected seller statement'}</button>
+    </section>}
     {emailStatus && <div className="rounded-lg border p-3 text-xs"><strong>Email delivery: {emailStatus.STATUS || emailStatus.status}</strong><p className="mt-1 text-slate-600">Delivery is not configured. A pending outbox record is not proof of email delivery; no message is reported as sent.</p>{issuedInvoiceId && <button type="button" disabled={busy === 'pdf'} onClick={() => void downloadPdf(issuedInvoiceId)} className="mt-2 min-h-9 rounded-lg border px-3 font-bold disabled:opacity-50">{busy === 'pdf' ? 'Preparing PDF…' : 'Download commercial statement PDF'}</button>}</div>}
     </fieldset>
   </section>;
