@@ -103,6 +103,12 @@ The dashboard checks nearby jobs, assigned bookings and completed estimates sepa
 
 A 401 prompts sign-in and a 403 prompts an active-role check. Retry dashboard and Refresh request current data without resubmitting any booking, OTP or status action. Scheduled refresh remains unchanged. These checks supplement server ownership checks and do not grant permission to perform an action.
 
+### Provider claim and arrival
+
+Accept Job, I'm on the way and I've arrived share the booking request guard with start and completion. The portal checks the booking ID, provider ID and expected status before acknowledging an update. If a response is uncertain, the portal refreshes the workspace without repeating the write. Check the refreshed assignment before retrying.
+
+Only the assigned jobs feed supplies customer details. A confirmed claim can disappear from nearby jobs before the assignment appears in history. Refresh if delayed. Within the mounted session, lagging reads cannot restore an accepted listing, undo a confirmed arrival step or reopen cancelled or completed jobs. Empty history still displays as empty. The portal retains terminal status by provider and booking ID across those reads without caching customer details. The server still checks availability, locality, ownership and allowed transitions.
+
 ### Provider start OTP
 
 Submit the customer code once after arrival. Start and completion share a per-booking request guard. Different bookings can progress independently, regardless of response order. A failed or uncertain start triggers a read-only refresh, never an automatic OTP resubmission. Check current status before retrying because the server counts invalid attempts.

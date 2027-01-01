@@ -32,7 +32,7 @@ export const DailyHelpProfessionalDashboard: React.FC = () => {
     slotDate, setSlotDate, slotStart, setSlotStart, slotEnd, setSlotEnd, mySlots, slotBusy, retrySlots,
     registrationName, setRegistrationName,
     registrationWardNumber, setRegistrationWardNumber, registering, activeJobs,
-    register, toggleAvailability, accept, setStatus, start, complete, bookingActions, openNavigation, createSlot, cancelSlot,
+    register, toggleAvailability, advance, start, complete, bookingActions, openNavigation, createSlot, cancelSlot,
   } = useDailyHelpProviderOperations();
 
   const refreshDashboard = () => {
@@ -202,8 +202,8 @@ export const DailyHelpProfessionalDashboard: React.FC = () => {
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <button onClick={() => openNavigation(job.address)} className="px-3 py-2 rounded-xl bg-slate-100 text-slate-800 text-[11px] font-black flex items-center gap-1.5 cursor-pointer"><Navigation className="w-4 h-4" /> Navigate</button>
-                    {job.status === 'PROFESSIONAL_ASSIGNED' && <button onClick={() => setStatus(job, 'ARRIVING')} className="px-3 py-2 rounded-xl bg-blue-600 text-white text-[11px] font-black cursor-pointer">I'm on the way</button>}
-                    {job.status === 'ARRIVING' && <button onClick={() => setStatus(job, 'READY_TO_START')} className="px-3 py-2 rounded-xl bg-amber-600 text-white text-[11px] font-black cursor-pointer">I've arrived</button>}
+                    {job.status === 'PROFESSIONAL_ASSIGNED' && <button disabled={bookingActions.has(job.id)} aria-busy={bookingActions.has(job.id)} onClick={() => advance(job.id, 'ARRIVING')} className="min-h-11 disabled:opacity-60 px-3 py-2 rounded-xl bg-blue-600 text-white text-[11px] font-black cursor-pointer">{bookingActions.has(job.id) ? 'Saving…' : "I'm on the way"}</button>}
+                    {job.status === 'ARRIVING' && <button disabled={bookingActions.has(job.id)} aria-busy={bookingActions.has(job.id)} onClick={() => advance(job.id, 'READY_TO_START')} className="min-h-11 disabled:opacity-60 px-3 py-2 rounded-xl bg-amber-600 text-white text-[11px] font-black cursor-pointer">{bookingActions.has(job.id) ? 'Saving…' : "I've arrived"}</button>}
                   </div>
 
                   {job.status === 'READY_TO_START' && (
@@ -258,7 +258,7 @@ export const DailyHelpProfessionalDashboard: React.FC = () => {
               <article key={job.id} className="bg-white border border-slate-200 rounded-2xl p-4 hover:border-amber-300 transition-colors">
                 <div className="flex justify-between gap-3"><div><p className="text-[10px] uppercase font-black text-amber-700">{job.serviceName}</p><h3 className="font-black mt-1">{job.locality}</h3></div><div className="text-right"><p className="text-xs text-slate-600">Booking estimate</p><span className="font-black text-slate-900">₹{job.estimatedTotal}</span></div></div>
                 <p className="text-xs text-slate-500 mt-2 flex gap-1.5">Contact details and address appear after you accept.</p>
-                <div className="mt-3 flex justify-between items-center"><span className="text-[11px] font-bold text-slate-500">{job.requestedHours} hr · {new Date(job.scheduledStart).toLocaleString()}</span><button onClick={() => accept(job.id)} className="min-h-11 shrink-0 px-3 py-2 rounded-xl bg-slate-900 text-white text-[11px] font-black cursor-pointer">Accept Job</button></div>
+                <div className="mt-3 flex justify-between items-center"><span className="text-[11px] font-bold text-slate-500">{job.requestedHours} hr · {new Date(job.scheduledStart).toLocaleString()}</span><button disabled={bookingActions.has(job.id)} aria-busy={bookingActions.has(job.id)} onClick={() => advance(job.id, 'PROFESSIONAL_ASSIGNED')} className="min-h-11 shrink-0 px-3 py-2 rounded-xl bg-slate-900 text-white text-[11px] font-black cursor-pointer">{bookingActions.has(job.id) ? 'Accepting…' : "Accept Job"}</button></div>
               </article>
             ))}
           </div>

@@ -7,8 +7,10 @@ const indiaDateString = (date = new Date()) => new Intl.DateTimeFormat('en-CA', 
   timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
 }).format(date);
 
-type BookingActions = Map<string, 'start' | 'complete'>;
+type Progress = 'PROFESSIONAL_ASSIGNED' | 'ARRIVING' | 'READY_TO_START';
+type BookingActions = Map<string, Progress | 'start' | 'complete'>;
 
+const TERMINAL_STATUSES = new Set<DailyHelpBooking['status']>(['CANCELLED', 'CANCELLED_BY_BUYER', 'COMPLETED']);
 const ACTIVE_STATUSES = ['PROFESSIONAL_ASSIGNED', 'ARRIVING', 'READY_TO_START', 'IN_PROGRESS'];
 
 export const useDailyHelpProviderOperations = () => {
@@ -42,6 +44,8 @@ export const useDailyHelpProviderOperations = () => {
 
   const [profileError, setProfileError] = useState(false);
   // Keep terminal confirmations across lagging history reads within this session.
+  // Keep only status, never contact details from a claim response.
+  const progress = useRef(new Map<string, { status: DailyHelpBooking['status']; local: boolean }>());
   const startedAt = useRef(new Map<string, string>());
   const confirmed = useRef(new Set<string>());
   const inFlight = useRef<BookingActions>(new Map());
@@ -68,9 +72,27 @@ export const useDailyHelpProviderOperations = () => {
       ]);
       if (request !== generation.current) return;
       setProfessional(profile);
-      setAvailableJobs(nextJobs.status === 'fulfilled' ? nextJobs.value : null);
+      // Prune ordinary observations only. Missing rows cannot reopen terminal jobs.
+      if (history.status === 'fulfilled') {
+        const seen = new Set(history.value.map(job => JSON.stringify([profile.professionalId, job.id])));
+        for (const [key, entry] of progress.current) {
+          if (!entry.local && !seen.has(key) && !TERMINAL_STATUSES.has(entry.status) && !confirmed.current.has(key)) {
+            progress.current.delete(key);
+          }
+        }
+      }
       setJobs(history.status === 'fulfilled' ? history.value.map(job => {
         const key = JSON.stringify([profile.professionalId, job.id]);
+        const previous = progress.current.get(key)?.status;
+        if (previous && ACTIVE_STATUSES.includes(job.status) &&
+            (TERMINAL_STATUSES.has(previous) ||
+              ACTIVE_STATUSES.indexOf(previous) > ACTIVE_STATUSES.indexOf(job.status))) {
+          job = { ...job, status: previous };
+        }
+        progress.current.set(key, {
+          status: job.status,
+          local: progress.current.get(key)?.local || inFlight.current.get(job.id) === 'PROFESSIONAL_ASSIGNED',
+        });
         if (job.status === 'COMPLETED') confirmed.current.add(key);
         if (confirmed.current.has(key) && ACTIVE_STATUSES.includes(job.status)) {
           return { ...job, status: 'COMPLETED' as const };
@@ -86,6 +108,8 @@ export const useDailyHelpProviderOperations = () => {
         }
         return job;
       }) : null);
+      setAvailableJobs(nextJobs.status === 'fulfilled' ? nextJobs.value.filter(job =>
+        !progress.current.has(JSON.stringify([profile.professionalId, job.id]))) : null);
       setEarnings(money.status === 'fulfilled' ? money.value : null);
       const failures = [nextJobs, history, money].flatMap(result =>
         result.status === 'rejected' ? [result.reason instanceof ProviderReadError ? result.reason.status : 0] : []);
@@ -109,6 +133,7 @@ export const useDailyHelpProviderOperations = () => {
     return () => {
       generation.current++;
       confirmed.current.clear();
+      progress.current.clear();
       startedAt.current.clear();
       inFlight.current = new Map();
     };
@@ -193,27 +218,39 @@ export const useDailyHelpProviderOperations = () => {
     await load(true);
   };
 
-  const accept = async (bookingId: string) => {
-    if (!professional) return;
-    const result = await dailyHelpProviderApi.acceptDailyHelpJob(professional.professionalId, bookingId);
-    if (!result) {
-      showToast('This job is no longer available.', 'error');
+  const advance = async (id: string, status: Progress) => {
+    const requests = inFlight.current;
+    const key = JSON.stringify([providerId, id]);
+    const previous = progress.current.get(key)?.status;
+    const claim = status === 'PROFESSIONAL_ASSIGNED';
+    if (!providerId || requests.has(id) || confirmed.current.has(key) || startedAt.current.has(key)) return;
+    if (claim) {
+      if (previous || professional?.status !== 'AVAILABLE' || !availableJobs?.some(job => job.id === id)) return;
+    } else if (previous !== (status === 'ARRIVING' ? 'PROFESSIONAL_ASSIGNED' : 'ARRIVING')) return;
+    requests.set(id, status);
+    setBookingActions(new Map(requests));
+    try {
+      const result = claim
+        ? await dailyHelpProviderApi.acceptDailyHelpJob(providerId, id)
+        : await dailyHelpProviderApi.updateDailyHelpBookingStatus(id, providerId, status);
+      if (requests !== inFlight.current) return;
+      const current = progress.current.get(key)?.status;
+      if (result?.id === id && result.professionalId === providerId && result.status === status &&
+          (current === previous || current === status)) {
+        progress.current.set(key, { status, local: true });
+        if (claim) setAvailableJobs(rows => rows?.filter(row => row.id !== id) ?? null);
+        else setJobs(rows => rows?.map(row => row.id === id && row.professionalId === providerId &&
+          row.status === previous ? { ...row, status } : row) ?? null);
+        showToast(claim ? 'Job accepted. Refresh if details are delayed.'
+          : status === 'ARRIVING' ? 'On the way status saved.' : 'Arrival marked. Ask the customer for the OTP.', 'success');
+      } else {
+        showToast('Update not confirmed. Check the refreshed jobs before retrying.', 'error');
+      }
       await load(true);
-      return;
+    } finally {
+      requests.delete(id);
+      if (requests === inFlight.current) setBookingActions(new Map(requests));
     }
-    showToast('Job accepted. Customer details are now available.', 'success');
-    await load(true);
-  };
-
-  const setStatus = async (booking: DailyHelpBooking, status: 'ARRIVING' | 'READY_TO_START') => {
-    if (!professional) return;
-    const result = await dailyHelpProviderApi.updateDailyHelpBookingStatus(booking.id, professional.professionalId, status);
-    if (!result) {
-      showToast('Unable to update job status.', 'error');
-      return;
-    }
-    showToast(status === 'ARRIVING' ? 'Customer notified that you are on the way.' : 'Arrival marked. Ask the customer for the OTP.', 'success');
-    await load(true);
   };
 
   const start = async (booking: DailyHelpBooking) => {
@@ -327,6 +364,6 @@ export const useDailyHelpProviderOperations = () => {
     slotDate, setSlotDate, slotStart, setSlotStart, slotEnd, setSlotEnd, mySlots, slotBusy, retrySlots,
     registrationName, setRegistrationName,
     registrationWardNumber, setRegistrationWardNumber, registering, activeJobs,
-    register, toggleAvailability, accept, setStatus, start, complete, bookingActions, openNavigation, createSlot, cancelSlot, load,
+    register, toggleAvailability, advance, start, complete, bookingActions, openNavigation, createSlot, cancelSlot, load,
   };
 };
