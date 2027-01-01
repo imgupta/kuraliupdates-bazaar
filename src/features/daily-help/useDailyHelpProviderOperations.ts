@@ -39,6 +39,10 @@ export const useDailyHelpProviderOperations = () => {
   const [registering, setRegistering] = useState(false);
 
   const [profileError, setProfileError] = useState(false);
+  // Keep terminal confirmations across lagging history reads within this session.
+  const confirmed = useRef(new Set<string>());
+  const inFlight = useRef(new Set<string>());
+  const [completing, setCompleting] = useState(new Set<string>());
   const generation = useRef(0);
   const pending = useRef(false);
   const load = async (silent = false) => {
@@ -62,7 +66,12 @@ export const useDailyHelpProviderOperations = () => {
       if (request !== generation.current) return;
       setProfessional(profile);
       setAvailableJobs(nextJobs.status === 'fulfilled' ? nextJobs.value : null);
-      setJobs(history.status === 'fulfilled' ? history.value : null);
+      setJobs(history.status === 'fulfilled' ? history.value.map(job => {
+        const key = JSON.stringify([profile.professionalId, job.id]);
+        if (job.status === 'COMPLETED') confirmed.current.add(key);
+        return job.status === 'IN_PROGRESS' && confirmed.current.has(key)
+          ? { ...job, status: 'COMPLETED' as const } : job;
+      }) : null);
       setEarnings(money.status === 'fulfilled' ? money.value : null);
       const failures = [nextJobs, history, money].flatMap(result =>
         result.status === 'rejected' ? [result.reason instanceof ProviderReadError ? result.reason.status : 0] : []);
@@ -82,7 +91,12 @@ export const useDailyHelpProviderOperations = () => {
 
   useEffect(() => {
     void load();
-    return () => { generation.current++; };
+    setCompleting(new Set());
+    return () => {
+      generation.current++;
+      confirmed.current.clear();
+      inFlight.current = new Set();
+    };
   }, [user.phone]);
 
   useEffect(() => {
@@ -205,7 +219,10 @@ export const useDailyHelpProviderOperations = () => {
   };
 
   const complete = async (booking: DailyHelpBooking, useOverride = false) => {
-    if (!professional) return;
+    const requests = inFlight.current;
+    const key = JSON.stringify([providerId, booking.id]);
+    if (!providerId || booking.professionalId !== providerId || booking.status !== 'IN_PROGRESS' ||
+        requests.has(booking.id) || confirmed.current.has(key)) return;
     const otp = (completionOtpInputs[booking.id] || '').replace(/\D/g, '');
     const overrideReason = (overrideReasons[booking.id] || '').trim();
     if (!useOverride && otp.length !== 4) {
@@ -216,18 +233,28 @@ export const useDailyHelpProviderOperations = () => {
       showToast('Enter at least 10 characters explaining why the customer OTP is unavailable.', 'error');
       return;
     }
-    const result = await dailyHelpProviderApi.completeDailyHelpBooking(
-      booking.id, professional.professionalId,
-      useOverride ? { overrideReason } : { otp }
-    );
-    if (!result) {
-      showToast('Completion failed. Verify the customer OTP or review the override reason.', 'error');
-      return;
+    requests.add(booking.id);
+    setCompleting(new Set(requests));
+    try {
+      const result = await dailyHelpProviderApi.completeDailyHelpBooking(
+        booking.id, providerId, useOverride ? { overrideReason } : { otp }
+      );
+      if (requests !== inFlight.current) return;
+      if (result?.id === booking.id && result.professionalId === providerId && result.status === 'COMPLETED') {
+        confirmed.current.add(key);
+        setJobs(rows => rows?.map(row => row.id === booking.id && row.professionalId === providerId
+          ? { ...row, status: 'COMPLETED' as const } : row) ?? null);
+        setCompletionOtpInputs(prev => ({ ...prev, [booking.id]: '' }));
+        setOverrideReasons(prev => ({ ...prev, [booking.id]: '' }));
+        showToast(useOverride ? 'Service completed with audited OTP override.' : 'Customer OTP verified. Service completed.', 'success');
+      } else {
+        showToast('Completion not confirmed. Check the booking status before retrying.', 'error');
+      }
+      await load(true);
+    } finally {
+      requests.delete(booking.id);
+      if (requests === inFlight.current) setCompleting(new Set(requests));
     }
-    setCompletionOtpInputs(prev => ({ ...prev, [booking.id]: '' }));
-    setOverrideReasons(prev => ({ ...prev, [booking.id]: '' }));
-    showToast(useOverride ? 'Service completed with audited OTP override.' : 'Customer OTP verified. Service completed.', 'success');
-    await load(true);
   };
 
   const openNavigation = (address: string) => {
@@ -268,6 +295,6 @@ export const useDailyHelpProviderOperations = () => {
     slotDate, setSlotDate, slotStart, setSlotStart, slotEnd, setSlotEnd, mySlots, slotBusy, retrySlots,
     registrationName, setRegistrationName,
     registrationWardNumber, setRegistrationWardNumber, registering, activeJobs,
-    register, toggleAvailability, accept, setStatus, start, complete, openNavigation, createSlot, cancelSlot, load,
+    register, toggleAvailability, accept, setStatus, start, complete, completing, openNavigation, createSlot, cancelSlot, load,
   };
 };

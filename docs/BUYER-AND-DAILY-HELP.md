@@ -103,6 +103,12 @@ The dashboard checks nearby jobs, assigned bookings and completed estimates sepa
 
 A 401 prompts sign-in and a 403 prompts an active-role check. Retry dashboard and Refresh request current data without resubmitting any booking, OTP or status action. Scheduled refresh remains unchanged. These checks supplement server ownership checks and do not grant permission to perform an action.
 
+### Provider completion and timer recovery
+
+OTP and audited override share a per-booking pending guard. A matching provider, booking and COMPLETED response stops the timer immediately. A later IN_PROGRESS history row cannot reopen that confirmed timer within the mounted session. Elapsed time alone never confirms completion.
+
+An uncertain result triggers a read-only workspace refresh. Check the booking status before retrying. The client never automatically resubmits completion. Local Chromium tests use intercepted responses, including lost responses and lagging history. Authenticated staging, device behavior and recovery after a full reload still require verification.
+
 ### Privacy before assignment
 
 For an authenticated professional's own profile, GET `/daily-help/professionals/{professionalId}/jobs/available` returns a list of `DailyHelpAvailableJobResponse` previews. Each contains only `id`, `serviceId`, `serviceName`, `locality`, `scheduledStart`, `requestedHours`, `estimatedTotal` and `status`. The dashboard discards additional fields from older responses. The server update is required for network privacy.
