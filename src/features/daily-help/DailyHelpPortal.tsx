@@ -249,9 +249,9 @@ export const DailyHelpProfessionalDashboard: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {availableJobs.map(job => (
               <article key={job.id} className="bg-white border border-slate-200 rounded-2xl p-4 hover:border-amber-300 transition-colors">
-                <div className="flex justify-between gap-3"><div><p className="text-[10px] uppercase font-black text-amber-700">{job.serviceName}</p><h3 className="font-black mt-1">{job.buyerName}</h3></div><span className="font-black text-emerald-700">₹{job.estimatedTotal}</span></div>
-                <p className="text-xs text-slate-500 mt-2 flex gap-1.5"><MapPin className="w-3.5 h-3.5 shrink-0" />{job.address}</p>
-                <div className="mt-3 flex justify-between items-center"><span className="text-[11px] font-bold text-slate-500">{job.requestedHours} hr · {new Date(job.scheduledStart).toLocaleString()}</span><button onClick={() => accept(job.id)} className="px-3 py-2 rounded-xl bg-slate-900 text-white text-[11px] font-black cursor-pointer">Accept Job</button></div>
+                <div className="flex justify-between gap-3"><div><p className="text-[10px] uppercase font-black text-amber-700">{job.serviceName}</p><h3 className="font-black mt-1">{job.locality}</h3></div><span className="font-black text-emerald-700">₹{job.estimatedTotal}</span></div>
+                <p className="text-xs text-slate-500 mt-2 flex gap-1.5">Contact details and address appear after you accept.</p>
+                <div className="mt-3 flex justify-between items-center"><span className="text-[11px] font-bold text-slate-500">{job.requestedHours} hr · {new Date(job.scheduledStart).toLocaleString()}</span><button onClick={() => accept(job.id)} className="min-h-11 shrink-0 px-3 py-2 rounded-xl bg-slate-900 text-white text-[11px] font-black cursor-pointer">Accept Job</button></div>
               </article>
             ))}
           </div>

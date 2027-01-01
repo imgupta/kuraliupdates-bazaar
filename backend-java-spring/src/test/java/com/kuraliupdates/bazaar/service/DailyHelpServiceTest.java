@@ -1,6 +1,9 @@
 package com.kuraliupdates.bazaar.service;
 
+import com.kuraliupdates.bazaar.controller.DailyHelpController;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpBookingRequest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpProfessionalResponse;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpStartRequest;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpCompleteRequest;
@@ -818,6 +821,46 @@ class DailyHelpServiceTest {
     private DailyHelpBookingRequest request(LocalDateTime start) {
         return new DailyHelpBookingRequest("DH-CLEAN", "Buyer", "9876543210", "House 1", "Kurali",
                 start, BigDecimal.valueOf(2), "SLOT-1");
+    }
+
+    @Test
+    void availableJobWireContractWithholdsContactUntilAssignment() {
+        var provider = professional();
+        var row = booking("preview", "SEARCHING");
+        row.setProfessional(null);
+        row.setStartOtp("test-start");
+        row.setCompletionOtp("test-end");
+        when(professionalRepository.findById("DHP-1")).thenReturn(Optional.of(provider));
+        when(bookingRepository.findByStatusAndLocalityIgnoreCaseAndProfessionalIsNullOrderByScheduledStartAsc(
+                "SEARCHING", "Kurali")).thenReturn(List.of(row));
+        var controller = new DailyHelpController(dailyHelpService, mock(E2eRunTagging.class));
+        var auth = new UsernamePasswordAuthenticationToken(UserEntity.builder().userId("test-owner").build(),
+                null, List.of(new SimpleGrantedAuthority("ROLE_PROFESSIONAL")));
+        when(professionalRepository.findByUserId("test-owner")).thenReturn(Optional.of(provider));
+        var response = controller.availableJobs("DHP-1", auth);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        var mapper = new tools.jackson.databind.ObjectMapper();
+        var preview = mapper.readTree(mapper.writeValueAsString(response.getBody())).get(0);
+        assertEquals(java.util.Set.of("id", "serviceId", "serviceName", "locality",
+                "scheduledStart", "requestedHours", "estimatedTotal", "status"), preview.propertyNames());
+        assertEquals("preview", preview.get("id").asString());
+        assertEquals("Kurali", preview.get("locality").asString());
+        assertEquals("Cleaning", preview.get("serviceName").asString());
+        assertEquals(100, preview.get("estimatedTotal").asInt());
+
+        when(bookingRepository.findLockedByBookingId("preview")).thenReturn(Optional.of(row));
+        when(bookingRepository.save(row)).thenReturn(row);
+        var assigned = controller.acceptJob("DHP-1", "preview", auth).getBody();
+        assertNotNull(assigned);
+        assertEquals("PROFESSIONAL_ASSIGNED", assigned.status());
+        assertEquals(row.getBuyerName(), assigned.buyerName());
+        assertEquals(row.getBuyerPhone(), assigned.buyerPhone());
+        assertEquals(row.getAddress(), assigned.address());
+        assertNull(assigned.startOtp());
+        assertNull(assigned.completionOtp());
+        when(bookingRepository.findByProfessionalProfessionalIdOrderByScheduledStartDesc("DHP-1"))
+                .thenReturn(List.of(row));
+        assertEquals(List.of(assigned), controller.professionalJobs("DHP-1", auth).getBody());
     }
 
     private DailyHelpBookingEntity booking(String bookingId, String status) {

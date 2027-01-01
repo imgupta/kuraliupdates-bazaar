@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { dailyHelpProviderApi, ProviderReadError } from '../../services/domains/dailyHelpProviderApi';
+import { dailyHelpProviderApi, ProviderReadError, type AvailableHelpJob } from '../../services/domains/dailyHelpProviderApi';
 import type { DailyHelpBooking, DailyHelpProfessional, DailyHelpProfessionalEarnings, DailyHelpSlot } from '../../types';
 
 const indiaDateString = (date = new Date()) => new Intl.DateTimeFormat('en-CA', {
@@ -13,7 +13,7 @@ export const useDailyHelpProviderOperations = () => {
   const { user, showToast } = useApp();
   const [professional, setProfessional] = useState<DailyHelpProfessional | null>(null);
   const [earnings, setEarnings] = useState<DailyHelpProfessionalEarnings | null>(null);
-  const [availableJobs, setAvailableJobs] = useState<DailyHelpBooking[] | null>(null);
+  const [availableJobs, setAvailableJobs] = useState<AvailableHelpJob[] | null>(null);
   const [jobs, setJobs] = useState<DailyHelpBooking[] | null>(null);
   const [readWarning, setReadWarning] = useState('');
   const [loading, setLoading] = useState(true);

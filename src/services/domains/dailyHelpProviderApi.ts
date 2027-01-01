@@ -2,6 +2,9 @@ import type { DailyHelpBooking, DailyHelpProfessional, DailyHelpProfessionalEarn
 import type { DailyHelpProfessionalRegistrationRequest, DailyHelpProfessionalSlotRequest } from '../apiTypes';
 import { API_BASE_URL } from '../http/apiConfig';
 
+export type AvailableHelpJob = Pick<DailyHelpBooking,
+  'id' | 'serviceId' | 'serviceName' | 'locality' | 'scheduledStart' | 'requestedHours' | 'estimatedTotal' | 'status'>;
+
 export class ProviderReadError extends Error {
   constructor(readonly status: number) {
     super(`Provider dashboard request failed (HTTP ${status})`);
@@ -126,8 +129,11 @@ export const dailyHelpProviderApi = {
       }
     },
 
-  async getDailyHelpProfessionalAvailableJobs(professionalId: string): Promise<DailyHelpBooking[]> {
-    return readJobs(professionalId, 'jobs/available');
+  async getDailyHelpProfessionalAvailableJobs(professionalId: string): Promise<AvailableHelpJob[]> {
+    const rows = await readJobs(professionalId, 'jobs/available');
+    // Discard extra fields from older servers before storing previews in the dashboard.
+    return rows.map(({ id, serviceId, serviceName, locality, scheduledStart, requestedHours, estimatedTotal, status }) =>
+      ({ id, serviceId, serviceName, locality, scheduledStart, requestedHours, estimatedTotal, status }));
   },
 
   async acceptDailyHelpJob(professionalId: string, bookingId: string): Promise<DailyHelpBooking | null> {

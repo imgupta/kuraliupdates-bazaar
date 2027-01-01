@@ -73,3 +73,47 @@ for(const width of [320,390,1280]) test('failed provider reads and recovery '+wi
   await expect(page.getByText('No bookings yet.')).toBeVisible();
   expect(writes).toEqual([]);
 });
+
+for (const width of [320,390,1280]) test('private details appear only after assignment '+width,async({page},info)=>{
+  await page.setViewportSize({width,height:844});
+  await page.route('**/src/context/AppContext.tsx*',route=>route.fulfill({
+    contentType:'application/javascript',body:"export const useApp=()=>({user:{phone:'0000000000'},showToast:()=>{}})",
+  }));
+  const assigned={...job,status:'PROFESSIONAL_ASSIGNED',buyerPhone:'synthetic-contact',locality:'Market district'};
+  let claimed=false;
+  let writes=0;
+  await page.route('**/api/**',route=>{
+    const req=route.request();
+    const path=new URL(req.url()).pathname;
+    expect(req.headers().authorization).toBeUndefined();
+    if(path.endsWith('/auth/csrf')) return route.fulfill({status:204,headers:{
+      'Set-Cookie':'__Host-ku_csrf=fixture; Path=/; Secure; SameSite=Lax',
+    }});
+    if(req.method()!=='GET'){
+      writes++;
+      expect(req.method()).toBe('POST');
+      expect(path).toMatch(/\/professionals\/demo\/jobs\/test-job\/accept$/);
+      expect(req.headers()['x-ku-csrf']).toBe('fixture');
+      claimed=true;
+      return route.fulfill({json:assigned});
+    }
+    if(path.includes('/by-phone/')) return route.fulfill({json:{professionalId:'demo',fullName:'Provider',status:'AVAILABLE',verified:true}});
+    if(path.endsWith('/earnings')) return route.fulfill({json:earnings});
+    // Even a previous server version returning extra fields must not render them.
+    if(path.endsWith('/jobs/available')) return route.fulfill({json:claimed?[]:[{...assigned,status:'SEARCHING',professionalId:null}]});
+    if(path.endsWith('/jobs')) return route.fulfill({json:claimed?[assigned]:[]});
+    return route.fulfill({json:[]});
+  });
+  await page.goto('/e2e/local/fixtures/help-profile.html');
+  const accept=page.getByRole('button',{name:'Accept Job'});
+  await expect(accept).toBeVisible();
+  await page.screenshot({path:info.outputPath('preview.png'),fullPage:true});
+  for(const value of [job.buyerName,job.address,assigned.buyerPhone]) expect(await page.locator('body').innerText()).not.toContain(value);
+  await expect(page.getByText(assigned.locality,{exact:true})).toBeVisible();
+  await expect(page.getByText('₹120')).toBeVisible();
+  await accept.press('Enter');
+  await expect(accept).toHaveCount(0);
+  for(const value of [job.buyerName,job.address,assigned.buyerPhone]) await expect(page.locator('body')).toContainText(value);
+  expect(writes).toBe(1);
+  await page.screenshot({path:info.outputPath('assigned.png'),fullPage:true});
+});

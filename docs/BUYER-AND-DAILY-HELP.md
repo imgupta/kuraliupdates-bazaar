@@ -102,3 +102,9 @@ While an availability change is pending, the date and time controls are locked. 
 The dashboard checks nearby jobs, assigned bookings and earnings separately after profile verification. Only a valid empty list means no jobs. An unavailable assigned list hides active actions until the provider's bookings can be verified. The available list accepts only unassigned SEARCHING jobs. A malformed earnings summary is unavailable, while numeric zero is displayed as reported. The server continues to calculate the totals.
 
 A 401 prompts sign-in and a 403 prompts an active-role check. Retry dashboard and Refresh request current data without resubmitting any booking, OTP or status action. Scheduled refresh remains unchanged. These checks supplement server ownership checks and do not grant permission to perform an action.
+
+### Privacy before assignment
+
+For an authenticated professional's own profile, GET `/daily-help/professionals/{professionalId}/jobs/available` returns a list of `DailyHelpAvailableJobResponse` previews. Each contains only `id`, `serviceId`, `serviceName`, `locality`, `scheduledStart`, `requestedHours`, `estimatedTotal` and `status`. The dashboard discards additional fields from older responses. The server update is required for network privacy.
+
+After successful assignment, the accept response and the provider's assigned bookings include buyer contact and address details. Neither provider response reveals start or completion codes. Buyer and admin views retain their existing contracts.
