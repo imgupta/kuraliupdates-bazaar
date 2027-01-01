@@ -7,7 +7,7 @@ type Toast = (message: string, type?: 'success' | 'info' | 'error') => void;
 
 export const useBuyerCommerceState = (
   sellers: Seller[],
-  coupons: Coupon[],
+  _coupons: Coupon[],
   showToast: Toast,
 ) => {
   const [cart, setCart] = useState<CartItem[]>(() => safeStorageJson('kurali_cart', []));
@@ -113,18 +113,10 @@ export const useBuyerCommerceState = (
     setAppliedCoupon(null);
   };
 
-  const applyCoupon = (code: string): { success: boolean; message: string } => {
-    const trimmed = code.trim().toUpperCase();
-    const found = coupons.find(c => c.code.toUpperCase() === trimmed);
-    if (!found) return { success: false, message: 'Invalid coupon code for Kurali Bazaar.' };
-    const currentSubtotal = cart.reduce((sum, item) => sum + effectivePrice(item) * item.quantity, 0);
-    if (found.minOrderValue && currentSubtotal < found.minOrderValue) {
-      return { success: false, message: `Min order value for ${found.code} is ₹${found.minOrderValue}. Add items worth ₹${found.minOrderValue - currentSubtotal} more.` };
-    }
-    setAppliedCoupon(found);
-    showToast(`Coupon ${found.code} applied successfully!`, 'success');
-    return { success: true, message: `Coupon ${found.code} applied!` };
-  };
+  const applyCoupon = (_code: string) => ({
+    success: false,
+    message: 'Coupons are unavailable at checkout.',
+  });
 
   const removeCoupon = () => {
     setAppliedCoupon(null);
@@ -172,7 +164,8 @@ export const useBuyerCommerceState = (
     const isFreeDelivery = itemSubtotal >= freeDeliveryThreshold;
     const deliveryFee = cart.length === 0 || isFreeDelivery ? 0 : baseDeliveryFee;
     const freeDeliveryThresholdRemaining = Math.max(0, freeDeliveryThreshold - itemSubtotal);
-    const finalTotal = Math.max(0, itemSubtotal - totalBillDiscount - couponDiscount + deliveryFee);
+    // Local offers only inform the checkout warning. The order API does not redeem them.
+    const finalTotal = itemSubtotal + deliveryFee;
     return {
       itemSubtotal, subtotal: itemSubtotal, couponDiscount, billDiscounts,
       totalBillDiscount, billDiscount: totalBillDiscount, deliveryFee, isFreeDelivery,
