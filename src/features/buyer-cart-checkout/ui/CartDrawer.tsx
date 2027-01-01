@@ -333,10 +333,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onProceedToCheckout }) =
                 )}
 
                 <div className="flex justify-between text-slate-600">
-                  <span>Delivery Fee</span>
+                  <span>Delivery Fee estimate</span>
                   <span>
                     {cartCalculations.isFreeDelivery ? (
-                      <strong className="text-emerald-600 uppercase">FREE</strong>
+                      <strong className="text-emerald-600 uppercase">Check at checkout</strong>
                     ) : (
                       formatINR(cartCalculations.deliveryFee)
                     )}
@@ -350,7 +350,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onProceedToCheckout }) =
                   </div>
                 )}
                 <div className="pt-2 border-t border-slate-200 flex justify-between items-baseline font-extrabold text-sm text-slate-900">
-                  <span>Final Payable</span>
+                  <span>Estimate · Final Payable at checkout</span>
                   <span className="text-lg text-amber-600 font-black">
                     {formatINR(cartCalculations.finalTotal)}
                   </span>
@@ -359,7 +359,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onProceedToCheckout }) =
 
               {cartCalculations.freeDeliveryThreshold > 0 && (
                 <p className="text-[11px] leading-relaxed text-slate-500">
-                  Free delivery threshold: {formatINR(cartCalculations.freeDeliveryThreshold)}. The delivery fee for this basket is shown in the total above.
+                  Free delivery threshold: checked per store. Checkout verifies route charges, applicable discounts and fees before payment.
                 </p>
               )}
 

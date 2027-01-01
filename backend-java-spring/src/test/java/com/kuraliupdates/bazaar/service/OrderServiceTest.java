@@ -703,6 +703,80 @@ class OrderServiceTest {
         verify(orderRepository, never()).saveAndFlush(any(OrderEntity.class));
     }
 
+    @Test
+    void standaloneQuoteAndPlacementUseServerTariffAndRejectChangedDistance() {
+        var seller = seller();
+        var product = ProductEntity.builder().productId("P-1").seller(seller).title("Fixture")
+                .sellerPrice(BigDecimal.valueOf(20)).additionalDiscountPercent(BigDecimal.ZERO).stock(5).build();
+        when(productRepository.findById("P-1")).thenReturn(Optional.of(product));
+        when(productRepository.findLockedByProductId("P-1")).thenReturn(Optional.of(product));
+        when(sellerRepository.findById("SELLER-1")).thenReturn(Optional.of(seller));
+        when(orderRepository.saveAndFlush(any(OrderEntity.class))).thenAnswer(call -> call.getArgument(0));
+        when(deliveryConfigurationService.maxSellersPerBatch()).thenReturn(2);
+        when(deliveryConfigurationService.customerBaseFee()).thenReturn(BigDecimal.valueOf(20));
+        when(deliveryConfigurationService.customerPerKmFee()).thenReturn(BigDecimal.valueOf(2));
+        when(googleRoutesService.calculateCombinedRouteKm(anyList())).thenReturn(new BigDecimal("2.50"));
+        var items = List.of(new OrderItemRequest("P-1",1,null));
+        var quotes = new CheckoutQuoteService(productRepository,orderService,deliveryConfigurationService,googleRoutesService,jdbc);
+        var input = new com.kuraliupdates.bazaar.dto.order.CheckoutQuote.Request(items,"DELIVERY",30.0,76.5);
+        for (int threshold : new int[]{499,20}) {
+            seller.setMinOrderForFreeDelivery(BigDecimal.valueOf(threshold));
+            var quote = quotes.preview(input,buyer());
+            assertEquals(threshold == 20 ? 0 : 25, quote.deliveryFee().intValueExact());
+            var request = new PlaceOrderRequest("Fixture","9876543210","buyer@example.test","Address","Kurali",
+                    "SELLER-1",quote.subtotal(),BigDecimal.ZERO,quote.deliveryFee(),quote.totalAmount(),
+                    "COD",BigDecimal.valueOf(99),30.0,76.5,"fixture",items,BigDecimal.ZERO,quote);
+            var placed = orderService.placeOrder(request,buyer()).order();
+            assertEquals(0,quote.totalAmount().compareTo(placed.totalAmount()));
+            assertEquals(0,quote.deliveryFee().compareTo(placed.deliveryFee()));
+            if (threshold == 499) {
+                when(googleRoutesService.calculateCombinedRouteKm(anyList())).thenReturn(BigDecimal.TEN);
+                assertEquals(HttpStatus.CONFLICT,assertThrows(ApiException.class,
+                        () -> orderService.placeOrder(request,buyer())).getStatus());
+            }
+        }
+    }
+
+    @Test
+    void groupedDeliveryAndPickupMatchReviewedSellerAmounts() {
+        when(jdbc.queryForList(contains("SELECT COMPLAINT_SUSPENDED"),anyString()))
+                .thenReturn(List.of(java.util.Map.of("COMPLAINT_SUSPENDED",0)));
+        var saved = new java.util.HashMap<String,OrderEntity>();
+        when(orderRepository.saveAndFlush(any(OrderEntity.class))).thenAnswer(call -> {
+            OrderEntity row = call.getArgument(0);
+            saved.put(row.getOrderId(), row);
+            return row;
+        });
+        when(orderRepository.findById(anyString())).thenAnswer(call -> Optional.ofNullable(saved.get(call.getArgument(0))));
+        for (String id : List.of("a","b")) {
+            var seller = sellerWithId(id);
+            if ("a".equals(id)) seller.setMinOrderForFreeDelivery(BigDecimal.valueOf(100));
+            var product = ProductEntity.builder().productId(id).seller(seller).title("Fixture")
+                    .sellerPrice(BigDecimal.valueOf(50)).additionalDiscountPercent(BigDecimal.ZERO).stock(5).build();
+            when(productRepository.findById(id)).thenReturn(Optional.of(product));
+            when(productRepository.findLockedByProductId(id)).thenReturn(Optional.of(product));
+            when(sellerRepository.findById(id)).thenReturn(Optional.of(seller));
+        }
+        when(deliveryConfigurationService.maxSellersPerBatch()).thenReturn(2);
+        when(deliveryConfigurationService.isStorePickupEnabled()).thenReturn(true);
+        when(deliveryConfigurationService.customerBaseFee()).thenReturn(BigDecimal.valueOf(20));
+        when(deliveryConfigurationService.customerPerKmFee()).thenReturn(BigDecimal.valueOf(2));
+        when(googleRoutesService.calculateCombinedRouteKm(anyList())).thenReturn(new BigDecimal("2.50"));
+        var items = List.of(new OrderItemRequest("b",1,null),new OrderItemRequest("a",2,null));
+        var quotes = new CheckoutQuoteService(productRepository,orderService,deliveryConfigurationService,googleRoutesService,jdbc);
+        for (String mode : List.of("DELIVERY","STORE_PICKUP")) {
+            var input = new com.kuraliupdates.bazaar.dto.order.CheckoutQuote.Request(items,mode,30.0,76.5);
+            var quote = quotes.preview(input,buyer());
+            var request = new MultiSellerCheckoutRequest("Address","Kurali","COD",mode,null,30.0,76.5,
+                    "fixture",items,BigDecimal.ZERO,quote);
+            var placed = orderService.placeMultiSellerOrder(request,buyer(),null);
+            assertEquals(2,placed.orders().size());
+            assertEquals(0,new BigDecimal("DELIVERY".equals(mode) ? "158.33" : "150.00").compareTo(quote.totalAmount()));
+            quote.verify(placed.orders());
+        }
+        verify(googleRoutesService,times(2)).calculateCombinedRouteKm(anyList());
+    }
+
     private SellerEntity sellerWithId(String id) {
         return SellerEntity.builder().sellerId(id).storeName("Synthetic " + id)
                 .status("APPROVED").storeOpen(true).codEnabled(true).locationVerified(true)
