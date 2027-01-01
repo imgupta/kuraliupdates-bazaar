@@ -116,3 +116,9 @@ Local Playwright coverage in `e2e/local/seller-inventory.spec.ts` uses synthetic
 The portal serializes inventory refresh, save and removal within the mounted workspace. This prevents same-turn duplicate submissions, without providing cross-tab or server idempotency. A malformed save response triggers the same read-back as an uncertain write.
 
 `SellerProductRequest` allows nullable, non-negative integer stock. `SellerService` defaults omitted or null input to zero and the existing seller mapper displays an explicit null response as zero. Negative or fractional stock, nonpositive MRP or seller price, seller price above MRP, and negative effective prices cannot verify inventory. A zero effective price is allowed. The synthetic browser suite includes rejected, HTTP-error and malformed profile responses, pending approval, retained drafts and duplicate-submit checks.
+
+### Purchase bills and seller sessions
+
+Purchase bills, commercial terms, commission ledger and subscription invoices use the portal’s same-origin fetch wrapper. No local bearer token is required. The browser sends the HttpOnly session cookie and the client attaches the CSRF header for writes. Leave multipart boundaries to the browser. The server resolves the active seller from the authenticated session, never from a seller ID supplied by the workspace.
+
+Upload and item review do not post inventory. Confirm or skip pending lines and explicitly submit confirmed items. After an uncertain result check the bill and inventory before retrying. The client does not replay writes. Local intercepted Chromium tests cover missing local tokens, CSRF bootstrap, multipart upload and denied or uncertain writes. Real cookie issuance, proxy forwarding, OCR and database effects still require isolated authenticated verification.

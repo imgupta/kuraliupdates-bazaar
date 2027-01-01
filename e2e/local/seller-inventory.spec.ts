@@ -265,9 +265,9 @@ for (const width of [320, 390]) test('100 products, edit and purchase bills at '
   await edit.scrollIntoViewIfNeeded();
   await page.screenshot({path:info.outputPath('returned.png')});
   // This isolated page has no real session. All API requests are intercepted above.
-  await page.evaluate(() => localStorage.setItem('kurali_auth_token', 'synthetic-local-fixture'));
+  expect(await page.evaluate(() => localStorage.getItem('kurali_auth_token'))).toBeNull();
   await page.route('**/sellers/me/commercial-terms', route => route.fulfill({json:{status:'AWAITING_ADMIN_CONFIGURATION'}}));
-  const bills = page.waitForResponse('**/sellers/me/purchase-invoices');
+  const bills = page.waitForResponse('**/sellers/me/purchase-invoices', {timeout: 4000});
   await page.getByRole('combobox',{name:'Products workspace'}).selectOption({label:'Purchase bills'});
   expect((await bills).ok()).toBe(true);
   await expect(page.getByText('Your commercial plan is awaiting admin setup.')).toBeVisible();
@@ -280,4 +280,77 @@ for (const width of [320, 390]) test('100 products, edit and purchase bills at '
   await page.getByRole('heading',{name:'Purchase bill to stock'}).evaluate(el=>el.scrollIntoView());
   await page.screenshot({path:info.outputPath('bills.png')});
   expect(writes).toEqual([]);
+});
+
+for (const status of [401,403,500,409]) test('purchase bill cookie flow and HTTP '+status,async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  const writes:string[]=[];
+  const reads=new Set<string>();
+  let confirmed=false;
+  let bootstrap=0;
+  await page.route('**/auth/csrf',route=>{
+    bootstrap++;
+    return route.fulfill({status:204,headers:{'Set-Cookie':'__Host-ku_csrf=synthetic; Path=/; Secure; SameSite=Lax'}});
+  });
+  await page.route(/\/sellers\/me\/(purchase-invoices|commercial-terms|commission-ledger|subscription-invoices)/,route=>{
+    const req=route.request();
+    const path=new URL(req.url()).pathname.split('/sellers/me/')[1];
+    const headers=req.headers();
+    expect(headers.authorization).toBeUndefined();
+    if(req.method()==='GET'){
+      reads.add(path);
+      if(path==='commercial-terms') return route.fulfill({json:{status:'AWAITING_ADMIN_CONFIGURATION'}});
+      if(path==='purchase-invoices/b1') return route.fulfill({json:{INVOICE_ID:'b1',items:[
+        {ITEM_ID:'i1',EXTRACTED_NAME:'Milk',EXTRACTED_QUANTITY:2,MRP:50,SELLER_PRICE:40,REVIEW_STATUS:confirmed?'CONFIRMED':'PENDING'},
+      ]}});
+      return route.fulfill({json:[]});
+    }
+    writes.push(req.method()+' '+path);
+    expect(headers['x-ku-csrf']).toBe('synthetic');
+    if(path==='purchase-invoices'){
+      expect(headers['content-type']).toMatch(/^multipart\/form-data; boundary=/);
+      expect(req.postDataBuffer()?.toString()).toContain('name="file"; filename="fixture.pdf"');
+      if(status===401||status===403) return route.fulfill({status,body:''});
+      return route.fulfill({json:{INVOICE_ID:'b1'}});
+    }
+    if(path==='purchase-invoices/b1/items/i1'){
+      expect(req.postDataJSON()).toEqual({quantity:2,mrp:50,sellerPrice:40});
+      if(status===500) return route.fulfill({status,body:''});
+      confirmed=true;
+      return route.fulfill({json:{}});
+    }
+    return route.fulfill({status:409,body:''});
+  });
+  await page.goto(fixture);
+  expect(await page.evaluate(()=>localStorage.getItem('kurali_auth_token'))).toBeNull();
+  await page.getByRole('combobox',{name:'Products workspace'}).selectOption({label:'Purchase bills'});
+  await expect(page.getByText('Your commercial plan is awaiting admin setup.')).toBeVisible();
+  expect(reads).toEqual(new Set(['purchase-invoices','commercial-terms','commission-ledger','subscription-invoices']));
+  await page.locator('#seller-purchase-bill-file').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n%%EOF')});
+  await page.getByRole('button',{name:'Upload and read bill'}).click();
+  const alert=page.getByRole('alert');
+  const expected=['POST purchase-invoices'];
+  if(status===401||status===403){
+    await expect(alert).toContainText(status===401?'session has expired':'not allowed');
+  }else{
+    const post=page.getByRole('button',{name:'Add confirmed products to inventory'});
+    await expect(post).toBeDisabled();
+    expect(writes).toEqual(expected);
+    await page.getByRole('button',{name:'Confirm item'}).click();
+    expected.push('PUT purchase-invoices/b1/items/i1');
+    if(status===500){
+      await expect(alert).toContainText('changes may not have been saved');
+      await expect(post).toBeDisabled();
+    }else{
+      await expect(post).toBeEnabled();
+      expect(writes).toEqual(expected);
+      await post.click();
+      expected.push('POST purchase-invoices/b1/post-to-inventory');
+      await expect(alert).toContainText('This bill has changed');
+      await expect(alert).toContainText('Do not submit');
+    }
+  }
+  expect(bootstrap).toBe(1);
+  expect(writes).toEqual(expected);
+  await expect(page.getByText(/added to inventory successfully/)).toHaveCount(0);
 });
