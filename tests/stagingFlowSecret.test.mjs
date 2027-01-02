@@ -34,26 +34,51 @@ for (const [name, text] of workflows) test(name + ' uses only the separate maske
     ...Object.fromEntries(['BUYER','SELLER','DELIVERY','PROVIDER','ADMIN'].map(role =>
       ['E2E_' + role + '_IDENTITY', 'test@example.invalid'])),
   };
-  function run(value, extra = {}) {
+  const originalIdentity = 'test@example.invalid';
+  function run(value, extra = {}, identity = originalIdentity, event = 'pull_request') {
     const events = [];
     const env = { E2E_STAGING_CONFIG_JSON: JSON.stringify({...config, ...extra}),
-      E2E_FLOW_AUTH_TOKEN: value, GITHUB_EVENT_NAME: 'pull_request',
+      E2E_FLOW_AUTH_TOKEN: value, E2E_STAGING_TEST_IDENTITY: identity,
+      GITHUB_EVENT_NAME: event, RUN_TRANSACTIONAL_FLOWS: 'true',
       E2E_API_BASE_URL: 'https://kuraliupdates-bazaar.onrender.com/api/v1', EXPECTED_STAGING_COMMIT: 'a'.repeat(40) };
-    runInNewContext(code, {URL, process:{env, exit(){throw Error('exit');}},
+    runInNewContext(code + '\nrecordFixture(config);', {URL, process:{env, exit(){throw Error('exit');}},
       console:{log:line=>events.push(line),error(){throw Error('error');}},
+      recordFixture:fixture=>events.push({fixture}),
       fs:{appendFileSync:(_,body)=>events.push(body)}}, {timeout:1000});
     return events;
   }
+  assert.match(step, /E2E_STAGING_TEST_IDENTITY: \$\{\{ secrets\.E2E_STAGING_TEST_IDENTITY \}\}/);
   const old = {E2E_FLOW_AUTH_TOKEN: token + '-retired'};
+  for (const badIdentity of ['', 'not-an-email', 'one@example.invalid\ntwo@example.invalid']) {
+    assert.throws(() => run(token, old, badIdentity), /Missing or invalid separate E2E_STAGING_TEST_IDENTITY/);
+  }
+  const replacement = 'replacement@example.invalid';
+  const mutationsOnly = ['oracle-staging-portal-handoff-concurrency.yml',
+    'oracle-staging-transaction-recovery.yml', 'phase1-staging-transactional-e2e.yml'].includes(name);
+  if (mutationsOnly) {
+    assert.throws(() => run(token, old, replacement, 'workflow_dispatch'), /not explicitly enabled|not explicitly confirmed|not explicitly authorized|not enabled|owner-approved secret/i);
+  } else {
+    const events = run(token, old, replacement, 'workflow_dispatch');
+    const fixture = events.at(-1).fixture;
+    for (const key of ['E2E_BUYER_IDENTITY', 'E2E_SELLER_IDENTITY', 'E2E_DELIVERY_IDENTITY',
+      'E2E_PROVIDER_IDENTITY', 'E2E_ADMIN_IDENTITY', 'E2E_FLOW_BUYER_EMAIL']) assert.equal(fixture[key], replacement);
+    assert.equal(fixture.E2E_TRANSACTIONAL_FLOWS_ENABLED, false);
+    assert.equal(fixture.E2E_OTP_EMAIL_SUPPRESSION_CONFIRMED, false);
+    if (exporting) {
+      const lines = events.at(-2).split('\n');
+      assert.ok(lines.includes('E2E_TRANSACTIONAL_FLOWS_ENABLED=false'));
+      assert.ok(lines.includes('E2E_OTP_EMAIL_SUPPRESSION_CONFIRMED=false'));
+    }
+  }
   for (const bad of [undefined, '', 'short', 'a'.repeat(64), token+'\n', 'REPLACE_WITH_RANDOM_64_HEX_CHARACTER_SHARED_FLOW_SECRET']) {
     assert.throws(()=>run(bad, old), /Missing or weak separate/);
   }
   for (const extra of [{},old]) {
     const events = run(token, extra);
     assert.ok(events.includes('::add-mask::'+token));
-    assert.ok(!events.join('').includes('-retired'));
+    assert.ok(!events.slice(0,-1).join('').includes('-retired'));
     if (exporting) {
-      const lines = events.at(-1).split('\n');
+      const lines = events.at(-2).split('\n');
       assert.deepEqual(lines.filter(line=>line.startsWith('E2E_FLOW_AUTH_TOKEN=')), ['E2E_FLOW_AUTH_TOKEN='+token]);
       if (name==='e2e-login.yml') {
         assert.ok(lines.includes('E2E_TRANSACTIONAL_FLOWS_ENABLED=false'));

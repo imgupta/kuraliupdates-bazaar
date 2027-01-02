@@ -115,6 +115,7 @@ jobs:
         shell: bash
         env:
           E2E_FLOW_AUTH_TOKEN: ${{ secrets.E2E_FLOW_AUTH_TOKEN }}
+          E2E_STAGING_TEST_IDENTITY: ${{ secrets.E2E_STAGING_TEST_IDENTITY }}
         run: |
           node --input-type=module <<'NODE'
           const stagingToken = process.env.E2E_FLOW_AUTH_TOKEN ?? '';
@@ -125,6 +126,23 @@ jobs:
           if (!raw?.trim()) throw new Error('Missing E2E_STAGING_CONFIG_JSON; no staging request was made.');
           let config;
           try { config = JSON.parse(raw); } catch { throw new Error('E2E_STAGING_CONFIG_JSON is not valid JSON.'); }
+          if (!config || typeof config !== 'object' || Array.isArray(config)) {
+            throw new Error('E2E_STAGING_CONFIG_JSON must be an object.');
+          }
+          const approvedIdentity = (process.env.E2E_STAGING_TEST_IDENTITY ?? '').trim().toLowerCase();
+          if (approvedIdentity.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(approvedIdentity)) {
+            throw new Error('Missing or invalid separate E2E_STAGING_TEST_IDENTITY secret.');
+          }
+          const fixtureIdentityKeys = ['E2E_BUYER_IDENTITY', 'E2E_SELLER_IDENTITY',
+            'E2E_DELIVERY_IDENTITY', 'E2E_PROVIDER_IDENTITY', 'E2E_ADMIN_IDENTITY', 'E2E_FLOW_BUYER_EMAIL'];
+          const fixtureIdentityMatches = fixtureIdentityKeys.every(key =>
+            String(config[key] ?? '').trim().toLowerCase() === approvedIdentity);
+          for (const key of fixtureIdentityKeys) config[key] = approvedIdentity;
+          // Previous account's mutable test opt-ins and OTP suppression are not transferable.
+          if (!fixtureIdentityMatches) {
+            config.E2E_TRANSACTIONAL_FLOWS_ENABLED = false;
+            config.E2E_OTP_EMAIL_SUPPRESSION_CONFIRMED = false;
+          }
           const api = new URL(process.env.E2E_API_BASE_URL);
           if (config.E2E_ENVIRONMENT !== 'staging' || api.protocol !== 'https:' ||
               api.hostname !== 'kuraliupdates-bazaar.onrender.com' || api.pathname !== '/api/v1') {

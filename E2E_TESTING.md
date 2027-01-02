@@ -44,9 +44,10 @@ mvn clean verify
 
 ## Authenticated staging tests
 
-Authenticated staging workflows require two GitHub Actions repository secrets.
+Authenticated staging workflows require three GitHub Actions repository secrets.
 
 - `E2E_STAGING_CONFIG_JSON` holds the staging target settings, allowlisted fixture identities, opt-ins and separate OTP capture configuration.
+- `E2E_STAGING_TEST_IDENTITY` is the founder-confirmed, existing allowlisted staging email. The workflows use this one identity for all five roles and the buyer email, without logging it. If it differs from the identities in the original JSON, all transactional and OTP opt-ins are disabled until the synthetic fixture configuration is explicitly aligned and verified. Fixture phone and profile IDs remain unchanged and must pass preflight.
 - `E2E_FLOW_AUTH_TOKEN` must match the staging Render variable of the same name exactly. Generate 32 random bytes and encode as hex. Workflows reject missing values, template placeholders, fewer than 32 printable non-space ASCII characters or fewer than eight distinct characters. They ignore any retired token inside JSON and mask the separate value before export or use. Rotate both sides together and verify the read-only preflight before transactional tests. The preflight first checks the configured flow gate using an empty request that cannot issue a session, then checks the existing allowlisted fixture identities and role-scoped sessions.
 
 The committed example is a template only; never put real tokens, passwords or personal test-user details in source control.
