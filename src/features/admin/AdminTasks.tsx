@@ -30,22 +30,14 @@ const press = focus + ' min-h-11 motion-safe:transition-colors hover:bg-indigo-5
 
 type Props = {
   active: AdminTask;
+  destination: React.RefObject<HTMLHeadingElement | null>;
   select: (task: AdminTask) => void;
   counts: Partial<Record<AdminTask, number>>;
   analytics: {totalGmv?: number; approvedStores?: number; activeDeliveryAgents?: number} | null;
 };
 
-export function AdminTasks({active, select, counts, analytics}: Props) {
+export function AdminTasks({active, select: open, destination, counts, analytics}: Props) {
   const menu = useRef<HTMLElement>(null);
-  const destination = useRef<HTMLHeadingElement>(null);
-  const open = (task: AdminTask) => {
-    select(task);
-    // Let the destination label and workspace update before moving focus.
-    requestAnimationFrame(() => {
-      destination.current?.focus({preventScroll:true});
-      destination.current?.scrollIntoView({block:'start'});
-    });
-  };
   const stats = [
     ['Total GMV', Number.isFinite(analytics?.totalGmv) ? formatINR(analytics?.totalGmv) : '—'],
     ['Approved stores', Number.isFinite(analytics?.approvedStores) ? analytics?.approvedStores : '—'],

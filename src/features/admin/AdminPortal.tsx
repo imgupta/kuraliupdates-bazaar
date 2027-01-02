@@ -64,6 +64,15 @@ const AdminDashboardContent: React.FC = () => {
   } = useApp();
 
   const [activeAdminTab, setActiveAdminTab] = useState<AdminTask>('trends');
+  const destination = React.useRef<HTMLHeadingElement>(null);
+  const open = (task: AdminTask) => {
+    setActiveAdminTab(task);
+    // Let the destination label and workspace update before moving focus.
+    requestAnimationFrame(() => {
+      destination.current?.focus({preventScroll:true});
+      destination.current?.scrollIntoView({block:'start'});
+    });
+  };
   const [buyers, setBuyers] = useState<any[]>([]);
   const [adminAccounts, setAdminAccounts] = useState<any[]>([]);
   const [buyersLoading, setBuyersLoading] = useState(false);
@@ -185,7 +194,7 @@ const AdminDashboardContent: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-16">
-      <AdminTasks active={activeAdminTab} select={setActiveAdminTab} analytics={adminAnalytics}
+      <AdminTasks active={activeAdminTab} select={open} destination={destination} analytics={adminAnalytics}
         counts={{ approvals: pendingSellerApplications.length, orders: adminOrders.length,
           stores: adminSellers.filter(s => String(s.status).toLowerCase() === 'approved').length,
           buyers: buyers.length, fleet: adminDeliveryAgents.length, accounts: adminAccounts.length,
@@ -248,7 +257,7 @@ const AdminDashboardContent: React.FC = () => {
       )}
       {activeAdminTab === 'registration-otp-config' && <SellerRegistrationOtpConfig />}
       {activeAdminTab === 'india-compliance' && <IndiaComplianceSettings />}
-      {activeAdminTab === 'seller-payment-review' && <AdminSellerPaymentReview />}
+      {activeAdminTab === 'seller-payment-review' && <AdminSellerPaymentReview onOpenDisputes={() => open('complaints')} />}
       {activeAdminTab === 'seller-area-config' && (
         <div className="space-y-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

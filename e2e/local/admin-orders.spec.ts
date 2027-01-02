@@ -391,3 +391,49 @@ test('Review queue stays actionable when overview metrics are unavailable', asyn
   await expect(page.getByRole('heading',{name:'Approvals',exact:true})).toBeFocused();
 });
 });
+
+test.describe('Disputes from payment review', () => {
+  test.use({hasTouch:true});
+  for (const width of [320,1280]) test('one complaint queue at '+width, async ({page},info) => {
+    await page.setViewportSize({width,height:844});
+    const calls:string[] = [];
+    await page.route('**/admin/payment-destinations**', async route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const part = url.pathname.split('/payment-destinations')[1];
+      calls.push(request.method()+' '+part+url.search);
+      if (request.method() !== 'GET') return route.abort();
+      const seller = {sellerId:'S', storeName:'Shop'};
+      if (!part) return route.fulfill({json:[{...seller,destinationId:'D',verificationStatus:'VERIFIED',active:1}]});
+      if (part==='/cod-settings') return route.fulfill({json:[{...seller,codEnabled:1}]});
+      if (part==='/order-issues') return route.fulfill({json:[{
+        issueId:'ISSUE-1',orderId:'ORDER-1',sellerId:'S',status:'OPEN',description:'Synthetic complaint'
+      }]});
+      return route.fulfill({json:part.endsWith('history') ? [] : {threshold:7}});
+    });
+    await page.goto('/admin');
+    await page.getByText('Finance & Seller Management',{exact:true}).click();
+    await page.getByRole('button',{name:/Seller payment methods & UPI/}).click();
+    await expect(page.getByRole('button',{name:/COD enabled/})).toBeEnabled();
+    await expect(page.getByRole('button',{name:'Deactivate UPI'})).toBeEnabled();
+    await page.screenshot({path:info.outputPath('payments.png'),fullPage:true});
+    expect(calls).toEqual(['GET ?status=ALL','GET /cod-settings']);
+    const link=page.getByRole('button',{name:'Open disputes'});
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    if(width===320) await link.tap();
+    else await link.press('Enter');
+    await expect(page.getByRole('heading',{name:'Disputes',exact:true})).toBeFocused();
+    await expect(page.getByRole('spinbutton',{name:/Maximum unresolved complaints/})).toHaveValue('7');
+    const article=page.getByRole('article').filter({hasText:'ISSUE-1'});
+    await expect(article.getByRole('button',{name:'Resolve'})).toBeEnabled();
+    await expect(article.getByRole('button',{name:'Mark in review'})).toBeEnabled();
+    await expect(article.getByRole('button',{name:'Close'})).toBeEnabled();
+    const reads=()=>calls.filter(c=>c.includes('/order-issues'));
+    expect(reads()).toEqual(['GET /order-issues?status=ALL']);
+    await page.getByRole('combobox',{name:'Status'}).selectOption('OPEN');
+    await expect(article).toBeVisible();
+    expect(reads()).toEqual(['GET /order-issues?status=ALL','GET /order-issues?status=OPEN']);
+    expect(calls.every(call=>call.startsWith('GET '))).toBeTruthy();
+    await page.screenshot({path:info.outputPath('disputes.png'),fullPage:true});
+  });
+});

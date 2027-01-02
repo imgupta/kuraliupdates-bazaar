@@ -89,6 +89,8 @@ The founder’s launch direction is to simplify the five existing web portals fo
 
 On `/admin`, Trends remains the default. The review queue opens approvals, disputes or seller documents directly. Orders & delivery includes fleet and Daily Help services. Finance & Seller Management includes billing, UPI verification, delivery pricing, seller records and onboarding. People contains buyers, stores, helpers and the ID directory. Settings contains access, policy, registration, compliance and diagnostics. All tasks returns focus to navigation. Back to overview restores Trends. Counts describe loaded records. An absent badge does not certify an empty queue. Missing overview metrics display a dash.
 
+Seller payment methods loads COD settings and UPI destinations only. **Open disputes** moves focus to the same complaint workspace as the review queue. That workspace owns issue filtering, review, resolution, closure, SLA details and seller suspension policy. Opening it does not submit a payment or complaint decision.
+
 After role and MFA checks, **Finance & Seller Management** loads **Seller billing & prepaid verification** and **Merchant onboarding CRM** independently on first selection. Each section announces loading. A failed import leaves navigation available. **Reload portal** reloads the page, then the admin can reopen the section. No financial request is retried by the loader.
 
 Local production build comparison against #529 `38789ef9` using synthetic Chromium sessions. Sizes sum requested JS assets, including shared modules, with Node gzip per file. They exclude CSS, HTML and API responses.
