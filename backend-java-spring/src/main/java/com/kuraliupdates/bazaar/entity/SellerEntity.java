@@ -28,7 +28,7 @@ public class SellerEntity {
     @Column(name = "LOCATION_VERIFIED", nullable = false) @Builder.Default @io.swagger.v3.oas.annotations.media.Schema(description = "location verified in the seller response") private Boolean locationVerified = false;
     @Column(name = "RATING", precision = 3, scale = 2) @io.swagger.v3.oas.annotations.media.Schema(description = "rating in the seller response") private BigDecimal rating;
     @Column(name = "REVIEW_COUNT") @io.swagger.v3.oas.annotations.media.Schema(description = "review count in the seller response") private Integer reviewCount;
-    @Column(name = "STATUS", length = 20) @io.swagger.v3.oas.annotations.media.Schema(description = "Current status in the seller response") private String status;
+    @Column(name = "STATUS", nullable = false, length = 20) @io.swagger.v3.oas.annotations.media.Schema(description = "Current status in the seller response") private String status;
     @Column(name = "STORE_OPEN", nullable = false) @Builder.Default @io.swagger.v3.oas.annotations.media.Schema(description = "store open in the seller response") private Boolean storeOpen = true;
     @Column(name = "COMPLAINT_SUSPENDED", nullable = false) @Builder.Default @io.swagger.v3.oas.annotations.media.Schema(description = "complaint suspended in the seller response") private Boolean complaintSuspended = false;
     @Column(name = "COMPLAINT_SUSPENDED_AT") @io.swagger.v3.oas.annotations.media.Schema(description = "complaint suspended at in the seller response") private LocalDateTime complaintSuspendedAt;
@@ -48,8 +48,8 @@ public class SellerEntity {
     @Column(name = "STREET_LOCALITY", length = 255) @io.swagger.v3.oas.annotations.media.Schema(description = "street locality in the seller response") private String streetLocality;
     @Column(name = "PIN_CODE", length = 6) @io.swagger.v3.oas.annotations.media.Schema(description = "pin code in the seller response") private String pinCode;
     @Column(name = "LANDMARK", length = 255) @io.swagger.v3.oas.annotations.media.Schema(description = "landmark in the seller response") private String landmark;
-    @Column(name = "GST_VERIFICATION_STATUS", length = 20) @io.swagger.v3.oas.annotations.media.Schema(description = "gst verification status in the seller response") private String gstVerificationStatus;
-    @Column(name = "FSSAI_VERIFICATION_STATUS", length = 20) @io.swagger.v3.oas.annotations.media.Schema(description = "fssai verification status in the seller response") private String fssaiVerificationStatus;
+    @Column(name = "GST_VERIFICATION_STATUS", nullable = false, length = 20) @io.swagger.v3.oas.annotations.media.Schema(description = "gst verification status in the seller response") private String gstVerificationStatus;
+    @Column(name = "FSSAI_VERIFICATION_STATUS", nullable = false, length = 20) @io.swagger.v3.oas.annotations.media.Schema(description = "fssai verification status in the seller response") private String fssaiVerificationStatus;
     @Column(name = "FSSAI_LICENSE_TYPE", length = 40) @io.swagger.v3.oas.annotations.media.Schema(description = "fssai license type in the seller response") private String fssaiLicenseType;
     @Column(name = "FSSAI_EXPIRY_DATE") @io.swagger.v3.oas.annotations.media.Schema(description = "fssai expiry date in the seller response") private java.time.LocalDate fssaiExpiryDate;
     @Column(name = "OPENING_TIME", length = 5) @io.swagger.v3.oas.annotations.media.Schema(description = "opening time in the seller response") private String openingTime;

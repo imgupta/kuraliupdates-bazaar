@@ -24,7 +24,8 @@ public class ProductEntity {
     @Column(name = "ADDITIONAL_DISCOUNT_PCT", precision = 5, scale = 2) private BigDecimal additionalDiscountPercent;
     @Column(name = "HSN_CODE", length = 16) private String hsnCode;
     @Column(name = "TAX_CATEGORY_CODE", length = 40) private String taxCategoryCode;
-    @Column(name = "TAX_PRICE_MODE", length = 16) private String taxPriceMode;
+    @Column(name = "TAX_PRICE_MODE", nullable = false, length = 16)
+    @Builder.Default private String taxPriceMode = "UNCONFIGURED";
 
     @Column(name = "EFFECTIVE_PRICE", insertable = false, updatable = false, precision = 10, scale = 2)
     private BigDecimal effectivePrice;

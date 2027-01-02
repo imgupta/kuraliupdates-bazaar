@@ -106,7 +106,7 @@ public class SellerService {
     @Transactional
     public ProductResponse addProduct(String token, SellerProductRequest request) {
         SellerEntity seller = requireApprovedSeller(token);
-        validatePrice(request);
+        validateProduct(request);
         LocalDateTime now = LocalDateTime.now();
         ProductEntity product = ProductEntity.builder()
                 .productId("prod-" + UUID.randomUUID().toString().substring(0, 8))
@@ -117,6 +117,7 @@ public class SellerService {
                 .imageUrl(Strings.trim(request.imageUrl()))
                 .mrp(request.mrp())
                 .sellerPrice(request.sellerPrice())
+                .taxPriceMode("UNCONFIGURED")
                 .additionalDiscountPercent(defaultDiscount(request.additionalDiscountPercent()))
                 .stock(request.stock() == null ? 0 : request.stock())
                 .unit(blankOr(request.unit(), "1 pc"))
@@ -131,7 +132,7 @@ public class SellerService {
     @Transactional
     public ProductResponse updateProduct(String token, String productId, SellerProductRequest request) {
         SellerEntity seller = requireApprovedSeller(token);
-        validatePrice(request);
+        validateProduct(request);
         ProductEntity product = productRepository.findById(productId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Product not found"));
         ensureOwnership(product, seller);
@@ -359,13 +360,41 @@ public class SellerService {
         }
     }
 
-    private void validatePrice(SellerProductRequest request) {
+    private void validateProduct(SellerProductRequest request) {
+        // Match the effective Oracle column bounds, including internal DTO callers.
+        validateText("Product title", Strings.trim(request.title()), 255, true);
+        validateText("Product category", Strings.trim(request.category()), 100, true);
+        validateText("Product image URL", Strings.trim(request.imageUrl()), 500, false);
+        validateText("Product unit", blankOr(request.unit(), "1 pc"), 50, false);
+        validateText("Combined product tags", request.tags() == null ? null : String.join(",", request.tags()), 500, false);
+        validateDecimal("MRP", request.mrp(), new BigDecimal("99999999.99"), false);
+        validateDecimal("Seller price", request.sellerPrice(), new BigDecimal("99999999.99"), false);
+        validateDecimal("Additional discount", defaultDiscount(request.additionalDiscountPercent()), BigDecimal.valueOf(100), true);
+        if (request.stock() != null && request.stock() < 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Stock must not be negative");
+        }
+
         if (request.sellerPrice().compareTo(request.mrp()) > 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Seller price cannot be higher than MRP");
         }
-        BigDecimal discount = defaultDiscount(request.additionalDiscountPercent());
-        if (discount.compareTo(BigDecimal.valueOf(100)) > 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Additional discount cannot exceed 100%");
+    }
+
+    private void validateText(String label, String value, int maximum, boolean required) {
+        if (required && (value == null || value.isBlank())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, label + " is required");
+        }
+        if (value != null && value.length() > maximum) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, label + " cannot exceed " + maximum + " characters");
+        }
+    }
+
+    private void validateDecimal(String label, BigDecimal value, BigDecimal maximum, boolean zeroAllowed) {
+        BigDecimal minimum = zeroAllowed ? BigDecimal.ZERO : new BigDecimal("0.01");
+        if (value == null || value.compareTo(minimum) < 0 || value.compareTo(maximum) > 0
+                || value.stripTrailingZeros().scale() > 2) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    label + " must be between " + minimum.toPlainString() + " and " + maximum.toPlainString()
+                            + " with at most two decimal places");
         }
     }
 

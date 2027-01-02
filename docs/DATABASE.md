@@ -433,3 +433,26 @@ The acceptance gate is evaluated only for PLACED → ACCEPTED_BY_SELLER. WARN_ON
 Seller row locking serializes acceptance checks with verified top-up allocation and invoice allocation. Top-up credits remain unavailable until admin verification. New commercial statements use the seller's configured due-days value; existing issued invoice due dates and financial rows are not rewritten.
 
 **Migration safety:** V76 is additive. It does not reset Oracle, rewrite historical orders, activate tax/fee rules, change seller-direct buyer payment, or execute a migration in staging/production. File presence is not proof of application; rehearse the complete migration chain in an isolated Oracle schema before requesting staging approval.
+
+### JPA mapping and persistence-boundary alignment
+
+Flyway remains authoritative and Hibernate schema generation remains disabled.
+The seller product creation path supplies the existing V67
+`PRODUCTS.TAX_PRICE_MODE` default `UNCONFIGURED` explicitly; a null value sent by
+Hibernate does not acquire Oracle's column default. Existing product tax
+classification and HSN/category metadata are not changed by product edits.
+The product entity also defaults both its Lombok builder and normal constructor
+to the same unconfigured state, which does not imply GST approval or a zero tax
+rate.
+
+Seller product writes validate the persisted, trimmed title (255), category
+(100), image URL (500), unit (50), joined tags (500), monetary precision
+(`NUMBER(10,2)`), and existing discount bounds before repository writes,
+including service calls outside the HTTP controller. Registration verifies a
+trimmed full name of at most 150 characters and a role-specific ward number
+(seller 40, delivery/Daily Help 30) before OTP verification or persistence.
+The JPA metadata reflects existing NOT NULL product tax mode, seller status and
+GST/FSSAI verification statuses, account status, and rider name/phone lengths.
+No DDL or historical migration changes are needed. Oracle character-length
+semantics, metadata and full independently isolated Oracle/JPA write/read
+validation remain deployment verification requirements.

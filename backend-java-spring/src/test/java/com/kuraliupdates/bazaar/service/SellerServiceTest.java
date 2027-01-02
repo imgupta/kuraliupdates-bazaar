@@ -374,7 +374,8 @@ class SellerServiceTest {
         SellerEntity seller = approvedSeller("SELLER-1");
         ProductEntity product = ProductEntity.builder().productId("P-OWN").seller(seller)
                 .title("Old title").category("GROCERY")
-                .mrp(BigDecimal.valueOf(100)).sellerPrice(BigDecimal.valueOf(90)).stock(2).build();
+                .mrp(BigDecimal.valueOf(100)).sellerPrice(BigDecimal.valueOf(90)).stock(2)
+                .taxPriceMode("EXCLUSIVE").hsnCode("1234").taxCategoryCode("FIXTURE").build();
         stubSeller(seller);
         when(productRepository.findById("P-OWN")).thenReturn(Optional.of(product));
         when(productRepository.save(any(ProductEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -383,6 +384,9 @@ class SellerServiceTest {
 
         assertEquals("Updated product", updated.title());
         assertEquals(7, product.getStock());
+        assertEquals("EXCLUSIVE", product.getTaxPriceMode());
+        assertEquals("1234", product.getHsnCode());
+        assertEquals("FIXTURE", product.getTaxCategoryCode());
         verify(productRepository).save(product);
     }
 
@@ -436,6 +440,58 @@ class SellerServiceTest {
         assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
         verify(sellerRepository, never()).save(any());
         verifyNoInteractions(jdbcTemplate);
+    }
+
+    @Test
+    void sellerCreatesProductWithNonNullUnconfiguredTaxAndExactOracleBoundaries() {
+        stubSeller(approvedSeller("SELLER-1"));
+        when(productRepository.save(any(ProductEntity.class))).thenAnswer(invocation -> {
+            ProductEntity product = invocation.getArgument(0);
+            assertEquals("UNCONFIGURED", product.getTaxPriceMode());
+            assertEquals(255, product.getTitle().length());
+            assertEquals(100, product.getCategory().length());
+            assertEquals(500, product.getImageUrl().length());
+            assertEquals(50, product.getUnit().length());
+            assertEquals(500, product.getTags().length());
+            assertEquals(0, new BigDecimal("99999999.99").compareTo(product.getMrp()));
+            return product;
+        });
+        var request = boundedProduct(" " + "T".repeat(255) + " ", "C".repeat(100),
+                "I".repeat(500), "U".repeat(50),
+                List.of("a".repeat(249), "b".repeat(250)), "99999999.990", "99999999.99", "100.00");
+        assertEquals("T".repeat(255), sellerService.addProduct(TOKEN, request).title());
+        assertEquals("UNCONFIGURED", ProductEntity.builder().build().getTaxPriceMode());
+        assertEquals("UNCONFIGURED", new ProductEntity().getTaxPriceMode());
+    }
+
+    @Test
+    void sellerRejectsProductFieldsBeyondOracleBoundsBeforeSaving() {
+        stubSeller(approvedSeller("SELLER-1"));
+        List<SellerProductRequest> invalid = List.of(
+                boundedProduct("x".repeat(256), "C", null, null, null, "100", "99", "0"),
+                boundedProduct("T", "x".repeat(101), null, null, null, "100", "99", "0"),
+                boundedProduct("T", "C", "x".repeat(501), null, null, "100", "99", "0"),
+                boundedProduct("T", "C", null, "x".repeat(51), null, "100", "99", "0"),
+                boundedProduct("T", "C", null, null, List.of("x".repeat(250), "x".repeat(250)), "100", "99", "0"),
+                boundedProduct("T", "C", null, null, null, "100000000", "99", "0"),
+                boundedProduct("T", "C", null, null, null, "100", "100000000", "0"),
+                boundedProduct("T", "C", null, null, null, "100.001", "99", "0"),
+                boundedProduct("T", "C", null, null, null, "100", "99.001", "0"),
+                boundedProduct("T", "C", null, null, null, "100", "99", "0.001"),
+                boundedProduct("T", "C", null, null, null, "100", "99", "100.01"));
+        for (var request : invalid) {
+            assertEquals(HttpStatus.BAD_REQUEST,
+                    assertThrows(ApiException.class, () -> sellerService.addProduct(TOKEN, request)).getStatus());
+            assertEquals(HttpStatus.BAD_REQUEST,
+                    assertThrows(ApiException.class, () -> sellerService.updateProduct(TOKEN, "P-OWN", request)).getStatus());
+        }
+        verifyNoInteractions(productRepository);
+    }
+
+    private SellerProductRequest boundedProduct(String title, String category, String image, String unit,
+                                                 List<String> tags, String mrp, String price, String discount) {
+        return new SellerProductRequest(title, category, "description", image, new BigDecimal(mrp),
+                new BigDecimal(price), new BigDecimal(discount), 7, unit, tags, false);
     }
 
     private SellerProductRequest productRequest() {
