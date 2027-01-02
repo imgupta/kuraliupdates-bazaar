@@ -63,3 +63,35 @@ for (const [name, text] of workflows) test(name + ' uses only the separate maske
     } else assert.match(step, /'X-E2E-Flow-Token': (sharedToken|flowToken)/);
   }
 });
+
+test('preflight distinguishes the flow gate from fixture identity checks without a session', async () => {
+  const source = workflows.find(([name]) => name === 'staging-role-fixture-preflight.yml')[1];
+  const start = source.indexOf('async function verifyFlowGate()');
+  const end = source.indexOf("const runId = 'E2E-PREFLIGHT-'", start);
+  assert.ok(start > 0 && end > start);
+  assert.ok(source.indexOf('await verifyFlowGate();') < source.indexOf('sessionRequestsStarted += 1;'));
+  const code = source.slice(start, end) + '\nverifyFlowGate()';
+  const token = 'synthetic-only-0123456789abcdef-0123456789';
+  const base = 'https://kuraliupdates-bazaar.onrender.com/api/v1';
+  async function probe(status, message) {
+    const requests = [];
+    const promise = runInNewContext(code, {
+      apiBase: base, sharedToken: token, AbortSignal, console: { log() {} },
+      fetch: async (url, options) => {
+        requests.push({ url, options });
+        return { status, json: async () => ({ message }) };
+      },
+    });
+    try { await promise; } finally {
+      assert.equal(requests.length, 1);
+      assert.equal(requests[0].url, base + '/e2e/auth/token');
+      assert.equal(requests[0].options.body, '{}');
+      assert.equal(requests[0].options.headers['X-E2E-Flow-Token'], token);
+      assert.ok(!Object.hasOwn(requests[0].options.headers, 'X-E2E-Run-Id'));
+    }
+  }
+  await probe(400, 'A test identity and role are required');
+  await assert.rejects(probe(404, 'Not found'), /before identity validation/);
+  await assert.rejects(probe(400, 'Wrong contract'), /Unexpected staging flow-auth/);
+  await assert.rejects(probe(200, 'Wrong contract'), /Unexpected staging flow-auth/);
+});

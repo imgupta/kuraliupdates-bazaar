@@ -157,6 +157,26 @@ jobs:
             throw new Error('Staging API did not become live within 6 minutes; last probe: ' + lastStatus);
           }
 
+          // The controller validates its staging/flow secret before the request body.
+          // An empty object therefore checks the gate without creating a session.
+          async function verifyFlowGate() {
+            const response = await fetch(apiBase + '/e2e/auth/token', {
+              method: 'POST',
+              headers: { 'X-E2E-Flow-Token': sharedToken, 'Content-Type': 'application/json',
+                'Cache-Control': 'no-store', 'Accept': 'application/json' },
+              body: '{}',
+              signal: AbortSignal.timeout(60000)
+            });
+            if (response.status === 404) {
+              throw new Error('Staging flow-auth gate rejected the request before identity validation; verify deployment mode and matching secret.');
+            }
+            const body = response.status === 400 ? await response.json().catch(() => null) : null;
+            if (response.status !== 400 || body?.message !== 'A test identity and role are required') {
+              throw new Error('Unexpected staging flow-auth gate response: HTTP ' + response.status);
+            }
+            console.log('PASS: staging flow-auth gate accepted the separate secret; no session was created.');
+          }
+
           const runId = 'E2E-PREFLIGHT-' + randomUUID();
           console.log('Starting non-transactional staging role preflight.');
           const tokens = {};
@@ -167,6 +187,7 @@ jobs:
             // Render's free instance can cold-start for ~2 minutes. Never send
             // role-token requests until the deployed API has completed startup.
             await waitForApiLiveness();
+            await verifyFlowGate();
             for (const [role, identityKey, expectedRole] of expected) {
               const mismatchCountBeforeRole = mismatches.length;
               const identity = required(identityKey);
