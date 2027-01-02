@@ -11,7 +11,7 @@
 3. JPA annotations are not a complete Oracle schema definition. SQL migrations may create tables/columns not represented by entities; JDBC SQL may access tables without JPA entities.
 4. A migration may use conditional DDL or dynamic SQL. Review the complete SQL/Java migration before asserting final column types, defaults, indexes, constraints or FK behavior.
 5. NULL on historical financial/refund data can mean unknown/not recorded; do not normalize it to zero without explicit migration semantics.
-6. Do not run destructive V13 against an unverified database. It is a one-time staging/test-data reset, not a schema repair.
+6. V13 is absent from the active chain. Do not restore or execute a historical reset. It was a one-time staging/test-data reset, not a schema repair.
 
 ## Source entity inventory
 
@@ -43,14 +43,10 @@ The repository also contains financial, billing, refund, privacy, audit and onbo
 
 ## Migration inventory and chronology
 
-The current `main` source baseline (6 December 2026) contains 64 migration source files: 52 SQL resource migrations and 12 Java migrations, through V76. The exact paths are listed in the source refresh section below. This is a repository inventory, not proof of which versions have been applied in Oracle.
-`backend-java-spring/src/main/resources/db/migration/`.
+At main `3772bde4` the active Flyway roots under `backend-java-spring/src/main/` contain 54 SQL migrations in `resources/db/migration` and 14 Java migrations in `java/db/migration`. The 68 files through V78 describe source only. See [fresh bootstrap evidence](FRESH-ORACLE-SCHEMA-BOOTSTRAP.md) before interpreting a failed startup.
 
-Important source milestones in the files actually present in the current tree (Java migration versions are summarized in the Java migration catalogue below):
-- V5: application schema rebuild baseline.
-- V10–V12: Daily Help slots/workflow extensions and saved-address restoration.
-- V13: destructive staging/test-data reset; never treat as a routine migration.
-- V14: seller compliance/document support.
+- V1 creates the fresh Oracle foundation, including PRODUCTS and SELLERS. V5 and V10–V13 are absent from these roots.
+- V14 creates NEGOTIATION_CHATS and CHAT_MESSAGES. Seller compliance and documents begin at V22.1.
 - V22_1–V30: seller compliance/service-area/registration-draft/quarantine/onboarding-lead/OTP configuration evolution.
 - V36: serialized E2E cleanup transactions.
 - V37–V38: shared seller applications and linking seller users to applications.
@@ -243,7 +239,6 @@ This register was compiled from the SQL migration source files. Each row lists e
 ### Migration source coverage and baseline limitations
 - SQL source files in the PR3 branch cover V22_1, V23–V40, V42–V46 and V49–V69. V14–V22, V41, V47 and V48 are Java migration classes under src/main/java/db/migration, not SQL resource files.
 - V5 and V10–V13 were not found as SQL or Java migration files in the current recursive source tree. Do not invent DDL or describe V13 as an executable migration based on old documentation. Confirm any historical baseline or out-of-tree migration artifact through release records and the target environment's flyway_schema_history.
-- V13 is a destructive staging/test-data reset; inspect its actual Java implementation and verify target DB identity before any execution.
 - V67–V69 source presence does not prove application to staging or production. PR3 adds no Oracle execution or migration verification.
 
 ## PR3 financial configuration and billing additions (source only)
@@ -312,13 +307,12 @@ See [Clean-start simplification plan](CLEAN-START-SIMPLIFICATION-PLAN.md) for th
 
 ---
 
-## Source refresh: complete migration and persistence inventory (6 December 2026)
+## Migration and persistence inventory
 
-**Verified source baseline:** `main` `54f1759003ffefe81627e7da8193e73dbf3d4d7c`. The recursive repository tree contains 59 Flyway migration source files through V71: 47 SQL resource migrations and 12 Java migrations. This is a source-file count only, not a statement that all versions have run in Oracle.
-
-### Complete migration filename inventory
+### Complete migration filename inventory at main `3772bde4`
 
 ```text
+V1__fresh_oracle_foundation.sql
 V14__NegotiationChatSchema.java
 V15__E2eRunScopedCleanup.java
 V16__Link_role_profiles_to_users.java
@@ -382,6 +376,10 @@ V72__seller_delivery_liability_and_rider_payout_ledgers.sql
 V73__route_level_delivery_payout_ledger.sql
 V74__seller_delivery_billing_line_types.sql
 V75__seller_fault_cancellation_rider_only_liability.sql
+V76__seller_credit_policy_and_enforcement.sql
+V76_1__Backfill_verified_role_profile_owners.java
+V77__Require_immutable_role_profile_ownership.java
+V78__Backfill_canonical_buyer_addresses.sql
 ```
 
 ### Current persistence domains and source ownership

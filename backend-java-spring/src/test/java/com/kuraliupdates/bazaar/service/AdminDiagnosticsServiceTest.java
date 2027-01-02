@@ -1,6 +1,9 @@
 package com.kuraliupdates.bazaar.service;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataAccessResourceFailureException;
+
+
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -21,12 +24,21 @@ class AdminDiagnosticsServiceTest {
     @Mock private JdbcTemplate jdbc;
     @InjectMocks private AdminDiagnosticsService service;
 
+    @org.junit.jupiter.api.AfterEach
+    void onlyReads() {
+        for (var invocation : mockingDetails(jdbc).getInvocations()) {
+            assertTrue(List.of("queryForObject", "queryForList").contains(invocation.getMethod().getName()));
+            assertTrue(invocation.getArgument(0, String.class).stripLeading().startsWith("SELECT "));
+        }
+    }
+
     @Test
     void reportsDatabaseIdentityCountsAndMigrationHistoryWithoutChangingData() {
         Timestamp installedOn = Timestamp.from(Instant.parse("2026-12-01T10:15:30Z"));
         when(jdbc.queryForObject(contains("CURRENT_SCHEMA"), eq(String.class))).thenReturn("KU");
         when(jdbc.queryForObject(contains("LOWER(EMAIL)"), eq(Long.class), any(Object[].class))).thenReturn(1L);
         when(jdbc.queryForObject(startsWith("SELECT COUNT(*) FROM "), eq(Long.class))).thenReturn(12L);
+        when(jdbc.queryForList(contains("USER_TABLES"), eq(String.class))).thenReturn(List.of("FLYWAY_SCHEMA_HISTORY"));
         when(jdbc.queryForList(contains("FLYWAY_SCHEMA_HISTORY"))).thenReturn(List.of(
                 Map.of("VERSION", "66", "DESCRIPTION", "billing", "SUCCESS", true, "INSTALLED_ON", installedOn)));
         when(jdbc.queryForList(contains("VERSION = '13'"), eq(Boolean.class))).thenReturn(List.of(true));
@@ -39,6 +51,9 @@ class AdminDiagnosticsServiceTest {
         assertEquals("OK", ((Map<?, ?>) ((Map<?, ?>) result.get("tableCounts")).get("users")).get("status"));
         assertEquals("SUCCESS", ((Map<?, ?>) result.get("migrations")).get("v13Status"));
         Map<?, ?> migration = (Map<?, ?>) ((List<?>) ((Map<?, ?>) result.get("migrations")).get("latest")).get(0);
+        assertEquals(12L, ((Map<?, ?>) ((Map<?, ?>) result.get("tableCounts")).get("users")).get("count"));
+        assertEquals("billing", migration.get("description"));
+        assertEquals(true, migration.get("success"));
         assertEquals("66", migration.get("version"));
         assertEquals(installedOn.toInstant().toString(), migration.get("installedOn"));
         assertEquals(true, result.get("readOnly"));
@@ -49,12 +64,15 @@ class AdminDiagnosticsServiceTest {
     @Test
     void degradesGracefullyWhenDatabaseAndMigrationHistoryAreUnavailable() {
         when(jdbc.queryForObject(contains("CURRENT_SCHEMA"), eq(String.class)))
-                .thenThrow(new IllegalStateException("database unavailable"));
+                .thenThrow(new DataAccessResourceFailureException("database unavailable"));
+        when(jdbc.queryForList(contains("USER_TABLES"), eq(String.class))).thenReturn(List.of("FLYWAY_SCHEMA_HISTORY"));
         when(jdbc.queryForList(contains("FLYWAY_SCHEMA_HISTORY")))
-                .thenThrow(new IllegalStateException("history unavailable"));
+                .thenThrow(new DataAccessResourceFailureException("history unavailable"));
 
         Map<String, Object> result = service.getDiagnostics(null);
 
+        assertEquals("READ_FAILED", ((Map<?, ?>) result.get("migrations")).get("historyReason"));
+        assertFalse(result.toString().contains("unavailable"));
         assertEquals("DEGRADED", ((Map<?, ?>) result.get("database")).get("status"));
         assertEquals("UNKNOWN", ((Map<?, ?>) result.get("identityCheck")).get("currentAdminAccountPresent"));
         assertEquals("ERROR", ((Map<?, ?>) result.get("migrations")).get("historyStatus"));
@@ -66,7 +84,8 @@ class AdminDiagnosticsServiceTest {
     void recordsIndividualTableCountFailuresWithoutFailingWholeDiagnosticResponse() {
         when(jdbc.queryForObject(contains("CURRENT_SCHEMA"), eq(String.class))).thenReturn("KU");
         when(jdbc.queryForObject(startsWith("SELECT COUNT(*) FROM "), eq(Long.class)))
-                .thenThrow(new IllegalStateException("table unavailable"));
+                .thenThrow(new DataAccessResourceFailureException("table unavailable"));
+        when(jdbc.queryForList(contains("USER_TABLES"), eq(String.class))).thenReturn(List.of("FLYWAY_SCHEMA_HISTORY"));
         when(jdbc.queryForList(contains("FLYWAY_SCHEMA_HISTORY"))).thenReturn(List.of());
         when(jdbc.queryForList(contains("VERSION = '13'"), eq(Boolean.class))).thenReturn(List.of());
 
@@ -74,6 +93,8 @@ class AdminDiagnosticsServiceTest {
 
         Map<?, ?> counts = (Map<?, ?>) result.get("tableCounts");
         assertEquals("ERROR", ((Map<?, ?>) counts.get("users")).get("status"));
+        assertNull(((Map<?, ?>) counts.get("users")).get("count"));
+        assertEquals(counts.size(), ((List<?>) result.get("tableCountErrors")).size());
         assertTrue(((List<?>) result.get("tableCountErrors")).contains("users"));
         assertEquals("NOT_FOUND", ((Map<?, ?>) result.get("migrations")).get("v13Status"));
     }

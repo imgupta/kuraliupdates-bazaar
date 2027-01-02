@@ -60,6 +60,7 @@ public final class ApiResponseSchemas {
     @Schema(name = "DiagnosticMigrations", description = "Recent Flyway history and version 13 status.")
     public static class DiagnosticMigrations {
         @Schema(description = "OK or ERROR") public String historyStatus;
+        @Schema(description = "On error only: NOT_FOUND, SCHEMA_MISMATCH, AMBIGUOUS or READ_FAILED") public String historyReason;
         @Schema(description = "At most ten most recently installed migrations; empty if history is unavailable") public List<DiagnosticMigrationRow> latest;
         @Schema(description = "SUCCESS, FAILED, NOT_FOUND or UNKNOWN") public String v13Status;
     }

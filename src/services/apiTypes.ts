@@ -289,6 +289,7 @@ export interface AdminDiagnosticsResponse {
   tableCountErrors: string[];
   migrations: {
     historyStatus: 'OK' | 'ERROR';
+    historyReason?: 'NOT_FOUND' | 'SCHEMA_MISMATCH' | 'AMBIGUOUS' | 'READ_FAILED';
     latest: Array<{ version: string | null; description: string | null; success: boolean | null; installedOn: string | null }>;
     v13Status: 'NOT_FOUND' | 'SUCCESS' | 'FAILED' | 'UNKNOWN';
   };
