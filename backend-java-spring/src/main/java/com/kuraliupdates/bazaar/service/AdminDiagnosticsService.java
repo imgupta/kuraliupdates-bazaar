@@ -89,32 +89,55 @@ public class AdminDiagnosticsService {
         response.put("tableCounts", counts);
         response.put("tableCountErrors", failedCountQueries);
 
-        Map<String, Object> migration = new LinkedHashMap<>();
-        try {
-            List<Map<String, Object>> latest = jdbcTemplate.queryForList(
-                    "SELECT VERSION, DESCRIPTION, SUCCESS, INSTALLED_ON FROM " +
-                            "(SELECT VERSION, DESCRIPTION, SUCCESS, INSTALLED_ON " +
-                            "FROM FLYWAY_SCHEMA_HISTORY ORDER BY INSTALLED_RANK DESC) WHERE ROWNUM <= 10");
-            migration.put("historyStatus", "OK");
-            migration.put("latest", latest.stream().map(this::migrationRow).toList());
-            List<Boolean> v13 = jdbcTemplate.queryForList(
-                    "SELECT SUCCESS FROM FLYWAY_SCHEMA_HISTORY WHERE VERSION = '13'", Boolean.class);
-            migration.put("v13Status", v13.isEmpty() ? "NOT_FOUND" : (Boolean.TRUE.equals(v13.get(0)) ? "SUCCESS" : "FAILED"));
-        } catch (Exception ignored) {
-            migration.put("historyStatus", "ERROR");
-            migration.put("latest", List.of());
-            migration.put("v13Status", "UNKNOWN");
-        }
-        response.put("migrations", migration);
+        response.put("migrations", migrationHistory());
         response.put("readOnly", true);
         return response;
+    }
+
+    private Map<String, Object> migrationHistory() {
+        try {
+            // USER_TABLES is authoritative only for the session owner's schema.
+            List<String> tables = jdbcTemplate.queryForList("""
+                    SELECT T.TABLE_NAME FROM DUAL D LEFT JOIN USER_TABLES T
+                      ON T.TABLE_NAME IN ('flyway_schema_history','FLYWAY_SCHEMA_HISTORY')
+                    WHERE SYS_CONTEXT('USERENV','SESSION_USER') = SYS_CONTEXT('USERENV','CURRENT_SCHEMA')
+                    """, String.class);
+            if (tables.isEmpty()) return historyError("SCHEMA_MISMATCH");
+            if (tables.size() != 1) return historyError("AMBIGUOUS");
+            if (tables.getFirst() == null) return historyError("NOT_FOUND");
+
+            // Only fixed projections enter SQL. Oracle Flyway quotes column names too.
+            String source = switch (tables.getFirst()) {
+                case "flyway_schema_history" -> """
+                        SELECT "installed_rank" AS INSTALLED_RANK, "version" AS VERSION,
+                               "description" AS DESCRIPTION, "success" AS SUCCESS, "installed_on" AS INSTALLED_ON
+                        FROM "flyway_schema_history"
+                        """;
+                case "FLYWAY_SCHEMA_HISTORY" ->
+                        "SELECT INSTALLED_RANK, VERSION, DESCRIPTION, SUCCESS, INSTALLED_ON FROM FLYWAY_SCHEMA_HISTORY";
+                default -> throw new IllegalStateException("Unexpected history metadata");
+            };
+            var latest = jdbcTemplate.queryForList("SELECT * FROM (" + source
+                    + " ORDER BY INSTALLED_RANK DESC) WHERE ROWNUM <= 10");
+            var v13 = jdbcTemplate.queryForList("SELECT SUCCESS FROM (" + source
+                    + ") WHERE VERSION = '13' ORDER BY INSTALLED_RANK DESC", Boolean.class);
+            return Map.of("historyStatus", "OK", "latest", latest.stream().map(this::migrationRow).toList(),
+                    "v13Status", v13.isEmpty() ? "NOT_FOUND" : Boolean.TRUE.equals(v13.getFirst()) ? "SUCCESS" : "FAILED");
+        } catch (org.springframework.dao.DataAccessException ex) {
+            return historyError("READ_FAILED");
+        }
+    }
+
+    private Map<String, Object> historyError(String reason) {
+        return Map.of("historyStatus", "ERROR", "historyReason", reason, "latest", List.of(), "v13Status", "UNKNOWN");
     }
 
     private Map<String, Object> migrationRow(Map<String, Object> source) {
         Map<String, Object> row = new LinkedHashMap<>();
         row.put("version", source.get("VERSION"));
         row.put("description", source.get("DESCRIPTION"));
-        row.put("success", source.get("SUCCESS"));
+        Object success = source.get("SUCCESS");
+        row.put("success", success instanceof Number flag ? flag.intValue() == 1 : success);
         Object installedOn = source.get("INSTALLED_ON");
         if (installedOn instanceof Timestamp timestamp) {
             row.put("installedOn", timestamp.toInstant().toString());

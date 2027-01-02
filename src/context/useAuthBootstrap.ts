@@ -183,12 +183,15 @@ export const useAuthBootstrap = ({
       setRegisteredRoles(['buyer']);
       return;
     }
+    let current = true;
     authApi.getRegisteredRoles('').then(roles => {
+      if (!current) return;
       const normalized = roles
         .map(r => r.toLowerCase() as UserRole)
         .filter(r => ['buyer', 'seller', 'delivery', 'professional', 'admin'].includes(r));
       setRegisteredRoles(Array.from(new Set(['buyer', ...normalized])));
     });
+    return () => { current = false; };
   }, [authInitializing, user.isSignedIn, user.email, user.phone, role]);
 
  };

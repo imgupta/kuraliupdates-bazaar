@@ -17,6 +17,9 @@ export const authApi = {
       });
       const data = await res.json().catch(() => ({ success: false }));
       if (!res.ok) return { success: false, message: data.message || 'Unable to load onboarding status' };
+      // AdminSellerOperationsService activates riders with ACTIVE, unlike seller approval.
+      if (role === 'DELIVERY' && data?.success === true && data.role === role && data.status === 'ACTIVE')
+        return { ...data, status: 'APPROVED' };
       return data;
     } catch (err: unknown) {
       return { success: false, message: errorMessage(err, 'Unable to load onboarding status') };

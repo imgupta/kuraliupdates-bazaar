@@ -1,6 +1,13 @@
 import React from 'react';
 import {AlertTriangle,CheckCircle2,RefreshCw} from 'lucide-react';
 import {useAdminDiagnostics} from './useAdminDiagnostics';
+const historyErrors = {
+  NOT_FOUND: 'No standard Flyway history table was found in the current schema.',
+  SCHEMA_MISMATCH: 'The current schema differs from the connected account. Verify the Flyway schema.',
+  AMBIGUOUS: 'Two history tables were found. Verify which one Flyway uses.',
+  READ_FAILED: 'Could not read Flyway metadata or history. Check database connectivity and read permissions.',
+};
+
 export const AdminDiagnosticsTab:React.FC=()=>{
  const {diagnostics,diagnosticsLoading,diagnosticsError,refreshDiagnostics}=useAdminDiagnostics();
  return (
@@ -44,9 +51,15 @@ export const AdminDiagnosticsTab:React.FC=()=>{
                         <p className="text-xs text-slate-600 mt-1">
                           {diagnostics.migrations?.v13Status === 'SUCCESS'
                             ? 'Flyway records V13 as successful. Review the counts below; migration success alone does not prove every table is empty.'
-                            : 'Reset completion is not confirmed. Do not run V13 again from this screen; investigate the migration history before any cleanup.'}
+                            : diagnostics.migrations?.v13Status === 'NOT_FOUND'
+                              ? 'V13 is a historical reset and is excluded from fresh installations. Its absence does not indicate a failed migration.'
+                              : diagnostics.migrations?.v13Status === 'FAILED'
+                                ? 'Flyway records a failed V13 reset. Review the migration history before any cleanup.'
+                                : 'Reset completion is unknown. Verify migration history before any cleanup.'}
                         </p>
-                        {diagnostics.migrations?.historyStatus !== 'OK' && <p className="text-xs font-bold text-amber-800 mt-1">Flyway history could not be read.</p>}
+                        {diagnostics.migrations?.historyStatus !== 'OK' && <p className="text-xs font-bold text-amber-800 mt-1">
+                          {diagnostics.migrations?.historyReason && Object.hasOwn(historyErrors, diagnostics.migrations.historyReason) ? historyErrors[diagnostics.migrations.historyReason] : historyErrors.READ_FAILED}
+                        </p>}
                       </div>
                     </div>
                   </div>

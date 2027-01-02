@@ -44,7 +44,12 @@ mvn clean verify
 
 ## Authenticated staging tests
 
-Authenticated role tests require the single GitHub Actions secret `E2E_STAGING_CONFIG_JSON`, containing the test identities and environment settings. The committed example is a template only; never put real tokens, passwords or personal test-user details in source control.
+Authenticated staging workflows require two GitHub Actions repository secrets.
+
+- `E2E_STAGING_CONFIG_JSON` holds the staging target settings, allowlisted fixture identities, opt-ins and separate OTP capture configuration.
+- `E2E_FLOW_AUTH_TOKEN` must match the staging Render variable of the same name exactly. Generate 32 random bytes and encode as hex. Workflows reject missing values, template placeholders, fewer than 32 printable non-space ASCII characters or fewer than eight distinct characters. They ignore any retired token inside JSON and mask the separate value before export or use. Rotate both sides together and verify the read-only preflight before transactional tests.
+
+The committed example is a template only; never put real tokens, passwords or personal test-user details in source control.
 
 The target must explicitly be the owner-designated staging environment. Authenticated OTP tests require the dedicated staging-only OTP capture configuration, allowlisted synthetic identities, external email suppression confirmation and the protected capture token. Until all safeguards are present, authenticated OTP tests skip rather than dispatching real customer email. These tests run only in trusted scheduled or manually dispatched workflows, never on untrusted pull-request code.
 

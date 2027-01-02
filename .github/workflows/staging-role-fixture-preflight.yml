@@ -37,9 +37,15 @@ jobs:
     steps:
       - name: Check all configured role sessions and read synthetic fixtures
         shell: bash
+        env:
+          E2E_FLOW_AUTH_TOKEN: ${{ secrets.E2E_FLOW_AUTH_TOKEN }}
         run: |
           node --input-type=module <<'NODE'
           import { randomUUID } from 'node:crypto';
+          const stagingToken = process.env.E2E_FLOW_AUTH_TOKEN ?? '';
+          if (!/^[!-~]{32,}$/.test(stagingToken) || new Set(stagingToken).size < 8 || /^REPLACE_WITH/i.test(stagingToken)) {
+            throw new Error('Missing or weak separate E2E_FLOW_AUTH_TOKEN secret.');
+          }
           const raw = process.env.E2E_STAGING_CONFIG_JSON;
           if (!raw?.trim()) {
             console.error('Missing E2E_STAGING_CONFIG_JSON; no request was made.');
@@ -53,7 +59,7 @@ jobs:
 
           const apiBase = process.env.E2E_API_BASE_URL;
           const api = new URL(apiBase);
-          const sharedToken = String(config.E2E_FLOW_AUTH_TOKEN ?? '');
+          const sharedToken = stagingToken;
           if (config.E2E_ENVIRONMENT !== 'staging' ||
               api.protocol !== 'https:' ||
               api.hostname !== 'kuraliupdates-bazaar.onrender.com' ||

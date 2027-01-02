@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import test from 'node:test';
+import { runInNewContext } from 'node:vm';
+
+const dir = new URL('../.github/workflows/', import.meta.url);
+const workflows = readdirSync(dir).filter(name => /\.ya?ml$/.test(name))
+  .map(name => [name, readFileSync(new URL(name, dir), 'utf8')])
+  .filter(([, text]) => text.includes('secrets.E2E_STAGING_CONFIG_JSON'));
+
+test('six staging consumers and no flow token in the template', () => {
+  assert.equal(workflows.length, 6);
+  const template = JSON.parse(readFileSync(new URL('../.github/e2e-staging-config.example.json', import.meta.url)));
+  assert.ok(!Object.hasOwn(template, 'E2E_FLOW_AUTH_TOKEN'));
+});
+
+for (const [name, text] of workflows) test(name + ' uses only the separate masked secret', () => {
+  const step = text.split(/^      - name:/m).find(part => part.includes('const raw = process.env.E2E_STAGING_CONFIG_JSON'));
+  assert.match(step, /env:\n +E2E_FLOW_AUTH_TOKEN: \$\{\{ secrets\.E2E_FLOW_AUTH_TOKEN \}\}/);
+  assert.doesNotMatch(text, /config\.E2E_FLOW_AUTH_TOKEN|['"]E2E_FLOW_AUTH_TOKEN['"],['"]E2E_BUYER_IDENTITY/);
+  const exporting = step.includes('fs.appendFileSync');
+  // Stop direct consumers at masking. Exporters write only to an in-memory sink.
+  const end = exporting ? 'fs.appendFileSync' : step.includes('mask(flowToken);') ? 'mask(flowToken);' : "console.log('::add-mask::";
+  const start = step.indexOf('const stagingToken');
+  assert.ok(start > 0 && step.indexOf(end) > start);
+  const code = step.slice(start, step.indexOf('\n', step.indexOf(end))).replace("const fs = await import('node:fs');", '');
+  assert.doesNotMatch(code, /fetch\(/);
+  const token = 'synthetic-only-0123456789abcdef-0123456789';
+  const config = {
+    E2E_ENVIRONMENT: 'staging', E2E_FLOW_BUYER_EMAIL: 'test@example.invalid',
+    E2E_FLOW_BUYER_PHONE: '0000000000', E2E_FLOW_SELLER_ID: 'seller-test',
+    E2E_FLOW_DELIVERY_AGENT_ID: 'agent-test', E2E_OTP_CAPTURE_TOKEN: 'x'.repeat(40),
+    E2E_TRANSACTIONAL_FLOWS_ENABLED: true, E2E_OTP_EMAIL_SUPPRESSION_CONFIRMED: true,
+    ...Object.fromEntries(['BUYER','SELLER','DELIVERY','PROVIDER','ADMIN'].map(role =>
+      ['E2E_' + role + '_IDENTITY', 'test@example.invalid'])),
+  };
+  function run(value, extra = {}) {
+    const events = [];
+    const env = { E2E_STAGING_CONFIG_JSON: JSON.stringify({...config, ...extra}),
+      E2E_FLOW_AUTH_TOKEN: value, GITHUB_EVENT_NAME: 'pull_request',
+      E2E_API_BASE_URL: 'https://kuraliupdates-bazaar.onrender.com/api/v1', EXPECTED_STAGING_COMMIT: 'a'.repeat(40) };
+    runInNewContext(code, {URL, process:{env, exit(){throw Error('exit');}},
+      console:{log:line=>events.push(line),error(){throw Error('error');}},
+      fs:{appendFileSync:(_,body)=>events.push(body)}}, {timeout:1000});
+    return events;
+  }
+  const old = {E2E_FLOW_AUTH_TOKEN: token + '-retired'};
+  for (const bad of [undefined, '', 'short', 'a'.repeat(64), token+'\n', 'REPLACE_WITH_RANDOM_64_HEX_CHARACTER_SHARED_FLOW_SECRET']) {
+    assert.throws(()=>run(bad, old), /Missing or weak separate/);
+  }
+  for (const extra of [{},old]) {
+    const events = run(token, extra);
+    assert.ok(events.includes('::add-mask::'+token));
+    assert.ok(!events.join('').includes('-retired'));
+    if (exporting) {
+      const lines = events.at(-1).split('\n');
+      assert.deepEqual(lines.filter(line=>line.startsWith('E2E_FLOW_AUTH_TOKEN=')), ['E2E_FLOW_AUTH_TOKEN='+token]);
+      if (name==='e2e-login.yml') {
+        assert.ok(lines.includes('E2E_TRANSACTIONAL_FLOWS_ENABLED=false'));
+        assert.ok(lines.includes('E2E_OTP_EMAIL_SUPPRESSION_CONFIRMED=false'));
+      }
+      assert.throws(()=>run(token,{E2E_FLOW_BUYER_PHONE:'0\nE2E_FLOW_AUTH_TOKEN=invalid'}));
+    } else assert.match(step, /'X-E2E-Flow-Token': (sharedToken|flowToken)/);
+  }
+});

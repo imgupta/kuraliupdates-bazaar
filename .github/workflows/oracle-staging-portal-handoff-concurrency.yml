@@ -44,10 +44,16 @@ jobs:
 
       - name: Run Oracle-backed concurrent one-time redemption
         shell: bash
+        env:
+          E2E_FLOW_AUTH_TOKEN: ${{ secrets.E2E_FLOW_AUTH_TOKEN }}
         run: |
           node --input-type=module <<'NODE'
           import { randomUUID } from 'node:crypto';
 
+          const stagingToken = process.env.E2E_FLOW_AUTH_TOKEN ?? '';
+          if (!/^[!-~]{32,}$/.test(stagingToken) || new Set(stagingToken).size < 8 || /^REPLACE_WITH/i.test(stagingToken)) {
+            throw new Error('Missing or weak separate E2E_FLOW_AUTH_TOKEN secret.');
+          }
           const raw = process.env.E2E_STAGING_CONFIG_JSON;
           if (!raw?.trim()) throw new Error('Missing E2E_STAGING_CONFIG_JSON; no staging request was made.');
           let config;
@@ -59,7 +65,7 @@ jobs:
               api.hostname !== 'kuraliupdates-bazaar.onrender.com' || api.pathname !== '/api/v1') {
             throw new Error('Refusing to run outside the pinned KuraliUpdates staging API.');
           }
-          const flowToken = String(config.E2E_FLOW_AUTH_TOKEN ?? '');
+          const flowToken = stagingToken;
           const identity = String(config.E2E_SELLER_IDENTITY ?? '').trim();
           if (flowToken.length < 32 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity)) {
             throw new Error('Staging flow token or dedicated seller test identity is missing/invalid.');

@@ -34,8 +34,14 @@ jobs:
     steps:
       - name: Exchange Buyer token without creating transactions
         shell: bash
+        env:
+          E2E_FLOW_AUTH_TOKEN: ${{ secrets.E2E_FLOW_AUTH_TOKEN }}
         run: |
           node --input-type=module <<'NODE'
+          const stagingToken = process.env.E2E_FLOW_AUTH_TOKEN ?? '';
+          if (!/^[!-~]{32,}$/.test(stagingToken) || new Set(stagingToken).size < 8 || /^REPLACE_WITH/i.test(stagingToken)) {
+            throw new Error('Missing or weak separate E2E_FLOW_AUTH_TOKEN secret.');
+          }
           const raw = process.env.E2E_STAGING_CONFIG_JSON;
           if (!raw?.trim()) {
             console.error('Missing E2E_STAGING_CONFIG_JSON; no request was made.');
@@ -49,7 +55,7 @@ jobs:
           }
 
           const environment = String(config.E2E_ENVIRONMENT ?? '');
-          const sharedToken = String(config.E2E_FLOW_AUTH_TOKEN ?? '');
+          const sharedToken = stagingToken;
           const identity = String(config.E2E_BUYER_IDENTITY ?? '').trim();
           const api = new URL(process.env.E2E_API_BASE_URL);
           if (environment !== 'staging' ||
@@ -62,7 +68,7 @@ jobs:
             process.exit(1);
           }
 
-          // Mask the nested secret before any further workflow output.
+          // Mask the separate secret before any further workflow output.
           console.log('::add-mask::' + sharedToken.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A'));
 
           const endpoint = process.env.E2E_API_BASE_URL.replace(/\/$/, '') + '/e2e/auth/token';

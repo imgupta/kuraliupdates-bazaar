@@ -17,6 +17,16 @@ The historical migration-removal commit `1c43319281573d23f1b22e1bc97f64ae5548e29
 
 The Daily Help catalogue seed is retained; no buyer, seller, order or historical operational data is seeded. Later Flyway migrations remain responsible for current columns, constraints, configuration and audit tables.
 
+## Distinguishing bootstrap failures from history drift
+
+At main `3772bde4`, V1 line 287 contains a standalone `COMMIT;` between seed inserts and later DDL. This is a source observation only. Oracle DDL also commits implicitly. Neither the statement nor a later V14 error establishes which statement failed. Removing it changes the SQL checksum and cannot correct a V1 already recorded or skipped. Preserve historical SQL.
+
+- Record the release SHA, resolved Flyway settings, schema identity and redacted first error (version, script, line and Oracle code). For every relevant environment compare installed rank, type, version, script, checksum where available and success, including any baseline row. A baseline is distinct from executing V1. Missing-migration tolerance is not fresh-install evidence.
+- The default baseline version is 0 with automatic baselining off. The tools-only opt-in is conditional. The recovery strategy handles specific V30 and V77 failures only. V1, V14 and V49 failures require investigation before any write.
+- Check PRODUCTS.PRODUCT_ID and SELLERS.SELLER_ID keys and column compatibility before V14, then negotiation tables, foreign keys and indexes for partial DDL. The source audit checks both exact V14 CREATE owners, not live constraints.
+- V49 guards the initial ORDERS.BUYER_USER_ID column and its foreign key. Later DDL must be inventoried separately. Do not assume a partially completed script can be replayed.
+- Keep startup blocked pending a verified recovery point and isolated Oracle replay of the exact artifact, including Flyway validation, Hibernate validation and post-migration checks. No change to a later migration can unblock an earlier failed step by itself.
+
 ## Release gate
 
 Run the complete Flyway chain on a genuinely empty Oracle application schema. Verify Hibernate schema validation, authentication, onboarding, catalogue, checkout, delivery and Daily Help before deployment. A failed V14 history row must not be treated as proof of a successful fresh migration. Do not run this baseline manually against a populated schema.
@@ -141,3 +151,51 @@ node --test tests/oracleHistoricalTableRegister.test.mjs
 **Decision on the two billing candidates:** retain both for this PR. V66 defines campaign lifecycle and AI usage accounting as part of the seller billing completion contract. Targeted repository search found no direct runtime implementation, but no checked-in evidence establishes that external consumers are absent or that these features were intentionally retired. Removing their historical DDL would silently change feature scope and alter an already-applied Flyway migration. They are explicitly classified as retained pending external dependency verification, not as proven active or obsolete.
 
 This completes the classification of the supplied historical inventory. It does not certify that the reconstructed migration chain creates exactly those tables, nor that every checked-in runtime query works on Oracle. Those remain release verification steps. Do not claim a successful Oracle rehearsal until the full migration and inventory comparison actually run.
+
+## C4 source-only schema cleanup checkpoint
+
+**Baseline:** main commit 3772bde4d089575c2e52345237876d448e242c8b. The source audit now reconciles the complete historical CREATE set and separates direct Java SQL/JPA references from exact Java identifier matches. All claims below are repository evidence, not an Oracle dictionary or applied-migration claim.
+
+### Retired alternative bootstrap scripts
+
+| Removed repository resource | Deletion proof and replacement |
+|---|---|
+| backend-java-spring/src/main/resources/schema-oracle.sql | Obsolete manual 375-line schema script, including 12 DROP TABLE blocks. No checked-in supported caller; former references were only the audit's explicit scan exclusion and the companion manual negotiation script's warning. V1 plus the versioned Flyway chain are authoritative. |
+| backend-java-spring/src/main/resources/data-oracle.sql | Obsolete manual 59-line demo seed script with hardcoded example marketplace identities and orders. No checked-in filename caller; Spring SQL initialization is disabled. Use intended onboarding and isolated run-scoped test fixtures; V1 retains its required service catalogue seed. |
+| backend-java-spring/src/main/resources/negotiation-chat-runtime.sql | Obsolete manual 52-line alternate negotiation DDL, with no checked-in supported caller. V14 owns the authoritative NEGOTIATION_CHATS and CHAT_MESSAGES creation. |
+
+The complete checked-out repository was searched for these three filenames, Spring SQL-initialization overrides and SQL resource-location settings; no supported invocation was found. The source audit now rejects any non-Flyway SQL resource packaged under src/main/resources, and requires Spring SQL initialization to remain explicitly disabled in checked-in application configurations. Manual read-only operational scripts under scripts/ and backend-java-spring/scripts/ remain separate and are not runtime bootstrap resources. The three retired files remain recoverable from Git history, but must never be run against staging or production. No live database record was changed or deleted. No active Flyway migration, V1 foundation table, Hibernate mapping, runtime configuration value or schema object was changed.
+
+### Exact source-history reconciliation
+
+- 68 versioned migration files (14 Java, 54 SQL) at the baseline, from V1 through V78 with intentional gaps and V22.1/V76.1. Existing active migration source is retained.
+- 100 distinct lexical CREATE TABLE identifiers, matching the historical register's 100 application tables exactly, with no table having multiple CREATE-owner files. The 102-row historical register also retains the Oracle tooling and Flyway metadata rows.
+- The full 245-production-Java-file scan found 97 tables with direct lexical SQL/JPA matches and 98 tables with exact Java identifier matches. The direct/exact distinction prevents administrative diagnostics and test references being misrepresented as proof of active business persistence.
+- The source scan found 128 distinct named explicit CREATE INDEX declarations across the migration history and ten named trigger declarations; a later migration drops an index. These are CREATE-history inventories, not current live index/trigger counts. Implicit Oracle indexes, dynamic definitions, external consumers and actual applied state require dictionary verification.
+- The audit now makes CREATE-set mismatch and multiple CREATE-owner files a failing source gate. Keep the historical inventory unchanged. For each new table after V78, include one reviewed entry in `docs/oracle-forward-table-owners.json` with the migration change. Forward DROP operations will not erase CREATE history and are never certified by this lexical comparison.
+
+#### Forward CREATE review
+
+The forward file starts as an empty JSON array. Each entry requires an uppercase Oracle identifier in `name`, a canonical dotted string in `version`, the exact versioned SQL or Java filename in `migration`, and a nonempty business `purpose`. For example, a synthetic `V901_1__example.sql` would use version `"901.1"`. The file must own the named CREATE at the root of the corresponding Flyway migration directory. Multiple tables in one migration require individual entries. Do not register proposed tables before their migration review. Reviewers must independently verify the rationale, dependencies, data handling and recovery plan. A passing source audit does not authorize SQL execution or attest to deployment.
+
+Run `node scripts/audit-schema-ownership.mjs --check` and `node --test tests/oracleHistoricalTableRegister.test.mjs` together. Unknown tables, missing or mismatched owners, historical name reuse and duplicate declarations or owner files block validation.
+
+### Retained candidates — no table deletion approval
+
+| Object | Verified repository evidence | Remaining gate |
+|---|---|---|
+| COUPONS | V1 creates it; AdminDiagnosticsService lists it in a diagnostic allowlist, but no direct SQL/JPA business reader/writer was found in the production Java scan. CartDrawer, useMarketplaceCollections, useBuyerCommerceState and useSellerAdminOperations retain browser-local coupon state; repository search found no UI caller of addCoupon/deleteCoupon beyond context export. Backend checkout DTOs do not submit a coupon code, and historical order coupon amounts/components are consumed by financial snapshots, reports and refunds. | Product/financial owner must establish approved coupon workflow, then either remove obsolete local feature/dependencies or implement authoritative server promotion support; verify live row counts, grants, dependencies and external readers/writers. Preserve required historical coupon fields and immutable financial records. No change in C4 source cleanup. |
+| SELLER_BILLING_CAMPAIGNS | V66 owns its CREATE; no production Java exact table identifier or migration FK references to the table; billing contract enum and schema tests reserve campaign concepts. | Confirm approved seller promotional billing scope, external jobs/integration dependencies, actual Oracle metadata and retention requirements before any versioned removal. |
+| SELLER_AI_USAGE_LEDGER | V66 owns its CREATE; no production Java exact table identifier or migration FK references to the table; FinancialContract and schema tests retain AI usage accounting concepts. | Confirm approved metering/billing roadmap and external producer/consumer inventory; retain until data and audit obligations permit an independently reviewed forward migration. |
+
+All three remain retained in the source and schema. No table, column, sequence, trigger, index or audit record is classified as safe to remove from this scan alone.
+
+### Remaining Oracle release and C4 verification gates
+
+1. Establish an authorized isolated Oracle schema, verify database/schema identity, exact Flyway history/checksums and current startup configuration. The existing live staging connectivity issue is a separate infrastructure blocker. Never modify applied Flyway migrations or delete/rebaseline history to pass validation.
+2. Rehearse the full unmodified Flyway chain on the isolated empty schema, with the tools-only baseline flag permitted only for the exact documented tooling-only case and disabled after verification. Require successful V77 immutable-role ownership preflight/constraints and V78 canonical addresses, no missing migrations or failed history records, and run scripts/verify-fresh-oracle.sql.
+3. Capture and compare read-only Oracle metadata: USER_TABLES, USER_TAB_COLUMNS, USER_CONSTRAINTS and USER_CONS_COLUMNS, USER_INDEXES and USER_IND_COLUMNS/USER_IND_EXPRESSIONS, USER_TRIGGERS, USER_SEQUENCES, USER_VIEWS, USER_OBJECTS, USER_DEPENDENCIES, USER_SYNONYMS and USER_TAB_PRIVS_MADE, plus authorized cross-schema dependencies/grants where applicable. Compare expected final table names and definitions, constraints/validation, trigger status and relevant privileges to the source manifest. Capture aggregate counts only for candidate retention review; never export customer/payment contents.
+4. Verify Hibernate mapping and real JDBC SQL paths, synthetic five-role onboarding, authentication, checkout, delivery/returns, Daily Help, financial snapshots and reporting in that isolated schema. Source CI cannot replace runtime proof.
+5. Before a later candidate-removal PR: prove direct, indirect, dynamic and external dependencies absent; obtain reviewed business/retention decisions and verified recoverability (backup/export, restore owner and isolated restore rehearsal); use a new forward Flyway migration with explicit preconditions and post-migration parity checks. Do not execute a destructive reset or drop on a populated/ambiguous target.
+
+Repository-only validation commands: node scripts/audit-schema-ownership.mjs --check and node --test tests/oracleHistoricalTableRegister.test.mjs. The negative fixture tests use temporary synthetic files only; they do not execute SQL or connect to Oracle.

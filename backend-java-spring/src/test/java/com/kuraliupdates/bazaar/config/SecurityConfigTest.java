@@ -3,6 +3,10 @@ package com.kuraliupdates.bazaar.config;
 import com.kuraliupdates.bazaar.entity.UserEntity;
 import com.kuraliupdates.bazaar.service.AuthService;
 import com.kuraliupdates.bazaar.controller.HealthController;
+import com.kuraliupdates.bazaar.controller.AdminMfaController;
+import com.kuraliupdates.bazaar.security.AdminMfaFilter;
+import org.springframework.security.web.SecurityFilterChain;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -15,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.sql.DataSource;
@@ -24,6 +29,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(controllers = HealthController.class)
@@ -40,7 +46,7 @@ class SecurityConfigTest {
     private FilterRegistrationBean<com.kuraliupdates.bazaar.security.OtpAbuseProtectionFilter> otpAbuseProtectionFilterRegistration;
 
     @Autowired
-    private FilterRegistrationBean<com.kuraliupdates.bazaar.security.AdminMfaFilter> adminMfaFilterRegistration;
+    private SecurityFilterChain securityFilterChain;
 
     @org.springframework.test.context.bean.override.mockito.MockitoBean
     private AuthService authService;
@@ -68,6 +74,65 @@ class SecurityConfigTest {
         mockMvc.perform(post("/auth/send-otp")).andExpect(status().isOk());
         mockMvc.perform(post("/seller-registration/leads")).andExpect(status().isCreated());
         mockMvc.perform(post("/analytics/search")).andExpect(status().isAccepted());
+    }
+
+    @Test
+    void sellerServiceAreaMutationRequiresAdminWithFreshSessionBoundStepUp() throws Exception {
+        mockMvc.perform(put("/seller-service-area")).andExpect(status().is4xxClientError());
+
+        when(authService.requireUser("buyer-session"))
+                .thenReturn(UserEntity.builder().userId("buyer-1").role("BUYER").build());
+        mockMvc.perform(put("/seller-service-area")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer buyer-session"))
+                .andExpect(status().isForbidden());
+
+        when(authService.requireUser("admin-session"))
+                .thenReturn(UserEntity.builder().userId("admin-1").role("ADMIN").build());
+        when(authService.requireSessionRole("admin-session")).thenReturn("ADMIN");
+        Cookie session = new Cookie(SessionAuthenticationFilter.SESSION_COOKIE, "admin-session");
+        Cookie csrf = new Cookie(SessionAuthenticationFilter.CSRF_COOKIE, "csrf-token");
+
+        // Browser mutations must pass existing CSRF checks as well as session-bound MFA.
+        mockMvc.perform(put("/seller-service-area")
+                .cookie(session, csrf)
+                .header(HttpHeaders.ORIGIN, "https://admin.kuraliupdates.com")
+                .header(SessionAuthenticationFilter.CSRF_HEADER, "csrf-token"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ADMIN_MFA_REQUIRED"));
+
+        when(adminMfaService.isStepUpValid("admin-1", "admin-session", "fresh-step-up"))
+                .thenReturn(true);
+        mockMvc.perform(put("/seller-service-area")
+                .cookie(session, csrf, new Cookie(AdminMfaController.STEP_UP_COOKIE, "stale-step-up"))
+                .header(HttpHeaders.ORIGIN, "https://admin.kuraliupdates.com")
+                .header(SessionAuthenticationFilter.CSRF_HEADER, "csrf-token"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ADMIN_MFA_REQUIRED"));
+
+        mockMvc.perform(put("/seller-service-area")
+                .cookie(session, csrf, new Cookie(AdminMfaController.STEP_UP_COOKIE, "fresh-step-up"))
+                .header(HttpHeaders.ORIGIN, "https://admin.kuraliupdates.com")
+                .header(SessionAuthenticationFilter.CSRF_HEADER, "csrf-token"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("admin-updated"));
+
+        verify(adminMfaService).isStepUpValid("admin-1", "admin-session", null);
+        verify(adminMfaService).isStepUpValid("admin-1", "admin-session", "stale-step-up");
+        verify(adminMfaService).isStepUpValid("admin-1", "admin-session", "fresh-step-up");
+    }
+
+    @Test
+    void sellerServiceAreaReadRemainsPublicWithoutStepUp() throws Exception {
+        mockMvc.perform(get("/seller-service-area"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("public"));
+        when(authService.requireUser("admin-session"))
+                .thenReturn(UserEntity.builder().userId("admin-1").role("ADMIN").build());
+        mockMvc.perform(get("/seller-service-area")
+                .cookie(new Cookie(SessionAuthenticationFilter.SESSION_COOKIE, "admin-session")))
+                .andExpect(status().isOk())
+                .andExpect(content().string("public"));
+        verifyNoInteractions(adminMfaService);
     }
 
     @Test
@@ -157,7 +222,13 @@ class SecurityConfigTest {
     void sessionFilterIsRegisteredOnlyInsideSpringSecurityChain() {
         org.junit.jupiter.api.Assertions.assertFalse(sessionAuthenticationFilterRegistration.isEnabled());
         org.junit.jupiter.api.Assertions.assertFalse(otpAbuseProtectionFilterRegistration.isEnabled());
-        org.junit.jupiter.api.Assertions.assertFalse(adminMfaFilterRegistration.isEnabled());
+        var filters = securityFilterChain.getFilters();
+        org.junit.jupiter.api.Assertions.assertEquals(1L, filters.stream().filter(AdminMfaFilter.class::isInstance).count());
+        int sessionIndex = java.util.stream.IntStream.range(0, filters.size())
+                .filter(i -> filters.get(i) instanceof SessionAuthenticationFilter).findFirst().orElseThrow();
+        int mfaIndex = java.util.stream.IntStream.range(0, filters.size())
+                .filter(i -> filters.get(i) instanceof AdminMfaFilter).findFirst().orElseThrow();
+        org.junit.jupiter.api.Assertions.assertTrue(mfaIndex > sessionIndex);
     }
 
     @Test
@@ -194,6 +265,9 @@ class SecurityConfigTest {
 
         @GetMapping("/seller-service-area")
         String publicSellerServiceArea() { return "public"; }
+
+        @PutMapping("/seller-service-area")
+        String protectedSellerServiceAreaMutation() { return "admin-updated"; }
 
         @PostMapping("/auth/send-otp")
         String publicSendOtp() { return "public"; }
