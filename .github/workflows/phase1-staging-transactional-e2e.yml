@@ -116,6 +116,7 @@ jobs:
         env:
           E2E_FLOW_AUTH_TOKEN: ${{ secrets.E2E_FLOW_AUTH_TOKEN }}
           E2E_STAGING_TEST_IDENTITY: ${{ secrets.E2E_STAGING_TEST_IDENTITY }}
+          E2E_STAGING_FIXTURE_JSON: ${{ secrets.E2E_STAGING_FIXTURE_JSON }}
         run: |
           node --input-type=module <<'NODE'
           const stagingToken = process.env.E2E_FLOW_AUTH_TOKEN ?? '';
@@ -138,8 +139,31 @@ jobs:
           const fixtureIdentityMatches = fixtureIdentityKeys.every(key =>
             String(config[key] ?? '').trim().toLowerCase() === approvedIdentity);
           for (const key of fixtureIdentityKeys) config[key] = approvedIdentity;
-          // Previous account's mutable test opt-ins and OTP suppression are not transferable.
-          if (!fixtureIdentityMatches) {
+          let fixtureConfig;
+          try { fixtureConfig = JSON.parse(process.env.E2E_STAGING_FIXTURE_JSON ?? ''); }
+          catch { throw new Error('Missing or invalid E2E_STAGING_FIXTURE_JSON.'); }
+          const fixtureKeys = ['E2E_FLOW_BUYER_PHONE', 'E2E_FLOW_SELLER_ID',
+            'E2E_FLOW_DELIVERY_AGENT_ID', 'E2E_FLOW_PROFESSIONAL_ID'];
+          if (!fixtureConfig || typeof fixtureConfig !== 'object' || Array.isArray(fixtureConfig) ||
+              Object.keys(fixtureConfig).length !== fixtureKeys.length ||
+              fixtureKeys.some(key => typeof fixtureConfig[key] !== 'string')) {
+            throw new Error('Invalid isolated staging fixture configuration.');
+          }
+          const configuredFixtureIds = fixtureKeys.slice(1).map(key => fixtureConfig[key]);
+          if (!/^0[0-9]{9}$/.test(fixtureConfig.E2E_FLOW_BUYER_PHONE) ||
+              !/^E2E-FIXTURE-SELLER-[A-Za-z0-9_-]{1,100}$/.test(fixtureConfig.E2E_FLOW_SELLER_ID) ||
+              !/^E2E-FIXTURE-RIDER-[A-Za-z0-9_-]{1,100}$/.test(fixtureConfig.E2E_FLOW_DELIVERY_AGENT_ID) ||
+              !/^E2E-FIXTURE-HELP-[A-Za-z0-9_-]{1,100}$/.test(fixtureConfig.E2E_FLOW_PROFESSIONAL_ID) ||
+              new Set(configuredFixtureIds).size !== 3) {
+            throw new Error('Invalid synthetic staging phone or fixture profile IDs.');
+          }
+          if (fixtureKeys.some(key => /[\r\n]/.test(String(config[key] ?? '')))) {
+            throw new Error('Multiline legacy fixture values are not permitted.');
+          }
+          const fixtureValuesMatch = fixtureKeys.every(key => String(config[key] ?? '') === fixtureConfig[key]);
+          for (const key of fixtureKeys) config[key] = fixtureConfig[key];
+          // Old account/fixture opt-ins are never transferred to a replacement fixture.
+          if (!fixtureIdentityMatches || !fixtureValuesMatch) {
             config.E2E_TRANSACTIONAL_FLOWS_ENABLED = false;
             config.E2E_OTP_EMAIL_SUPPRESSION_CONFIRMED = false;
           }

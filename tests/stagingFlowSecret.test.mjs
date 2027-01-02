@@ -28,17 +28,22 @@ for (const [name, text] of workflows) test(name + ' uses only the separate maske
   const token = 'synthetic-only-0123456789abcdef-0123456789';
   const config = {
     E2E_ENVIRONMENT: 'staging', E2E_FLOW_BUYER_EMAIL: 'test@example.invalid',
-    E2E_FLOW_BUYER_PHONE: '0000000000', E2E_FLOW_SELLER_ID: 'seller-test',
-    E2E_FLOW_DELIVERY_AGENT_ID: 'agent-test', E2E_OTP_CAPTURE_TOKEN: 'x'.repeat(40),
+    E2E_FLOW_BUYER_PHONE: '0000000000', E2E_FLOW_SELLER_ID: 'E2E-FIXTURE-SELLER-TEST',
+    E2E_FLOW_DELIVERY_AGENT_ID: 'E2E-FIXTURE-RIDER-TEST', E2E_FLOW_PROFESSIONAL_ID: 'E2E-FIXTURE-HELP-TEST',
+    E2E_OTP_CAPTURE_TOKEN: 'x'.repeat(40),
     E2E_TRANSACTIONAL_FLOWS_ENABLED: true, E2E_OTP_EMAIL_SUPPRESSION_CONFIRMED: true,
     ...Object.fromEntries(['BUYER','SELLER','DELIVERY','PROVIDER','ADMIN'].map(role =>
       ['E2E_' + role + '_IDENTITY', 'test@example.invalid'])),
   };
   const originalIdentity = 'test@example.invalid';
-  function run(value, extra = {}, identity = originalIdentity, event = 'pull_request') {
+  const fixtureKeys = ['E2E_FLOW_BUYER_PHONE', 'E2E_FLOW_SELLER_ID',
+    'E2E_FLOW_DELIVERY_AGENT_ID', 'E2E_FLOW_PROFESSIONAL_ID'];
+  const fixtureConfig = Object.fromEntries(fixtureKeys.map(key => [key, config[key]]));
+  function run(value, extra = {}, identity = originalIdentity, event = 'pull_request', fixtures = fixtureConfig) {
     const events = [];
     const env = { E2E_STAGING_CONFIG_JSON: JSON.stringify({...config, ...extra}),
       E2E_FLOW_AUTH_TOKEN: value, E2E_STAGING_TEST_IDENTITY: identity,
+      E2E_STAGING_FIXTURE_JSON: typeof fixtures === 'string' ? fixtures : JSON.stringify(fixtures),
       GITHUB_EVENT_NAME: event, RUN_TRANSACTIONAL_FLOWS: 'true',
       E2E_API_BASE_URL: 'https://kuraliupdates-bazaar.onrender.com/api/v1', EXPECTED_STAGING_COMMIT: 'a'.repeat(40) };
     runInNewContext(code + '\nrecordFixture(config);', {URL, process:{env, exit(){throw Error('exit');}},
@@ -49,6 +54,15 @@ for (const [name, text] of workflows) test(name + ' uses only the separate maske
   }
   assert.match(step, /E2E_STAGING_TEST_IDENTITY: \$\{\{ secrets\.E2E_STAGING_TEST_IDENTITY \}\}/);
   const old = {E2E_FLOW_AUTH_TOKEN: token + '-retired'};
+  assert.match(step, /E2E_STAGING_FIXTURE_JSON: \$\{\{ secrets\.E2E_STAGING_FIXTURE_JSON \}\}/);
+  for (const malformed of ['', '{', {}, {...fixtureConfig, E2E_TRANSACTIONAL_FLOWS_ENABLED:true},
+      {...fixtureConfig, E2E_FLOW_BUYER_PHONE:'9876543210'},
+      {...fixtureConfig, E2E_FLOW_SELLER_ID:'real-seller'},
+      {...fixtureConfig, E2E_FLOW_DELIVERY_AGENT_ID:'E2E-FIXTURE-RIDER-TEST\nBAD'}]) {
+    assert.throws(() => run(token, old, originalIdentity, 'workflow_dispatch', malformed),
+      /Missing or invalid E2E_STAGING_FIXTURE_JSON|Invalid isolated staging fixture|Invalid synthetic staging/);
+  }
+
   for (const badIdentity of ['', 'not-an-email', 'one@example.invalid\ntwo@example.invalid']) {
     assert.throws(() => run(token, old, badIdentity), /Missing or invalid separate E2E_STAGING_TEST_IDENTITY/);
   }
@@ -62,6 +76,22 @@ for (const [name, text] of workflows) test(name + ' uses only the separate maske
     const fixture = events.at(-1).fixture;
     for (const key of ['E2E_BUYER_IDENTITY', 'E2E_SELLER_IDENTITY', 'E2E_DELIVERY_IDENTITY',
       'E2E_PROVIDER_IDENTITY', 'E2E_ADMIN_IDENTITY', 'E2E_FLOW_BUYER_EMAIL']) assert.equal(fixture[key], replacement);
+    assert.equal(fixture.E2E_TRANSACTIONAL_FLOWS_ENABLED, false);
+    assert.equal(fixture.E2E_OTP_EMAIL_SUPPRESSION_CONFIRMED, false);
+    if (exporting) {
+      const lines = events.at(-2).split('\n');
+      assert.ok(lines.includes('E2E_TRANSACTIONAL_FLOWS_ENABLED=false'));
+      assert.ok(lines.includes('E2E_OTP_EMAIL_SUPPRESSION_CONFIRMED=false'));
+    }
+  }
+  const replacementFixture = {...fixtureConfig, E2E_FLOW_SELLER_ID:'E2E-FIXTURE-SELLER-NEW'};
+  if (mutationsOnly) {
+    assert.throws(() => run(token, old, originalIdentity, 'workflow_dispatch', replacementFixture),
+      /not explicitly enabled|not explicitly confirmed|not explicitly authorized|not enabled|owner-approved secret/i);
+  } else {
+    const events = run(token, old, originalIdentity, 'workflow_dispatch', replacementFixture);
+    const fixture = events.at(-1).fixture;
+    assert.equal(fixture.E2E_FLOW_SELLER_ID, replacementFixture.E2E_FLOW_SELLER_ID);
     assert.equal(fixture.E2E_TRANSACTIONAL_FLOWS_ENABLED, false);
     assert.equal(fixture.E2E_OTP_EMAIL_SUPPRESSION_CONFIRMED, false);
     if (exporting) {
