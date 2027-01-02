@@ -1,3 +1,4 @@
+import { isSubmissionRevision, type SellerPaymentRecord as SellerPayment } from './SellerPaymentContext';
 import { Button } from '../../shared/ui';
 import React, { useEffect, useState } from 'react';
 import { ShoppingBag } from 'lucide-react';
@@ -22,21 +23,14 @@ type SellerOrder = {
   items?: Array<{ itemId?: string; productId?: string; title?: string; quantity?: number; unitPrice?: number | string; totalPrice?: number | string }>;
 };
 
-type SellerPayment = {
-  paymentId: string;
-  orderId?: string | number;
-  paymentStatus?: string;
-  expectedAmount?: number | string;
-  utrReference?: string;
-};
-
 type Props = {
   incomingOrders: SellerOrder[];
   completedOrders: SellerOrder[];
   filteredOrders: SellerOrder[];
-  sellerPayments: SellerPayment[];
+  sellerPayments: SellerPayment[] | null;
   orderSearch: string;
   orderStatusFilter: string;
+  canAdvanceOrders: boolean;
   orderActionBusy: string | null;
   paymentActionBusy: string | null;
   onSearchChange: (value: string) => void;
@@ -57,7 +51,7 @@ const dateLabel = (value?: string) => formatDateTime(value);
 
 export const SellerOrdersWorkspace: React.FC<Props> = ({
   incomingOrders, completedOrders, filteredOrders, sellerPayments,
-  orderSearch, orderStatusFilter, orderActionBusy, paymentActionBusy,
+  orderSearch, orderStatusFilter, canAdvanceOrders, orderActionBusy, paymentActionBusy,
   onSearchChange, onStatusChange, onAdvanceOrder, onDecidePayment,
   orderAdjustments, adjustmentActionBusy, onMarkUnavailable, onRevealRefund, onStartRefund, onCompleteRefund, onFailRefund,
 }) => {
@@ -161,7 +155,7 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
           const next = status === 'PLACED' ? 'Accept Order'
             : status === 'ACCEPTED_BY_SELLER' ? 'Mark Ready for Pickup'
             : status === 'PICKED_UP' ? 'Cancel after rider pickup' : null;
-          const payment = sellerPayments.find(item => String(item.orderId) === String(order.orderId));
+          const payment = sellerPayments?.find(item => String(item.orderId) === String(order.orderId));
           const orderView = toSellerOrderViewModel({
             id: order.orderId,
             sellerName: 'Your store',
@@ -187,7 +181,7 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
                 </div>
                 <div className="flex min-w-0 flex-col gap-2 sm:items-end">
                   <span className="text-lg font-black tabular-nums">{money(orderView.totalAmount)}</span>
-                  {next && <ActionButton type="button" onClick={() => onAdvanceOrder(order)} pending={orderActionBusy === String(order.orderId)} disabled={!!orderActionBusy} pendingLabel="Updating order…" className="min-h-10 w-full rounded-xl bg-blue-700 px-4 py-2 text-xs font-bold text-white sm:w-auto">{next}</ActionButton>}
+                  {next && <ActionButton type="button" onClick={() => onAdvanceOrder(order)} pending={orderActionBusy === String(order.orderId)} disabled={!canAdvanceOrders || !!orderActionBusy} pendingLabel="Updating order…" className="min-h-10 w-full rounded-xl bg-blue-700 px-4 py-2 text-xs font-bold text-white sm:w-auto">{next}</ActionButton>}
                 </div>
               </header>
 
@@ -245,13 +239,15 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
                     <span className="rounded-full bg-white px-2 py-1 text-[10px] font-bold text-slate-700">{String(payment.paymentStatus || 'UNKNOWN').replaceAll('_', ' ')}</span>
                   </div>
                   <p className="break-words text-xs text-slate-700">Seller-direct UPI · Amount: <strong>{money(payment.expectedAmount)}</strong> · UTR: <strong>{payment.utrReference || 'Not submitted'}</strong></p>
-                  {payment.paymentStatus === 'AWAITING_SELLER_CONFIRMATION' ? (
+                  {payment.paymentStatus === 'AWAITING_SELLER_CONFIRMATION' && !isSubmissionRevision(payment.submissionRevision) ? (
+                    <p role="status">Payment review unavailable. Refresh before deciding.</p>
+                  ) : payment.paymentStatus === 'AWAITING_SELLER_CONFIRMATION' ? (
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      <ActionButton type="button" disabled={!!paymentActionBusy} pending={paymentActionBusy === payment.paymentId} pendingLabel="Confirming…" onClick={() => onDecidePayment(payment, true)} className="min-h-11 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">Confirm payment received</ActionButton>
+                      <ActionButton type="button" disabled={!!paymentActionBusy} pending={paymentActionBusy === payment.paymentId} pendingLabel="Updating payment…" onClick={() => onDecidePayment(payment, true)} className="min-h-11 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">Confirm payment received</ActionButton>
                       <ActionButton type="button" disabled={!!paymentActionBusy} onClick={() => onDecidePayment(payment, false)} className="min-h-11 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-bold text-rose-700">Reject UTR reference</ActionButton>
                     </div>
                   ) : (
-                    <p className="text-[11px] text-slate-600">{payment.paymentStatus === 'CONFIRMED' ? 'Payment has been confirmed by the seller.' : 'No seller confirmation action is currently required.'}</p>
+                    <p className="text-[11px] text-slate-600">{payment.paymentStatus === 'PAYMENT_CONFIRMED' ? 'Payment has been confirmed by the seller.' : 'No seller confirmation action is currently required.'}</p>
                   )}
                 </section>
               ) : String(order.paymentMethod || '').toUpperCase().includes('COD') ? (
@@ -262,7 +258,7 @@ export const SellerOrdersWorkspace: React.FC<Props> = ({
               ) : (
                 <section className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-3" aria-label="Payment status">
                   <h3 className="text-xs font-extrabold text-slate-800">Payment status</h3>
-                  <p className="mt-1 text-xs text-slate-600">{order.paymentMethod || 'Payment method not available'} · No seller payment confirmation is currently awaiting action.</p>
+                  <p className="mt-1 text-xs text-slate-600">{order.paymentMethod || 'Payment method not available'} · {sellerPayments === null ? 'Payment status unavailable. Refresh before deciding.' : 'No seller payment confirmation is currently awaiting action.'}</p>
                 </section>
               )}
 

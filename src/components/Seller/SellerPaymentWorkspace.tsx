@@ -1,27 +1,28 @@
 import React, { useEffect, useState } from 'react';
 import { RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import { sellerPaymentsApi } from '../../services/domains/sellerPaymentsApi';
+import { isSubmissionRevision, SellerPaymentContext } from './SellerPaymentContext';
 import { SellerActionButton } from './SellerActionButton';
 
 export const SellerPaymentWorkspace: React.FC<{ hidePaymentRecords?: boolean; hideDestination?: boolean }> = ({ hidePaymentRecords = false, hideDestination = false }) => {
   const [destination, setDestination] = useState<any>({ configured: false });
   const [upiId, setUpiId] = useState('');
   const [payeeName, setPayeeName] = useState('');
-  const [payments, setPayments] = useState<any[]>([]);
+  const paymentState = React.useContext(SellerPaymentContext);
+  if (!paymentState) throw new Error('Seller payment workspace requires an active seller session.');
+  const { payments, pending: actionBusy, refreshing, refresh, decide } = paymentState;
   const [refundRefs, setRefundRefs] = useState<Record<string,string>>({});
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  const [actionBusy, setActionBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
 
   const load = async () => {
     setBusy(true);
     try {
-      const [dest, records] = await Promise.all([sellerPaymentsApi.getDestination(), sellerPaymentsApi.getPayments()]);
+      const dest = await sellerPaymentsApi.getDestination();
       setDestination(dest || { configured: false });
       setUpiId(dest?.upiId || '');
       setPayeeName(dest?.payeeName || '');
-      setPayments(Array.isArray(records) ? records : []);
       setLoaded(true);
       setError('');
     } catch (e: any) { setError(e?.message || 'Unable to load payment settings.'); }
@@ -41,19 +42,13 @@ export const SellerPaymentWorkspace: React.FC<{ hidePaymentRecords?: boolean; hi
     }
     finally { setBusy(false); }
   };
-  const decide = async (paymentId: string, confirm: boolean) => {
-    if (actionBusy) return;
-    setActionBusy(paymentId);
-    try { await sellerPaymentsApi.decidePayment(paymentId, confirm, confirm ? '' : 'Seller could not verify this UTR. Contact buyer for clarification.'); await load(); }
-    catch (e: any) { await load(); setError((e?.message || 'Unable to confirm payment status.') + ' Payment records were refreshed to check the current server status before you retry.'); }
-    finally { setActionBusy(null); }
-  };
   const refund = async (paymentId: string, action: 'INITIATE'|'COMPLETE'|'REJECT') => {
-    if (actionBusy) return;
-    setActionBusy(paymentId);
-    try { await sellerPaymentsApi.updateRefund(paymentId, action, refundRefs[paymentId]); await load(); }
-    catch (e: any) { await load(); setError((e?.message || 'Unable to confirm refund status.') + ' Payment records were refreshed to check the current server status before you retry.'); }
-    finally { setActionBusy(null); }
+    if (actionBusy || refreshing) return;
+    setError('');
+    try {
+      const success = await paymentState.refund(paymentId, action, refundRefs[paymentId]);
+      if (!success) setError('Payment records were refreshed to check the current server status before you retry.');
+    } catch (e: any) { setError(e?.message || 'Unable to verify refund status.'); }
   };
   const label = (value: string) => String(value || '').replaceAll('_',' ').toLowerCase();
 
@@ -68,14 +63,16 @@ export const SellerPaymentWorkspace: React.FC<{ hidePaymentRecords?: boolean; hi
       {destination?.configured !== false && <p className="flex items-center gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-900"><ShieldCheck className="h-4 w-4"/>Verification: <strong>{label(destination.verificationStatus)}</strong> · {destination.active ? 'Active for new checkouts' : 'Not active for new checkouts'}. Editing details resets verification.</p>}
     </section>}
     {!hidePaymentRecords && <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
-      <div className="flex items-center justify-between"><div><h3 className="text-sm font-extrabold">{hideDestination ? "Returns & refunds" : "Seller payments"}</h3><p className="text-[11px] text-slate-500">Only payment and refund records belonging to your store are shown. Refunds are seller-funded; KuraliUpdates does not transfer funds.</p></div><SellerActionButton type="button" onClick={() => void load()} pending={busy && loaded} pendingLabel="Refreshing…" className="rounded-lg border p-2" aria-label="Refresh payments"><RefreshCw className="h-4 w-4"/></SellerActionButton></div>
+      <div className="flex items-center justify-between"><div><h3 className="text-sm font-extrabold">{hideDestination ? "Returns & refunds" : "Seller payments"}</h3><p className="text-[11px] text-slate-500">Only payment and refund records belonging to your store are shown. Refunds are seller-funded; KuraliUpdates does not transfer funds.</p></div><SellerActionButton type="button" onClick={() => { void load(); void refresh(); }} disabled={!!actionBusy || busy} pending={refreshing || (busy && loaded)} pendingLabel="Refreshing…" className="rounded-lg border p-2" aria-label="Refresh payments"><RefreshCw className="h-4 w-4"/></SellerActionButton></div>
       {error && <p role="alert" className="rounded-lg bg-rose-50 p-2 text-xs text-rose-700">{error}</p>}
-      {!loaded ? <p role="status" aria-live="polite" className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">Loading payment records…</p> : payments.filter(p => ['REQUESTED','INITIATED_BY_SELLER'].includes(String(p.refundStatus || '').toUpperCase())).length===0 && hideDestination ? <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">No open refund requests. New buyer requests will appear here.</p> : payments.length===0 ? <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">No seller-direct UPI payment records yet.</p> : payments.map(p=><article key={p.paymentId} className="rounded-xl border border-slate-200 p-3 space-y-2">
+      {!payments ? null : refreshing ? <p role="status" aria-live="polite" className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">Loading payment records…</p> : payments.filter(p => ['REQUESTED','INITIATED_BY_SELLER'].includes(String(p.refundStatus || '').toUpperCase())).length===0 && hideDestination ? <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">No open refund requests. New buyer requests will appear here.</p> : payments.length===0 ? <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">No seller-direct UPI payment records yet.</p> : payments.map(p=><article key={p.paymentId} className="rounded-xl border border-slate-200 p-3 space-y-2">
         <div className="flex items-start justify-between gap-2"><div><p className="text-xs font-extrabold">Order #{p.orderId}</p><p className="text-[11px] text-slate-500">Buyer: {p.buyerEmail}</p></div><span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold">{label(p.paymentStatus)}</span></div>
-        <p className="text-sm font-black">₹{Number(p.expectedAmount||0).toFixed(2)} · UTR {p.utrReference || 'not submitted'}</p>
-        {p.paymentStatus==='AWAITING_SELLER_CONFIRMATION' && <div className="flex flex-wrap gap-2"><SellerActionButton type="button" disabled={!!actionBusy} pending={actionBusy===p.paymentId} pendingLabel="Updating payment…" onClick={() => void decide(p.paymentId,true)} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">Confirm received</SellerActionButton><SellerActionButton type="button" disabled={busy} onClick={() => void decide(p.paymentId,false)} className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700">Reject reference</SellerActionButton></div>}
-        {p.refundStatus==='REQUESTED' && <div className="space-y-2"><p className="text-xs text-amber-800">Buyer refund request: {p.refundReason}</p><SellerActionButton type="button" disabled={!!actionBusy} pending={actionBusy===p.paymentId} pendingLabel="Updating refund…" onClick={() => void refund(p.paymentId,'INITIATE')} className="rounded-lg border px-3 py-2 text-xs font-bold">I will initiate seller-funded refund</SellerActionButton><SellerActionButton type="button" disabled={busy} onClick={() => void refund(p.paymentId,'REJECT')} className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700">Reject refund request</SellerActionButton></div>}
-        {p.refundStatus==='INITIATED_BY_SELLER' && <div className="space-y-2"><label className="block text-[11px] font-semibold">Actual bank/UPI refund reference after sending refund<input value={refundRefs[p.paymentId]||''} onChange={e=>setRefundRefs(prev=>({...prev,[p.paymentId]:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2 text-xs" placeholder="Refund transaction reference"/></label><SellerActionButton type="button" disabled={!!actionBusy||!refundRefs[p.paymentId]?.trim()} pending={actionBusy===p.paymentId} pendingLabel="Recording refund…" onClick={() => void refund(p.paymentId,'COMPLETE')} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">Record refund completed</SellerActionButton></div>}
+        <p className="break-words text-sm font-black">₹{p.expectedAmount.toFixed(2)} · UTR {p.utrReference || 'not submitted'}</p>
+        {p.paymentStatus==='AWAITING_SELLER_CONFIRMATION' && !isSubmissionRevision(p.submissionRevision) &&
+          <p role="status">Payment review unavailable. Refresh before deciding.</p>}
+        {p.paymentStatus==='AWAITING_SELLER_CONFIRMATION' && isSubmissionRevision(p.submissionRevision) && <div className="flex flex-wrap gap-2"><SellerActionButton type="button" disabled={!!actionBusy || refreshing} pending={actionBusy===p.paymentId} pendingLabel="Updating payment…" onClick={() => void decide(p,true)} className="min-h-11 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">Confirm received</SellerActionButton><SellerActionButton type="button" disabled={!!actionBusy || refreshing} onClick={() => void decide(p,false)} className="min-h-11 rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700">Reject reference</SellerActionButton></div>}
+        {p.refundStatus==='REQUESTED' && <div className="space-y-2"><p className="text-xs text-amber-800">Buyer refund request: {p.refundReason}</p><SellerActionButton type="button" disabled={!!actionBusy || refreshing} pending={actionBusy===p.paymentId} pendingLabel="Updating refund…" onClick={() => void refund(p.paymentId,'INITIATE')} className="rounded-lg border px-3 py-2 text-xs font-bold">I will initiate seller-funded refund</SellerActionButton><SellerActionButton type="button" disabled={!!actionBusy || refreshing} onClick={() => void refund(p.paymentId,'REJECT')} className="min-h-11 rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700">Reject refund request</SellerActionButton></div>}
+        {p.refundStatus==='INITIATED_BY_SELLER' && <div className="space-y-2"><label className="block text-[11px] font-semibold">Actual bank/UPI refund reference after sending refund<input value={refundRefs[p.paymentId]||''} onChange={e=>setRefundRefs(prev=>({...prev,[p.paymentId]:e.target.value}))} className="mt-1 w-full rounded-lg border px-3 py-2 text-xs" placeholder="Refund transaction reference"/></label><SellerActionButton type="button" disabled={!!actionBusy||!refundRefs[p.paymentId]?.trim()} pending={actionBusy===p.paymentId} pendingLabel="Recording refund…" onClick={() => void refund(p.paymentId,'COMPLETE')} className="min-h-11 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">Record refund completed</SellerActionButton></div>}
       </article>)}
     </section>}
   </div>;

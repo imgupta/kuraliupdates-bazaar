@@ -502,7 +502,10 @@ public final class ApiRequestSchemas {
 
     @Schema(name = "SellerPaymentDecision")
     public static class SellerPaymentDecision {
-        @Schema(description = "True to confirm payment, false to reject") public Boolean confirm;
+        @Schema(description = "True to confirm payment, false to reject", requiredMode = Schema.RequiredMode.REQUIRED)
+        public Boolean confirm;
+        @Schema(description = "Opaque revision from the reviewed seller payment", pattern = "^[0-9a-f]{64}$", requiredMode = Schema.RequiredMode.REQUIRED)
+        public String submissionRevision;
         @Schema(description = "Decision reason") public String reason;
     }
 
