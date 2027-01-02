@@ -21,10 +21,10 @@ public class DeliveryAgentEntity {
     @Column(name = "USER_ID", nullable = false, unique = true, length = 64)
     @io.swagger.v3.oas.annotations.media.Schema(description = "User account identifier in the delivery agent response") private String userId;
 
-    @Column(name = "FULL_NAME", nullable = false)
+    @Column(name = "FULL_NAME", nullable = false, length = 150)
     @io.swagger.v3.oas.annotations.media.Schema(description = "full name in the delivery agent response") private String fullName;
 
-    @Column(name = "PHONE", nullable = false, unique = true)
+    @Column(name = "PHONE", nullable = false, unique = true, length = 30)
     @io.swagger.v3.oas.annotations.media.Schema(description = "Phone number in the delivery agent response") private String phone;
 
     @Column(name = "EMAIL", nullable = false, unique = true)

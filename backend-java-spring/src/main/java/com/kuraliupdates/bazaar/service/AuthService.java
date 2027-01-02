@@ -414,7 +414,18 @@ public class AuthService {
         if (req.name() == null || req.name().isBlank() || email.isBlank() || phone.isBlank()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Full name, email and mobile number are required for registration");
         }
+        if (req.name().trim().length() > 150) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Full name cannot exceed 150 characters");
+        }
         String requestedRole = normalizeRole(req.role());
+        int wardLimit = switch (requestedRole) {
+            case "SELLER" -> 40;
+            case "DELIVERY", "PROFESSIONAL" -> 30;
+            default -> 0; // Buyer registration does not persist a ward number.
+        };
+        if (wardLimit > 0 && req.wardNumber() != null && req.wardNumber().trim().length() > wardLimit) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Ward number cannot exceed " + wardLimit + " characters");
+        }
         if (("DELIVERY".equals(requestedRole) || "PROFESSIONAL".equals(requestedRole))
                 && (req.wardNumber() == null || req.wardNumber().isBlank())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Ward number is required for partner registration");

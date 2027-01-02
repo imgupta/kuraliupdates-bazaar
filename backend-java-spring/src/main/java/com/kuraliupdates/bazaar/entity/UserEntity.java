@@ -62,7 +62,7 @@ public class UserEntity {
     @Builder.Default
     private Integer isAdmin = 0;
 
-    @Column(name = "ACCOUNT_STATUS", length = 20)
+    @Column(name = "ACCOUNT_STATUS", nullable = false, length = 20)
     @Builder.Default
     private String accountStatus = "ACTIVE";
 
