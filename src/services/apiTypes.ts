@@ -294,6 +294,18 @@ export interface AdminDiagnosticsResponse {
     v13Status: 'NOT_FOUND' | 'SUCCESS' | 'FAILED' | 'UNKNOWN';
   };
   readOnly: true;
+  databaseWorkspaceEnabled?: boolean;
+}
+
+export type AdminDatabasePreset = 'FIXTURE_PROFILES' | 'SCHEMA_SUMMARY' | 'TABLE_INVENTORY' | 'TABLE_COLUMNS';
+export interface AdminDatabaseQueryResult {
+  preset: AdminDatabasePreset;
+  columns: string[];
+  rows: Array<Array<string | number | null>>;
+  truncated: boolean;
+  limit: number;
+  readOnly: true;
+  checkedAt: string;
 }
 
 /** Unified admin account directory projection. */

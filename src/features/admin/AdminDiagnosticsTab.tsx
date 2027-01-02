@@ -1,6 +1,7 @@
 import React from 'react';
 import {AlertTriangle,CheckCircle2,RefreshCw} from 'lucide-react';
 import {useAdminDiagnostics} from './useAdminDiagnostics';
+import {AdminDatabaseWorkspace} from './AdminDatabaseWorkspace';
 const historyErrors = {
   NOT_FOUND: 'No standard Flyway history table was found in the current schema.',
   SCHEMA_MISMATCH: 'The current schema differs from the connected account. Verify the Flyway schema.',
@@ -34,6 +35,7 @@ export const AdminDiagnosticsTab:React.FC=()=>{
     
               {diagnostics && (
                 <>
+                  {diagnostics.databaseWorkspaceEnabled === true && <AdminDatabaseWorkspace />}
                   <div className={`rounded-2xl border p-4 flex items-start gap-3 ${diagnostics.database?.status === 'UP' ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'}`}>
                     {diagnostics.database?.status === 'UP' ? <CheckCircle2 className="w-5 h-5 text-emerald-700 mt-0.5" /> : <AlertTriangle className="w-5 h-5 text-amber-700 mt-0.5" />}
                     <div>
