@@ -344,3 +344,50 @@ test("billing loads only on selection and a CRM failure leaves billing usable", 
   await crm.click();
   await expect(page.getByRole("heading", {name:"Merchant onboarding",exact:true})).toBeVisible();
 });
+
+test.describe('Admin task navigation', () => {
+test.use({hasTouch:true});
+for (const width of [320,390,768,1280]) {
+  test('Admin task layout '+width, async ({ page }, info) => {
+    await page.setViewportSize({width,height:844});
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.goto('/admin');
+    const nav = page.getByRole('navigation',{name:'Admin sections'});
+    await expect(nav).toBeVisible();
+    await expect(page.getByText('₹370.00',{exact:true}).first()).toBeVisible();
+    await page.evaluate(()=>document.fonts.ready);
+    await page.screenshot({path:info.outputPath('overview.png')});
+    console.log(width,await nav.evaluate(n=>({bottom:n.getBoundingClientRect().bottom,overflow:document.documentElement.scrollWidth-innerWidth})));
+
+    expect(await nav.evaluate(n=>n.getBoundingClientRect().bottom)).toBeLessThan(844);
+    await expect(nav.locator('button')).toHaveCount(21);
+    const summary = nav.locator('summary');
+    await expect(summary).toHaveCount(4);
+    for (const entry of await summary.all()) {
+      await entry.press('Enter');
+      await expect(nav.locator('details[open]')).toHaveCount(1);
+      expect(await nav.locator('summary,button:visible').evaluateAll(nodes=>nodes.every(n=>n.getBoundingClientRect().height>=44))).toBeTruthy();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBe(0);
+    }
+    await nav.getByRole('button',{name:'Documents'}).tap();
+    await expect(page.getByRole('heading',{name:'Seller document review'})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Documents',exact:true})).toBeFocused();
+    await page.getByRole('button',{name:/All tasks/}).press('Enter');
+    await expect(nav).toBeFocused();
+    await nav.getByRole('button',{name:'Back to overview'}).press('Enter');
+    await expect(page.getByRole('heading',{name:'Market demand & search trends',exact:true})).toBeFocused();
+  });
+}
+
+test('Review queue stays actionable when overview metrics are unavailable', async ({page}) => {
+  await page.setViewportSize({width:320,height:844});
+  await page.route('**/admin/analytics/demand-trends', r=>r.fulfill({status:503,json:{}}));
+  await page.route('**/admin/sellers/pending', r=>r.fulfill({json:[{sellerId:'fixture',storeName:'Test Store'}]}));
+  await page.goto('/admin');
+  const approvals=page.getByRole('button',{name:/Approvals.*1 seller/});
+  await expect(approvals).toBeVisible();
+  await expect(page.locator('header dl dd')).toHaveText(['—','—','—']);
+  await approvals.tap();
+  await expect(page.getByRole('heading',{name:'Approvals',exact:true})).toBeFocused();
+});
+});

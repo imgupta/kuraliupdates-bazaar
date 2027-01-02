@@ -1,30 +1,6 @@
+import { AdminTasks, type AdminTask } from './AdminTasks';
 import React, { useEffect, useState } from 'react';
-import {
-  ShieldCheck,
-  Store,
-  CheckCircle2,
-  XCircle,
-  MapPin,
-  Phone,
-  Mail,
-  FileText,
-  Bike,
-  ShoppingBag,
-  TrendingUp,
-  AlertTriangle,
-  Sparkles,
-  BarChart3,
-  Layers,
-  Users,
-  Download,
-  Lock,
-  Save,
-  Database,
-  RefreshCw,
-  Copy,
-  Search,
-  Settings2,
-} from 'lucide-react';
+import { Lock, Save, RefreshCw } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { adminApi } from '../../services/domains/adminApi';
 import { MarketTrendsVisualization } from '../../components/Admin/MarketTrendsVisualization';
@@ -87,7 +63,7 @@ const AdminDashboardContent: React.FC = () => {
     showToast,
   } = useApp();
 
-  const [activeAdminTab, setActiveAdminTab] = useState<'trends' | 'approvals' | 'stores' | 'fleet' | 'buyers' | 'orders' | 'daily-help' | 'daily-helpers' | 'diagnostics' | 'directory' | 'accounts' | 'delivery-config' | 'seller-area-config' | 'seller-documents' | 'seller-leads' | 'registration-otp-config' | 'india-compliance' | 'seller-payment-review' | 'seller-management' | 'seller-billing' | 'return-policies' | 'complaints'>('trends');
+  const [activeAdminTab, setActiveAdminTab] = useState<AdminTask>('trends');
   const [buyers, setBuyers] = useState<any[]>([]);
   const [adminAccounts, setAdminAccounts] = useState<any[]>([]);
   const [buyersLoading, setBuyersLoading] = useState(false);
@@ -189,11 +165,6 @@ const AdminDashboardContent: React.FC = () => {
     );
   }
 
-  const pendingSellers = pendingSellerApplications;
-  const approvedSellers = adminSellers.filter(s => String(s.status).toLowerCase() === 'approved');
-  const rejectedSellers = adminSellers.filter(s => String(s.status).toLowerCase() === 'rejected');
-  const totalGMV = Number(adminAnalytics?.totalGmv || 0);
-
   const directoryGroups = buildAdminDirectoryGroups({
     rootAdminEmail: ROOT_ADMIN_EMAIL,
     buyers,
@@ -214,117 +185,12 @@ const AdminDashboardContent: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-16">
-      {/* Admin Desk Banner */}
-      <div className="bg-gradient-to-r from-purple-700 via-indigo-700 to-purple-800 text-white rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-purple-100 text-xs font-bold mb-2">
-            <ShieldCheck className="w-4 h-4 text-amber-300" />
-            Root Master Admin Panel ({ROOT_ADMIN_EMAIL})
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            KuraliUpdates Marketplace Control
-          </h1>
-          <p className="text-xs sm:text-sm text-purple-100 mt-1 max-w-xl">
-            Authorize new local merchant registrations, audit low price compliance across Kurali, monitor live express orders, and review delivery fleet.
-          </p>
-        </div>
-
-        {/* Quick Stats Pill */}
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 bg-white/10 p-3 sm:p-4 rounded-2xl border border-white/10 shrink-0">
-          <div className="text-center px-2">
-            <span className="text-[10px] text-purple-200 block uppercase font-bold">Total GMV</span>
-            <span className="text-lg font-black">₹{totalGMV.toLocaleString()}</span>
-          </div>
-          <div className="w-px h-8 bg-white/20" />
-          <div className="text-center px-2">
-            <span className="text-[10px] text-purple-200 block uppercase font-bold">Approved Stores</span>
-            <span className="text-lg font-black">{approvedSellers.length}</span>
-          </div>
-          <div className="w-px h-8 bg-white/20" />
-          <div className="text-center px-2">
-            <span className="text-[10px] text-purple-200 block uppercase font-bold">Active Fleet</span>
-            <span className="text-lg font-black">{adminDeliveryAgents.filter(a => String(a.status).toLowerCase() === 'active').length}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Grouped admin navigation */}
-      <nav aria-label="Admin sections" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-        <details open={['seller-management','seller-billing','seller-area-config','seller-documents','seller-leads','registration-otp-config','india-compliance','seller-payment-review','return-policies'].includes(activeAdminTab)} className="group rounded-2xl border border-teal-200 bg-white shadow-sm">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3.5 hover:bg-teal-50 [&::-webkit-details-marker]:hidden"><span className="flex min-w-0 items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700"><Store className="h-5 w-5"/></span><span><span className="block text-sm font-extrabold text-slate-900">Seller Management</span><span className="mt-0.5 block text-[11px] text-slate-500">Applications, profiles, documents and payments</span></span></span><span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600">{adminSellers.length} sellers</span></summary>
-          <div className="space-y-1 border-t border-slate-100 p-2">
-            <button onClick={()=>setActiveAdminTab('return-policies')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab==='return-policies'?'bg-teal-50 text-teal-800':'text-slate-600 hover:bg-slate-50'}`}>Category return policies</button>
-            <button onClick={()=>setActiveAdminTab('seller-management')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab==='seller-management'?'bg-teal-50 text-teal-800':'text-slate-600 hover:bg-slate-50'}`}>Seller applications & all sellers</button>
-            <button onClick={()=>setActiveAdminTab('seller-billing')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab==='seller-billing'?'bg-teal-50 text-teal-800':'text-slate-600 hover:bg-slate-50'}`}>Seller billing & prepaid verification</button>
-            <button onClick={()=>setActiveAdminTab('seller-documents')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab==='seller-documents'?'bg-teal-50 text-teal-800':'text-slate-600 hover:bg-slate-50'}`}>Seller document review</button>
-            <button onClick={()=>setActiveAdminTab('seller-area-config')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab==='seller-area-config'?'bg-teal-50 text-teal-800':'text-slate-600 hover:bg-slate-50'}`}>Seller registration radius</button>
-            <button onClick={()=>setActiveAdminTab('seller-leads')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab==='seller-leads'?'bg-teal-50 text-teal-800':'text-slate-600 hover:bg-slate-50'}`}>Merchant onboarding CRM</button>
-            <button onClick={()=>setActiveAdminTab('registration-otp-config')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab==='registration-otp-config'?'bg-teal-50 text-teal-800':'text-slate-600 hover:bg-slate-50'}`}>Seller registration OTP controls</button>
-            <button onClick={()=>setActiveAdminTab('india-compliance')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab==='india-compliance'?'bg-teal-50 text-teal-800':'text-slate-600 hover:bg-slate-50'}`}>Seller compliance settings</button>
-            <button onClick={()=>setActiveAdminTab('seller-payment-review')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab==='seller-payment-review'?'bg-teal-50 text-teal-800':'text-slate-600 hover:bg-slate-50'}`}>Seller payment methods & UPI verification</button>
-          </div>
-        </details>
-        <details open={['approvals', 'stores', 'buyers', 'orders', 'complaints'].includes(activeAdminTab)} className="group rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <summary role="button" aria-label="Marketplace & Merchants" className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3.5 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
-            <span className="flex min-w-0 items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700"><Store className="h-5 w-5" /></span>
-              <span><span className="block text-sm font-extrabold text-slate-900">Marketplace & Merchants</span><span className="mt-0.5 block text-[11px] text-slate-500">Approvals, stores and buyers</span></span>
-            </span>
-            <span className="flex items-center gap-2"><span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600">{pendingSellers.length} pending</span><span className="text-slate-400 transition-transform group-open:rotate-180">⌄</span></span>
-          </summary>
-          <div className="space-y-1 border-t border-slate-100 p-2">
-            <button onClick={() => setActiveAdminTab('approvals')} className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab === 'approvals' ? 'bg-purple-50 text-purple-800' : 'text-slate-600 hover:bg-slate-50'}`}><span>Pending merchant approvals</span>{pendingSellers.length > 0 && <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[10px] text-white">{pendingSellers.length}</span>}</button>
-            <button onClick={() => setActiveAdminTab('stores')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab === 'stores' ? 'bg-purple-50 text-purple-800' : 'text-slate-600 hover:bg-slate-50'}`}>All active stores <span className="ml-1 text-slate-400">({approvedSellers.length})</span></button>
-            <button onClick={() => setActiveAdminTab('buyers')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab === 'buyers' ? 'bg-purple-50 text-purple-800' : 'text-slate-600 hover:bg-slate-50'}`}>Buyers <span className="ml-1 text-slate-400">({buyers.length})</span></button>
-            <button onClick={() => setActiveAdminTab('orders')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab === 'orders' ? 'bg-purple-50 text-purple-800' : 'text-slate-600 hover:bg-slate-50'}`}>Orders <span className="ml-1 text-slate-400">({adminOrders.length})</span></button>
-            <button onClick={() => setActiveAdminTab('complaints')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab === 'complaints' ? 'bg-purple-50 text-purple-800' : 'text-slate-600 hover:bg-slate-50'}`}>Complaints & disputes</button>
-          </div>
-        </details>
-
-        <details open={['fleet', 'delivery-config'].includes(activeAdminTab)} className="group rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3.5 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
-            <span className="flex min-w-0 items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><Bike className="h-5 w-5" /></span><span><span className="block text-sm font-extrabold text-slate-900">Delivery & Fulfilment</span><span className="mt-0.5 block text-[11px] text-slate-500">Fleet, live operations and payouts</span></span></span>
-            <span className="text-slate-400 transition-transform group-open:rotate-180">⌄</span>
-          </summary>
-          <div className="space-y-1 border-t border-slate-100 p-2">
-            <button onClick={() => setActiveAdminTab('fleet')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab === 'fleet' ? 'bg-purple-50 text-purple-800' : 'text-slate-600 hover:bg-slate-50'}`}>Delivery fleet <span className="ml-1 text-slate-400">({adminDeliveryAgents.length})</span></button>
-            <button onClick={() => setActiveAdminTab('delivery-config')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab === 'delivery-config' ? 'bg-purple-50 text-purple-800' : 'text-slate-600 hover:bg-slate-50'}`}>Delivery charges & payouts</button>
-          </div>
-        </details>
-
-        <details open={['daily-help', 'daily-helpers'].includes(activeAdminTab)} className="group rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3.5 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
-            <span className="flex min-w-0 items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><Sparkles className="h-5 w-5" /></span><span><span className="block text-sm font-extrabold text-slate-900">Daily Help Operations</span><span className="mt-0.5 block text-[11px] text-slate-500">Providers and service catalogue</span></span></span>
-            <span className="text-slate-400 transition-transform group-open:rotate-180">⌄</span>
-          </summary>
-          <div className="space-y-1 border-t border-slate-100 p-2">
-            <button onClick={() => setActiveAdminTab('daily-helpers')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab === 'daily-helpers' ? 'bg-purple-50 text-purple-800' : 'text-slate-600 hover:bg-slate-50'}`}>Daily Help helpers <span className="ml-1 text-slate-400">({dailyHelpHelpers.length})</span></button>
-            <button onClick={() => setActiveAdminTab('daily-help')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab === 'daily-help' ? 'bg-purple-50 text-purple-800' : 'text-slate-600 hover:bg-slate-50'}`}>Daily Help services <span className="ml-1 text-slate-400">({dailyHelpServices.length})</span></button>
-          </div>
-        </details>
-
-        <details open={activeAdminTab === 'trends'} className="group rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3.5 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
-            <span className="flex min-w-0 items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-purple-700"><TrendingUp className="h-5 w-5" /></span><span><span className="block text-sm font-extrabold text-slate-900">Business Intelligence</span><span className="mt-0.5 block text-[11px] text-slate-500">Demand signals and search trends</span></span></span>
-            <span className="text-slate-400 transition-transform group-open:rotate-180">⌄</span>
-          </summary>
-          <div className="border-t border-slate-100 p-2">
-            <button onClick={() => setActiveAdminTab('trends')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab === 'trends' ? 'bg-purple-50 text-purple-800' : 'text-slate-600 hover:bg-slate-50'}`}>Market demand & search trends</button>
-          </div>
-        </details>
-
-        <details open={['accounts', 'directory', 'diagnostics', 'seller-payment-review'].includes(activeAdminTab)} className="group rounded-2xl border border-slate-200 bg-white shadow-sm sm:col-span-2 xl:col-span-1">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3.5 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
-            <span className="flex min-w-0 items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700"><ShieldCheck className="h-5 w-5" /></span><span><span className="block text-sm font-extrabold text-slate-900">Administration & System</span><span className="mt-0.5 block text-[11px] text-slate-500">Access control, identity and health</span></span></span>
-            <span className="text-slate-400 transition-transform group-open:rotate-180">⌄</span>
-          </summary>
-          <div className="space-y-1 border-t border-slate-100 p-2">
-            <button onClick={() => setActiveAdminTab('accounts')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab === 'accounts' ? 'bg-purple-50 text-purple-800' : 'text-slate-600 hover:bg-slate-50'}`}>Accounts & permissions <span className="ml-1 text-slate-400">({adminAccounts.length})</span></button>
-            <button onClick={() => setActiveAdminTab('directory')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab === 'directory' ? 'bg-purple-50 text-purple-800' : 'text-slate-600 hover:bg-slate-50'}`}>User & role IDs <span className="ml-1 text-slate-400">({directoryGroups.length})</span></button>
-            <button onClick={() => setActiveAdminTab('diagnostics')} className={`w-full rounded-xl px-3 py-2.5 text-left text-xs font-bold ${activeAdminTab === 'diagnostics' ? 'bg-purple-50 text-purple-800' : 'text-slate-600 hover:bg-slate-50'}`}>Diagnostics</button>
-          </div>
-        </details>
-      </nav>
+      <AdminTasks active={activeAdminTab} select={setActiveAdminTab} analytics={adminAnalytics}
+        counts={{ approvals: pendingSellerApplications.length, orders: adminOrders.length,
+          stores: adminSellers.filter(s => String(s.status).toLowerCase() === 'approved').length,
+          buyers: buyers.length, fleet: adminDeliveryAgents.length, accounts: adminAccounts.length,
+          'daily-helpers': dailyHelpHelpers.length, 'daily-help': dailyHelpServices.length,
+          directory: directoryGroups.length, 'seller-management': adminSellers.length }} />
 
       {activeAdminTab === 'seller-management' && <AdminSellerManagement />}
       {activeAdminTab === 'seller-billing' && isRootAdmin && (
