@@ -14,7 +14,12 @@ export const adminApi = {
     const res = await fetch(`${API_BASE_URL}/admin/payment-destinations/order-issues?status=${encodeURIComponent(status)}`, { headers: adminAuthHeaders(), cache: 'no-store' });
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error(data?.message || `Unable to load complaints (HTTP ${res.status})`);
-    return Array.isArray(data) ? data : [];
+    if (!Array.isArray(data) || data.some(row => !row || typeof row.issueId !== 'string' || !row.issueId.trim()
+      || !['OPEN', 'IN_REVIEW', 'RESOLVED', 'CLOSED'].includes(row.status)
+      || (status !== 'ALL' && row.status !== status))) {
+      throw new Error('Unable to verify complaints for this status.');
+    }
+    return data;
   },
   async updateOrderIssue(issueId: string, status: AdminOrderIssueStatusResponse['status']): Promise<AdminOrderIssueStatusResponse> {
     const res = await fetch(`${API_BASE_URL}/admin/payment-destinations/order-issues/${encodeURIComponent(issueId)}`, { method: 'PATCH', headers: { ...adminAuthHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) });

@@ -24,6 +24,20 @@ class JpaColumnAlignmentTest {
     }
 
     @Test
+    void sellerConstructorsMatchUnsubmittedComplianceDefaultsWithoutOverridingExplicitStatus() {
+        var fromBuilder = SellerEntity.builder().build();
+        var fromConstructor = new SellerEntity();
+        for (var seller : new SellerEntity[]{fromBuilder, fromConstructor}) {
+            assertEquals("NOT_SUBMITTED", seller.getGstVerificationStatus());
+            assertEquals("NOT_SUBMITTED", seller.getFssaiVerificationStatus());
+        }
+        var pending = SellerEntity.builder()
+                .gstVerificationStatus("PENDING").fssaiVerificationStatus("PENDING").build();
+        assertEquals("PENDING", pending.getGstVerificationStatus());
+        assertEquals("PENDING", pending.getFssaiVerificationStatus());
+    }
+
+    @Test
     void explicitNullDoesNotReceiveOracleDefaultAndEntityCreatesUnconfiguredValue() throws Exception {
         // Synthetic Oracle-mode JDBC fixture: replay the checked-in V67 ALTER
         // against an isolated minimal PRODUCTS table, not a live database.

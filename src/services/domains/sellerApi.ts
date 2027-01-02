@@ -8,6 +8,19 @@ import type {
 import type { Product } from '../../types';
 import { API_BASE_URL } from '../http/apiConfig';
 
+// SellerProductRequest permits null stock, and SellerService defaults it to zero.
+// Keep that contract distinct from malformed values in a successful response.
+function isInventoryProduct(row: SellerProductResponse | null): boolean {
+  return !!row && typeof row.productId === 'string' && !!row.productId.trim()
+    && typeof row.title === 'string'
+    && (row.stock === null || (Number.isInteger(row.stock) && row.stock >= 0))
+    && Number.isFinite(row.mrp) && row.mrp >= 0.01
+    && Number.isFinite(row.sellerPrice) && row.sellerPrice >= 0.01 && row.sellerPrice <= row.mrp
+    && (row.effectivePrice == null || (Number.isFinite(row.effectivePrice) && row.effectivePrice >= 0))
+    && (row.additionalDiscountPercent == null || (Number.isFinite(row.additionalDiscountPercent)
+      && row.additionalDiscountPercent >= 0 && row.additionalDiscountPercent <= 100));
+}
+
 /** Domain-owned API operations; endpoint and fallback behavior retained from the legacy client. */
 export const sellerApi = {
   async addProduct(sellerId: string, product: Partial<Product>): Promise<SellerProductResponse | null> {
@@ -96,7 +109,7 @@ export const sellerApi = {
       const token = '';
 
       try {
-        const res = await fetch(`${API_BASE_URL}/sellers/me`, { headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } });
+        const res = await fetch(`${API_BASE_URL}/sellers/me`, { cache: 'no-store', headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return await res.json();
       } catch (err) { console.warn('Backend getCurrentSeller failed:', err); return null; }
@@ -128,11 +141,13 @@ export const sellerApi = {
   async getSellerProducts(): Promise<SellerProductResponse[]> {
       const token = '';
 
-      try {
-        const res = await fetch(`${API_BASE_URL}/sellers/me/products`, { headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return await res.json();
-      } catch (err) { console.warn('Backend getSellerProducts failed:', err); return []; }
+      const res = await fetch(`${API_BASE_URL}/sellers/me/products`, { cache: 'no-store', headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const rows: unknown = await res.json();
+      if (!Array.isArray(rows) || !rows.every(isInventoryProduct)) {
+        throw new Error('Inventory could not be verified.');
+      }
+      return rows;
     },
 
   async createSellerProduct(product: SellerProductRequest): Promise<SellerProductResponse | null> {
@@ -143,6 +158,7 @@ export const sellerApi = {
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`);
+      if (!isInventoryProduct(data)) throw new Error('Product save could not be verified.');
       return data;
     },
 
@@ -154,6 +170,7 @@ export const sellerApi = {
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`);
+      if (!isInventoryProduct(data) || data.productId !== productId) throw new Error('Product save could not be verified.');
       return data;
     },
 
@@ -167,21 +184,21 @@ export const sellerApi = {
       return true;
     },
 
-  async getSellerOrders(): Promise<AdminOrderResponse[]> {
-      const token = '';
-
-      try {
-        const res = await fetch(`${API_BASE_URL}/sellers/me/orders`, { headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return await res.json();
-      } catch (err) { console.warn('Backend getSellerOrders failed:', err); return []; }
+  async getSellerOrders(sellerId?: string): Promise<AdminOrderResponse[]> {
+      const res = await fetch(`${API_BASE_URL}/sellers/me/orders`, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+      if (!res.ok) throw new Error(`Order list unavailable (HTTP ${res.status})`);
+      const rows = await res.json();
+      if (!Array.isArray(rows) || rows.some(row => typeof row?.orderId !== 'string' || !row.orderId.trim()
+        || typeof row.status !== 'string' || !row.status.trim() || !Array.isArray(row.items)
+        || typeof row.sellerId !== 'string' || !row.sellerId.trim() || (sellerId && row.sellerId !== sellerId))) {
+        throw new Error('Invalid seller order list');
+      }
+      return rows;
     },
 
   async updateSellerOrderStatus(orderId: string, status: string): Promise<AdminOrderResponse | null> {
-      const token = '';
-
       const res = await fetch(`${API_BASE_URL}/sellers/me/orders/${encodeURIComponent(orderId)}/status?status=${encodeURIComponent(status)}`, {
-        method: 'POST', headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+        method: 'POST', headers: { Accept: 'application/json' },
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`);
@@ -189,19 +206,19 @@ export const sellerApi = {
     },
 
   async getSellerOrderAdjustments(): Promise<SellerOrderAdjustmentCase[]> {
-      const token = '';
-
-      const res = await fetch(`${API_BASE_URL}/sellers/me/order-adjustments`, { headers: { Accept: 'application/json', Authorization: `Bearer ${token}` }, cache: 'no-store' });
+      const res = await fetch(`${API_BASE_URL}/sellers/me/order-adjustments`, { headers: { Accept: 'application/json' }, cache: 'no-store' });
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.message || `Unable to load order adjustments (HTTP ${res.status})`);
-      return Array.isArray(data) ? data : [];
+      if (!Array.isArray(data) || data.some(row => typeof row?.batchId !== 'string' || !row.batchId.trim() ||
+        typeof row.orderId !== 'string' || !row.orderId.trim() || typeof row.status !== 'string' || !row.status.trim())) {
+        throw new Error('Invalid adjustment list');
+      }
+      return data;
     },
 
   async createSellerOrderAdjustment(orderId: string, items: Array<{ itemId: string; unavailableQuantity: number }>, reason: string, idempotencyKey: string): Promise<SellerOrderAdjustmentCase> {
-      const token = '';
-
       const res = await fetch(`${API_BASE_URL}/sellers/me/orders/${encodeURIComponent(orderId)}/unavailable-items`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}`, 'Idempotency-Key': idempotencyKey },
+        method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'Idempotency-Key': idempotencyKey },
         body: JSON.stringify({ items, reason }),
       });
       const data = await res.json().catch(() => null);

@@ -1,6 +1,7 @@
 package com.kuraliupdates.bazaar.controller;
 
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpBookingRequest;
+import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpAvailableJobResponse;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpBookingResponse;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpStartRequest;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpCompleteRequest;
@@ -125,7 +126,7 @@ public class DailyHelpController {
     }
 
     @GetMapping("/professionals/{professionalId}/jobs/available")
-    public ResponseEntity<List<DailyHelpBookingResponse>> availableJobs(@PathVariable String professionalId, Authentication authentication) {
+    public ResponseEntity<List<DailyHelpAvailableJobResponse>> availableJobs(@PathVariable String professionalId, Authentication authentication) {
         requireOwnProfessional(authentication, professionalId);
         return ResponseEntity.ok(dailyHelpService.getAvailableJobs(professionalId));
     }

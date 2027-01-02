@@ -48,6 +48,7 @@ export const sellerOrderBuckets = <T extends SellerOrderLike>(orders: T[]) => ({
   incoming: orders.filter(order => !['DELIVERED', 'COMPLETED', 'CANCELLED'].includes(String(order.status || '').toUpperCase())),
   awaitingAcceptance: orders.filter(order => String(order.status || '').toUpperCase() === 'PLACED'),
   awaitingPickup: orders.filter(order => String(order.status || '').toUpperCase() === 'ACCEPTED_BY_SELLER'),
+  readyForPickup: orders.filter(order => String(order.status || '').toUpperCase() === 'READY_FOR_PICKUP'),
 });
 
 export const sellerStockBuckets = <T extends SellerProductLike>(products: T[]) => ({

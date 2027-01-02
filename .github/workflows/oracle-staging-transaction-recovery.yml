@@ -65,18 +65,42 @@ jobs:
 
       - name: Validate and load isolated staging test configuration
         shell: bash
+        env:
+          E2E_FLOW_AUTH_TOKEN: ${{ secrets.E2E_FLOW_AUTH_TOKEN }}
+          E2E_STAGING_TEST_IDENTITY: ${{ secrets.E2E_STAGING_TEST_IDENTITY }}
         run: |
           node --input-type=module <<'NODE'
+          const stagingToken = process.env.E2E_FLOW_AUTH_TOKEN ?? '';
+          if (!/^[!-~]{32,}$/.test(stagingToken) || new Set(stagingToken).size < 8 || /^REPLACE_WITH/i.test(stagingToken)) {
+            throw new Error('Missing or weak separate E2E_FLOW_AUTH_TOKEN secret.');
+          }
           const raw = process.env.E2E_STAGING_CONFIG_JSON;
           if (!raw?.trim()) throw new Error('Missing E2E_STAGING_CONFIG_JSON; no staging request was made.');
           let config;
           try { config = JSON.parse(raw); } catch { throw new Error('E2E_STAGING_CONFIG_JSON is invalid JSON.'); }
+          if (!config || typeof config !== 'object' || Array.isArray(config)) {
+            throw new Error('E2E_STAGING_CONFIG_JSON must be an object.');
+          }
+          const approvedIdentity = (process.env.E2E_STAGING_TEST_IDENTITY ?? '').trim().toLowerCase();
+          if (approvedIdentity.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(approvedIdentity)) {
+            throw new Error('Missing or invalid separate E2E_STAGING_TEST_IDENTITY secret.');
+          }
+          const fixtureIdentityKeys = ['E2E_BUYER_IDENTITY', 'E2E_SELLER_IDENTITY',
+            'E2E_DELIVERY_IDENTITY', 'E2E_PROVIDER_IDENTITY', 'E2E_ADMIN_IDENTITY', 'E2E_FLOW_BUYER_EMAIL'];
+          const fixtureIdentityMatches = fixtureIdentityKeys.every(key =>
+            String(config[key] ?? '').trim().toLowerCase() === approvedIdentity);
+          for (const key of fixtureIdentityKeys) config[key] = approvedIdentity;
+          // Previous account's mutable test opt-ins and OTP suppression are not transferable.
+          if (!fixtureIdentityMatches) {
+            config.E2E_TRANSACTIONAL_FLOWS_ENABLED = false;
+            config.E2E_OTP_EMAIL_SUPPRESSION_CONFIRMED = false;
+          }
           const api = new URL(process.env.E2E_API_BASE_URL);
           if (config.E2E_ENVIRONMENT !== 'staging' || api.protocol !== 'https:'
               || api.hostname !== 'kuraliupdates-bazaar.onrender.com' || api.pathname !== '/api/v1') {
             throw new Error('Refusing to run outside the pinned KuraliUpdates staging API.');
           }
-          const required = ['E2E_FLOW_AUTH_TOKEN','E2E_BUYER_IDENTITY','E2E_SELLER_IDENTITY',
+          const required = ['E2E_BUYER_IDENTITY','E2E_SELLER_IDENTITY',
             'E2E_DELIVERY_IDENTITY','E2E_PROVIDER_IDENTITY','E2E_ADMIN_IDENTITY',
             'E2E_FLOW_BUYER_PHONE','E2E_FLOW_BUYER_EMAIL','E2E_FLOW_SELLER_ID','E2E_FLOW_DELIVERY_AGENT_ID'];
           for (const key of required) if (!String(config[key] ?? '').trim()) {
@@ -93,13 +117,12 @@ jobs:
               && config.E2E_TRANSACTIONAL_FLOWS_ENABLED !== 'true') {
             throw new Error('Transactional staging tests are not explicitly enabled in the owner-approved secret.');
           }
-          if (String(config.E2E_FLOW_AUTH_TOKEN).length < 32) throw new Error('E2E flow token is too short.');
           const ids = ['E2E_FLOW_SELLER_ID','E2E_FLOW_DELIVERY_AGENT_ID'].map(key => String(config[key]).trim());
           if (new Set(ids).size !== 2 || ids.some(id => !/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(id))) {
             throw new Error('Dedicated staging profile IDs are invalid or not distinct.');
           }
           const values = {
-            E2E_FLOW_AUTH_TOKEN: String(config.E2E_FLOW_AUTH_TOKEN),
+            E2E_FLOW_AUTH_TOKEN: stagingToken,
             E2E_SELLER_IDENTITY: String(config.E2E_SELLER_IDENTITY),
             E2E_BUYER_IDENTITY: String(config.E2E_BUYER_IDENTITY),
             E2E_DELIVERY_IDENTITY: String(config.E2E_DELIVERY_IDENTITY),
@@ -110,6 +133,7 @@ jobs:
             E2E_FLOW_SELLER_ID: String(config.E2E_FLOW_SELLER_ID),
             E2E_FLOW_DELIVERY_AGENT_ID: String(config.E2E_FLOW_DELIVERY_AGENT_ID)
           };
+          if (Object.values(values).some(value => /[\r\n]/.test(value))) throw new Error('Multiline staging values are not permitted.');
           for (const value of Object.values(values)) {
             console.log('::add-mask::' + value.replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A'));
           }

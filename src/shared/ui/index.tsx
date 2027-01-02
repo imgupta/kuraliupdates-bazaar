@@ -1,9 +1,31 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
 import { formatINR } from '../formatters/money';
+import { Toast as SharedToast } from './Toast';
 
+const dialogStack: HTMLElement[] = [];
+const focusableSelector = 'a[href],button,input,select,textarea,summary,[contenteditable="true"],[tabindex]';
 
-/** Focus trap and Escape handling for full-screen Buyer/Seller dialogs. */
+function tabbableElements(dialog: HTMLElement): HTMLElement[] {
+  const eligible = Array.from(dialog.querySelectorAll<HTMLElement>(focusableSelector))
+    .filter(element => element.tabIndex >= 0
+      && !element.matches(':disabled')
+      && !element.closest('[hidden],[inert],[aria-hidden="true"]')
+      && element.getClientRects().length > 0
+      && !['hidden', 'collapse'].includes(window.getComputedStyle(element).visibility));
+  // Keep named radio groups a single tab stop, as with native Tab navigation.
+  const tabbables = eligible.filter(element => {
+    if (!(element instanceof HTMLInputElement) || element.type !== 'radio' || !element.name) return true;
+    const group = eligible.filter((candidate): candidate is HTMLInputElement =>
+      candidate instanceof HTMLInputElement && candidate.type === 'radio'
+      && candidate.name === element.name && candidate.form === element.form);
+    return element === (group.find(candidate => candidate.checked) ?? group[0]);
+  });
+  const tabOrder = (element: HTMLElement) => element.tabIndex || Number.MAX_SAFE_INTEGER;
+  return tabbables.sort((left, right) => tabOrder(left) - tabOrder(right));
+}
+
+/** Keyboard focus, Escape handling and opener restoration for modal dialogs. */
 export const useDialogFocus = <T extends HTMLElement = HTMLDivElement,>(onClose: () => void, enabled = true) => {
   const dialogRef = useRef<T>(null);
   const closeRef = useRef(onClose);
@@ -13,12 +35,16 @@ export const useDialogFocus = <T extends HTMLElement = HTMLDivElement,>(onClose:
     const dialog = dialogRef.current;
     if (!dialog) return;
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const focusableSelector = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
-    const focusables = () => Array.from(dialog.querySelectorAll<HTMLElement>(focusableSelector)).filter(element => element.getAttribute('aria-hidden') !== 'true');
-    const first = focusables()[0];
-    if (first) first.focus();
-    else { dialog.tabIndex = -1; dialog.focus(); }
+    dialogStack.push(dialog);
+    const isTop = () => dialogStack[dialogStack.length - 1] === dialog;
+    const focusFirst = () => {
+      const first = tabbableElements(dialog)[0];
+      if (first) first.focus();
+      else { dialog.tabIndex = -1; dialog.focus(); }
+    };
+    focusFirst();
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (!isTop()) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
@@ -26,37 +52,217 @@ export const useDialogFocus = <T extends HTMLElement = HTMLDivElement,>(onClose:
         return;
       }
       if (event.key !== 'Tab') return;
-      const items = focusables();
-      if (items.length === 0) { event.preventDefault(); dialog.focus(); return; }
-      const firstItem = items[0];
-      const lastItem = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === firstItem) { event.preventDefault(); lastItem.focus(); }
-      else if (!event.shiftKey && document.activeElement === lastItem) { event.preventDefault(); firstItem.focus(); }
+      const items = tabbableElements(dialog);
+      if (items.length === 0) { event.preventDefault(); focusFirst(); return; }
+      const current = items.findIndex(item => item === document.activeElement);
+      const next = current < 0
+        ? (event.shiftKey ? items.length - 1 : 0)
+        : (current + (event.shiftKey ? -1 : 1) + items.length) % items.length;
+      event.preventDefault();
+      items[next].focus();
+    };
+    const containFocus = (event: FocusEvent) => {
+      if (isTop() && event.target instanceof Node && !dialog.contains(event.target)) focusFirst();
     };
     dialog.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('focusin', containFocus);
     return () => {
       dialog.removeEventListener('keydown', handleKeyDown);
-      previouslyFocused?.focus();
+      document.removeEventListener('focusin', containFocus);
+      const wasTop = isTop();
+      const index = dialogStack.lastIndexOf(dialog);
+      if (index >= 0) dialogStack.splice(index, 1);
+      if (wasTop && previouslyFocused?.isConnected) previouslyFocused?.focus();
     };
   }, [enabled]);
   return dialogRef;
 };
 
 export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger';
-export const Button: React.FC<ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }> = ({variant='primary',className='',...props}) => <button {...props} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 disabled:cursor-not-allowed disabled:opacity-50 ${variant==='primary'?'bg-slate-950 text-white hover:bg-slate-800':variant==='danger'?'bg-rose-700 text-white hover:bg-rose-800':variant==='secondary'?'border border-slate-200 bg-white text-slate-800 hover:bg-slate-50':'text-slate-600 hover:bg-slate-100'} ${className}`} />;
-export const IconButton: React.FC<ButtonHTMLAttributes<HTMLButtonElement> & {label:string}> = ({label,className='',...props}) => <button {...props} aria-label={label} className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-amber-600 disabled:opacity-50 ${className}`} />;
-export const Card: React.FC<HTMLAttributes<HTMLElement> & {children:ReactNode}> = ({className='',...props}) => <section {...props} className={`rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 ${className}`} />;
-export const Badge: React.FC<{children:ReactNode;tone?:'neutral'|'success'|'warning'|'danger'|'info';className?:string}> = ({children,tone='neutral',className=''}) => <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-extrabold ${tone==='success'?'bg-emerald-50 text-emerald-800':tone==='warning'?'bg-amber-50 text-amber-900':tone==='danger'?'bg-rose-50 text-rose-800':tone==='info'?'bg-blue-50 text-blue-800':'bg-slate-100 text-slate-700'} ${className}`}>{children}</span>;
-export const Stat: React.FC<{label:string;value:ReactNode;detail?:string}> = ({label,value,detail}) => <Card><p className="text-xs font-semibold text-slate-500">{label}</p><p className="mt-2 text-xl font-black tabular-nums text-slate-950">{value}</p>{detail&&<p className="mt-1 text-[11px] text-slate-500">{detail}</p>}</Card>;
-export const Sheet: React.FC<{open:boolean;title:string;onClose:()=>void;children:ReactNode}> = ({open,title,onClose,children}) => { const dialogRef=useDialogFocus<HTMLElement>(onClose,open); return open ? <div className="fixed inset-0 z-[200] flex items-end bg-slate-950/50 sm:items-center sm:justify-center" onMouseDown={event=>{if(event.target===event.currentTarget)onClose();}}><section ref={dialogRef} role="dialog" aria-modal="true" aria-label={title} className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:max-w-xl sm:rounded-3xl"><div className="mb-4 flex items-center justify-between"><h2 className="text-base font-black">{title}</h2><IconButton label="Close" onClick={onClose}>×</IconButton></div>{children}</section></div> : null; };
-export const Modal: React.FC<{open:boolean;title:string;onClose:()=>void;children:ReactNode}> = ({open,title,onClose,children}) => { const dialogRef=useDialogFocus<HTMLElement>(onClose,open); return open ? <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/55 p-3" onMouseDown={event=>{if(event.target===event.currentTarget)onClose();}}><section ref={dialogRef} role="dialog" aria-modal="true" aria-label={title} className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl"><div className="mb-4 flex items-center justify-between"><h2 className="text-base font-black">{title}</h2><IconButton label="Close" onClick={onClose}>×</IconButton></div>{children}</section></div> : null; };
-export const Tabs: React.FC<{items:Array<{id:string;label:string;disabled?:boolean}>;value:string;onChange:(value:string)=>void;label:string}> = ({items,value,onChange,label}) => <div role="tablist" aria-label={label} className="flex flex-wrap gap-1 rounded-2xl bg-slate-100 p-1">{items.map(item=><button key={item.id} type="button" role="tab" aria-selected={value===item.id} disabled={item.disabled} onClick={()=>onChange(item.id)} className={`min-h-10 rounded-xl px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-amber-600 disabled:opacity-40 ${value===item.id?'bg-white text-slate-950 shadow-sm':'text-slate-600 hover:text-slate-950'}`}>{item.label}</button>)}</div>;
-export const Field: React.FC<{label:string;htmlFor:string;hint?:string;error?:string;children:ReactNode}> = ({label,htmlFor,hint,error,children}) => <div className="space-y-1"><label htmlFor={htmlFor} className="block text-xs font-bold text-slate-700">{label}</label>{children}{error?<p role="alert" className="text-xs text-rose-700">{error}</p>:hint?<p className="text-[11px] text-slate-500">{hint}</p>:null}</div>;
-export const Input: React.FC<InputHTMLAttributes<HTMLInputElement>> = ({className='',...props}) => <input {...props} className={`min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-amber-600 focus:ring-2 focus:ring-amber-100 ${className}`} />;
-export const Select: React.FC<SelectHTMLAttributes<HTMLSelectElement>> = ({className='',...props}) => <select {...props} className={`min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-amber-600 focus:ring-2 focus:ring-amber-100 ${className}`} />;
-export const Skeleton: React.FC<{className?:string}> = ({className=''}) => <div aria-hidden="true" className={`animate-pulse rounded-xl bg-slate-200 motion-reduce:animate-none ${className}`} />;
-export const EmptyState: React.FC<{title:string;description:string;action?:ReactNode}> = ({title,description,action}) => <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center"><h3 className="text-sm font-extrabold text-slate-900">{title}</h3><p className="mx-auto mt-2 max-w-md text-xs leading-5 text-slate-600">{description}</p>{action&&<div className="mt-4">{action}</div>}</div>;
-export const ErrorState: React.FC<{title?:string;message:string;onRetry?:()=>void}> = ({title='Something went wrong',message,onRetry}) => <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4"><h3 className="text-sm font-extrabold text-rose-900">{title}</h3><p className="mt-1 text-xs text-rose-800">{message}</p>{onRetry&&<Button variant="secondary" className="mt-3" onClick={onRetry}>Try again</Button>}</div>;
-export const Toast: React.FC<{message:string;tone?:'success'|'error'|'info'}> = ({message,tone='info'}) => <div role={tone==='error'?'alert':'status'} aria-live="polite" className={`rounded-xl px-4 py-3 text-xs font-bold text-white shadow-lg ${tone==='success'?'bg-emerald-800':tone==='error'?'bg-rose-800':'bg-slate-900'}`}>{message}</div>;
-export const Money: React.FC<{value:number|string|null|undefined;className?:string}> = ({value,className=''}) => <span className={`tabular-nums ${className}`}>{formatINR(value)}</span>;
-export const PageHeader: React.FC<{eyebrow?:string;title:string;description?:string;actions?:ReactNode}> = ({eyebrow,title,description,actions}) => <header className="flex flex-wrap items-end justify-between gap-3"><div className="min-w-0">{eyebrow&&<p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-amber-700">{eyebrow}</p>}<h1 className="mt-1 text-xl font-black tracking-tight text-slate-950 sm:text-2xl">{title}</h1>{description&&<p className="mt-1 max-w-2xl text-xs leading-5 text-slate-600">{description}</p>}</div>{actions&&<div className="shrink-0">{actions}</div>}</header>;
+
+const buttonVariants: Record<ButtonVariant, string> = {
+  primary: 'ku-ui-primary',
+  secondary: 'ku-ui-secondary border',
+  quiet: 'ku-ui-quiet',
+  danger: 'ku-ui-danger',
+};
+
+export const Button: React.FC<ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }> = ({
+  variant = 'primary', className = '', ...props
+}) => (
+  <button {...props} className={`ku-ui-control ku-ui-focus inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${buttonVariants[variant]} ${className}`} />
+);
+
+export const IconButton: React.FC<ButtonHTMLAttributes<HTMLButtonElement> & { label: string }> = ({
+  label, className = '', ...props
+}) => (
+  <button {...props} aria-label={label} className={`ku-ui-control ku-ui-icon-control ku-ui-focus ku-ui-quiet inline-flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${className}`} />
+);
+
+export const Card: React.FC<HTMLAttributes<HTMLElement> & { children: ReactNode }> = ({
+  className = '', ...props
+}) => <section {...props} className={`ku-ui-card border p-4 shadow-sm sm:p-5 ${className}`} />;
+
+const badgeTones = {
+  neutral: 'ku-ui-neutral',
+  success: 'ku-ui-success',
+  warning: 'ku-ui-warning',
+  danger: 'ku-ui-status-danger',
+  info: 'ku-ui-info',
+};
+
+export const Badge: React.FC<{ children: ReactNode; tone?: keyof typeof badgeTones; className?: string }> = ({
+  children, tone = 'neutral', className = ''
+}) => (
+  <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-extrabold ${badgeTones[tone]} ${className}`}>{children}</span>
+);
+
+export const Stat: React.FC<{ label: string; value: ReactNode; detail?: string }> = ({
+  label, value, detail
+}) => (
+  <Card>
+    <p className="ku-ui-muted text-xs font-semibold">{label}</p>
+    <p className="ku-ui-display mt-2 text-xl font-black tabular-nums">{value}</p>
+    {detail && <p className="ku-ui-muted mt-1 text-[11px]">{detail}</p>}
+  </Card>
+);
+
+type DialogProps = { open: boolean; title: string; onClose: () => void; children: ReactNode };
+
+const DialogSurface: React.FC<DialogProps & { layout: 'sheet' | 'modal' }> = ({
+  open, title, onClose, children, layout
+}) => {
+  const dialogRef = useDialogFocus<HTMLElement>(onClose, open);
+  const titleId = useId();
+  const isSheet = layout === 'sheet';
+  if (!open) return null;
+  return (
+    <div
+      className={`fixed inset-0 z-[200] flex ${isSheet ? 'ku-ui-dialog-backdrop items-end sm:items-center sm:justify-center' : 'ku-ui-modal-backdrop items-center justify-center p-3'}`}
+      onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}
+    >
+      <section
+        ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId}
+        className={`ku-ui-dialog w-full overflow-y-auto shadow-2xl ${isSheet ? 'ku-ui-sheet max-h-[90dvh] sm:max-w-xl' : 'ku-ui-modal max-h-[92dvh] max-w-2xl'}`}
+      >
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <h2 id={titleId} className="ku-ui-title min-w-0 break-words text-base font-black">{title}</h2>
+          <IconButton type="button" label="Close" className="shrink-0" onClick={onClose}>×</IconButton>
+        </div>
+        {children}
+      </section>
+    </div>
+  );
+};
+
+export const Sheet: React.FC<DialogProps> = props => <DialogSurface {...props} layout="sheet" />;
+export const Modal: React.FC<DialogProps> = props => <DialogSurface {...props} layout="modal" />;
+
+type TabItem = { id: string; label: string; disabled?: boolean; tabId?: string; panelId?: string };
+
+export const Tabs: React.FC<{ items: TabItem[]; value: string; onChange: (value: string) => void; label: string }> = ({
+  items, value, onChange, label
+}) => {
+  const tabs = useRef(new Map<string, HTMLButtonElement>());
+  const enabled = items.filter(item => !item.disabled);
+  const tabStop = enabled.find(item => item.id === value)?.id ?? enabled[0]?.id;
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, item: TabItem) => {
+    const index = enabled.findIndex(candidate => candidate.id === item.id);
+    if (index < 0) return;
+    let next: TabItem;
+    switch (event.key) {
+      case 'ArrowLeft': next = enabled[(index - 1 + enabled.length) % enabled.length]; break;
+      case 'ArrowRight': next = enabled[(index + 1) % enabled.length]; break;
+      case 'Home': next = enabled[0]; break;
+      case 'End': next = enabled[enabled.length - 1]; break;
+      default: return;
+    }
+    event.preventDefault();
+    onChange(next.id);
+    tabs.current.get(next.id)?.focus();
+  };
+  return (
+    <div role="tablist" aria-label={label} className="ku-ui-tab-list flex flex-wrap gap-1 p-1">
+      {items.map(item => (
+        <button
+          key={item.id} type="button" role="tab" id={item.tabId}
+          ref={element => { if (element) tabs.current.set(item.id, element); else tabs.current.delete(item.id); }}
+          aria-selected={value === item.id} aria-controls={item.panelId}
+          tabIndex={tabStop === item.id ? 0 : -1} disabled={item.disabled}
+          onClick={() => onChange(item.id)} onKeyDown={event => handleKeyDown(event, item)}
+          className={`ku-ui-control ku-ui-focus px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-40 ${value === item.id ? 'ku-ui-tab-active shadow-sm' : 'ku-ui-tab-inactive'}`}
+        >{item.label}</button>
+      ))}
+    </div>
+  );
+};
+
+export const Field: React.FC<{ label: string; htmlFor: string; hint?: string; error?: string; children: ReactNode }> = ({
+  label, htmlFor, hint, error, children
+}) => {
+  const descriptionId = useId();
+  const description = error || hint;
+  // Apply the description to the direct control matching the existing label ID.
+  // Preserve any caller-provided aria-describedby references.
+  const controls = React.Children.map(children, child => {
+    if (!description || !React.isValidElement<React.AriaAttributes & { id?: string }>(child) || child.props.id !== htmlFor) return child;
+    const describedBy = [child.props['aria-describedby'], descriptionId].filter(Boolean).join(' ');
+    return React.cloneElement(child, {
+      'aria-describedby': describedBy,
+      'aria-invalid': error ? true : child.props['aria-invalid'],
+    });
+  });
+  return (
+    <div className="space-y-1">
+      <label htmlFor={htmlFor} className="ku-ui-label block text-xs font-bold">{label}</label>
+      {controls}
+      {error ? <p id={descriptionId} role="alert" className="ku-ui-field-error text-xs">{error}</p> : hint ? <p id={descriptionId} className="ku-ui-muted text-[11px]">{hint}</p> : null}
+    </div>
+  );
+};
+
+export const Input: React.FC<InputHTMLAttributes<HTMLInputElement>> = ({ className = '', ...props }) => (
+  <input {...props} className={`ku-ui-control ku-ui-field-control w-full border px-3 py-2 text-sm ${className}`} />
+);
+export const Select: React.FC<SelectHTMLAttributes<HTMLSelectElement>> = ({ className = '', ...props }) => (
+  <select {...props} className={`ku-ui-control ku-ui-field-control w-full border px-3 py-2 text-sm ${className}`} />
+);
+export const Skeleton: React.FC<{ className?: string }> = ({ className = '' }) => (
+  <div aria-hidden="true" className={`ku-ui-skeleton animate-pulse motion-reduce:animate-none ${className}`} />
+);
+export const EmptyState: React.FC<{ title: string; description: string; action?: ReactNode }> = ({
+  title, description, action
+}) => (
+  <div className="ku-ui-empty border border-dashed p-8 text-center">
+    <h3 className="ku-ui-title text-sm font-extrabold">{title}</h3>
+    <p className="ku-ui-secondary-text mx-auto mt-2 max-w-md text-xs leading-5">{description}</p>
+    {action && <div className="mt-4">{action}</div>}
+  </div>
+);
+export const ErrorState: React.FC<{ title?: string; message: string; onRetry?: () => void }> = ({
+  title = 'Something went wrong', message, onRetry
+}) => (
+  <div role="alert" className="ku-ui-error border p-4">
+    <h3 className="ku-ui-error-title text-sm font-extrabold">{title}</h3>
+    <p className="mt-1 text-xs">{message}</p>
+    {onRetry && <Button type="button" variant="secondary" className="mt-3" onClick={onRetry}>Try again</Button>}
+  </div>
+);
+
+// Preserve the public kit export without forcing the shell to load every primitive.
+export const Toast = SharedToast;
+export const Money: React.FC<{ value: number | string | null | undefined; className?: string }> = ({
+  value, className = ''
+}) => <span className={`tabular-nums ${className}`}>{formatINR(value)}</span>;
+export const PageHeader: React.FC<{ eyebrow?: string; title: string; description?: string; actions?: ReactNode }> = ({
+  eyebrow, title, description, actions
+}) => (
+  <header className="flex flex-wrap items-end justify-between gap-3">
+    <div className="min-w-0">
+      {eyebrow && <p className="ku-ui-eyebrow text-[10px] font-extrabold uppercase tracking-[0.16em]">{eyebrow}</p>}
+      <h1 className="ku-ui-display mt-1 text-xl font-black tracking-tight sm:text-2xl">{title}</h1>
+      {description && <p className="ku-ui-secondary-text mt-1 max-w-2xl text-xs leading-5">{description}</p>}
+    </div>
+    {actions && <div className="max-w-full shrink-0">{actions}</div>}
+  </header>
+);

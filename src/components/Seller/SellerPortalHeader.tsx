@@ -4,14 +4,14 @@ import { SellerActionButton } from './SellerActionButton';
 
 type Props = {
   storeName: string; status: string; ownerName: string; locality: string;
-  isApproved: boolean; storeOpen: boolean; productCount: number; orderCount: number;
+  isApproved: boolean; storeOpen: boolean; productCount: number | null; inventoryBusy?: boolean; orderCount: number | '—';
   rating: number | string; sellerId?: string | number | null; refreshing: boolean;
   alertsEnabled: boolean; desktopAlertsEnabled: boolean;
   onRefresh: () => void; onAddInventory: () => void; onManageStore: () => void; onEnableAlerts: () => void;
 };
 
 export const SellerPortalHeader: React.FC<Props> = ({
-  storeName, status, ownerName, locality, isApproved, storeOpen, productCount, orderCount,
+  storeName, status, ownerName, locality, isApproved, storeOpen, productCount, inventoryBusy, orderCount,
   rating, sellerId, refreshing, alertsEnabled, desktopAlertsEnabled, onRefresh, onAddInventory,
   onManageStore, onEnableAlerts,
 }) => (
@@ -27,13 +27,13 @@ export const SellerPortalHeader: React.FC<Props> = ({
       </div>
       <div className="flex w-full min-w-0 flex-wrap gap-2 md:w-auto">
         <SellerActionButton type="button" onClick={onRefresh} pending={refreshing} pendingLabel="Refreshing…" className="flex min-h-11 min-w-0 flex-1 basis-[calc(50%-0.25rem)] items-center justify-center gap-1.5 rounded-xl bg-blue-800/60 px-3 py-2.5 text-xs font-bold sm:basis-auto sm:flex-none"><RefreshCw aria-hidden="true" className="h-4 w-4" />Refresh</SellerActionButton>
-        <button type="button" onClick={onAddInventory} disabled={!isApproved} className="flex min-h-11 min-w-0 flex-1 basis-[calc(50%-0.25rem)] items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2.5 text-xs font-bold text-blue-800 disabled:opacity-50 sm:basis-auto sm:flex-none"><PlusCircle aria-hidden="true" className="h-4 w-4" />Add Inventory</button>
+        <button type="button" onClick={onAddInventory} disabled={!isApproved || inventoryBusy || productCount === null} className="flex min-h-11 min-w-0 flex-1 basis-[calc(50%-0.25rem)] items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2.5 text-xs font-bold text-blue-800 disabled:opacity-50 sm:basis-auto sm:flex-none"><PlusCircle aria-hidden="true" className="h-4 w-4" />Add Inventory</button>
         <button type="button" onClick={onManageStore} className="min-h-11 min-w-0 flex-1 basis-full rounded-xl bg-blue-800/60 px-3 py-2.5 text-xs font-bold sm:basis-auto sm:flex-none">Manage store</button>
         <button type="button" onClick={onEnableAlerts} aria-pressed={alertsEnabled && desktopAlertsEnabled} className="min-h-11 min-w-0 flex-1 basis-full rounded-xl border border-white/30 bg-white/10 px-3 py-2.5 text-xs font-bold sm:basis-auto sm:flex-none">{alertsEnabled ? (desktopAlertsEnabled ? 'Sound & desktop alerts enabled' : 'Sound alerts enabled') : 'Enable sound & desktop alerts'}</button>
       </div>
     </div>
     <div className="mt-6 grid grid-cols-2 gap-3 border-t border-white/10 pt-6 sm:grid-cols-4">
-      <div className="rounded-2xl bg-white/10 p-3"><span className="block text-[10px] font-bold uppercase text-blue-200">Listed Products</span><span className="text-xl font-black">{productCount}</span></div>
+      <div className="rounded-2xl bg-white/10 p-3"><span className="block text-[10px] font-bold uppercase text-blue-200">Listed Products</span><span className="break-words text-base font-black">{productCount ?? 'Unavailable'}</span></div>
       <div className="rounded-2xl bg-white/10 p-3"><span className="block text-[10px] font-bold uppercase text-blue-200">Total Orders</span><span className="text-xl font-black">{orderCount}</span></div>
       <div className="rounded-2xl bg-white/10 p-3"><span className="block text-[10px] font-bold uppercase text-blue-200">Rating</span><span className="text-xl font-black">★ {rating}</span></div>
       <div className="rounded-2xl bg-white/10 p-3"><span className="block text-[10px] font-bold uppercase text-blue-200">Store ID</span><span className="mt-1 block break-all text-sm font-black">{sellerId || '—'}</span></div>

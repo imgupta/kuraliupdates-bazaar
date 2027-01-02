@@ -286,3 +286,154 @@ test("paid order refund request and provider-reference processing preserve the e
   expect(calls.some(call => call.method === "POST" && call.path.endsWith("/processed")
     && call.body?.transactionReference === "PAYMENT-REF-LOCAL-001")).toBe(true);
 });
+
+const billingModule = /\/AdminSellerBilling\.tsx(?:\?.*)?$/;
+const crmModule = /\/SellerOnboardingCRM\.tsx(?:\?.*)?$/;
+
+test("unverified admins do not request the seller workspaces", async ({page}) => {
+  await page.route("**/admin/mfa/status", route =>
+    route.fulfill({json: {enabled: true, stepUpValid: false}}));
+  const requests: string[] = [];
+  page.on("request", request => {
+    if (billingModule.test(request.url()) || crmModule.test(request.url())) requests.push(request.url());
+  });
+  await page.goto("/admin");
+  await expect(page.getByRole("heading", {name:"Administrator verification"})).toBeVisible();
+  await expect(page.getByRole("navigation", {name:"Admin sections"})).toHaveCount(0);
+  expect(requests).toEqual([]);
+});
+
+test("billing loads only on selection and a CRM failure leaves billing usable", async ({page}) => {
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  let billingRequests = 0;
+  let crmRequests = 0;
+  await page.route(billingModule, async route => {
+    billingRequests++;
+    await gate;
+    await route.continue();
+  });
+  await page.route(crmModule, route => {
+    crmRequests++;
+    return route.abort();
+  }, {times:1});
+  await page.goto("/admin");
+  const summary = page.locator("summary").filter({hasText:"Seller Management"});
+  await expect(summary).toBeVisible();
+  expect([billingRequests,crmRequests]).toEqual([0,0]);
+  await summary.click();
+  const billing = page.getByRole("button", {name:"Seller billing & prepaid verification"});
+  const crm = page.getByRole("button", {name:"Merchant onboarding CRM"});
+  await billing.click();
+  try {
+    await expect(page.getByText("Loading seller billing…")).toBeVisible();
+  } finally {
+    release();
+  }
+  const heading = page.getByRole("heading", {name:"Seller prepaid verification"});
+  await expect(heading).toBeVisible();
+  expect([billingRequests,crmRequests]).toEqual([1,0]);
+  await crm.click();
+  await expect(page.getByRole("alert")).toContainText("Merchant onboarding could not load");
+  await billing.click();
+  await expect(heading).toBeVisible();
+  expect([billingRequests,crmRequests]).toEqual([1,1]);
+  await crm.click();
+  await page.getByRole("button", {name:"Reload portal"}).click();
+  await summary.click();
+  await crm.click();
+  await expect(page.getByRole("heading", {name:"Merchant onboarding",exact:true})).toBeVisible();
+});
+
+test.describe('Admin task navigation', () => {
+test.use({hasTouch:true});
+for (const width of [320,390,768,1280]) {
+  test('Admin task layout '+width, async ({ page }, info) => {
+    await page.setViewportSize({width,height:844});
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.goto('/admin');
+    const nav = page.getByRole('navigation',{name:'Admin sections'});
+    await expect(nav).toBeVisible();
+    await expect(page.getByText('₹370.00',{exact:true}).first()).toBeVisible();
+    await page.evaluate(()=>document.fonts.ready);
+    await page.screenshot({path:info.outputPath('overview.png')});
+    console.log(width,await nav.evaluate(n=>({bottom:n.getBoundingClientRect().bottom,overflow:document.documentElement.scrollWidth-innerWidth})));
+
+    expect(await nav.evaluate(n=>n.getBoundingClientRect().bottom)).toBeLessThan(844);
+    await expect(nav.locator('button')).toHaveCount(21);
+    const summary = nav.locator('summary');
+    await expect(summary).toHaveCount(4);
+    for (const entry of await summary.all()) {
+      await entry.press('Enter');
+      await expect(nav.locator('details[open]')).toHaveCount(1);
+      expect(await nav.locator('summary,button:visible').evaluateAll(nodes=>nodes.every(n=>n.getBoundingClientRect().height>=44))).toBeTruthy();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBe(0);
+    }
+    await nav.getByRole('button',{name:'Documents'}).tap();
+    await expect(page.getByRole('heading',{name:'Seller document review'})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Documents',exact:true})).toBeFocused();
+    await page.getByRole('button',{name:/All tasks/}).press('Enter');
+    await expect(nav).toBeFocused();
+    await nav.getByRole('button',{name:'Back to overview'}).press('Enter');
+    await expect(page.getByRole('heading',{name:'Market demand & search trends',exact:true})).toBeFocused();
+  });
+}
+
+test('Review queue stays actionable when overview metrics are unavailable', async ({page}) => {
+  await page.setViewportSize({width:320,height:844});
+  await page.route('**/admin/analytics/demand-trends', r=>r.fulfill({status:503,json:{}}));
+  await page.route('**/admin/sellers/pending', r=>r.fulfill({json:[{sellerId:'fixture',storeName:'Test Store'}]}));
+  await page.goto('/admin');
+  const approvals=page.getByRole('button',{name:/Approvals.*1 seller/});
+  await expect(approvals).toBeVisible();
+  await expect(page.locator('header dl dd')).toHaveText(['—','—','—']);
+  await approvals.tap();
+  await expect(page.getByRole('heading',{name:'Approvals',exact:true})).toBeFocused();
+});
+});
+
+test.describe('Disputes from payment review', () => {
+  test.use({hasTouch:true});
+  for (const width of [320,1280]) test('one complaint queue at '+width, async ({page},info) => {
+    await page.setViewportSize({width,height:844});
+    const calls:string[] = [];
+    await page.route('**/admin/payment-destinations**', async route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const part = url.pathname.split('/payment-destinations')[1];
+      calls.push(request.method()+' '+part+url.search);
+      if (request.method() !== 'GET') return route.abort();
+      const seller = {sellerId:'S', storeName:'Shop'};
+      if (!part) return route.fulfill({json:[{...seller,destinationId:'D',verificationStatus:'VERIFIED',active:1}]});
+      if (part==='/cod-settings') return route.fulfill({json:[{...seller,codEnabled:1}]});
+      if (part==='/order-issues') return route.fulfill({json:[{
+        issueId:'ISSUE-1',orderId:'ORDER-1',sellerId:'S',status:'OPEN',description:'Synthetic complaint'
+      }]});
+      return route.fulfill({json:part.endsWith('history') ? [] : {threshold:7}});
+    });
+    await page.goto('/admin');
+    await page.getByText('Finance & Seller Management',{exact:true}).click();
+    await page.getByRole('button',{name:/Seller payment methods & UPI/}).click();
+    await expect(page.getByRole('button',{name:/COD enabled/})).toBeEnabled();
+    await expect(page.getByRole('button',{name:'Deactivate UPI'})).toBeEnabled();
+    await page.screenshot({path:info.outputPath('payments.png'),fullPage:true});
+    expect(calls).toEqual(['GET ?status=ALL','GET /cod-settings']);
+    const link=page.getByRole('button',{name:'Open disputes'});
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    if(width===320) await link.tap();
+    else await link.press('Enter');
+    await expect(page.getByRole('heading',{name:'Disputes',exact:true})).toBeFocused();
+    await expect(page.getByRole('spinbutton',{name:/Maximum unresolved complaints/})).toHaveValue('7');
+    const article=page.getByRole('article').filter({hasText:'ISSUE-1'});
+    await expect(article.getByRole('button',{name:'Resolve'})).toBeEnabled();
+    await expect(article.getByRole('button',{name:'Mark in review'})).toBeEnabled();
+    await expect(article.getByRole('button',{name:'Close'})).toBeEnabled();
+    const reads=()=>calls.filter(c=>c.includes('/order-issues'));
+    expect(reads()).toEqual(['GET /order-issues?status=ALL']);
+    await page.getByRole('combobox',{name:'Status'}).selectOption('OPEN');
+    await expect(article).toBeVisible();
+    expect(reads()).toEqual(['GET /order-issues?status=ALL','GET /order-issues?status=OPEN']);
+    expect(calls.every(call=>call.startsWith('GET '))).toBeTruthy();
+    await page.screenshot({path:info.outputPath('disputes.png'),fullPage:true});
+  });
+});

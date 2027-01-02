@@ -1,6 +1,7 @@
 package com.kuraliupdates.bazaar.service;
 
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpBookingRequest;
+import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpAvailableJobResponse;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpBookingResponse;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpStartRequest;
 import com.kuraliupdates.bazaar.dto.dailyhelp.DailyHelpCompleteRequest;
@@ -518,7 +519,7 @@ public class DailyHelpService {
     }
 
     @Transactional(readOnly = true)
-    public List<DailyHelpBookingResponse> getAvailableJobs(String professionalId) {
+    public List<DailyHelpAvailableJobResponse> getAvailableJobs(String professionalId) {
         DailyHelpProfessionalEntity professional = getProfessionalEntity(professionalId);
         if (!"AVAILABLE".equals(professional.getStatus())) {
             return List.of();
@@ -527,7 +528,7 @@ public class DailyHelpService {
                 .findByStatusAndLocalityIgnoreCaseAndProfessionalIsNullOrderByScheduledStartAsc(
                         "SEARCHING", professional.getCurrentLocality())
                 .stream()
-                .map(b -> DailyHelpBookingResponse.from(b, false))
+                .map(DailyHelpAvailableJobResponse::from)
                 .toList();
     }
 

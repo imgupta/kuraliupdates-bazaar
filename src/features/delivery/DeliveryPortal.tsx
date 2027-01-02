@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   RefreshCw,
 } from 'lucide-react';
+import { Button } from '../../shared/ui';
 import { useApp } from '../../context/AppContext';
 import { Order } from '../../types';
 import { deliveryApi } from '../../services/domains/deliveryApi';
@@ -22,6 +23,9 @@ import { groupCheckoutOrders } from '../../entities/orderGrouping';
 import { DeliveryReturnsWorkspace } from '../../components/Delivery/DeliveryReturnsWorkspace';
 import type { DeliveryRouteResponse } from '../../types/delivery';
 
+
+const earningsLabel = (value: unknown) =>
+  typeof value === 'number' && Number.isFinite(value) ? `₹${value}` : 'Unavailable';
 
 const uniqueOrdersById = (items: Order[]): Order[] => {
   const statusPriority = (status: Order['status']): number => {
@@ -58,8 +62,14 @@ export const DeliveryDashboard: React.FC = () => {
     syncWithBackend,
   } = useApp();
 
+  const handoverLocks = React.useRef(new Set<string>());
+  const [handover, setHandover] = useState<Record<string, 'pending' | 'verified' | undefined>>({});
   const [otpInputs, setOtpInputs] = useState<{ [orderId: string]: string }>({});
-  const [deliveryJobsLoading, setDeliveryJobsLoading] = useState(false);
+  const [deliveryJobsLoading, setDeliveryJobsLoading] = useState(true);
+  const [failedReads, setFailedReads] = useState<string[] | null>(null);
+  const dispatchRevision = React.useRef(0);
+  const updatingDispatch = React.useRef(false);
+  const retryDispatch = React.useRef<(() => Promise<void>) | null>(null);
   const [backendAgent, setBackendAgent] = useState<any | null>(null);
   const [availabilitySaving, setAvailabilitySaving] = useState(false);
   const [liveAvailableOrders, setLiveAvailableOrders] = useState<Order[]>([]);
@@ -77,8 +87,11 @@ export const DeliveryDashboard: React.FC = () => {
 
   useEffect(() => {
     let active = true;
+    let refreshing = false;
     const refresh = async () => {
-      if (!active) return;
+      if (!active || refreshing || updatingDispatch.current) return;
+      const revision = dispatchRevision.current;
+      refreshing = true;
       setDeliveryJobsLoading(true);
       try {
         // Keep the three live reads independent: a failure in the assigned-jobs
@@ -89,6 +102,13 @@ export const DeliveryDashboard: React.FC = () => {
           deliveryApi.getMyAssignedJobs(),
           deliveryApi.getCurrentRoute(),
         ]);
+        if (!active || revision !== dispatchRevision.current) return;
+        const failures: string[] = [];
+        if (agentResult.status !== 'fulfilled' || !agentResult.value) failures.push('rider profile');
+        if (jobsResult.status === 'rejected') failures.push('available pickups');
+        if (assignedResult.status === 'rejected') failures.push('assigned jobs');
+        if (routeResult.status === 'rejected') failures.push('active route');
+        setFailedReads(failures);
         if (agentResult.status === 'fulfilled') setBackendAgent(agentResult.value);
         else console.warn('Unable to refresh delivery-agent profile:', agentResult.reason);
 
@@ -106,13 +126,16 @@ export const DeliveryDashboard: React.FC = () => {
           console.warn('Unable to refresh cached portal data:', error);
         }
       } finally {
+        refreshing = false;
         if (active) setDeliveryJobsLoading(false);
       }
     };
+    retryDispatch.current = refresh;
     void refresh();
     const interval = window.setInterval(refresh, 10000);
     return () => {
       active = false;
+      retryDispatch.current = null;
       window.clearInterval(interval);
     };
   }, []);
@@ -133,21 +156,21 @@ export const DeliveryDashboard: React.FC = () => {
         availableForJobs: backendAgent.availableForJobs !== false,
         rating: Number(backendAgent.rating || 0),
         totalTrips: Number(backendAgent.totalTrips || 0),
-        todayEarnings: Number(backendAgent.todayEarnings || 0),
-        totalEarnings: Number(backendAgent.totalEarnings || 0),
         currentLocality: backendAgent.currentLocality,
       }
     : currentAgent;
 
   // Share precise rider location only while at least one delivery is active.
   // The backend independently enforces the same rule for non-browser clients.
-  const activeDeliveryStatuses = ['assigned_to_delivery', 'picked_up', 'out_for_delivery'];
-  const hasActiveDelivery = myAssignedOrders.some(order =>
-    activeDeliveryStatuses.includes(String(order.status).toLowerCase())
-  ) || orders.some(order =>
-    order.deliveryAgentId === agent?.id
-      && activeDeliveryStatuses.includes(String(order.status).toLowerCase())
-  );
+  // A cached order must not resurrect a cancelled or reassigned handover.
+  const [changingDispatch, setChangingDispatch] = useState(false);
+  const assignmentsStale = changingDispatch || !failedReads || failedReads.includes('assigned jobs') || failedReads.includes('rider profile');
+  const myActiveOrders = groupCheckoutOrders(uniqueOrdersById(myAssignedOrders).filter(order =>
+    (order.status === 'picked_up' || order.status === 'assigned_to_delivery')
+    && order.fulfilmentMode !== 'STORE_PICKUP'
+    && (!order.deliveryAgentId || order.deliveryAgentId === agent?.id)
+  ));
+  const hasActiveDelivery = !assignmentsStale && agent?.status === 'active' && myActiveOrders.length > 0;
 
   useEffect(() => {
     if (!agent?.id || !hasActiveDelivery || !navigator.geolocation) return;
@@ -158,6 +181,7 @@ export const DeliveryDashboard: React.FC = () => {
     const MIN_MOVEMENT_METERS = 15;
     const MAX_HEARTBEAT_INTERVAL_MS = 30_000;
 
+    let watching = true;
     let lastSentAt = 0;
     let lastLatitude: number | null = null;
     let lastLongitude: number | null = null;
@@ -176,6 +200,7 @@ export const DeliveryDashboard: React.FC = () => {
     };
 
     const publish = (position: GeolocationPosition) => {
+      if (!watching) return;
       const { latitude, longitude } = position.coords;
       const now = Date.now();
 
@@ -201,7 +226,10 @@ export const DeliveryDashboard: React.FC = () => {
       { enableHighAccuracy: true, maximumAge: 5_000, timeout: 15_000 }
     );
 
-    return () => navigator.geolocation.clearWatch(watchId);
+    return () => {
+      watching = false;
+      navigator.geolocation.clearWatch(watchId);
+    };
   }, [agent?.id, hasActiveDelivery]);
 
   const toggleRiderAvailability = async () => {
@@ -210,7 +238,18 @@ export const DeliveryDashboard: React.FC = () => {
     try {
       const updated = await deliveryApi.setAvailability(backendAgent.availableForJobs === false);
       setBackendAgent(updated);
-      setLiveAvailableOrders(updated.availableForJobs === false ? [] : await deliveryApi.getDeliveryAvailableJobs() as Order[]);
+      if (updated.availableForJobs === false) {
+        setLiveAvailableOrders([]);
+      } else {
+        try {
+          setLiveAvailableOrders(await deliveryApi.getDeliveryAvailableJobs() as Order[]);
+          setFailedReads(previous => previous?.filter(read => read !== 'available pickups') ?? null);
+        } catch {
+          setFailedReads(previous => [...new Set([...(previous ?? []), 'available pickups'])]);
+          showToast('You are online. Pickup availability is unconfirmed. Retry dispatch.', 'error');
+          return;
+        }
+      }
       showToast(updated.availableForJobs === false ? 'You are offline. No new jobs will be assigned.' : 'You are online and can accept new jobs.', 'success');
     } catch (error: any) { showToast(error?.message || 'Unable to update availability.', 'error'); }
     finally { setAvailabilitySaving(false); }
@@ -220,13 +259,6 @@ export const DeliveryDashboard: React.FC = () => {
   // order appears with conflicting states, keep the most advanced server state.
   const uniqueOrders = uniqueOrdersById(orders);
 
-  // Active deliveries assigned to this rider.
-  const myActiveOrders = groupCheckoutOrders(uniqueOrdersById([
-    ...myAssignedOrders,
-    ...uniqueOrders.filter(
-      o => o.deliveryAgentId === agent?.id && (o.status === 'picked_up' || o.status === 'assigned_to_delivery')
-    ),
-  ]));
   const activeOrderIds = new Set(myActiveOrders.map(order => order.id));
 
   // Available jobs come from the live dispatch endpoint. Never fall back to stale
@@ -238,6 +270,9 @@ export const DeliveryDashboard: React.FC = () => {
       )).filter(o => !activeOrderIds.has(o.id))
     : [];
 
+  const pickupUnavailable = !failedReads || failedReads.includes('available pickups') || failedReads.includes('rider profile');
+  const pickupsPaused = backendAgent?.availableForJobs === false;
+
   // Delivered completed orders
   const completedOrders = groupCheckoutOrders(uniqueOrdersById(uniqueOrders.filter(
     o => o.deliveryAgentId === agent?.id && o.status === 'delivered'
@@ -245,13 +280,36 @@ export const DeliveryDashboard: React.FC = () => {
 
   const [claimingOrderIds, setClaimingOrderIds] = useState<Record<string, boolean>>({});
 
+  const routeUnavailable = !failedReads || failedReads.includes('active route');
+  const addingToRoute = currentRoute.active || myActiveOrders.length > 0;
+  const claimUnavailable = changingDispatch || pickupUnavailable || routeUnavailable || (assignmentsStale && addingToRoute);
+
+  // Ignore polls started before a confirmed change. Only a complete refresh
+  // can remove the warning when the new assignment or route cannot be read.
+  const refreshAfterChange = async (confirmation: string) => {
+    dispatchRevision.current++;
+    try {
+      const assigned = await deliveryApi.getMyAssignedJobs();
+      setMyAssignedOrders(assigned);
+      await syncWithBackend();
+      setCurrentRoute(await deliveryApi.getCurrentRoute());
+      setFailedReads(previous => previous?.filter(read => read !== 'assigned jobs' && read !== 'active route') ?? previous);
+    } catch {
+      setFailedReads(previous => Array.from(new Set([...(previous ?? []), 'assigned jobs', 'active route'])));
+      showToast(confirmation + ' Refresh dispatch to check your assignments.', 'error');
+    }
+  };
+
   const handleClaim = async (job: Order) => {
     if (!agent) {
       window.location.assign('/register/delivery');
       return;
     }
     const claimKey = job.checkoutGroupId || job.id;
-    if (claimingOrderIds[claimKey]) return;
+    if (claimUnavailable || claimingOrderIds[claimKey]) return;
+    if (updatingDispatch.current) return;
+    updatingDispatch.current = true;
+    setChangingDispatch(true);
     setClaimingOrderIds(prev => ({ ...prev, [claimKey]: true }));
     try {
       const childOrderIds = job.checkoutGroupOrderIds || [job.id];
@@ -263,34 +321,38 @@ export const DeliveryDashboard: React.FC = () => {
       }
       const childIds = new Set(job.checkoutGroupOrderIds || [job.id]);
       setLiveAvailableOrders(prev => prev.filter(order => !childIds.has(order.id)));
-      await syncWithBackend();
-      setCurrentRoute(await deliveryApi.getCurrentRoute());
+      await refreshAfterChange('Claim accepted.');
     } catch (error: any) {
       showToast(error?.message || 'Unable to accept this delivery job.', 'error');
     } finally {
+      updatingDispatch.current = false;
+      setChangingDispatch(false);
       setClaimingOrderIds(prev => ({ ...prev, [claimKey]: false }));
     }
   };
 
   const handleConfirmSellerPickup = async (orderId: string) => {
-    if (pickupSaving[orderId]) return;
+    if (assignmentsStale || pickupSaving[orderId]) return;
+    if (updatingDispatch.current) return;
+    updatingDispatch.current = true;
+    setChangingDispatch(true);
     setPickupSaving(prev => ({ ...prev, [orderId]: true }));
     try {
       await deliveryApi.confirmSellerPickup(orderId);
       showToast('Seller pickup confirmed. Continue to the next stop.', 'success');
-      const assigned = await deliveryApi.getMyAssignedJobs();
-      setMyAssignedOrders(assigned as Order[]);
-      setCurrentRoute(await deliveryApi.getCurrentRoute());
-      await syncWithBackend();
+      await refreshAfterChange('Seller pickup confirmed.');
     } catch (error: any) {
       showToast(error?.message || 'Unable to confirm this seller pickup.', 'error');
     } finally {
+      updatingDispatch.current = false;
+      setChangingDispatch(false);
       setPickupSaving(prev => ({ ...prev, [orderId]: false }));
     }
   };
 
   const handleResendDeliveryOtp = async (orderId: string) => {
-    if (resendingOtp[orderId] || (otpCooldowns[orderId] || 0) > Date.now()) return;
+    if (handoverLocks.current.has(orderId) || resendingOtp[orderId] || (otpCooldowns[orderId] || 0) > Date.now()) return;
+    handoverLocks.current.add(orderId);
     setResendingOtp(prev => ({ ...prev, [orderId]: true }));
     try {
       const result = await deliveryApi.resendDeliveryOtp(orderId);
@@ -299,25 +361,40 @@ export const DeliveryDashboard: React.FC = () => {
     } catch (error: any) {
       showToast(error?.message || 'Unable to resend delivery OTP.', 'error');
     } finally {
+      handoverLocks.current.delete(orderId);
       setResendingOtp(prev => ({ ...prev, [orderId]: false }));
     }
   };
 
   const handleVerifyDeliveryOtp = async (orderId: string, inputKey: string = orderId) => {
+    if (handoverLocks.current.has(orderId) || resendingOtp[orderId]) return;
     const enteredOtp = otpInputs[inputKey] || '';
     if (!/^\d{4}$/.test(enteredOtp.trim())) {
       showToast('Please enter the customer’s 4-digit OTP upon delivery.', 'error');
       return;
     }
 
-    const res = await completeDelivery(orderId, enteredOtp.trim());
-    if (res.success) {
-      showToast(res.message, 'success');
-      setOtpInputs(prev => ({ ...prev, [inputKey]: '' }));
-      await syncWithBackend();
-      setCurrentRoute(await deliveryApi.getCurrentRoute());
-    } else {
-      showToast(res.message, 'error');
+    // React may batch multiple events before the disabled button renders.
+    handoverLocks.current.add(orderId);
+    setHandover(prev => ({ ...prev, [orderId]: 'pending' }));
+    let confirmed = false;
+    try {
+      const res = await completeDelivery(orderId, enteredOtp.trim());
+      confirmed = res.success;
+      if (confirmed) {
+        setHandover(prev => ({ ...prev, [orderId]: 'verified' }));
+        setOtpInputs(prev => ({ ...prev, [inputKey]: '' }));
+      }
+      showToast(res.message, confirmed ? 'success' : 'error');
+    } catch {
+      showToast('Delivery not confirmed. Check the assigned jobs before retrying.', 'error');
+    } finally {
+      // Refresh without replaying the mutation. A stale card cannot repeat a confirmed handover.
+      void retryDispatch.current?.();
+      if (!confirmed) {
+        handoverLocks.current.delete(orderId);
+        setHandover(prev => ({ ...prev, [orderId]: undefined }));
+      }
     }
   };
 
@@ -336,7 +413,7 @@ export const DeliveryDashboard: React.FC = () => {
                   {agent?.name || 'Kurali Express Partner'}
                 </h1>
                 <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
-                  {agent?.status || 'Active Driver'}
+                  {agent?.status || 'Status unknown'}
                 </span>
               </div>
               <p className="text-xs text-emerald-100 mt-1">
@@ -348,7 +425,7 @@ export const DeliveryDashboard: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2">
             {backendAgent && String(backendAgent.status || '').toUpperCase() === 'ACTIVE' && (
               <button type="button" onClick={() => void toggleRiderAvailability()} disabled={availabilitySaving}
-                className={`rounded-xl px-4 py-2 text-xs font-extrabold transition-colors disabled:opacity-60 ${backendAgent.availableForJobs === false ? 'bg-slate-200 text-slate-800' : 'bg-emerald-500 text-white'}`}>
+                className={`ku-ui-focus min-h-12 rounded-xl px-4 py-2 text-sm font-extrabold motion-safe:transition-colors disabled:opacity-60 ${backendAgent.availableForJobs === false ? 'bg-slate-200 text-slate-800' : 'bg-white text-emerald-900'}`}>
                 {availabilitySaving ? 'Updating…' : backendAgent.availableForJobs === false ? 'Go Online' : 'Go Offline'}
               </button>
             )}
@@ -364,7 +441,7 @@ export const DeliveryDashboard: React.FC = () => {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-white/10">
           <div className="bg-white/10 backdrop-blur-xs p-3 rounded-2xl">
             <span className="text-[10px] uppercase font-bold text-emerald-200 block">Today's Earnings</span>
-            <span className="text-xl font-black text-white">₹{agent?.todayEarnings || 0}</span>
+            <span className="text-xl font-black text-white">{earningsLabel(backendAgent?.todayEarnings)}</span>
           </div>
           <div className="bg-white/10 backdrop-blur-xs p-3 rounded-2xl">
             <span className="text-[10px] uppercase font-bold text-emerald-200 block">Total Lifetime Trips</span>
@@ -372,13 +449,29 @@ export const DeliveryDashboard: React.FC = () => {
           </div>
           <div className="bg-white/10 backdrop-blur-xs p-3 rounded-2xl">
             <span className="text-[10px] uppercase font-bold text-emerald-200 block">Total Payout Credited</span>
-            <span className="text-xl font-black text-white">₹{agent?.totalEarnings || 0}</span>
+            <span className="text-xl font-black text-white">{earningsLabel(backendAgent?.totalEarnings)}</span>
           </div>
           <div className="bg-white/10 backdrop-blur-xs p-3 rounded-2xl">
             <span className="text-[10px] uppercase font-bold text-emerald-200 block">Active Runs</span>
             <span className="text-xl font-black text-white">{myActiveOrders.length}</span>
           </div>
         </div>
+      </div>
+
+      <div role="status" aria-atomic="true" className="empty:hidden">
+        {failedReads === null ? <p className="font-semibold">Checking dispatch…</p> :
+          failedReads.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400 bg-amber-50 p-4 text-amber-950">
+              <div className="min-w-0 flex-1 basis-60">
+                <p className="font-bold">Could not refresh {failedReads.join(', ')}.</p>
+                <p className="mt-1 text-sm">Details may be out of date. Check your connection and retry when stopped.</p>
+              </div>
+              <Button type="button" className="min-h-12" disabled={deliveryJobsLoading}
+                onClick={() => void retryDispatch.current?.()}>
+                {deliveryJobsLoading ? 'Refreshing…' : 'Retry dispatch'}
+              </Button>
+            </div>
+          )}
       </div>
 
       {/* Active Deliveries En Route */}
@@ -402,7 +495,7 @@ export const DeliveryDashboard: React.FC = () => {
                 </div>
                 <div className="text-right">
                   <p className="text-sm font-black text-slate-900">{currentRoute.route?.totalDistanceKm ?? '—'} km</p>
-                  <p className="text-[10px] text-slate-500">Verified route distance</p>
+                  <p className="text-[10px] text-slate-500">{routeUnavailable ? 'Last known route distance' : 'Verified route distance'}</p>
                 </div>
               </div>
               <ol className="space-y-2">
@@ -428,7 +521,9 @@ export const DeliveryDashboard: React.FC = () => {
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {myActiveOrders.map(ord => {
-              const payout = Math.max(45, Math.round((ord.distanceKm || 1.4) * 22) + 20);
+              const jobId = ord.trackingOrderId || ord.id;
+              const verification = handover[jobId];
+              const busy = assignmentsStale || !!verification || !!resendingOtp[jobId];
               return (
                 <div
                   key={ord.id}
@@ -438,7 +533,8 @@ export const DeliveryDashboard: React.FC = () => {
                     <div>
                       <span className="font-mono font-extrabold text-xs text-emerald-700">#{ord.id}</span>
                       <p className="text-xs font-bold text-slate-900 mt-0.5">
-                        Payout: <span className="text-emerald-600 font-black">₹{payout}</span> ({ord.distanceKm} km)
+                        Payout estimate unavailable
+                        {!ord.checkoutGroupId && ord.distanceKm > 0 && ` · ${ord.distanceKm} km`}
                       </p>
                     </div>
                     <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 uppercase">
@@ -461,7 +557,7 @@ export const DeliveryDashboard: React.FC = () => {
                           <span className="shrink-0 text-[10px] font-bold text-emerald-700">Collected</span>
                         ) : (
                           <button type="button" onClick={() => void handleConfirmSellerPickup(stop.id)}
-                            disabled={!!pickupSaving[stop.id]}
+                            disabled={assignmentsStale || !!pickupSaving[stop.id]}
                             className="shrink-0 rounded-lg bg-blue-700 px-2.5 py-1.5 text-[10px] font-bold text-white disabled:opacity-50">
                             {pickupSaving[stop.id] ? 'Saving…' : 'Mark collected'}
                           </button>
@@ -499,7 +595,7 @@ export const DeliveryDashboard: React.FC = () => {
 
                   {/* Customer Handover OTP input */}
                   <div className="pt-2 border-t border-slate-100">
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label htmlFor={`handover-${ord.id}`} className="block text-[11px] font-bold text-slate-700 mb-1">
                       Customer 4-Digit Handover OTP *
                     </label>
                     <div className="flex gap-2">
@@ -507,6 +603,9 @@ export const DeliveryDashboard: React.FC = () => {
                         <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                         <input
                           type="text"
+                          id={`handover-${ord.id}`}
+                          inputMode="numeric"
+                          disabled={busy}
                           maxLength={4}
                           value={otpInputs[ord.id] || ''}
                           onChange={e =>
@@ -517,19 +616,21 @@ export const DeliveryDashboard: React.FC = () => {
                         />
                       </div>
                       <button
-                        onClick={() => handleVerifyDeliveryOtp(ord.trackingOrderId || ord.id, ord.id)}
-                        disabled={(ord.checkoutGroupOrders || [ord]).some(stop => stop.status !== 'picked_up')}
-                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer flex items-center gap-1.5 shrink-0"
+                        type="button"
+                        aria-busy={verification === 'pending'}
+                        onClick={() => void handleVerifyDeliveryOtp(jobId, ord.id)}
+                        disabled={busy || (ord.checkoutGroupOrders || [ord]).some(stop => stop.status !== 'picked_up')}
+                        className="min-h-11 disabled:cursor-not-allowed px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer flex items-center gap-1.5 shrink-0"
                       >
                         <CheckCircle2 className="w-4 h-4" />
-                        <span>Verify &amp; Credit ₹{payout}</span>
+                        <span aria-live="polite">{verification === 'pending' ? 'Verifying…' : verification === 'verified' ? 'Verified' : 'Verify OTP'}</span>
                       </button>
                     </div>
                     <div className="mt-2 flex items-center justify-between gap-3">
                       <p className="text-[10px] text-slate-500">A new code appears in the customer's app. Ask them to open order tracking.</p>
                       <button
                         type="button"
-                        disabled={(ord.checkoutGroupOrders || [ord]).some(stop => stop.status !== 'picked_up') || !!resendingOtp[ord.trackingOrderId || ord.id] || (otpCooldowns[ord.trackingOrderId || ord.id] || 0) > Date.now()}
+                        disabled={busy || (ord.checkoutGroupOrders || [ord]).some(stop => stop.status !== 'picked_up') || (otpCooldowns[ord.trackingOrderId || ord.id] || 0) > Date.now()}
                         onClick={() => void handleResendDeliveryOtp(ord.trackingOrderId || ord.id)}
                         className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-emerald-200 px-3 py-2 text-[11px] font-bold text-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
                       >
@@ -549,25 +650,24 @@ export const DeliveryDashboard: React.FC = () => {
 
       {/* Available Job Board */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-extrabold text-slate-900">
-            Available Pickup Orders in Kurali ({availableOrders.length})
-          </h3>
-          <span className="text-xs text-slate-500">{deliveryJobsLoading ? 'Refreshing…' : 'Live pickup dispatch'}</span>
-        </div>
+        <h3 className="text-base font-extrabold text-slate-900">
+          Available Pickup Orders in Kurali{!pickupUnavailable && agent?.status === 'active' && !pickupsPaused && ` (${availableOrders.length})`}
+        </h3>
 
         {availableOrders.length === 0 ? (
-          <div className="p-12 text-center bg-white rounded-3xl border border-slate-200">
-            <Package className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-            <p className="font-bold text-slate-700 text-sm">No new orders waiting for pickup right now.</p>
-            <p className="text-xs text-slate-400 mt-1">
-              As soon as Kurali shopkeepers pack an order, it will appear here for you to claim.
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 text-center">
+            <Package aria-hidden="true" className="mx-auto mb-2 size-8 text-slate-600" />
+            <p className="font-bold text-slate-900">
+              {failedReads === null ? 'Loading pickups…' :
+                pickupUnavailable ? 'Pickup availability is unconfirmed.' :
+                agent?.status !== 'active' ? 'An active rider profile is required for pickups.' :
+                pickupsPaused ? 'Pickups paused. Choose Go Online to see new jobs.' :
+                'No new orders waiting for pickup right now.'}
             </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {availableOrders.map(ord => {
-              const payout = Math.max(45, Math.round((ord.distanceKm || 1.4) * 22) + 20);
               return (
                 <div
                   key={ord.id}
@@ -581,8 +681,8 @@ export const DeliveryDashboard: React.FC = () => {
                     </div>
 
                     <div className="text-right">
-                      <span className="font-black text-base text-emerald-600">₹{payout}</span>
-                      <span className="text-[10px] text-slate-400 block">{ord.distanceKm} km run</span>
+                      <span className="text-xs font-semibold text-slate-700">Payout estimate unavailable</span>
+                      {!ord.checkoutGroupId && ord.distanceKm > 0 && <span className="text-xs text-slate-600 block">{ord.distanceKm} km</span>}
                     </div>
                   </div>
 
@@ -593,13 +693,13 @@ export const DeliveryDashboard: React.FC = () => {
 
                   <button
                     onClick={() => void handleClaim(ord)}
-                    disabled={!!claimingOrderIds[ord.checkoutGroupId || ord.id]}
-                    className="w-full py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold rounded-xl text-xs transition-all shadow-sm cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
+                    disabled={claimUnavailable || !!claimingOrderIds[ord.checkoutGroupId || ord.id]}
+                    className="ku-ui-focus min-h-12 w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold rounded-xl text-sm motion-safe:transition-colors shadow-sm cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
                   >
                     <Truck className="w-4 h-4" />
                     <span>{claimingOrderIds[ord.checkoutGroupId || ord.id]
-                      ? (myActiveOrders.length > 0 ? 'Adding to route…' : 'Claiming…')
-                      : `${myActiveOrders.length > 0 ? 'Add to active route' : 'Claim'} · ${ord.checkoutGroupOrders?.length || 1} pickup${(ord.checkoutGroupOrders?.length || 1) > 1 ? 's' : ''} · Earn ₹${payout}`}</span>
+                      ? (addingToRoute ? 'Adding to route…' : 'Claiming…')
+                      : `${addingToRoute ? 'Add to active route' : 'Claim'} · ${ord.checkoutGroupOrders?.length || 1} pickup${(ord.checkoutGroupOrders?.length || 1) > 1 ? 's' : ''}`}</span>
                   </button>
                 </div>
               );

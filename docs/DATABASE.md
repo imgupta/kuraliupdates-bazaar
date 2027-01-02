@@ -453,6 +453,9 @@ trimmed full name of at most 150 characters and a role-specific ward number
 (seller 40, delivery/Daily Help 30) before OTP verification or persistence.
 The JPA metadata reflects existing NOT NULL product tax mode, seller status and
 GST/FSSAI verification statuses, account status, and rider name/phone lengths.
+Seller constructors use the V22.1 compliance-column default `NOT_SUBMITTED`
+when no status is supplied, while registration preserves explicit `PENDING`
+status for submitted numbers; neither default implies verification.
 No DDL or historical migration changes are needed. Oracle character-length
 semantics, metadata and full independently isolated Oracle/JPA write/read
 validation remain deployment verification requirements.

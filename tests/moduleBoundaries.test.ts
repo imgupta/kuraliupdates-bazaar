@@ -81,7 +81,9 @@ test('seller, admin and Daily Help domain APIs own their HTTP operations', () =>
   for (const method of ['getAdminDiagnostics', 'getDemandAnalytics', 'getAdminSellers', 'getAdminDeliveryAgents', 'getAdminSearchTrends', 'getAdminAnalytics', 'getPendingSellers', 'getAdminBuyers', 'getPendingDeliveryAgents', 'approveDeliveryAgent', 'rejectDeliveryAgent', 'approveSeller', 'rejectSeller']) {
     assert.ok(adminApi.includes(`${method}(`), `adminApi should own ${method}`);
   }
-  for (const method of ['getDailyHelpServices', 'createDailyHelpBooking', 'getDailyHelpAvailableSlots', 'getLatestDailyHelpBooking', 'getDailyHelpBooking']) {
+  assert.doesNotMatch(dailyHelpApi + buyerApi, /getLatestDailyHelpBooking|bookings\/latest/);
+  assert.match(read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/DailyHelpController.java'), /@GetMapping\("\/bookings\/latest"\)/);
+  for (const method of ['getDailyHelpServices', 'createDailyHelpBooking', 'getDailyHelpAvailableSlots', 'getDailyHelpBookings', 'getDailyHelpBooking']) {
     assert.ok(dailyHelpApi.includes(`${method}(`), `dailyHelpApi should own ${method}`);
     assert.ok(buyerApi.includes(`dailyHelpApi.${method}`));
   }
