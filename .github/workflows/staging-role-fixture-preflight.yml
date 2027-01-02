@@ -10,7 +10,7 @@ on:
       - 'backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/BuyerController.java'
       - 'backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/DailyHelpController.java'
   push:
-    branches: [main, phase1/staging-preflight-verified]
+    branches: [main, phase1/staging-preflight-verified, diagnostics/staging-identity-20270102]
     paths:
       - '.github/workflows/staging-role-fixture-preflight.yml'
       - 'backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/E2eAuthController.java'
@@ -132,7 +132,19 @@ jobs:
               body: JSON.stringify(body),
               signal: AbortSignal.timeout(60000)
             });
-            if (!response.ok) throw new Error(path + ' returned HTTP ' + response.status);
+            if (!response.ok) {
+              if (path === '/e2e/auth/token' && response.status === 404) {
+                const result = await response.json().catch(() => null);
+                if (result?.code === 'NOT_FOUND' && result.message === 'The configured E2E test account does not exist') {
+                  throw new Error('FIXTURE_ACCOUNT_MISSING: approved staging account needs provisioning.');
+                }
+                if (result?.message === 'Not found') {
+                  throw new Error('FLOW_IDENTITY_NOT_ALLOWLISTED: staging account is not accepted by the allowlist.');
+                }
+                throw new Error('FLOW_IDENTITY_UNKNOWN_404: unexpected error contract.');
+              }
+              throw new Error(path + ' returned HTTP ' + response.status);
+            }
             return response.json();
           }
           async function getJson(path, token) {
