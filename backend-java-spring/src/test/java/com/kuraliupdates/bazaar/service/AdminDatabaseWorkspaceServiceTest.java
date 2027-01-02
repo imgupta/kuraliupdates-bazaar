@@ -1,12 +1,20 @@
 package com.kuraliupdates.bazaar.service;
 
 import com.kuraliupdates.bazaar.exception.ApiException;
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.aop.framework.ProxyFactory;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
+import org.springframework.transaction.interceptor.TransactionInterceptor;
 
 import java.util.UUID;
 
@@ -74,6 +82,38 @@ class AdminDatabaseWorkspaceServiceTest {
         assertEquals(100, inventory.rows().size());
         assertTrue(inventory.truncated());
         verify(audit).recordDatabaseQuery("admin", "TABLE_INVENTORY", "SUCCESS", 200, 100, true);
+    }
+
+    @Test
+    void releasesTheReadConnectionBeforeTheIndependentAudit() {
+        HikariConfig config = new HikariConfig();
+        config.setJdbcUrl(((DriverManagerDataSource) jdbc.getDataSource()).getUrl());
+        config.setMaximumPoolSize(1);
+        config.setMinimumIdle(0);
+        config.setConnectionTimeout(1000);
+        try (HikariDataSource pool = new HikariDataSource(config)) {
+            var pooledJdbc = new JdbcTemplate(pool);
+            new ResourceDatabasePopulator(new ClassPathResource("db/migration/V44__admin_security_audit_events.sql"))
+                    .execute(pool);
+            var tx = new TransactionInterceptor(new DataSourceTransactionManager(pool),
+                    new AnnotationTransactionAttributeSource());
+            // Real V44 audit schema and transaction proxies, not a mocked audit.
+            // The pre-fix outer read transaction holds the only connection,
+            // causing the REQUIRES_NEW audit to time out and fail the request.
+            var auditProxy = new ProxyFactory(new AdminSecurityAuditService(pooledJdbc));
+            auditProxy.addAdvice(tx);
+            var target = new AdminDatabaseWorkspaceService(pooledJdbc,
+                    (AdminSecurityAuditService) auditProxy.getProxy(), true, "staging", "qa@example.invalid");
+            var proxy = new ProxyFactory(target);
+            proxy.addAdvice(tx);
+            var result = ((AdminDatabaseWorkspaceService) proxy.getProxy()).run("admin", "TABLE_INVENTORY", null);
+            assertEquals(2, result.rows().size());
+            assertEquals(0, pool.getHikariPoolMXBean().getActiveConnections());
+            assertEquals(1, pooledJdbc.queryForObject("SELECT COUNT(*) FROM SECURITY_AUDIT_EVENTS " +
+                    "WHERE ACTOR_USER_ID='admin' AND EVENT_CATEGORY='ADMIN_DATABASE_QUERY' " +
+                    "AND ACTION='TABLE_INVENTORY' AND OUTCOME='SUCCESS' AND HTTP_STATUS=200 " +
+                    "AND DETAILS='rows=2;truncated=false' AND ACTOR_EMAIL IS NULL AND TARGET_ID IS NULL", Integer.class));
+        }
     }
 
     @Test

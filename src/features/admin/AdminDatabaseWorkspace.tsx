@@ -63,7 +63,7 @@ export const AdminDatabaseWorkspace: React.FC = () => {
             <input id="database-table" value={table} disabled={loading} maxLength={128}
               onChange={event => { setTable(event.target.value); setError(''); setResult(null); }}
               placeholder="Exact name, e.g. USERS"
-              autoCapitalize="characters" autoComplete="off" spellCheck={false}
+              autoCapitalize="none" autoComplete="off" spellCheck={false}
               aria-invalid={table.trim() !== '' && !validTable}
               className="ku-ui-focus mt-1 w-full min-h-11 rounded-xl border border-slate-300 px-3 font-mono text-sm" />
           </div>

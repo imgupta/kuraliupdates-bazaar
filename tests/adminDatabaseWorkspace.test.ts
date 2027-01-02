@@ -16,6 +16,7 @@ test('database workspace exposes only fixed read-only presets under staging root
   assert.match(service, /ps\.setQueryTimeout\(TIMEOUT_SECONDS\)/);
   assert.match(service, /ps\.setMaxRows\(LIMIT \+ 1\)/);
   assert.doesNotMatch(service, /jdbc\.(update|execute)\(/);
+  assert.doesNotMatch(service, /@Transactional\b/); // release read connection before mandatory independent audit
   assert.match(controller, /authService\.isRootAdminAccount\(user\)/);
   assert.match(controller, /if \(!root\) throw new ApiException\(HttpStatus\.FORBIDDEN/);
   assert.match(security, /path\.startsWith\("\/admin\/"\)/);

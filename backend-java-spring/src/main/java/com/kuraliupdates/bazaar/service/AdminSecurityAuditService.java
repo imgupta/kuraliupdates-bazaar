@@ -32,7 +32,7 @@ public class AdminSecurityAuditService {
     }
 
     /** Records a bounded read-only database preset; no parameters or rows are stored. */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional(propagation = Propagation.REQUIRES_NEW, timeout = 8)
     public void recordDatabaseQuery(String actorUserId, String preset, String outcome,
                                     int httpStatus, int rowCount, boolean truncated) {
         jdbcTemplate.update("""

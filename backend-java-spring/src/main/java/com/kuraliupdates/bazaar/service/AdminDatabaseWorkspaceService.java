@@ -6,7 +6,6 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -71,7 +70,9 @@ public class AdminDatabaseWorkspaceService {
         return enabled;
     }
 
-    @Transactional(readOnly = true)
+    // Do not hold a read transaction across the mandatory REQUIRES_NEW audit.
+    // Each fixed SELECT is a complete statement; JdbcTemplate releases its
+    // connection before the audit obtains one, avoiding pool starvation.
     public QueryResult run(String actorUserId, String preset, String table) {
         if (!enabled) throw new ApiException(HttpStatus.NOT_FOUND, "Database workspace is unavailable");
         if (actorUserId == null || actorUserId.isBlank())
