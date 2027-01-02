@@ -37,7 +37,6 @@ export const Header: React.FC<HeaderProps> = ({ searchQuery, setSearchQuery, sel
     setIsCartOpen,
     isCartOpen,
     sellers,
-    currentSeller,
     orders,
     setIsGmailAuthOpen,
     products,
@@ -107,7 +106,24 @@ export const Header: React.FC<HeaderProps> = ({ searchQuery, setSearchQuery, sel
   const cartItemCount = cart.reduce((acc, item) => acc + item.quantity, 0);
   const pendingSellersCount = sellers.filter(s => s.status === 'pending').length;
   const availableJobsCount = orders.filter(o => o.status === 'ready_for_pickup').length;
-  const isRootAdmin = isRootAdminEmail(user.email);
+  const isRootAdmin = user.isAdmin && registeredRoles.includes('admin') && isRootAdminEmail(user.email);
+  // Registered profiles include applicants. Only the scoped server check grants switcher visibility.
+  const profiles = registeredRoles.filter(r => r !== 'buyer' && r !== 'admin');
+  const scope = JSON.stringify([user.isSignedIn, user.email, user.phone, role, profiles]);
+  const [verified, setVerified] = useState<{scope: string; roles: UserRole[]}>();
+  React.useEffect(() => {
+    if (!user.isSignedIn || !profiles.length) return;
+    let current = true;
+    void Promise.all(profiles.map(async profile => {
+      const requested = profile.toUpperCase();
+      const result = await authApi.getOnboardingStatus('', requested);
+      return result.success === true && result.role === requested && result.status === 'APPROVED' ? profile : null;
+    })).then(results => {
+      if (current) setVerified({scope, roles: results.filter(profile => profile !== null)});
+    });
+    return () => { current = false; };
+  }, [scope]);
+  const approved = verified?.scope === scope ? verified.roles : [];
 
   const allRoleConfigs: {
     id: UserRole;
@@ -118,14 +134,14 @@ export const Header: React.FC<HeaderProps> = ({ searchQuery, setSearchQuery, sel
     badge?: number;
   }[] = [
     { id: 'buyer', label: 'Buyer', shortLabel: 'Buyer', icon: ShoppingBag, color: 'text-amber-600' },
-    { id: 'seller', label: 'Seller Portal', shortLabel: 'Seller', icon: Store, color: 'text-blue-600', badge: currentSeller?.status === 'pending' ? 1 : undefined },
+    { id: 'seller', label: 'Seller Portal', shortLabel: 'Seller', icon: Store, color: 'text-blue-600' },
     { id: 'delivery', label: 'Delivery Agent', shortLabel: 'Rider', icon: Bike, color: 'text-emerald-600', badge: availableJobsCount > 0 ? availableJobsCount : undefined },
     { id: 'professional', label: 'Daily Help', shortLabel: 'Daily Help', icon: Home, color: 'text-orange-600' },
     { id: 'admin', label: 'Admin Desk', shortLabel: 'Admin', icon: ShieldCheck, color: 'text-purple-600', badge: pendingSellersCount > 0 ? pendingSellersCount : undefined },
   ];
 
   const roleConfigs = allRoleConfigs.filter(item =>
-    registeredRoles.includes(item.id) && (item.id !== 'admin' || isRootAdmin)
+    registeredRoles.includes(item.id) && (item.id === 'buyer' || (item.id === 'admin' ? isRootAdmin : approved.includes(item.id)))
   );
 
   return (
@@ -133,11 +149,11 @@ export const Header: React.FC<HeaderProps> = ({ searchQuery, setSearchQuery, sel
       <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3">
         <div className="flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <div onClick={() => selectRole('buyer')} className="cursor-pointer flex items-center gap-2 group shrink-0">
+            <button type="button" aria-label="KuraliUpdates home" onClick={() => selectRole('buyer')} className="ku-ui-focus cursor-pointer flex min-h-11 min-w-11 items-center gap-2 group shrink-0 text-left">
               <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-500 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform shrink-0">
                 <Store className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-              <div className="min-w-0">
+              <div className="hidden min-[440px]:block min-w-0">
                 <span className="font-black text-sm sm:text-base tracking-tight text-slate-900 block leading-tight truncate">
                   Kurali<span className="text-amber-600">Updates</span>
                 </span>
@@ -145,53 +161,10 @@ export const Header: React.FC<HeaderProps> = ({ searchQuery, setSearchQuery, sel
                   Bazaar &bull; ਕੁਰਾਲੀ
                 </span>
               </div>
-            </div>
+            </button>
           </div>
 
-
-
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {!isCartOpen && user.isSignedIn && roleConfigs.length > 0 ? (
-              <div className="hidden sm:flex bg-slate-100 p-1 rounded-xl items-center gap-1 border border-slate-200/80">
-                {roleConfigs.map(item => {
-                  const Icon = item.icon;
-                  const isActive = role === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => selectRole(item.id)}
-                      className={`relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                        isActive
-                          ? 'bg-white text-slate-900 shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-                      }`}
-                    >
-                      <Icon className={`w-3.5 h-3.5 ${item.color}`} />
-                      <span className="hidden lg:inline">{item.label}</span>
-                      <span className="lg:hidden">{item.shortLabel}</span>
-                      {item.badge !== undefined && (
-                        <span className="ml-0.5 px-1.5 py-0.2 bg-rose-500 text-white text-[10px] font-bold rounded-full">{item.badge}</span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : !isCartOpen && user.role === 'seller' ? (
-              <div className="hidden sm:flex items-center gap-2 bg-blue-50 px-3 py-1.5 rounded-xl border border-blue-200">
-                <Store className="w-4 h-4 text-blue-600" />
-                <span className="text-xs font-bold text-blue-900">Merchant Portal</span>
-                <button onClick={() => selectRole(role === 'seller' ? 'buyer' : 'seller')} className="ml-1 px-2 py-0.5 rounded-lg bg-white text-blue-700 hover:bg-blue-100 border border-blue-200 text-[11px] font-semibold cursor-pointer">
-                  {role === 'seller' ? 'View Storefront' : 'Back to Dashboard'}
-                </button>
-              </div>
-            ) : !isCartOpen && user.role === 'delivery' ? (
-              <div className="hidden sm:flex items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
-                <Bike className="w-4 h-4 text-emerald-600" />
-                <span className="text-xs font-bold text-emerald-900">Delivery Fleet</span>
-                {availableJobsCount > 0 && <span className="px-1.5 py-0.2 bg-emerald-600 text-white text-[10px] font-bold rounded-full">{availableJobsCount}</span>}
-              </div>
-            ) : null}
-
             {role === 'buyer' && user.isSignedIn && (
               <div className="relative">
                 <button type="button" onClick={() => {
@@ -203,7 +176,7 @@ export const Header: React.FC<HeaderProps> = ({ searchQuery, setSearchQuery, sel
                   }
                 }}
                   aria-label="Switch delivery address" aria-expanded={isAddressMenuOpen}
-                  className="flex max-w-[116px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2 py-2 text-left text-slate-700 shadow-xs hover:border-amber-300 hover:bg-amber-50 sm:max-w-[170px]">
+                  className="flex min-h-11 max-w-[116px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2 py-2 text-left text-slate-700 shadow-xs hover:border-amber-300 hover:bg-amber-50 sm:max-w-[170px]">
                   <MapPin className="h-4 w-4 shrink-0 text-amber-600" />
                   <span className="min-w-0">
                     <span className="block text-[9px] font-semibold uppercase leading-tight text-slate-400">Deliver to</span>
@@ -233,8 +206,8 @@ export const Header: React.FC<HeaderProps> = ({ searchQuery, setSearchQuery, sel
             )}
 
             <button
-              onClick={() => setIsCartOpen(true)}
-              className="relative flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white px-2.5 sm:px-3.5 py-2 rounded-xl font-bold text-xs shadow-xs transition-all cursor-pointer shrink-0"
+              aria-label={`Cart, ${cartItemCount} items`} onClick={() => setIsCartOpen(true)}
+              className="relative flex min-h-11 items-center gap-1.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white px-2.5 sm:px-3.5 py-2 rounded-xl font-bold text-xs shadow-xs transition-all cursor-pointer shrink-0"
             >
               <ShoppingBag className="w-4 h-4" />
               <span className="hidden sm:inline">Cart</span>
@@ -244,8 +217,8 @@ export const Header: React.FC<HeaderProps> = ({ searchQuery, setSearchQuery, sel
             {user.isSignedIn ? (
               <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 <div className="relative shrink-0">
-                  <button onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)} className="flex items-center gap-1.5 p-1 sm:px-2 sm:py-1 rounded-xl hover:bg-slate-100 transition-colors border border-transparent hover:border-slate-200 cursor-pointer">
-                    <img src={user.avatarUrl} alt={user.name} className="w-8 h-8 rounded-full border border-amber-300 object-cover" />
+                  <button aria-label="Account menu" aria-expanded={isProfileDropdownOpen} onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)} className="flex min-h-11 min-w-11 items-center gap-1.5 p-1 sm:px-2 sm:py-1 rounded-xl hover:bg-slate-100 transition-colors border border-transparent hover:border-slate-200 cursor-pointer">
+                    {user.avatarUrl ? <img src={user.avatarUrl} alt="" className="w-8 h-8 rounded-full border border-amber-300 object-cover" /> : <span className="grid size-8 place-items-center rounded-full bg-amber-100 text-sm font-bold">{user.name.charAt(0)}</span>}
                     <span className="hidden md:inline text-xs font-bold text-slate-800 truncate max-w-[90px]">{user.name.split(' ')[0]}</span>
                     <ChevronDown className="w-3 h-3 text-slate-400 hidden sm:inline" />
                   </button>
@@ -267,6 +240,11 @@ export const Header: React.FC<HeaderProps> = ({ searchQuery, setSearchQuery, sel
                             <Bike className="w-4 h-4 text-emerald-600" /> Apply as Delivery Partner
                           </a>
                         )}
+                        {profiles.filter(profile => !approved.includes(profile)).map(profile =>
+                          <button type="button" key={profile} className="block min-h-11 text-left text-xs font-bold"
+                            onClick={() => { setIsProfileDropdownOpen(false); void selectRole(profile); }}>
+                            Check {allRoleConfigs.find(item=>item.id===profile)?.shortLabel} application
+                          </button>)}
                         {isRootAdmin && (
                           <button
                             onClick={() => {
@@ -346,41 +324,19 @@ export const Header: React.FC<HeaderProps> = ({ searchQuery, setSearchQuery, sel
         )}
       </div>
 
-      <div className="sm:hidden px-3 pb-2 pt-0.5 border-t border-slate-100 bg-white">
-        {!isCartOpen && user.isSignedIn && roleConfigs.length > 0 ? (
-          <div className={`grid ${roleConfigs.length === 5 ? 'grid-cols-5' : roleConfigs.length === 4 ? 'grid-cols-4' : 'grid-cols-3'} gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80`}>
-            {roleConfigs.map(item => {
-              const Icon = item.icon;
-              const isActive = role === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => selectRole(item.id)}
-                  className={`relative flex flex-col items-center justify-center py-1.5 px-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${
-                    isActive ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  <Icon className={`w-3.5 h-3.5 ${item.color}`} />
-                  <span className="truncate max-w-full mt-0.5 leading-tight">{item.shortLabel}</span>
-                  {item.badge !== undefined && <span className="absolute top-1 right-1.5 w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>}
-                </button>
-              );
-            })}
-          </div>
-        ) : !isCartOpen && user.role === 'seller' ? (
-          <div className="flex items-center justify-between p-1.5 bg-blue-50 rounded-xl border border-blue-200 text-xs">
-            <span className="font-bold text-blue-900 flex items-center gap-1.5"><Store className="w-3.5 h-3.5 text-blue-600" /> Merchant Portal</span>
-            <button onClick={() => selectRole(role === 'seller' ? 'buyer' : 'seller')} className="px-2 py-1 bg-white text-blue-700 font-bold rounded-lg border border-blue-200 text-[11px] cursor-pointer">
-              {role === 'seller' ? 'View Storefront' : 'Back to Dashboard'}
+      {!isCartOpen && user.isSignedIn && roleConfigs.length > 1 && (
+        <nav aria-label="Switch profile" className="mx-auto flex max-w-3xl gap-1 px-2 pb-2">
+          {roleConfigs.map(({id,label,shortLabel,icon:Icon,color,badge}) => (
+            <button type="button" key={id} aria-current={role===id?'page':undefined}
+              aria-label={label} onClick={() => void selectRole(id)}
+              className="ku-ui-focus relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-xl bg-slate-50 text-[11px] font-bold text-slate-700 aria-current:bg-indigo-50 aria-current:text-indigo-900 sm:flex-row sm:gap-1 sm:text-xs">
+              <Icon aria-hidden className={'h-4 w-4 '+color}/>
+              <span className="sm:hidden">{shortLabel}</span><span className="hidden sm:inline">{label}</span>
+              {badge !== undefined && <span className="absolute right-0 top-0 rounded-full bg-rose-700 px-1 text-[10px] text-white">{badge}</span>}
             </button>
-          </div>
-        ) : !isCartOpen && user.role === 'delivery' ? (
-          <div className="flex items-center justify-between p-1.5 bg-emerald-50 rounded-xl border border-emerald-200 text-xs">
-            <span className="font-bold text-emerald-900 flex items-center gap-1.5"><Bike className="w-3.5 h-3.5 text-emerald-600" /> Delivery Fleet Partner</span>
-            {availableJobsCount > 0 && <span className="px-2 py-0.5 bg-emerald-600 text-white font-bold rounded-full text-[10px]">{availableJobsCount} Jobs Active</span>}
-          </div>
-        ) : null}
-      </div>
+          ))}
+        </nav>
+      )}
     </header>
   );
 };

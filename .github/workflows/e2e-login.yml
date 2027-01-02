@@ -227,7 +227,7 @@ jobs:
       cancel-in-progress: false
     env:
       CI: "true"
-      # Fixed allowlisted staging targets stay in workflow code; all E2E settings/identities/fixtures/secrets live in one Actions secret JSON.
+      # Fixed allowlisted staging targets stay in workflow code; the flow token is supplied separately at the configuration step.
       E2E_BASE_URL: "https://bazaar.kuraliupdates.com"
       E2E_API_BASE_URL: "https://kuraliupdates-bazaar.onrender.com/api/v1"
       KURALI_API_BASE_URL: "https://kuraliupdates-bazaar.onrender.com/api/v1"
@@ -269,9 +269,16 @@ jobs:
           bunx playwright install --list
       - name: Load consolidated E2E JSON configuration
         shell: bash
+        env:
+          E2E_FLOW_AUTH_TOKEN: ${{ secrets.E2E_FLOW_AUTH_TOKEN }}
+          E2E_STAGING_TEST_IDENTITY: ${{ secrets.E2E_STAGING_TEST_IDENTITY }}
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
+          const stagingToken = process.env.E2E_FLOW_AUTH_TOKEN ?? '';
+          if (!/^[!-~]{32,}$/.test(stagingToken) || new Set(stagingToken).size < 8 || /^REPLACE_WITH/i.test(stagingToken)) {
+            throw new Error('Missing or weak separate E2E_FLOW_AUTH_TOKEN secret.');
+          }
           const raw = process.env.E2E_STAGING_CONFIG_JSON;
           if (!raw?.trim()) {
             console.error('Missing GitHub Actions secret E2E_STAGING_CONFIG_JSON.');
@@ -283,12 +290,25 @@ jobs:
             process.exit(1);
           }
           if (!config || typeof config !== 'object' || Array.isArray(config)) {
-            console.error('E2E_STAGING_CONFIG_JSON must be a JSON object.');
-            process.exit(1);
+            throw new Error('E2E_STAGING_CONFIG_JSON must be an object.');
+          }
+          const approvedIdentity = (process.env.E2E_STAGING_TEST_IDENTITY ?? '').trim().toLowerCase();
+          if (approvedIdentity.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(approvedIdentity)) {
+            throw new Error('Missing or invalid separate E2E_STAGING_TEST_IDENTITY secret.');
+          }
+          const fixtureIdentityKeys = ['E2E_BUYER_IDENTITY', 'E2E_SELLER_IDENTITY',
+            'E2E_DELIVERY_IDENTITY', 'E2E_PROVIDER_IDENTITY', 'E2E_ADMIN_IDENTITY', 'E2E_FLOW_BUYER_EMAIL'];
+          const fixtureIdentityMatches = fixtureIdentityKeys.every(key =>
+            String(config[key] ?? '').trim().toLowerCase() === approvedIdentity);
+          for (const key of fixtureIdentityKeys) config[key] = approvedIdentity;
+          // Previous account's mutable test opt-ins and OTP suppression are not transferable.
+          if (!fixtureIdentityMatches) {
+            config.E2E_TRANSACTIONAL_FLOWS_ENABLED = false;
+            config.E2E_OTP_EMAIL_SUPPRESSION_CONFIRMED = false;
           }
           const allowed = [
             'E2E_ENVIRONMENT', 'E2E_OTP_CAPTURE_TOKEN', 'E2E_OTP_EMAIL_SUPPRESSION_CONFIRMED',
-            'E2E_TRANSACTIONAL_FLOWS_ENABLED', 'E2E_FLOW_AUTH_TOKEN',
+            'E2E_TRANSACTIONAL_FLOWS_ENABLED',
             'E2E_BUYER_IDENTITY', 'E2E_SELLER_IDENTITY', 'E2E_DELIVERY_IDENTITY',
             'E2E_PROVIDER_IDENTITY', 'E2E_ADMIN_IDENTITY',
             'E2E_FLOW_BUYER_PHONE', 'E2E_FLOW_BUYER_EMAIL',
@@ -334,9 +354,10 @@ jobs:
             process.exit(1);
           }
           values.E2E_OTP_EMAIL_SUPPRESSION_CONFIRMED = trusted && values.E2E_OTP_EMAIL_SUPPRESSION_CONFIRMED === 'true' ? 'true' : 'false';
-          const manualTransactionalOptIn = event === 'workflow_dispatch' && process.env.RUN_TRANSACTIONAL_FLOWS === 'true';
+          const manualTransactionalOptIn = fixtureIdentityMatches && event === 'workflow_dispatch' && process.env.RUN_TRANSACTIONAL_FLOWS === 'true';
           const scheduledTransactionalOptIn = event === 'schedule' && values.E2E_TRANSACTIONAL_FLOWS_ENABLED === 'true';
           values.E2E_TRANSACTIONAL_FLOWS_ENABLED = manualTransactionalOptIn || scheduledTransactionalOptIn ? 'true' : 'false';
+          values.E2E_FLOW_AUTH_TOKEN = stagingToken;
           // Values nested in the JSON secret are not individually masked by GitHub.
           // Mask tokens, test identities, contact details and fixture identifiers before
           // exporting them; subsequent Actions step environment summaries then redact them.

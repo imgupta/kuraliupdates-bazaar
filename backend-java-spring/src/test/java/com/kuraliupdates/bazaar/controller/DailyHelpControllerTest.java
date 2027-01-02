@@ -28,6 +28,18 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
 class DailyHelpControllerTest {
+    @Test
+    void buyerRoleCannotReadOrAcceptProfessionalJobs() {
+        Authentication buyer = mock(Authentication.class);
+        when(buyer.getPrincipal()).thenReturn(user("synthetic", "BUYER"));
+        doReturn(List.of(new SimpleGrantedAuthority("ROLE_BUYER"))).when(buyer).getAuthorities();
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ApiException.class,
+                () -> controller.availableJobs("DHP-1", buyer)).getStatus());
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ApiException.class,
+                () -> controller.acceptJob("DHP-1", "preview", buyer)).getStatus());
+        verifyNoInteractions(dailyHelpService);
+    }
+
     private DailyHelpService dailyHelpService;
     private E2eRunTagging e2eRunTagging;
     private DailyHelpController controller;

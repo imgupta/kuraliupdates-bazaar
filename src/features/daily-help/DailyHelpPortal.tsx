@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '../../shared/ui';
 import {
   BadgeCheck, CalendarClock, CheckCircle2, Clock3, IndianRupee, MapPin,
   Navigation, Phone, Power, RefreshCw, ShieldCheck, Timer, Wallet, XCircle, KeyRound
@@ -22,19 +23,37 @@ const statusLabel: Record<string, string> = {
   IN_PROGRESS: 'Service in progress',
   COMPLETED: 'Completed',
   CANCELLED: 'Cancelled',
+  CANCELLED_BY_BUYER: 'Cancelled by buyer',
 };
 
 export const DailyHelpProfessionalDashboard: React.FC = () => {
   const {
-    professional, earnings, availableJobs, jobs, loading, refreshing, setRefreshing, load, otpInputs, setOtpInputs, completionOtpInputs, setCompletionOtpInputs, overrideReasons, setOverrideReasons, now,
-    slotDate, setSlotDate, slotStart, setSlotStart, slotEnd, setSlotEnd, mySlots,
+    professional, earnings, availableJobs, jobs, readWarning, loading, profileError, refreshing, setRefreshing, load, otpInputs, setOtpInputs, completionOtpInputs, setCompletionOtpInputs, overrideReasons, setOverrideReasons, now,
+    slotDate, setSlotDate, slotStart, setSlotStart, slotEnd, setSlotEnd, mySlots, slotBusy, retrySlots,
     registrationName, setRegistrationName,
     registrationWardNumber, setRegistrationWardNumber, registering, activeJobs,
-    register, toggleAvailability, accept, setStatus, start, complete, openNavigation, createSlot, cancelSlot,
+    register, toggleAvailability, advance, start, complete, bookingActions, openNavigation, createSlot, cancelSlot,
   } = useDailyHelpProviderOperations();
 
+  const refreshDashboard = () => {
+    setRefreshing(true);
+    void load(true).finally(() => setRefreshing(false));
+  };
+
   if (loading) {
-    return <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">Loading Daily Help professional workspace...</div>;
+    return <div role="status" className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">Loading Daily Help professional workspace...</div>;
+  }
+
+  if (profileError) {
+    return (
+      <section className="mx-auto max-w-xl space-y-4 rounded-2xl border bg-white p-5 text-center">
+        <div role="alert">
+          <h1 className="text-lg font-bold text-slate-900">Could not verify your Daily Help profile</h1>
+          <p className="mt-2 text-sm text-slate-700">Check your connection and make sure you’re signed in, then try again.</p>
+        </div>
+        <Button type="button" onClick={() => void load()}>Try again</Button>
+      </section>
+    );
   }
 
   if (!professional) {
@@ -87,11 +106,27 @@ export const DailyHelpProfessionalDashboard: React.FC = () => {
             <Power className="w-4 h-4" /> {professional.status === 'AVAILABLE' ? 'Available' : 'Go Available'}
           </button>
         </div>
-        <div className="grid grid-cols-3 gap-2 mt-6 pt-5 border-t border-white/10">
-          <div><p className="text-[10px] uppercase text-slate-400 font-bold">Today</p><p className="text-lg font-black">₹{earnings?.today || 0}</p></div>
-          <div><p className="text-[10px] uppercase text-slate-400 font-bold">Lifetime</p><p className="text-lg font-black">₹{earnings?.lifetime || 0}</p></div>
-          <div><p className="text-[10px] uppercase text-slate-400 font-bold">Completed</p><p className="text-lg font-black">{earnings?.completedBookings || 0}</p></div>
-        </div>
+        {earnings ? (
+          <div className="mt-6 border-t border-white/10 pt-5">
+            <h2 className="text-sm font-bold">Completed booking estimates</h2>
+            <p className="mt-1 text-xs text-slate-300">Before commission. Payout status unavailable.</p>
+            <div className="mt-3 grid grid-cols-3 gap-2 [overflow-wrap:anywhere]">
+              <div><p className="text-xs text-slate-300">Today</p><p className="text-lg font-black">₹{earnings.today}</p></div>
+              <div><p className="text-xs text-slate-300">Lifetime</p><p className="text-lg font-black">₹{earnings.lifetime}</p></div>
+              <div><p className="text-xs text-slate-300">Completed</p><p className="text-lg font-black">{earnings.completedBookings}</p></div>
+            </div>
+          </div>
+        ) : <p className="mt-4 text-sm">Booking estimates and completed count unavailable.</p>}
+        {readWarning && (
+          <div className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
+            <p role="alert">{readWarning}</p>
+            {!jobs && <p>Active bookings and history could not be verified.</p>}
+            <button type="button" disabled={refreshing} onClick={refreshDashboard}
+              className="mt-2 min-h-11 rounded-xl bg-slate-900 px-4 font-bold text-white">
+              {refreshing ? 'Checking…' : 'Retry dashboard'}
+            </button>
+          </div>
+        )}
       </section>
 
       <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
@@ -104,22 +139,30 @@ export const DailyHelpProfessionalDashboard: React.FC = () => {
         </div>
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2">
           <label className="text-[11px] font-bold text-slate-700">Date
-            <input type="date" min={new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())} value={slotDate} onChange={e => setSlotDate(e.target.value)} className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2.5" />
+            <input disabled={slotBusy} type="date" min={new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())} value={slotDate} onChange={e => setSlotDate(e.target.value)} className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2.5" />
           </label>
           <label className="text-[11px] font-bold text-slate-700">Start
-            <input type="time" value={slotStart} onChange={e => setSlotStart(e.target.value)} className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2.5" />
+            <input disabled={slotBusy} type="time" value={slotStart} onChange={e => setSlotStart(e.target.value)} className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2.5" />
           </label>
           <label className="text-[11px] font-bold text-slate-700">End
-            <input type="time" value={slotEnd} onChange={e => setSlotEnd(e.target.value)} className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2.5" />
+            <input disabled={slotBusy} type="time" value={slotEnd} onChange={e => setSlotEnd(e.target.value)} className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-2.5" />
           </label>
         </div>
         <button
+          disabled={!mySlots || slotBusy}
           onClick={() => void createSlot()}
-          className="mt-3 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-black cursor-pointer"
+          className="mt-3 min-h-11 disabled:opacity-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-black cursor-pointer"
         >Add Availability Window</button>
 
         <div className="mt-4 space-y-2">
-          {mySlots.length === 0 ? (
+          {!slotDate ? <p role="status">Choose a date to check availability.</p>
+            : slotBusy || mySlots === undefined ? <p role="status">{slotBusy ? 'Saving availability…' : 'Checking availability…'}</p>
+            : mySlots === null ? (
+              <div role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
+                <p>Could not verify availability for this date. Check the list before making changes.</p>
+                <button type="button" className="mt-2 min-h-11 rounded-xl bg-slate-900 px-4 font-bold text-white" onClick={retrySlots}>Retry availability</button>
+              </div>
+            ) : mySlots.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">No slots added for this date.</div>
           ) : mySlots.map(slot => (
             <div key={slot.slotId} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3">
@@ -130,7 +173,7 @@ export const DailyHelpProfessionalDashboard: React.FC = () => {
               {slot.status === 'AVAILABLE' && (
                 <button
                   onClick={() => void cancelSlot(slot.slotId)}
-                  className="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-[10px] font-black cursor-pointer"
+                  className="min-h-11 px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 text-xs font-black cursor-pointer"
                 >Remove</button>
               )}
             </div>
@@ -159,17 +202,18 @@ export const DailyHelpProfessionalDashboard: React.FC = () => {
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <button onClick={() => openNavigation(job.address)} className="px-3 py-2 rounded-xl bg-slate-100 text-slate-800 text-[11px] font-black flex items-center gap-1.5 cursor-pointer"><Navigation className="w-4 h-4" /> Navigate</button>
-                    {job.status === 'PROFESSIONAL_ASSIGNED' && <button onClick={() => setStatus(job, 'ARRIVING')} className="px-3 py-2 rounded-xl bg-blue-600 text-white text-[11px] font-black cursor-pointer">I'm on the way</button>}
-                    {job.status === 'ARRIVING' && <button onClick={() => setStatus(job, 'READY_TO_START')} className="px-3 py-2 rounded-xl bg-amber-600 text-white text-[11px] font-black cursor-pointer">I've arrived</button>}
+                    {job.status === 'PROFESSIONAL_ASSIGNED' && <button disabled={bookingActions.has(job.id)} aria-busy={bookingActions.has(job.id)} onClick={() => advance(job.id, 'ARRIVING')} className="min-h-11 disabled:opacity-60 px-3 py-2 rounded-xl bg-blue-600 text-white text-[11px] font-black cursor-pointer">{bookingActions.has(job.id) ? 'Saving…' : "I'm on the way"}</button>}
+                    {job.status === 'ARRIVING' && <button disabled={bookingActions.has(job.id)} aria-busy={bookingActions.has(job.id)} onClick={() => advance(job.id, 'READY_TO_START')} className="min-h-11 disabled:opacity-60 px-3 py-2 rounded-xl bg-amber-600 text-white text-[11px] font-black cursor-pointer">{bookingActions.has(job.id) ? 'Saving…' : "I've arrived"}</button>}
                   </div>
 
                   {job.status === 'READY_TO_START' && (
                     <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
                       <p className="text-[10px] uppercase font-black tracking-wide text-amber-800">Customer OTP</p>
                       <div className="flex gap-2 mt-2">
-                        <div className="relative flex-1"><KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" /><input value={otpInputs[job.id] || ''} onChange={e => setOtpInputs(p => ({...p, [job.id]: e.target.value.replace(/\D/g, '').slice(0,4)}))} maxLength={4} inputMode="numeric" placeholder="4-digit OTP" className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-center font-mono font-black" /></div>
-                        <button onClick={() => start(job)} className="px-4 rounded-xl bg-emerald-600 text-white text-xs font-black cursor-pointer">Start Timer</button>
+                        <div className="relative flex-1"><KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" /><input aria-label="Customer start OTP" disabled={bookingActions.has(job.id)} value={otpInputs[job.id] || ''} onChange={e => setOtpInputs(p => ({...p, [job.id]: e.target.value.replace(/\D/g, '').slice(0,4)}))} maxLength={4} inputMode="numeric" placeholder="4-digit OTP" className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 bg-white text-center font-mono font-black" /></div>
+                        <button disabled={bookingActions.has(job.id)} onClick={() => start(job)} className="min-h-11 disabled:opacity-60 px-4 rounded-xl bg-emerald-600 text-white text-xs font-black cursor-pointer">Start Timer</button>
                       </div>
+                      {bookingActions.get(job.id) === 'start' && <p role="status">Checking service start…</p>}
                       <p className="text-[10px] text-amber-800 mt-2">Only enter the OTP provided by the customer after you have arrived.</p>
                     </div>
                   )}
@@ -181,14 +225,15 @@ export const DailyHelpProfessionalDashboard: React.FC = () => {
                       <p className="text-[10px] text-slate-300 mt-1 text-center">Timer starts after start OTP and is capped at the booked {job.requestedHours} hour duration.</p>
                       {elapsedRaw >= bookedSeconds && <p className="mt-2 rounded-lg bg-amber-400/15 p-2 text-[10px] text-amber-200 text-center">Booked duration reached. Job remains open until customer OTP or audited override is submitted.</p>}
                       <label className="block mt-3 text-[11px] font-bold text-slate-200">Customer completion OTP
-                        <input value={completionOtpInputs[job.id] || ''} onChange={e => setCompletionOtpInputs(p => ({...p, [job.id]: e.target.value.replace(/\D/g, '').slice(0,4)}))} maxLength={4} inputMode="numeric" placeholder="4-digit end OTP" className="mt-1 w-full rounded-xl border border-slate-600 bg-white px-3 py-2.5 text-center font-mono font-black text-slate-900" />
+                        <input disabled={bookingActions.has(job.id)} value={completionOtpInputs[job.id] || ''} onChange={e => setCompletionOtpInputs(p => ({...p, [job.id]: e.target.value.replace(/\D/g, '').slice(0,4)}))} maxLength={4} inputMode="numeric" placeholder="4-digit end OTP" className="mt-1 w-full rounded-xl border border-slate-600 bg-white px-3 py-2.5 text-center font-mono font-black text-slate-900" />
                       </label>
-                      <button onClick={() => complete(job)} className="mt-2 w-full px-4 py-2.5 rounded-xl bg-emerald-500 text-white text-xs font-black cursor-pointer flex items-center justify-center gap-1.5"><CheckCircle2 className="w-4 h-4" /> Verify OTP & Complete</button>
+                      <button disabled={bookingActions.has(job.id)} onClick={() => complete(job)} className="min-h-11 disabled:opacity-60 mt-2 w-full px-4 py-2.5 rounded-xl bg-emerald-500 text-white text-xs font-black cursor-pointer flex items-center justify-center gap-1.5"><CheckCircle2 className="w-4 h-4" /> Verify OTP & Complete</button>
+                      {bookingActions.get(job.id) === 'complete' && <p role="status" className="mt-2 text-sm">Checking completion…</p>}
                       <details className="mt-3 rounded-xl border border-white/15 p-3">
                         <summary className="cursor-pointer text-[11px] font-bold text-amber-200">Customer cannot provide OTP? Use rare override</summary>
                         <p className="mt-2 text-[10px] text-slate-300">Use only when the customer is genuinely unable to share the code. Your reason and identity are permanently recorded.</p>
-                        <textarea value={overrideReasons[job.id] || ''} onChange={e => setOverrideReasons(p => ({...p, [job.id]: e.target.value.slice(0,1000)}))} rows={3} maxLength={1000} placeholder="Explain why the customer completion OTP is unavailable (minimum 10 characters)" className="mt-2 w-full rounded-lg bg-white p-2 text-xs text-slate-900" />
-                        <button onClick={() => complete(job, true)} className="mt-2 w-full rounded-lg bg-amber-500 px-3 py-2 text-xs font-black text-slate-950">Complete with reasoned override</button>
+                        <textarea aria-label="Reason for override" disabled={bookingActions.has(job.id)} value={overrideReasons[job.id] || ''} onChange={e => setOverrideReasons(p => ({...p, [job.id]: e.target.value.slice(0,1000)}))} rows={3} maxLength={1000} placeholder="Explain why the customer completion OTP is unavailable (minimum 10 characters)" className="mt-2 w-full rounded-lg bg-white p-2 text-xs text-slate-900" />
+                        <button disabled={bookingActions.has(job.id)} onClick={() => complete(job, true)} className="min-h-11 disabled:opacity-60 mt-2 w-full rounded-lg bg-amber-500 px-3 py-2 text-xs font-black text-slate-950">Complete with reasoned override</button>
                       </details>
                     </div>
                   )}
@@ -200,18 +245,20 @@ export const DailyHelpProfessionalDashboard: React.FC = () => {
       )}
 
       <section>
-        <div className="flex items-center justify-between mb-3"><h2 className="text-sm font-black uppercase tracking-wide text-slate-800">Available Jobs</h2><button onClick={() => {setRefreshing(true); void load(true).finally(() => setRefreshing(false));}} className="text-xs font-bold text-slate-500 flex items-center gap-1 cursor-pointer"><RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} /> Refresh</button></div>
+        <div className="flex items-center justify-between mb-3"><h2 className="text-sm font-black uppercase tracking-wide text-slate-800">Available Jobs</h2><button disabled={refreshing} onClick={refreshDashboard} className="min-h-11 px-2 text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer"><RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'motion-safe:animate-spin' : ''}`} /> Refresh</button></div>
         {professional.status !== 'AVAILABLE' ? (
           <div className="bg-white border border-slate-200 rounded-2xl p-7 text-center"><Power className="w-7 h-7 mx-auto text-slate-300" /><p className="font-bold text-slate-700 mt-2">You are offline</p><p className="text-xs text-slate-500 mt-1">Go available to receive nearby Daily Help jobs.</p></div>
+        ) : !availableJobs ? (
+          <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-950">Nearby jobs unavailable. Refresh to check again.</p>
         ) : availableJobs.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-2xl p-7 text-center"><Clock3 className="w-7 h-7 mx-auto text-slate-300" /><p className="font-bold text-slate-700 mt-2">No nearby jobs right now</p><p className="text-xs text-slate-500 mt-1">We will keep checking for jobs in {professional.currentLocality}.</p></div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {availableJobs.map(job => (
               <article key={job.id} className="bg-white border border-slate-200 rounded-2xl p-4 hover:border-amber-300 transition-colors">
-                <div className="flex justify-between gap-3"><div><p className="text-[10px] uppercase font-black text-amber-700">{job.serviceName}</p><h3 className="font-black mt-1">{job.buyerName}</h3></div><span className="font-black text-emerald-700">₹{job.estimatedTotal}</span></div>
-                <p className="text-xs text-slate-500 mt-2 flex gap-1.5"><MapPin className="w-3.5 h-3.5 shrink-0" />{job.address}</p>
-                <div className="mt-3 flex justify-between items-center"><span className="text-[11px] font-bold text-slate-500">{job.requestedHours} hr · {new Date(job.scheduledStart).toLocaleString()}</span><button onClick={() => accept(job.id)} className="px-3 py-2 rounded-xl bg-slate-900 text-white text-[11px] font-black cursor-pointer">Accept Job</button></div>
+                <div className="flex justify-between gap-3"><div><p className="text-[10px] uppercase font-black text-amber-700">{job.serviceName}</p><h3 className="font-black mt-1">{job.locality}</h3></div><div className="text-right"><p className="text-xs text-slate-600">Booking estimate</p><span className="font-black text-slate-900">₹{job.estimatedTotal}</span></div></div>
+                <p className="text-xs text-slate-500 mt-2 flex gap-1.5">Contact details and address appear after you accept.</p>
+                <div className="mt-3 flex justify-between items-center"><span className="text-[11px] font-bold text-slate-500">{job.requestedHours} hr · {new Date(job.scheduledStart).toLocaleString()}</span><button disabled={bookingActions.has(job.id)} aria-busy={bookingActions.has(job.id)} onClick={() => advance(job.id, 'PROFESSIONAL_ASSIGNED')} className="min-h-11 shrink-0 px-3 py-2 rounded-xl bg-slate-900 text-white text-[11px] font-black cursor-pointer">{bookingActions.has(job.id) ? 'Accepting…' : "Accept Job"}</button></div>
               </article>
             ))}
           </div>
@@ -221,10 +268,13 @@ export const DailyHelpProfessionalDashboard: React.FC = () => {
       <section>
         <div className="flex items-center gap-2 mb-3"><Wallet className="w-4 h-4 text-amber-700" /><h2 className="text-sm font-black uppercase tracking-wide text-slate-800">Booking History</h2></div>
         <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-          {jobs.length === 0 ? <p className="p-6 text-center text-xs text-slate-500">No bookings yet.</p> : jobs.map(job => (
+          {!jobs ? <p className="p-4 text-sm">Booking history unavailable.</p> : jobs.length === 0 ? <p className="p-6 text-center text-xs text-slate-500">No bookings yet.</p> : jobs.map(job => (
             <div key={job.id} className="p-4 border-b last:border-b-0 border-slate-100 flex flex-wrap items-center justify-between gap-3">
-              <div><p className="font-mono text-[10px] text-slate-400">{job.id}</p><p className="font-bold text-sm">{job.serviceName} · {job.buyerName}</p><p className="text-[11px] text-slate-500">{new Date(job.scheduledStart).toLocaleString()} · {statusLabel[job.status] || job.status}</p></div>
-              <div className="text-right"><p className="font-black text-slate-900">₹{job.estimatedTotal}</p>{job.status === 'COMPLETED' ? <span className="text-[10px] text-emerald-700 font-bold flex items-center gap-1"><CheckCircle2 className="w-3 h-3" /> Earned</span> : <span className="text-[10px] text-slate-400">Not completed</span>}</div>
+              <div><p className="font-mono text-[10px] text-slate-400">{job.id}</p><p className="font-bold text-sm">{job.serviceName} · {job.buyerName}</p><p className="text-[11px] text-slate-500">{new Date(job.scheduledStart).toLocaleString()} · <span>{statusLabel[job.status] || job.status}</span></p></div>
+              <div className="text-right">
+                <p className="text-xs text-slate-600">Booking estimate</p>
+                <p className="font-black text-slate-900">₹{job.estimatedTotal}</p>
+              </div>
             </div>
           ))}
         </div>

@@ -293,9 +293,9 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ orderId, o
             <section className="space-y-2 lg:col-span-8">
               <div className="flex items-center justify-between px-1">
                 <h2 className="text-xs font-black uppercase tracking-wider text-slate-800">Delivery map</h2>
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700"><MapPin className="h-3 w-3" /> OpenStreetMap supported</span>
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700"><MapPin className="h-3 w-3" /> Delivery tracking</span>
               </div>
-              <LiveOrderMap orderId={order.id} fallbackBuyer={{ latitude: order.deliveryLatitude, longitude: order.deliveryLongitude }}
+              <LiveOrderMap orderId={trackingOrderId} fallbackBuyer={{ latitude: order.deliveryLatitude, longitude: order.deliveryLongitude }}
                 sellerAddress={order.sellerLocality} destinationAddress={order.deliveryAddress} orderStatus={order.status} trackingSnapshot={trackingSnapshot} />
             </section>
           )}

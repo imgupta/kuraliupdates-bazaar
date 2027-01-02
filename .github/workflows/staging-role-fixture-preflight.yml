@@ -37,9 +37,16 @@ jobs:
     steps:
       - name: Check all configured role sessions and read synthetic fixtures
         shell: bash
+        env:
+          E2E_FLOW_AUTH_TOKEN: ${{ secrets.E2E_FLOW_AUTH_TOKEN }}
+          E2E_STAGING_TEST_IDENTITY: ${{ secrets.E2E_STAGING_TEST_IDENTITY }}
         run: |
           node --input-type=module <<'NODE'
           import { randomUUID } from 'node:crypto';
+          const stagingToken = process.env.E2E_FLOW_AUTH_TOKEN ?? '';
+          if (!/^[!-~]{32,}$/.test(stagingToken) || new Set(stagingToken).size < 8 || /^REPLACE_WITH/i.test(stagingToken)) {
+            throw new Error('Missing or weak separate E2E_FLOW_AUTH_TOKEN secret.');
+          }
           const raw = process.env.E2E_STAGING_CONFIG_JSON;
           if (!raw?.trim()) {
             console.error('Missing E2E_STAGING_CONFIG_JSON; no request was made.');
@@ -50,10 +57,27 @@ jobs:
             console.error('E2E_STAGING_CONFIG_JSON is invalid JSON; no request was made.');
             process.exit(1);
           }
+          if (!config || typeof config !== 'object' || Array.isArray(config)) {
+            throw new Error('E2E_STAGING_CONFIG_JSON must be an object.');
+          }
+          const approvedIdentity = (process.env.E2E_STAGING_TEST_IDENTITY ?? '').trim().toLowerCase();
+          if (approvedIdentity.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(approvedIdentity)) {
+            throw new Error('Missing or invalid separate E2E_STAGING_TEST_IDENTITY secret.');
+          }
+          const fixtureIdentityKeys = ['E2E_BUYER_IDENTITY', 'E2E_SELLER_IDENTITY',
+            'E2E_DELIVERY_IDENTITY', 'E2E_PROVIDER_IDENTITY', 'E2E_ADMIN_IDENTITY', 'E2E_FLOW_BUYER_EMAIL'];
+          const fixtureIdentityMatches = fixtureIdentityKeys.every(key =>
+            String(config[key] ?? '').trim().toLowerCase() === approvedIdentity);
+          for (const key of fixtureIdentityKeys) config[key] = approvedIdentity;
+          // Previous account's mutable test opt-ins and OTP suppression are not transferable.
+          if (!fixtureIdentityMatches) {
+            config.E2E_TRANSACTIONAL_FLOWS_ENABLED = false;
+            config.E2E_OTP_EMAIL_SUPPRESSION_CONFIRMED = false;
+          }
 
           const apiBase = process.env.E2E_API_BASE_URL;
           const api = new URL(apiBase);
-          const sharedToken = String(config.E2E_FLOW_AUTH_TOKEN ?? '');
+          const sharedToken = stagingToken;
           if (config.E2E_ENVIRONMENT !== 'staging' ||
               api.protocol !== 'https:' ||
               api.hostname !== 'kuraliupdates-bazaar.onrender.com' ||
@@ -151,6 +175,26 @@ jobs:
             throw new Error('Staging API did not become live within 6 minutes; last probe: ' + lastStatus);
           }
 
+          // The controller validates its staging/flow secret before the request body.
+          // An empty object therefore checks the gate without creating a session.
+          async function verifyFlowGate() {
+            const response = await fetch(apiBase + '/e2e/auth/token', {
+              method: 'POST',
+              headers: { 'X-E2E-Flow-Token': sharedToken, 'Content-Type': 'application/json',
+                'Cache-Control': 'no-store', 'Accept': 'application/json' },
+              body: '{}',
+              signal: AbortSignal.timeout(60000)
+            });
+            if (response.status === 404) {
+              throw new Error('Staging flow-auth gate rejected the request before identity validation; verify deployment mode and matching secret.');
+            }
+            const body = response.status === 400 ? await response.json().catch(() => null) : null;
+            if (response.status !== 400 || body?.message !== 'A test identity and role are required') {
+              throw new Error('Unexpected staging flow-auth gate response: HTTP ' + response.status);
+            }
+            console.log('PASS: staging flow-auth gate accepted the separate secret; no session was created.');
+          }
+
           const runId = 'E2E-PREFLIGHT-' + randomUUID();
           console.log('Starting non-transactional staging role preflight.');
           const tokens = {};
@@ -161,6 +205,7 @@ jobs:
             // Render's free instance can cold-start for ~2 minutes. Never send
             // role-token requests until the deployed API has completed startup.
             await waitForApiLiveness();
+            await verifyFlowGate();
             for (const [role, identityKey, expectedRole] of expected) {
               const mismatchCountBeforeRole = mismatches.length;
               const identity = required(identityKey);

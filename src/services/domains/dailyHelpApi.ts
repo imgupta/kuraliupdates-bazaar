@@ -61,20 +61,6 @@ export const dailyHelpApi = {
       }
     },
 
-  async getLatestDailyHelpBooking(buyerPhone: string): Promise<DailyHelpBooking | null> {
-      try {
-        const token = '';
-        const res = await fetch(`${API_BASE_URL}/daily-help/bookings/latest?buyerPhone=${encodeURIComponent(buyerPhone)}`, {
-          headers: { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        });
-        if (!res.ok) return null;
-        return await res.json();
-      } catch (err) {
-        console.warn('Backend getLatestDailyHelpBooking failed:', err);
-        return null;
-      }
-    },
-
   async cancelDailyHelpBooking(bookingId: string): Promise<DailyHelpBooking> {
       const token = '';
       const res = await fetch(`${API_BASE_URL}/daily-help/bookings/${encodeURIComponent(bookingId)}/cancel`, {

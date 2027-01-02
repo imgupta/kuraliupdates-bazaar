@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { MapPin, Route } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import type { DeliveryOrderTrackingResponse } from '../../services/apiTypes';
 import { trackingApi } from '../../services/domains/trackingApi';
 import { loadKuraliGoogleMaps } from '../../services/maps/googleMapsLoader';
 
@@ -9,7 +9,7 @@ interface LiveOrderMapProps {
   sellerAddress?: string;
   destinationAddress?: string;
   orderStatus?: string;
-  trackingSnapshot?: any;
+  trackingSnapshot?: DeliveryOrderTrackingResponse | null;
 }
 
 declare global {
@@ -20,10 +20,10 @@ declare global {
 }
 
 type Point = { lat: number; lng: number };
-const DEFAULT_KURALI: Point = { lat: 30.903, lng: 76.426 };
+export type Locations = Record<"Seller"|"Rider"|"Customer", Point | null>;
 
 const toPoint = (latitude: unknown, longitude: unknown): Point | null => {
-  if (latitude === null || latitude === undefined || latitude === '' || longitude === null || longitude === undefined || longitude === '') return null;
+  if (typeof latitude !== "number" || typeof longitude !== "number") return null;
   const lat = Number(latitude);
   const lng = Number(longitude);
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180 || (lat === 0 && lng === 0)) return null;
@@ -38,168 +38,154 @@ const distanceKm = (a: Point, b: Point) => {
   return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 };
 
-export const LiveOrderMap: React.FC<LiveOrderMapProps> = ({
-  orderId, fallbackBuyer, sellerAddress, orderStatus, trackingSnapshot,
-}) => {
-  const mapRef = useRef<HTMLDivElement>(null);
-  const mapReadyRef = useRef(false);
-  const map = useRef<any>(null);
-  const buyerMarker = useRef<any>(null);
-  const riderMarker = useRef<any>(null);
-  const sellerMarker = useRef<any>(null);
-  const routeLine = useRef<any>(null);
-  const [tracking, setTracking] = useState<any>(trackingSnapshot || null);
-  const [googleMapsFailed, setGoogleMapsFailed] = useState(false);
-  const [mapReady, setMapReady] = useState(false);
-  const [routeDistance, setRouteDistance] = useState<string | null>(null);
-  const sellerPoint = useMemo(() => toPoint(tracking?.sellerLatitude, tracking?.sellerLongitude), [tracking?.sellerLatitude, tracking?.sellerLongitude]);
+type Renderer = { update(points: Locations): void; remove(): void };
+const googleKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim();
 
-  const fallbackBuyerPoint = useMemo(() => toPoint(fallbackBuyer?.latitude, fallbackBuyer?.longitude), [fallbackBuyer?.latitude, fallbackBuyer?.longitude]);
-  const buyerPoint = useMemo(() => toPoint(tracking?.buyerLatitude, tracking?.buyerLongitude) || fallbackBuyerPoint, [tracking?.buyerLatitude, tracking?.buyerLongitude, fallbackBuyerPoint]);
-  const riderPoint = useMemo(() => toPoint(tracking?.agentLatitude, tracking?.agentLongitude), [tracking?.agentLatitude, tracking?.agentLongitude]);
-  const pickupAddress = [tracking?.sellerAddress || sellerAddress, tracking?.sellerLocality, 'Punjab, India'].filter(Boolean).join(', ');
-  const status = String(tracking?.status || orderStatus || '').toLowerCase();
-  const enRouteToCustomer = ['picked_up', 'out_for_delivery', 'delivered'].includes(status);
-  const nextStopPoint = !enRouteToCustomer ? sellerPoint : buyerPoint;
+function googleTracking(container: HTMLElement, ready: () => void, failed: () => void): Renderer {
+  const maps = window.google.maps;
+  const map = new maps.Map(container, {zoom:14,mapTypeControl:false,streetViewControl:false});
+  const markers = new Map<string, any>();
+  const previous = window.gm_authFailure;
+  const failure = () => { previous?.(); failed(); };
+  window.gm_authFailure = failure;
+  maps.event.addListenerOnce(map,'idle',ready);
+  let visible = '';
+  return {
+    update(points) {
+      const bounds = new maps.LatLngBounds();
+      for (const [name,point] of Object.entries(points)) {
+        const marker = markers.get(name);
+        if (!point) {
+          marker?.setMap(null);
+          markers.delete(name);
+        } else {
+          bounds.extend(point);
+          if (marker) marker.setPosition(point);
+          else markers.set(name,new maps.Marker({map,position:point,label:name[0],title:name}));
+        }
+      }
+      const next = [...markers.keys()].join();
+      if (next && next !== visible) {
+        if (markers.size === 1) map.setCenter(bounds.getCenter());
+        else map.fitBounds(bounds,40);
+      }
+      visible = next;
+    },
+    remove() {
+      if (window.gm_authFailure === failure) window.gm_authFailure = previous;
+      markers.forEach(marker=>marker.setMap(null));
+      maps.event.clearInstanceListeners(map);
+      container.replaceChildren();
+    },
+  };
+}
 
-  const fallbackPoint = useMemo(() => riderPoint || buyerPoint || DEFAULT_KURALI, [riderPoint, buyerPoint]);
-  const bbox = useMemo(() => [
-    Math.max(-180, fallbackPoint.lng - 0.02),
-    Math.max(-90, fallbackPoint.lat - 0.015),
-    Math.min(180, fallbackPoint.lng + 0.02),
-    Math.min(90, fallbackPoint.lat + 0.015),
-  ].join(','), [fallbackPoint.lat, fallbackPoint.lng]);
-  const mapsKey = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined)?.trim();
-  const useOpenStreetMap = !mapsKey || googleMapsFailed;
-
+function TrackingSurface({points}: {points: Locations}) {
+  const container = useRef<HTMLDivElement>(null);
+  const [renderer,setRenderer] = useState<Renderer | null>(null);
+  const [provider,setProvider] = useState<'vector'|'google'>('vector');
+  const [state,setState] = useState<'loading'|'ready'|'failed'>('loading');
   useEffect(() => {
-    let mounted = true;
-    let mapReadyTimeoutId: number | undefined;
-    map.current = null;
-    setMapReady(false);
-    mapReadyRef.current = false;
-    setGoogleMapsFailed(false);
-    setRouteDistance(null);
-
-    if (!mapsKey) {
-      setGoogleMapsFailed(true);
-      return () => { mounted = false; };
-    }
-
-    const previousAuthFailure = window.gm_authFailure;
-    window.gm_authFailure = () => {
-      previousAuthFailure?.();
-      if (mounted) { setGoogleMapsFailed(true); setMapReady(false); }
+    let current = true;
+    let instance: Renderer | undefined;
+    const failed = () => { if (current) setState('failed'); };
+    const timeout = window.setTimeout(failed,12000);
+    const ready = () => {
+      clearTimeout(timeout);
+      if (current) setState('ready');
     };
-
-    const loadMaps = async () => {
-      await loadKuraliGoogleMaps(mapsKey);
-      if (!mounted || !mapRef.current || !window.google?.maps) return;
-      map.current = new window.google.maps.Map(mapRef.current, {
-        center: buyerPoint || DEFAULT_KURALI,
-        zoom: 14,
-        mapTypeControl: false,
-        streetViewControl: false,
-        fullscreenControl: true,
-      });
-      routeLine.current = new window.google.maps.Polyline({
-        map: map.current, geodesic: true, strokeColor: '#047857', strokeOpacity: 0.9, strokeWeight: 5,
-      });
-      window.google.maps.event.addListenerOnce(map.current, 'idle', () => {
-        if (mapReadyTimeoutId !== undefined) window.clearTimeout(mapReadyTimeoutId);
-        if (mounted) { mapReadyRef.current = true; setMapReady(true); }
-      });
-      mapReadyTimeoutId = window.setTimeout(() => {
-        if (mounted && !mapReadyRef.current) setGoogleMapsFailed(true);
-      }, 12000);
+    const init = async () => {
+      if (provider === 'vector') {
+        const gl = document.createElement('canvas').getContext('webgl2');
+        if (!gl) return failed();
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+        const {vectorTracking} = await import('./vectorTracking');
+        if (current && container.current) instance = vectorTracking(container.current,ready,failed);
+      } else {
+        await loadKuraliGoogleMaps(googleKey);
+        if (current && container.current) instance = googleTracking(container.current,ready,failed);
+      }
+      if (current && instance) setRenderer(instance);
     };
-
-    loadMaps().catch(() => { if (mounted) setGoogleMapsFailed(true); });
+    if (state !== 'failed') void init().catch(failed);
     return () => {
-      mounted = false;
-      if (mapReadyTimeoutId !== undefined) window.clearTimeout(mapReadyTimeoutId);
-      if (window.gm_authFailure !== previousAuthFailure) window.gm_authFailure = previousAuthFailure;
+      current = false;
+      clearTimeout(timeout);
+      instance?.remove();
     };
-  // Map is recreated when the order or fallback destination changes.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orderId, fallbackBuyerPoint?.lat, fallbackBuyerPoint?.lng, mapsKey]);
-
-  useEffect(() => {
-    if (trackingSnapshot !== undefined) {
-      setTracking(trackingSnapshot);
-      return;
+  },[provider,state === 'failed']);
+  useEffect(()=>{
+    if (renderer && state !== 'failed') {
+      try { renderer.update(points); } catch { setState('failed'); }
     }
-    let cancelled = false;
+  },[renderer,points,state]);
+  if (state === 'failed') return <div className="px-3 py-2 text-sm">
+    <p role="status">Map unavailable. Tracking details are below.</p>
+    <button type="button" className="ku-ui-focus min-h-11 font-bold text-indigo-800" onClick={()=>{
+      setRenderer(null);
+      setState('loading');
+      if (provider==='vector' && googleKey) setProvider('google');
+      else setProvider('vector');
+    }}>{provider==='vector' && googleKey ? 'Use Google Maps' : 'Retry map'}</button>
+  </div>;
+  return <div className="relative h-60 sm:h-72">
+    <div className="absolute inset-0"><div ref={container} className="h-full w-full" aria-label="Delivery map" role="region"/></div>
+    {state==='loading' && <p role="status" className="absolute left-3 top-3 rounded bg-white p-2 text-sm">Loading delivery map…</p>}
+  </div>;
+}
+
+function GpsAge({stamp}: {stamp?:string|null}) {
+  const [now,setNow] = useState(Date.now);
+  const [seen] = useState(Date.now);
+  useEffect(()=>{
+    const timer = window.setInterval(()=>setNow(Date.now()), 5000);
+    return ()=>window.clearInterval(timer);
+  },[]);
+  // Legacy LocalDateTime has no UTC offset. Never infer freshness from the device timezone.
+  const dated = stamp && Number.isFinite(Date.parse(stamp));
+  const exact = dated && /(?:Z|[+-]\d\d:\d\d)$/i.test(stamp!);
+  const age = Math.floor((now - (exact ? Date.parse(stamp!) : seen))/1000);
+  if (!dated || age < 0) return <>GPS update time unavailable</>;
+  return <>{exact ? 'GPS updated '+age+'s ago' : 'GPS time zone unavailable · unchanged for '+age+'s'}
+    {age>30 && ' · GPS signal may be delayed'}</>;
+}
+
+export const LiveOrderMap: React.FC<LiveOrderMapProps> = props =>
+  <OrderMap key={props.orderId} {...props}/>;
+
+function OrderMap({orderId, fallbackBuyer, orderStatus, trackingSnapshot}:LiveOrderMapProps) {
+  const [sample,setSample] = useState<DeliveryOrderTrackingResponse|null>(null);
+  useEffect(()=>{
+    if (trackingSnapshot !== undefined) return;
+    let current = true;
+    let timer:number;
     const refresh = async () => {
-      const data = await trackingApi.getLiveTracking(orderId);
-      if (!cancelled && data) setTracking(data);
+      const result = await trackingApi.getLiveTracking(orderId);
+      if (!current) return;
+      setSample(result);
+      timer = window.setTimeout(refresh,10000);
     };
-    setTracking(null);
     void refresh();
-    const timer = window.setInterval(() => { void refresh(); }, 10000);
-    return () => { cancelled = true; window.clearInterval(timer); };
-  }, [orderId, trackingSnapshot]);
-
-  useEffect(() => {
-    if (!map.current || !window.google?.maps || !mapReady) return;
-    if (buyerPoint) {
-      if (!buyerMarker.current) buyerMarker.current = new window.google.maps.Marker({ map: map.current, position: buyerPoint, label: 'C', title: 'Customer destination' });
-      else buyerMarker.current.setPosition(buyerPoint);
-    }
-    if (riderPoint) {
-      if (!riderMarker.current) riderMarker.current = new window.google.maps.Marker({ map: map.current, position: riderPoint, label: 'R', title: 'Delivery partner current location' });
-      else riderMarker.current.setPosition(riderPoint);
-    }
-    if (sellerPoint) {
-      if (!sellerMarker.current) sellerMarker.current = new window.google.maps.Marker({ map: map.current, position: sellerPoint, label: 'S', title: 'Seller pickup location' });
-      else sellerMarker.current.setPosition(sellerPoint);
-    }
-    routeLine.current?.setPath(!enRouteToCustomer && sellerPoint
-      ? [riderPoint, sellerPoint].filter(Boolean)
-      : [riderPoint, buyerPoint].filter(Boolean));
-    setRouteDistance(riderPoint && nextStopPoint
-      ? `~${distanceKm(riderPoint, nextStopPoint).toFixed(1)} km straight-line`
-      : null);
-  }, [mapReady, buyerPoint?.lat, buyerPoint?.lng, riderPoint?.lat, riderPoint?.lng, sellerPoint?.lat, sellerPoint?.lng, enRouteToCustomer, nextStopPoint?.lat, nextStopPoint?.lng]);
-
-
-
-
-  return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
-      <div className="relative h-44 sm:h-56 bg-slate-100">
-        {useOpenStreetMap ? (
-          <iframe title="Delivery route map" className="absolute inset-0 h-full w-full border-0" loading="lazy" referrerPolicy="no-referrer"
-            src={`https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(bbox)}&layer=mapnik${riderPoint ? `&marker=${riderPoint.lat}%2C${riderPoint.lng}` : buyerPoint ? `&marker=${buyerPoint.lat}%2C${buyerPoint.lng}` : ""}`} />
-        ) : (
-          <>
-            <div ref={mapRef} className="absolute inset-0" />
-            {!mapReady && <div className="absolute inset-0 flex items-center justify-center bg-slate-100/95 text-sm font-semibold text-slate-600">Loading live map…</div>}
-          </>
-        )}
-        <div className="absolute left-3 top-3 flex flex-wrap gap-2">
-          {riderPoint && <span className="inline-flex items-center gap-1 rounded-lg bg-white/95 px-2.5 py-1.5 text-[10px] font-extrabold shadow">Delivery partner</span>}
-          <span className="inline-flex items-center gap-1 rounded-lg bg-white/95 px-2.5 py-1.5 text-[10px] font-extrabold shadow"><MapPin className="h-3.5 w-3.5 text-emerald-700" /> Customer</span>
-          {pickupAddress && <span className="inline-flex items-center gap-1 rounded-lg bg-white/95 px-2.5 py-1.5 text-[10px] font-extrabold shadow"><MapPin className="h-3.5 w-3.5 text-blue-700" /> Seller pickup</span>}
-        </div>
-      </div>
-      <div className="border-t border-slate-200 bg-white px-3 py-2.5">
-        <p className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800"><Route className="h-4 w-4 text-emerald-700" /> {enRouteToCustomer ? 'Your order is heading to you' : 'Your delivery partner is heading to the store'}</p>
-        <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
-          {riderPoint && routeDistance
-            ? `Delivery partner is approximately ${routeDistance} from the next stop (straight-line estimate).`
-            : riderPoint && nextStopPoint
-              ? `Delivery partner is approximately ${distanceKm(riderPoint, nextStopPoint).toFixed(1)} km from the next stop (straight-line estimate).`
-              : 'The delivery partner’s location will appear here when it becomes available.'}
-        </p>
-        <p className="mt-1 text-[10px] font-semibold text-slate-500" aria-live="polite">
-          {tracking?.agentLocationUpdatedAt && Number.isFinite(new Date(tracking.agentLocationUpdatedAt).getTime())
-            ? Date.now() - new Date(tracking.agentLocationUpdatedAt).getTime() <= 30000
-              ? 'GPS location updated recently'
-              : 'GPS signal may be delayed · waiting for a fresh location'
-            : 'Waiting for the delivery partner’s first GPS update'}
-        </p>
-      </div>
+    return ()=>{ current=false; clearTimeout(timer); };
+  },[orderId,trackingSnapshot]);
+  const data = trackingSnapshot === undefined ? sample : trackingSnapshot;
+  const tracking = data?.orderId === orderId && data.success === true ? data : null;
+  const status = String(tracking?.status || orderStatus || '').toUpperCase();
+  const delivering = ['PICKED_UP','OUT_FOR_DELIVERY'].includes(status);
+  const points: Locations = {
+    Seller: toPoint(tracking?.sellerLatitude,tracking?.sellerLongitude),
+    Rider: delivering || status==='ASSIGNED_TO_DELIVERY' ? toPoint(tracking?.agentLatitude,tracking?.agentLongitude) : null,
+    Customer: toPoint(tracking?.buyerLatitude,tracking?.buyerLongitude) || toPoint(fallbackBuyer?.latitude,fallbackBuyer?.longitude),
+  };
+  const next = delivering ? points.Customer : points.Seller;
+  return <section aria-label="Delivery locations" className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+    {Object.values(points).some(Boolean) && <TrackingSurface points={points}/>}
+    <div className="space-y-1 bg-white p-3 text-xs text-slate-700">
+      <p className="flex flex-wrap gap-3 font-bold">{Object.entries(points).map(([name,point])=>
+        point && <span key={name}>{name[0]} · {name}</span>)}</p>
+      {points.Rider && next && <p>Last rider position · {distanceKm(points.Rider,next).toFixed(1)} km to {delivering?'customer':'seller'} (straight-line estimate)</p>}
+      <p role="status">{points.Rider ? <GpsAge key={tracking?.agentLocationUpdatedAt} stamp={tracking?.agentLocationUpdatedAt}/> :
+        'Waiting for the delivery partner’s first GPS update'}</p>
     </div>
-  );
-};
+  </section>;
+}

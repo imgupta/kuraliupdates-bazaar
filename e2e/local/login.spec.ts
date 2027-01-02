@@ -74,21 +74,29 @@ test.beforeEach(async ({ page }) => {
       }) });
     }
     if (request.method() === "GET" && url.pathname.endsWith("/auth/me")) {
+      const cookies = (request.headers()["cookie"] || "").split(";").map(cookie => cookie.trim());
+      const buyerSession = cookies.includes("__Host-ku_session=local-synthetic-session");
+      const sellerSession = cookies.includes("__Host-ku_session=local-synthetic-seller-session");
+      if (!buyerSession && !sellerSession) return json(401, { message: "Authentication required" });
       return json(200, {
-        authenticated: (request.headers()["cookie"] || "").includes("__Host-ku_session=local-synthetic-session"),
+        authenticated: true,
         user: {
           userId: "local-buyer-1",
           email: "buyer@example.test",
           name: "Local Synthetic Buyer",
           phone: "9876500000",
-          role: "BUYER",
+          role: "BUYER", // Account role remains buyer; the redeemed session has seller scope.
           isAdmin: 0,
         },
         addresses: [],
       });
     }
     if (request.method() === "GET" && url.pathname.endsWith("/auth/onboarding-status")) {
-      return json(200, { success: true, status: "APPROVED" });
+      const requestedRole = url.searchParams.get("role") ?? "BUYER";
+      if (!["BUYER", "SELLER"].includes(requestedRole)) {
+        return json(403, { success: false, message: "Profile is not registered" });
+      }
+      return json(200, { success: true, role: requestedRole, status: "APPROVED" });
     }
     if (request.method() === "GET" && url.pathname.endsWith("/sellers/me")) {
       return json(200, {
@@ -170,8 +178,8 @@ test("logout invalidates the synthetic session and clears browser authentication
   await page.getByRole("button", { name: /send 6-digit otp/i }).click();
   await page.locator('input[autocomplete="one-time-code"]').fill("123456");
   await page.getByRole("button", { name: /verify & continue/i }).click();
-  await expect(page.getByRole("button", { name: /local/i })).toBeVisible();
-  await page.getByRole("button", { name: /local/i }).click();
+  await expect(page.getByRole("button", { name: "Account menu", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Account menu", exact: true }).click();
   await page.getByRole("button", { name: /sign out/i }).click();
 
   await expect.poll(() => logoutAuthorization).toContain("__Host-ku_session=local-synthetic-session");
@@ -259,7 +267,8 @@ test("role switching requests an authenticated one-time handoff and puts its cod
   // Exercise the real portal bootstrap on localhost using the same synthetic fragment.
   await page.goto("http://127.0.0.1:4173/#sso_code=local-synthetic-handoff");
   await expect.poll(() => redeemedCode).toBe("local-synthetic-handoff");
-  await expect.poll(async () => (await page.context().cookies()).some(cookie => cookie.name === "__Host-ku_session")).toBe(true);
+  await expect.poll(async () => (await page.context().cookies()).some(cookie =>
+    cookie.name === "__Host-ku_session" && cookie.value === "local-synthetic-seller-session" && cookie.httpOnly)).toBe(true);
   expect(await page.evaluate(() => localStorage.getItem("kurali_auth_token"))).toBeNull();
   await expect.poll(() => page.evaluate(() => localStorage.getItem("kurali_role")))
     .toBe("seller");
