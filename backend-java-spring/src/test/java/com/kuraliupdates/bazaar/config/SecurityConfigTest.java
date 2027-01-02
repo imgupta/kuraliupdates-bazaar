@@ -244,6 +244,21 @@ class SecurityConfigTest {
     }
 
     @Test
+    void databasePresetDoesNotBypassSessionBoundAdminMfa() throws Exception {
+        when(authService.requireUser("admin-session"))
+                .thenReturn(UserEntity.builder().userId("admin-1").role("ADMIN").build());
+        when(authService.requireSessionRole("admin-session")).thenReturn("ADMIN");
+        Cookie session = new Cookie(SessionAuthenticationFilter.SESSION_COOKIE, "admin-session");
+        mockMvc.perform(get("/admin/diagnostics").param("preset", "TABLE_INVENTORY").cookie(session))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ADMIN_MFA_REQUIRED"));
+        when(adminMfaService.isStepUpValid("admin-1", "admin-session", "fresh-step-up")).thenReturn(true);
+        mockMvc.perform(get("/admin/diagnostics").param("preset", "TABLE_INVENTORY")
+                        .cookie(session, new Cookie(AdminMfaController.STEP_UP_COOKIE, "fresh-step-up")))
+                .andExpect(status().isOk()).andExpect(content().string("admin-diagnostics"));
+    }
+
+    @Test
     void invalidBearerTokenDoesNotGrantAccessToProtectedRoute() throws Exception {
         when(authService.requireUser("expired-session")).thenThrow(new IllegalStateException("expired"));
 
@@ -280,6 +295,9 @@ class SecurityConfigTest {
 
         @GetMapping("/v3/api-docs/test")
         String protectedApiDocs() { return "admin-docs"; }
+
+        @GetMapping("/admin/diagnostics")
+        String protectedDiagnostics() { return "admin-diagnostics"; }
 
         @GetMapping("/auth/me")
         String protectedAuthMe() { return "protected"; }

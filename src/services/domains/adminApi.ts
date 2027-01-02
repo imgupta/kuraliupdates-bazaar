@@ -1,7 +1,7 @@
 import type { AdminComplaintSuspensionPolicyHistoryEntry, AdminComplaintSuspensionPolicyResponse, AdminOrderIssueResponse, AdminOrderIssueStatusResponse, AdminSellerDocumentMetadata, AdminSellerDocumentScanResponse, AdminSellerDocumentVerificationResponse } from '../apiTypes';
 import type { AdminDeliveryConfigurationRequest, AdminDeliveryConfigurationResponse } from '../apiTypes';
 import type { AdminAccountAuditEntry, AdminAccountSessionRevocationResponse, AdminAccountStatusResponse, AdminBuyerUpdateResponse, AdminSellerLocationReviewResponse } from '../apiTypes';
-import type { AdminAccountDirectoryEntry, AdminDiagnosticsResponse } from '../apiTypes';
+import type { AdminAccountDirectoryEntry, AdminDiagnosticsResponse, AdminDatabasePreset, AdminDatabaseQueryResult } from '../apiTypes';
 import type { AdminOrderHistoryEntry, AdminOrderNote, AdminOrderNoteCreated, AdminOrderRefund, AdminOrderRefundResult, AdminOrderResponse } from '../apiTypes';
 import type { AdminAnalyticsResponse, AdminBuyerResponse, AdminDeliveryAgentResponse, AdminSearchTrendResponse, AdminSellerResponse } from '../apiTypes';
 import type { AdminDailyHelpConfigurationResponse, AdminDailyHelpProfessionalResponse, AdminDailyHelpServiceRequest, AdminDailyHelpServiceResponse, AdminReturnPolicyResponse, SellerServiceAreaResponse } from '../apiTypes';
@@ -127,6 +127,18 @@ export const adminApi = {
       if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`);
       return data;
     },
+
+  async runDatabasePreset(preset: AdminDatabasePreset, table?: string): Promise<AdminDatabaseQueryResult> {
+    const query = new URLSearchParams({ preset });
+    if (table) query.set('table', table);
+    const res = await fetch(`${API_BASE_URL}/admin/diagnostics?${query.toString()}`, {
+      headers: adminAuthHeaders(),
+      cache: 'no-store',
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.queryResult) throw new Error(data?.message || `Database query unavailable (HTTP ${res.status})`);
+    return data.queryResult;
+  },
 
   async updateAdminDailyHelpProfessionalAvailability(professionalId: string, status: 'AVAILABLE' | 'OFFLINE' | 'UNAVAILABLE', locality?: string): Promise<AdminDailyHelpProfessionalResponse> {
       const res = await fetch(`${API_BASE_URL}/admin/daily-help/helpers/${encodeURIComponent(professionalId)}/availability`, {

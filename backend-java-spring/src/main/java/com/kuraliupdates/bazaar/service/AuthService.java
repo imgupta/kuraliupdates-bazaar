@@ -658,6 +658,11 @@ public class AuthService {
         return "EMAIL".equals(type) ? userRepository.findByEmail(identifier) : userRepository.findByPhone(identifier);
     }
 
+    /** Reuse the existing root allowlist for sensitive administrator operations. */
+    public boolean isRootAdminAccount(UserEntity user) {
+        return user != null && isRootAdminEmail(user.getEmail());
+    }
+
     private boolean isRootAdminEmail(String email) {
         return email != null && ROOT_ADMIN_EMAILS.contains(email.toLowerCase());
     }

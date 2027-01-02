@@ -40,7 +40,19 @@ public final class ApiResponseSchemas {
         public Map<String, DiagnosticTableCount> tableCounts;
         @Schema(description = "Table aliases whose count queries failed") public List<String> tableCountErrors;
         public DiagnosticMigrations migrations;
-        @Schema(description = "Always true; this endpoint performs no writes", example = "true") public Boolean readOnly;
+        @Schema(description = "Business records are read-only; preset queries append an audit event", example = "true") public Boolean readOnly;
+        @Schema(description = "True only for a root administrator when staging workspace is enabled") public Boolean databaseWorkspaceEnabled;
+        @Schema(description = "Present only when an allowlisted diagnostic preset is requested") public DiagnosticQueryResult queryResult;
+    }
+    @Schema(name = "DiagnosticQueryResult", description = "Bounded server-selected metadata or aggregate result, never arbitrary SQL or private record rows.")
+    public static class DiagnosticQueryResult {
+        public String preset;
+        public List<String> columns;
+        public List<List<Object>> rows;
+        public Boolean truncated;
+        public Integer limit;
+        public Boolean readOnly;
+        public String checkedAt;
     }
     @Schema(name = "DiagnosticDatabase", description = "Connectivity and current Oracle schema.")
     public static class DiagnosticDatabase {
