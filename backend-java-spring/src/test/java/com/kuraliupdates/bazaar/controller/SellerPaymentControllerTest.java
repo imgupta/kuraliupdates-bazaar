@@ -77,15 +77,15 @@ class SellerPaymentControllerTest {
         List<Map<String,Object>> list = List.of(Map.of("paymentId", "PAY-1"));
         Map<String,Object> decision = Map.of("paymentId", "PAY-1", "paymentStatus", "PAYMENT_CONFIRMED");
         when(payments.sellerPayments("seller-1")).thenReturn(list);
-        when(payments.sellerDecision("seller-1", "PAY-1", true, "", "seller@example.test"))
+        when(payments.sellerDecision("seller-1", "PAY-1", true, "", "seller@example.test", "a".repeat(64)))
                 .thenReturn(decision);
 
         assertSame(list, controller.payments("Bearer seller-session").getBody());
         assertSame(decision, controller.decide("Bearer seller-session", "PAY-1",
-                Map.of("confirm", true)).getBody());
+                Map.of("confirm", true, "submissionRevision", "a".repeat(64))).getBody());
 
         verify(payments).sellerPayments("seller-1");
-        verify(payments).sellerDecision("seller-1", "PAY-1", true, "", "seller@example.test");
+        verify(payments).sellerDecision("seller-1", "PAY-1", true, "", "seller@example.test", "a".repeat(64));
     }
 
     @Test
@@ -115,6 +115,24 @@ class SellerPaymentControllerTest {
                 () -> controller.payments("Bearer bad-token"));
         assertEquals(HttpStatus.UNAUTHORIZED, invalidSession.getStatus());
 
+        verifyNoInteractions(payments);
+    }
+
+    @Test
+    void invalidDecisionContractNeverCallsPaymentService() {
+        stubSeller("Bearer seller-session");
+        String valid = "a".repeat(64);
+        for (Map<String,Object> body : List.<Map<String,Object>>of(
+                Map.of("submissionRevision", valid, "reason", "fixture"),
+                Map.of("submissionRevision", valid, "confirm", "true", "reason", "fixture"),
+                Map.of("submissionRevision", valid, "confirm", 0, "reason", "fixture"),
+                Map.of("confirm", true), Map.of("confirm", false, "submissionRevision", 42),
+                Map.of("confirm", true, "submissionRevision", "z".repeat(64)),
+                Map.of("confirm", true, "submissionRevision", "a".repeat(63)))) {
+            var error = assertThrows(ApiException.class,
+                    () -> controller.decide("Bearer seller-session", "PAY-1", body));
+            assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
+        }
         verifyNoInteractions(payments);
     }
 }

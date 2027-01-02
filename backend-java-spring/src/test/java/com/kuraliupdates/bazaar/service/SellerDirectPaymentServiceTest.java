@@ -208,7 +208,8 @@ class SellerDirectPaymentServiceTest {
         LocalDateTime expiry=LocalDateTime.now().plusHours(2);
         when(jdbc.queryForMap(contains("SELECT * FROM ORDER_SELLER_PAYMENTS"),any(Object[].class)))
                 .thenReturn(Map.of("PAYMENT_ID","PAY-1","ORDER_ID","ORDER-1","SELLER_ID","SELLER-1",
-                        "PAYMENT_STATUS","AWAITING_SELLER_CONFIRMATION","EXPIRES_AT",Timestamp.valueOf(expiry)));
+                        "PAYMENT_STATUS","AWAITING_SELLER_CONFIRMATION","EXPIRES_AT",Timestamp.valueOf(expiry),
+                        "EXPECTED_AMOUNT",BigDecimal.TEN,"CURRENCY","INR","UTR_REFERENCE","TEST-123","BUYER_SUBMITTED_AT",expiry.minusHours(3)));
         when(jdbc.queryForList(contains("FOR UPDATE SKIP LOCKED"),any(Object[].class))).thenReturn(java.util.List.of());
         when(jdbc.queryForList(contains("FROM ORDER_SELLER_PAYMENTS p WHERE p.SELLER_ID"),any(Object[].class)))
                 .thenReturn(java.util.List.of(Map.of("paymentId","PAY-1","paymentStatus","PAYMENT_CONFIRMED")));
@@ -217,7 +218,7 @@ class SellerDirectPaymentServiceTest {
                 .status("DELIVERED").paymentMethod("UPI").paymentStatus("PAID").build();
         when(orderRepository.findById("ORDER-1")).thenReturn(java.util.Optional.of(delivered));
 
-        service.sellerDecision("SELLER-1","PAY-1",true,null,"seller@example.test");
+        service.sellerDecision("SELLER-1","PAY-1",true,null,"seller@example.test", reviewedRevision("SELLER-1"));
 
         verify(sellerCommercialLedgerService).accrueCommission(eq(delivered),any());
     }
@@ -302,6 +303,10 @@ class SellerDirectPaymentServiceTest {
         payment.put("SELLER_ID", "S-1");
         payment.put("PAYMENT_STATUS", "AWAITING_SELLER_CONFIRMATION");
         payment.put("REFUND_STATUS", "NOT_REQUESTED");
+        payment.put("EXPECTED_AMOUNT", BigDecimal.TEN);
+        payment.put("CURRENCY", "INR");
+        payment.put("UTR_REFERENCE", "TEST-123");
+        payment.put("BUYER_SUBMITTED_AT", LocalDateTime.now());
         payment.put("EXPIRES_AT", LocalDateTime.now().plusMinutes(10));
         when(jdbc.queryForMap(contains("WHERE PAYMENT_ID=? AND SELLER_ID=? FOR UPDATE"),
                 eq("PAY-1"), eq("S-1"))).thenReturn(payment);
@@ -310,7 +315,7 @@ class SellerDirectPaymentServiceTest {
         when(jdbc.queryForList(contains("FROM ORDER_SELLER_PAYMENTS p WHERE p.SELLER_ID=?"), eq("S-1")))
                 .thenReturn(List.of(Map.of("paymentId", "PAY-1", "paymentStatus", "PAYMENT_REJECTED")));
 
-        var result = service.sellerDecision("S-1", "PAY-1", false, "UTR does not match", "seller@example.test");
+        var result = service.sellerDecision("S-1", "PAY-1", false, "UTR does not match", "seller@example.test", reviewedRevision("S-1"));
 
         assertEquals("PAYMENT_REJECTED", result.get("paymentStatus"));
         verify(jdbc).update(contains("UPDATE ORDER_SELLER_PAYMENTS SET PAYMENT_STATUS=?"),
@@ -330,7 +335,7 @@ class SellerDirectPaymentServiceTest {
                 eq("PAY-1"), eq("S-1"))).thenReturn(payment);
 
         ApiException error = assertThrows(ApiException.class,
-                () -> service.sellerDecision("S-1", "PAY-1", false, " ", "seller@example.test"));
+                () -> service.sellerDecision("S-1", "PAY-1", false, " ", "seller@example.test", "a".repeat(64)));
 
         assertEquals(HttpStatus.BAD_REQUEST, error.getStatus());
         verify(jdbc, never()).update(anyString(), any(Object[].class));
@@ -423,7 +428,7 @@ class SellerDirectPaymentServiceTest {
                 .thenThrow(new EmptyResultDataAccessException(1));
 
         ApiException error = assertThrows(ApiException.class,
-                () -> service.sellerDecision("SELLER-OTHER", "PAY-OWNERSHIP", true, null, "seller@example.test"));
+                () -> service.sellerDecision("SELLER-OTHER", "PAY-OWNERSHIP", true, null, "seller@example.test", "a".repeat(64)));
 
         assertEquals(HttpStatus.NOT_FOUND, error.getStatus());
         verify(jdbc, never()).update(anyString(), any(Object[].class));
@@ -442,4 +447,10 @@ class SellerDirectPaymentServiceTest {
         verify(jdbc, never()).update(anyString(), any(Object[].class));
     }
 
+
+    private String reviewedRevision(String sellerId) {
+        when(jdbc.queryForObject(contains("UTR_SUBMITTED"), eq(Long.class), eq("PAY-1"), eq(sellerId))).thenReturn(1L);
+        return SellerDirectPaymentService.submissionRevision(sellerId, "PAY-1", "ORDER-1", "TEST-123",
+                BigDecimal.TEN, "INR", 1L, LocalDateTime.now());
+    }
 }

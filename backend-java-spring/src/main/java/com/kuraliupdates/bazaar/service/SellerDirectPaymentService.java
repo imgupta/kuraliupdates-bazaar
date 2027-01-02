@@ -208,15 +208,75 @@ public class SellerDirectPaymentService {
         return result;
     }
 
+    // submitUtr appends one event per new submission under this payment's lock.
+    // A pending submission has exactly one more submission than rejection.
+    private static final String GENERATION = """
+            SELECT CASE WHEN COUNT(CASE WHEN ACTION='UTR_SUBMITTED' THEN 1 END)
+                           = COUNT(CASE WHEN ACTION='PAYMENT_REJECTED' THEN 1 END) + 1
+                         AND COUNT(CASE WHEN ACTION='UTR_SUBMITTED' AND PREVIOUS_STATE='AWAITING_PAYMENT' THEN 1 END) = 1
+                         AND COUNT(*) = COUNT(CASE
+                               WHEN ACTION='UTR_SUBMITTED' AND ACTOR_ROLE='BUYER'
+                                    AND PREVIOUS_STATE IN ('AWAITING_PAYMENT','PAYMENT_REJECTED')
+                                    AND NEXT_STATE='AWAITING_SELLER_CONFIRMATION' THEN 1
+                               WHEN ACTION='PAYMENT_REJECTED' AND ACTOR_ROLE='SELLER'
+                                    AND PREVIOUS_STATE='AWAITING_SELLER_CONFIRMATION'
+                                    AND NEXT_STATE='PAYMENT_REJECTED' THEN 1 END)
+                   THEN COUNT(CASE WHEN ACTION='UTR_SUBMITTED' THEN 1 END) END
+            FROM SELLER_PAYMENT_AUDIT a WHERE a.PAYMENT_ID=%s AND a.SELLER_ID=%s
+              AND a.ACTION IN ('UTR_SUBMITTED','PAYMENT_REJECTED','PAYMENT_CONFIRMED')
+            """;
+
+    private static final String SELLER_PAYMENTS = """
+            SELECT p.PAYMENT_ID AS "paymentId", p.ORDER_ID AS "orderId", p.CHECKOUT_GROUP_ID AS "checkoutGroupId",
+                   p.BUYER_EMAIL AS "buyerEmail", p.EXPECTED_AMOUNT AS "expectedAmount", p.UPI_ID_SNAPSHOT AS "upiId",
+                   p.PAYEE_NAME_SNAPSHOT AS "payeeName", p.PAYMENT_STATUS AS "paymentStatus", p.UTR_REFERENCE AS "utrReference",
+                   p.BUYER_SUBMITTED_AT AS "buyerSubmittedAt", p.EXPIRES_AT AS "expiresAt", p.REFUND_STATUS AS "refundStatus",
+                   p.REFUND_REASON AS "refundReason", p.REFUND_AMOUNT AS "refundAmount", p.REFUND_REFERENCE AS "refundReference",
+                   p.CURRENCY AS "revisionCurrency",
+                   CASE WHEN p.PAYMENT_STATUS='AWAITING_SELLER_CONFIRMATION' THEN (%s) END AS "generation"
+            FROM ORDER_SELLER_PAYMENTS p WHERE p.SELLER_ID=? ORDER BY p.CREATED_AT DESC
+            """.formatted(GENERATION.formatted("p.PAYMENT_ID", "p.SELLER_ID"));
+
     @Transactional
     public List<Map<String,Object>> sellerPayments(String sellerId) {
         expirePending();
-        return jdbc.queryForList("SELECT p.PAYMENT_ID AS \"paymentId\",p.ORDER_ID AS \"orderId\",p.CHECKOUT_GROUP_ID AS \"checkoutGroupId\",p.BUYER_EMAIL AS \"buyerEmail\",p.EXPECTED_AMOUNT AS \"expectedAmount\",p.UPI_ID_SNAPSHOT AS \"upiId\",p.PAYEE_NAME_SNAPSHOT AS \"payeeName\",p.PAYMENT_STATUS AS \"paymentStatus\",p.UTR_REFERENCE AS \"utrReference\",p.BUYER_SUBMITTED_AT AS \"buyerSubmittedAt\",p.EXPIRES_AT AS \"expiresAt\",p.REFUND_STATUS AS \"refundStatus\",p.REFUND_REASON AS \"refundReason\",p.REFUND_AMOUNT AS \"refundAmount\",p.REFUND_REFERENCE AS \"refundReference\" FROM ORDER_SELLER_PAYMENTS p WHERE p.SELLER_ID=? ORDER BY p.CREATED_AT DESC",
-                sellerId);
+        return jdbc.queryForList(SELLER_PAYMENTS, sellerId).stream().map(row -> {
+            Map<String,Object> result = new LinkedHashMap<>(row);
+            Object generation = result.remove("generation");
+            Object currency = result.remove("revisionCurrency");
+            if ("AWAITING_SELLER_CONFIRMATION".equals(row.get("paymentStatus"))) {
+                result.put("submissionRevision", submissionRevision(sellerId, row.get("paymentId"), row.get("orderId"),
+                        row.get("utrReference"), row.get("expectedAmount"), currency, generation, row.get("buyerSubmittedAt")));
+            }
+            return result;
+        }).toList();
+    }
+
+    static String submissionRevision(String seller, Object payment, Object order, Object reference,
+                                     Object amount, Object currency, Object generation, Object submittedAt) {
+        if (!(generation instanceof Number count) || count.longValue() < 1 || submittedAt == null ||
+                !(payment instanceof String id) || id.isBlank() || !(order instanceof String orderId) || orderId.isBlank() ||
+                !(reference instanceof String utr) || !utr.trim().matches("[a-zA-Z0-9-]{6,64}") ||
+                !(amount instanceof BigDecimal value) || value.signum() <= 0 ||
+                !(currency instanceof String unit) || unit.isBlank()) return null;
+        StringBuilder canonical = new StringBuilder("seller-upi-v1");
+        for (String field : List.of(seller, id, orderId, utr.trim().toUpperCase(Locale.ROOT), unit,
+                value.movePointRight(2).toBigIntegerExact().toString(), Long.toString(count.longValue()))) {
+            canonical.append(field.length()).append(':').append(field);
+        }
+        try {
+            return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(canonical.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException ex) {
+            throw new IllegalStateException(ex);
+        }
     }
 
     @Transactional(noRollbackFor = ApiException.class)
-    public Map<String,Object> sellerDecision(String sellerId, String paymentId, boolean confirm, String reason, String actor) {
+    public Map<String,Object> sellerDecision(String sellerId, String paymentId, boolean confirm, String reason,
+                                             String actor, String submissionRevision) {
+        if (submissionRevision == null || !submissionRevision.matches("[0-9a-f]{64}"))
+            throw new ApiException(HttpStatus.BAD_REQUEST, "A valid submission revision is required");
         Map<String,Object> p;
         try {
             p = jdbc.queryForMap("SELECT * FROM ORDER_SELLER_PAYMENTS WHERE PAYMENT_ID=? AND SELLER_ID=? FOR UPDATE", paymentId, sellerId);
@@ -228,6 +288,12 @@ public class SellerDirectPaymentService {
             throw new ApiException(HttpStatus.CONFLICT, "Only a submitted UTR can be confirmed or rejected");
         if (!confirm && safeReason(reason) == null)
             throw new ApiException(HttpStatus.BAD_REQUEST, "A rejection reason is required");
+        // Read after acquiring the lock, before expiry or any financial side effect.
+        Long generation = jdbc.queryForObject(GENERATION.formatted("?", "?"), Long.class, paymentId, sellerId);
+        String current = submissionRevision(sellerId, paymentId, p.get("ORDER_ID"), p.get("UTR_REFERENCE"),
+                p.get("EXPECTED_AMOUNT"), p.get("CURRENCY"), generation, p.get("BUYER_SUBMITTED_AT"));
+        if (!submissionRevision.equals(current))
+            throw new ApiException(HttpStatus.CONFLICT, "Refresh the payment and review the current submission");
         if (asDate(p.get("EXPIRES_AT")).isBefore(LocalDateTime.now())) {
             jdbc.update("UPDATE ORDER_SELLER_PAYMENTS SET PAYMENT_STATUS='PAYMENT_EXPIRED',UPDATED_AT=? WHERE PAYMENT_ID=?", LocalDateTime.now(), paymentId);
             jdbc.update("UPDATE ORDERS SET PAYMENT_STATUS='PAYMENT_EXPIRED' WHERE ORDER_ID=?", p.get("ORDER_ID"));

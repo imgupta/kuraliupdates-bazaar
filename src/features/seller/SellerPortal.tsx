@@ -10,6 +10,7 @@ import { NegotiationChatModal } from '../../components/Buyer/NegotiationChatModa
 
 
 
+import { isSubmissionRevision, SellerPaymentContext, type SellerPaymentRecord } from '../../components/Seller/SellerPaymentContext';
 import { sellerPaymentsApi } from '../../services/domains/sellerPaymentsApi';
 import { SellerAddressEditor } from '../../components/Seller/SellerAddressEditor';
 import { SellerActionButton } from '../../components/Seller/SellerActionButton';
@@ -55,6 +56,10 @@ const getInitialSellerWorkspaceTab = (): SellerWorkspaceTab => {
   }
 };
 
+// V49 ORDER_SELLER_PAYMENTS states. An unknown state is not evidence of an empty queue.
+const paymentStates = new Set(['AWAITING_PAYMENT', 'AWAITING_SELLER_CONFIRMATION', 'PAYMENT_CONFIRMED',
+  'PAYMENT_REJECTED', 'PAYMENT_EXPIRED', 'CANCELLED']);
+
 export const SellerDashboard: React.FC = () => {
   const { user, setIsSellerRegisterOpen, showToast, chats, setActiveChatId } = useApp();
   const [seller, setSeller] = useState<any | null>(null);
@@ -66,7 +71,40 @@ export const SellerDashboard: React.FC = () => {
   const orderRevision = useRef(0);
   const [ordersUnavailable, setOrdersUnavailable] = useState(false);
   const [orders, setOrders] = useState<any[]>([]);
-  const [sellerPayments, setSellerPayments] = useState<any[]>([]);
+  const [sellerPayments, setSellerPayments] = useState<SellerPaymentRecord[] | null>(null);
+  // Rejection allows a new submission on the same payment ID. Only the
+  // server revision distinguishes attempts, even for identical UTRs and dates.
+  const reviewed = useRef(new Set<string>());
+  const pendingRevisions = useRef(new Map<string, string>());
+  const confirmedPayments = useRef(new Set<string>());
+  const acceptPayments = (rows: unknown, ownedOrders: {orderId:string}[] | null) => {
+    const owned = new Set(ownedOrders?.map(order => order.orderId));
+    const seen = new Set<string>();
+    const valid = ownedOrders && Array.isArray(rows) && rows.every(row => {
+      if (!owned.has(row?.orderId) || typeof row.paymentId !== 'string' || !row.paymentId.trim() ||
+          seen.has(row.paymentId) || !paymentStates.has(row.paymentStatus) ||
+          !Number.isFinite(row.expectedAmount) || row.expectedAmount < 0) return false;
+      seen.add(row.paymentId);
+      owned.delete(row.orderId);
+      if (confirmedPayments.current.has(row.paymentId) && row.paymentStatus !== 'PAYMENT_CONFIRMED') return false;
+      if (row.paymentStatus !== 'AWAITING_SELLER_CONFIRMATION') return true;
+      return typeof row.utrReference === 'string' && !!row.utrReference.trim() &&
+        !reviewed.current.has(row.submissionRevision);
+    });
+    if (valid) {
+      for (const {paymentId, paymentStatus, submissionRevision} of rows) {
+        const previous = pendingRevisions.current.get(paymentId);
+        const pending = paymentStatus === 'AWAITING_SELLER_CONFIRMATION';
+        if (pending && !isSubmissionRevision(submissionRevision)) continue;
+        if (previous && (!pending || previous !== submissionRevision)) reviewed.current.add(previous);
+        if (pending) pendingRevisions.current.set(paymentId, submissionRevision);
+        else pendingRevisions.current.delete(paymentId);
+        if (paymentStatus === 'PAYMENT_CONFIRMED') confirmedPayments.current.add(paymentId);
+      }
+    }
+    setSellerPayments(valid ? rows : null);
+    return !!valid;
+  };
   const [queueUnavailable, setQueueUnavailable] = useState(false);
   const [orderAdjustments, setOrderAdjustments] = useState<any[]>([]);
   const [complaintSummary, setComplaintSummary] = useState<any | null>(null);
@@ -151,7 +189,7 @@ export const SellerDashboard: React.FC = () => {
       const remoteDiscounts = discountsResult.status === 'fulfilled' ? discountsResult.value : [];
       const remoteDocuments = documentsResult.status === 'fulfilled' ? documentsResult.value : [];
       const remoteOnboarding = onboardingResult.status === 'fulfilled' ? onboardingResult.value : null;
-      const remotePayments = paymentsResult.status === 'fulfilled' ? paymentsResult.value : [];
+      const remotePayments = paymentsResult.status === 'fulfilled' ? paymentsResult.value : null;
       const remoteAdjustments = adjustmentsResult.status === 'fulfilled' ? adjustmentsResult.value : null;
       const remoteComplaintSummary = complaintSummaryResult.status === 'fulfilled' ? complaintSummaryResult.value : null;
       const partialFailures = results.slice(2).filter(result => result.status === 'rejected').length;
@@ -165,7 +203,7 @@ export const SellerDashboard: React.FC = () => {
           knownOrderIds.current = new Set(remoteOrders.map(row => row.orderId));
           knownOrderStatuses.current = new Map(remoteOrders.map(row => [row.orderId, String(row.status).toUpperCase()]));
         }
-        setSellerPayments(remotePayments || []);
+        acceptPayments(remotePayments, remoteOrders);
         setQueueUnavailable(!remoteAdjustments);
         if (remoteAdjustments) setOrderAdjustments(remoteAdjustments);
       }
@@ -246,7 +284,7 @@ export const SellerDashboard: React.FC = () => {
           sellerPaymentsApi.getPayments(), sellerApi.getSellerOrderAdjustments(), sellerPaymentsApi.getComplaintSummary(),
         ]);
         if (revision !== orderRevision.current) return;
-        if (latestPayments.status === 'fulfilled') setSellerPayments(latestPayments.value || []);
+        acceptPayments(latestPayments.status === 'fulfilled' ? latestPayments.value : null, latest);
         setQueueUnavailable(latestAdjustments.status !== 'fulfilled');
         if (latestAdjustments.status === 'fulfilled') setOrderAdjustments(latestAdjustments.value);
         if (latestComplaintSummary.status === 'fulfilled') {
@@ -520,30 +558,88 @@ export const SellerDashboard: React.FC = () => {
     finally { setDiscountActionBusy(null); }
   };
 
-  const canMutateOrder = () => {
+  const canMutateOwnedRecord = () => {
     if (inventoryRequest.current) {
       showToast('Wait for the seller refresh or inventory update before continuing.', 'info');
       return false;
     }
-    return !orderMutationInFlight.current && !ordersUnavailable && !profileUnavailable && isApproved &&
+    return !orderMutationInFlight.current && !ordersUnavailable && !profileUnavailable &&
       !!seller?.sellerId && (!user.sellerId || user.sellerId === seller.sellerId);
   };
 
-  const decideOrderPayment = async (payment: any, confirm: boolean) => {
-    if (paymentActionBusy || !canMutateOrder()) return;
+  // A store approval decision stops new fulfilment, not resolution of the
+  // seller's already-owned payments and refunds. Backend role/state checks remain authoritative.
+  const canMutateOrder = () => isApproved && canMutateOwnedRecord();
+
+  const decideOrderPayment = async (selection: {paymentId: string}, confirm: boolean) => {
+    const payment = sellerPayments?.find(row => row === selection);
+    if (!payment || paymentActionBusy || !canMutateOwnedRecord() ||
+        payment.paymentStatus !== 'AWAITING_SELLER_CONFIRMATION' ||
+        !isSubmissionRevision(payment.submissionRevision) || reviewed.current.has(payment.submissionRevision) ||
+        pendingRevisions.current.get(payment.paymentId) !== payment.submissionRevision ||
+        !orders.some(order => order.orderId === payment.orderId && order.sellerId === seller.sellerId)) return;
     orderMutationInFlight.current = true;
     orderRevision.current++;
     setPaymentActionBusy(payment.paymentId);
+    const expected = confirm ? 'PAYMENT_CONFIRMED' : 'PAYMENT_REJECTED';
+    const matches = (row: SellerPaymentRecord) => row?.paymentId === payment.paymentId &&
+      row.orderId === payment.orderId && row.paymentStatus === expected &&
+      row.expectedAmount === payment.expectedAmount && row.utrReference === payment.utrReference;
+    const revision = payment.submissionRevision;
+    let acknowledged = false;
+    let message = 'Unable to confirm payment status.';
     try {
-      await sellerPaymentsApi.decidePayment(payment.paymentId, confirm, confirm ? '' : 'Seller could not verify this UTR. Contact buyer for clarification.');
-      const latest = await sellerPaymentsApi.getPayments();
-      setSellerPayments(latest || []);
-      showToast(confirm ? 'Payment marked as received.' : 'Payment reference rejected.', 'success');
+      const result = await sellerPaymentsApi.decidePayment(payment.paymentId, confirm, revision, confirm ? '' : 'Seller could not verify this UTR. Contact buyer for clarification.');
+      acknowledged = matches(result);
+      if (acknowledged) {
+        reviewed.current.add(revision);
+        if (confirm) confirmedPayments.current.add(payment.paymentId);
+      }
     } catch (error: any) {
-      try { setSellerPayments((await sellerPaymentsApi.getPayments()) || []); } catch { /* Keep the last known state and require a manual refresh. */ }
-      showToast((error?.message || 'Unable to confirm payment status.') + ' Payment records were refreshed; verify the current status before retrying.', 'error');
+      if (error?.status === 409 || error?.status === 410) reviewed.current.add(revision);
+      message = error?.message || message;
     }
-    finally { orderMutationInFlight.current = false; setPaymentActionBusy(null); }
+    try {
+      const latest = await sellerPaymentsApi.getPayments();
+      const current = Array.isArray(latest) && latest.find(row => row?.paymentId === payment.paymentId);
+      if (!current || current.orderId !== payment.orderId || !acceptPayments(latest, orders)) {
+        throw new Error('Payment record unavailable');
+      }
+      if (acknowledged && matches(current)) {
+        showToast(confirm ? 'Payment marked as received.' : 'Payment reference rejected.', 'success');
+      } else {
+        showToast(message + ' Payment records were refreshed; verify the current status before retrying.', 'error');
+      }
+    } catch {
+      setSellerPayments(null);
+      showToast('Unable to verify payment status. Refresh payment records before taking action.', 'error');
+    } finally {
+      orderMutationInFlight.current = false;
+      setPaymentActionBusy(null);
+    }
+  };
+
+  const refundPayment = async (paymentId: string, action: 'INITIATE'|'COMPLETE'|'REJECT', reference?: string) => {
+    const payment = sellerPayments?.find(row => row.paymentId === paymentId);
+    if (!canMutateOwnedRecord() || !payment ||
+        !orders.some(order => order.orderId === payment.orderId && order.sellerId === seller.sellerId)) {
+      throw new Error('Check the current seller and refresh before retrying.');
+    }
+    orderMutationInFlight.current = true;
+    orderRevision.current++;
+    setPaymentActionBusy(paymentId);
+    try {
+      let failure = '';
+      try { await sellerPaymentsApi.updateRefund(paymentId, action, reference); }
+      catch (error: any) { failure = error?.message || 'Unable to confirm refund status.'; }
+      const records = await sellerPaymentsApi.getPayments().catch(() => null);
+      if (!acceptPayments(records, orders)) throw new Error('Refresh and verify the refund status before retrying.');
+      if (failure) showToast(failure, 'error');
+      return !failure;
+    } finally {
+      orderMutationInFlight.current = false;
+      setPaymentActionBusy(null);
+    }
   };
 
   const advanceOrder = async (order: any) => {
@@ -723,6 +819,13 @@ export const SellerDashboard: React.FC = () => {
       />
 
 
+      {['payments', 'orders'].includes(activeTab) && (!sellerPayments || hideOrders) && (!hideOrders || activeTab !== 'orders') && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-950">
+          Payment records unavailable. Verify the latest status before making a decision.
+          <button type="button" disabled={refreshing || !!paymentActionBusy} onClick={() => void load()}
+            className="min-h-11 rounded-xl border border-amber-800 px-4 font-bold focus-visible:outline-2">Retry payments</button>
+        </div>
+      )}
       {(hideOrders || queueUnavailable) && ['orders', 'overview'].includes(activeTab) && (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-950">
           {hideOrders ? 'Order status unavailable. Refresh before taking action.' : 'Refund queue unavailable. Refresh before adjusting items or refunds.'}
@@ -794,7 +897,10 @@ export const SellerDashboard: React.FC = () => {
           onCancel={() => { setEditingId(null); setForm(emptyForm); setActiveTab('inventory'); }} />
       )}
 
-      {activeTab === 'payments' && <SellerWorkspaceLoader><SellerPaymentWorkspace /></SellerWorkspaceLoader>}
+      <SellerPaymentContext.Provider value={{payments: hideOrders ? null : sellerPayments, pending: paymentActionBusy,
+        refreshing, refresh: load, decide: decideOrderPayment, refund: refundPayment}}>
+        {activeTab === 'payments' && <SellerWorkspaceLoader><SellerPaymentWorkspace /></SellerWorkspaceLoader>}
+      </SellerPaymentContext.Provider>
       {activeTab === 'returns' && <SellerWorkspaceLoader><SellerReturnsWorkspace /></SellerWorkspaceLoader>}
       {activeTab === 'complaints' && <SellerWorkspaceLoader><SellerComplaintsWorkspace /></SellerWorkspaceLoader>}
       {activeTab === 'purchase' && <SellerWorkspaceLoader><SellerPurchaseInvoiceWorkspace /></SellerWorkspaceLoader>}
@@ -824,6 +930,7 @@ export const SellerDashboard: React.FC = () => {
           sellerPayments={sellerPayments}
           orderSearch={orderSearch}
           orderStatusFilter={orderStatusFilter}
+          canAdvanceOrders={isApproved && !refreshing}
           orderActionBusy={orderActionBusy}
           paymentActionBusy={paymentActionBusy}
           onSearchChange={setOrderSearch}

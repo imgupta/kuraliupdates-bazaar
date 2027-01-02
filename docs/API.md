@@ -667,12 +667,21 @@ All seller-lead CRM routes above require ROLE_ADMIN and a fresh AdminMfaFilter s
 - GET `/sellers/me/complaints/summary`
 - POST `/sellers/me/complaints/{issueId}/response` (body response)
 - GET `/sellers/me/payments`
-- POST `/sellers/me/payments/{paymentId}/decision` (body confirm, reason)
+- POST `/sellers/me/payments/{paymentId}/decision` (required JSON Boolean `confirm`, required string `submissionRevision`, `reason` required for rejection)
 - POST `/sellers/me/payments/{paymentId}/refund` (body action, reference, reason)
 
 Seller UPI destination reads and writes are scoped to the seller profile resolved from the bearer session. Only APPROVED sellers can submit a UPI ID matching the service's UPI pattern and a payee name up to 150 characters. Submission always resets verification to PENDING_VERIFICATION and ACTIVE=false; an administrator must separately verify and activate it before buyers can pay that seller by UPI.
 
 Complaint list and summary are scoped through the seller's orders. Seller responses must be nonblank and <=1,000 characters; the issue must belong to the seller and not be RESOLVED/CLOSED. A response moves the complaint to IN_REVIEW and appends an audit row. Complaint summary exposes unresolved count, configured suspension threshold and seller suspension state.
+
+**Pending seller decision contract · coordinated release required (ST-15)**
+
+GET `/sellers/me/payments` returns a non-cacheable seller-scoped list. Only a pending row with consistent submission evidence has a usable `submissionRevision`. Submit that exact opaque value with the decision for the displayed reference. Never reconstruct it from a browser timestamp, substitute the latest value for a stale selection, or log it. It is a concurrency check, not authorization. The server continues to enforce active seller session and ownership.
+
+- Missing or malformed revision (64 lowercase hexadecimal characters required), non-Boolean or missing confirmation, or missing rejection reason returns 400. An unknown or foreign payment returns 404 for a well-formed request.
+- Nonpending, replayed, stale or unverifiable decisions return 409. Refresh the list and require a fresh human review. Do not automatically retry. A current but expired submission retains the existing 410 handling.
+- The list reads the generation and payment fields in one statement. The decision locks the seller-owned payment, then reads the generation again before expiry handling or writes. The revision binds seller, payment, order, normalized reference, currency, exact minor units and submission generation. The timestamp must exist but is never parsed by the browser for this check.
+- If the feed or revision is unavailable, disable decisions and distinguish unverified status from a verified empty list. Keep unrelated COD collection available. Orders and Payments share the same decision state in the local integration. After a failed or uncertain write, the client requests GET only and never resubmits automatically. The existing server GET can still expire overdue payments. A replacement revision requires a new deliberate decision even if the reference and submission time look identical. Existing seller-owned payment/refund resolution retains the active role and ownership checks regardless of store approval; ordinary order fulfilment still requires approval.
 
 The seller payment list runs the distributed-safe pending-payment expiry sweep, then reads only rows for the resolved seller. Payment decisions lock by paymentId+sellerId and only accept AWAITING_SELLER_CONFIRMATION; rejection requires a reason, expired submissions return 410, confirmation updates the order to PAID, and late confirmation after delivery accrues commission. Refund actions lock the seller-owned payment and allow INITIATE only from REQUESTED, COMPLETE only from INITIATED_BY_SELLER with an actual reference (6–100 alphanumeric/hyphen characters), and REJECT only from REQUESTED. A seller-caused cancellation after rider pickup forces a full refund and cannot be rejected. The workflow never treats a UPI app return or a submitted UTR as payment confirmation and never marks an external refund complete without a reference.
 

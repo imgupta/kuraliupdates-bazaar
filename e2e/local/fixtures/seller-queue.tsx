@@ -22,7 +22,7 @@ function Fixture() {
     : <SellerOrdersWorkspace incomingOrders={buckets.incoming} completedOrders={buckets.completed}
       filteredOrders={filterSellerOrders(orders, query, status)} sellerPayments={[]} orderSearch={query}
       orderStatusFilter={status} onStatusChange={setStatus} onSearchChange={setQuery}
-      orderActionBusy={null} paymentActionBusy={null} adjustmentActionBusy={null} orderAdjustments={[]}
+      canAdvanceOrders={true} orderActionBusy={null} paymentActionBusy={null} adjustmentActionBusy={null} orderAdjustments={[]}
       onAdvanceOrder={unavailable} onDecidePayment={unavailable} onMarkUnavailable={unavailable}
       onRevealRefund={unavailable} onStartRefund={unavailable} onCompleteRefund={unavailable} onFailRefund={unavailable} />}
   </main>;

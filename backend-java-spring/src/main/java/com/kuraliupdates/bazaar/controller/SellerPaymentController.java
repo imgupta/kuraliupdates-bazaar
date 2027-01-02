@@ -1,6 +1,8 @@
 package com.kuraliupdates.bazaar.controller;
 
 import com.kuraliupdates.bazaar.entity.SellerEntity;
+import com.kuraliupdates.bazaar.exception.ApiException;
+import org.springframework.http.HttpStatus;
 import com.kuraliupdates.bazaar.service.SellerService;
 import com.kuraliupdates.bazaar.service.SellerDirectPaymentService;
 import lombok.RequiredArgsConstructor;
@@ -83,7 +85,7 @@ public class SellerPaymentController {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "Seller profile or operation not authorized", content = @io.swagger.v3.oas.annotations.media.Content)
     })
     public ResponseEntity<java.util.List<Map<String,Object>>> payments(@RequestHeader(value="Authorization",required=false) String authorization) {
-        return ResponseEntity.ok(payments.sellerPayments(currentSeller(authorization).getSellerId()));
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(payments.sellerPayments(currentSeller(authorization).getSellerId()));
     }
 
     @PostMapping("/payments/{paymentId}/decision")
@@ -99,9 +101,11 @@ public class SellerPaymentController {
     public ResponseEntity<Map<String,Object>> decide(@RequestHeader(value="Authorization",required=false) String authorization,
             @PathVariable String paymentId, @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Seller payment decision", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiRequestSchemas.SellerPaymentDecision.class))) @RequestBody Map<String,Object> body) {
         SellerEntity seller = currentSeller(authorization);
-        boolean confirm = body != null && Boolean.TRUE.equals(body.get("confirm"));
-        String reason = body == null ? null : String.valueOf(body.getOrDefault("reason", ""));
-        return ResponseEntity.ok(payments.sellerDecision(seller.getSellerId(), paymentId, confirm, reason, seller.getEmail()));
+        if (body == null || !(body.get("confirm") instanceof Boolean confirm) ||
+                !(body.get("submissionRevision") instanceof String revision) || !revision.matches("[0-9a-f]{64}"))
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Explicit confirmation and a valid submission revision are required");
+        String reason = body.get("reason") instanceof String text ? text : "";
+        return ResponseEntity.ok(payments.sellerDecision(seller.getSellerId(), paymentId, confirm, reason, seller.getEmail(), revision));
     }
 
     @PostMapping("/payments/{paymentId}/refund")

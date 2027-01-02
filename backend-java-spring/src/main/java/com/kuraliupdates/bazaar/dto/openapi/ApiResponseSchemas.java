@@ -1363,6 +1363,8 @@ public final class ApiResponseSchemas {
     }
     @Schema(name = "SellerDirectPaymentView", description = "Seller-owned direct UPI payment and refund projection.")
     public static class SellerDirectPaymentView {
+        @Schema(description = "Opaque revision for this pending submission. Disable decisions if unavailable.")
+        public String submissionRevision;
         @Schema(description = "payment id in the seller direct payment view response") public String paymentId;
         @Schema(description = "Order identifier in the seller direct payment view response") public String orderId;
         @Schema(description = "checkout group id in the seller direct payment view response") public String checkoutGroupId;
