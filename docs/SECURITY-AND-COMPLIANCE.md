@@ -19,7 +19,7 @@
 
 ## Private document handling
 
-Seller compliance documents and purchase invoices are private seller-owned records. Upload processing validates allowlisted type, content signature and size. ClamAV scanning is required; missing scanner configuration, timeout or indeterminate result fails closed. Only authorized seller/admin endpoints can list, review or download documents. OCR output is untrusted and requires seller review before inventory changes.
+Seller compliance documents and purchase invoices are private seller-owned records. Upload processing validates allowlisted type, content signature and size. V57 defaults scanning on. With scanning enabled, missing scanner configuration, timeout or an indeterminate result blocks release. The zINSTREAM client requires a NUL-terminated reply of at most 1024 payload bytes and accepts only the exact `stream: OK` payload as clean. Failed seller document scans remain inaccessible pending successful rescan. The existing administrative opt-out permits access to NOT_SCANNED seller documents while disabled. Keep scanning enabled for real documents and verify the effective configuration and authenticated scanner transport before intake. Only authorized seller/admin endpoints can list, review or download documents. OCR output is untrusted and requires seller review before inventory changes.
 
 ## Data and financial boundaries
 
