@@ -52,7 +52,7 @@ class SellerPaymentSubmissionTest {
         var repo=mock(OrderRepository.class);
         when(repo.findById("o")).thenAnswer(a->Optional.of(OrderEntity.builder().orderId("o").seller(seller)
             .status(str("SELECT STATUS FROM ORDERS")).paymentStatus(str("SELECT PAYMENT_STATUS FROM ORDERS")).build()));
-        payments=new SellerDirectPaymentService(j,new UpiIntentLinkFactory(false,"upi"),repo,new SellerCommercialLedgerService(j,null));
+        payments=new SellerDirectPaymentService(j,new UpiIntentLinkFactory(false,"upi"),repo,new SellerCommercialLedgerService(j));
         var auth=mock(SellerService.class);
         when(auth.getCurrentSeller("session-a")).thenReturn(seller);
         when(auth.getCurrentSeller("session-b")).thenReturn(seller);
