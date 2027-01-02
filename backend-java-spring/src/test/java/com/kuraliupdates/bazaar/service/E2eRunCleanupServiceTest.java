@@ -56,7 +56,7 @@ class E2eRunCleanupServiceTest {
                 String.class);
 
         ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
-        verify(jdbc, times(7)).queryForObject(sql.capture(), eq(Long.class), any(Object[].class));
+        verify(jdbc, times(8)).queryForObject(sql.capture(), eq(Long.class), any(Object[].class));
         List<String> statements = sql.getAllValues();
 
         assertFalse(statements.stream().anyMatch(statement -> statement.contains("b.SLOT_ID")),
@@ -97,6 +97,49 @@ class E2eRunCleanupServiceTest {
                 "guarded cleanup must delete immutable financial components and snapshots before their parent order rows");
     }
 
+
+    @Test
+    void cleansOnlyTheDeterministicSuspendedRollbackOwnerAfterItsSeller() {
+        String runId = "E2E-run-123";
+        var owner = E2eRollbackOwner.forRun(runId);
+        when(jdbc.queryForObject(
+                eq("SELECT LOCK_NAME FROM E2E_CLEANUP_MUTEX WHERE LOCK_NAME = 'GLOBAL' FOR UPDATE"),
+                eq(String.class))).thenReturn("GLOBAL");
+        when(jdbc.queryForObject(anyString(), eq(Long.class), any(Object[].class))).thenReturn(0L);
+        when(jdbc.queryForObject(eq("SELECT COUNT(*) FROM USERS WHERE USER_ID = ?"),
+                eq(Long.class), eq(owner.userId()))).thenReturn(1L);
+        when(jdbc.update(anyString(), any(Object[].class))).thenReturn(0);
+        when(jdbc.update(org.mockito.ArgumentMatchers.contains("DELETE /*+ NO_PARALLEL */ FROM USERS u"),
+                any(Object[].class))).thenReturn(1);
+
+        var result = cleanupService.cleanup(runId);
+        org.junit.jupiter.api.Assertions.assertEquals(1, result.syntheticOwners());
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
+        verify(jdbc, atLeastOnce()).update(sql.capture(), any(Object[].class));
+        List<String> statements = sql.getAllValues();
+        assertTrue(indexOf(statements, "DELETE /*+ NO_PARALLEL */ FROM SELLERS") <
+                indexOf(statements, "DELETE /*+ NO_PARALLEL */ FROM USERS u"));
+        assertTrue(statements.stream().anyMatch(statement -> statement.contains("FROM USERS u")
+                && statement.contains("u.USER_ID = ?") && statement.contains("u.ACCOUNT_STATUS_REASON = ?")
+                && statement.contains("u.ACCOUNT_STATUS = 'SUSPENDED'") && statement.contains("USER_ADDRESSES")
+                && statement.contains("USER_SESSIONS") && statement.contains("DAILY_HELP_PROFESSIONALS")));
+    }
+
+    @Test
+    void refusesRollbackOwnerWithUnexpectedRelationshipsBeforeAnyDelete() {
+        String runId = "E2E-run-123";
+        var owner = E2eRollbackOwner.forRun(runId);
+        when(jdbc.queryForObject(
+                eq("SELECT LOCK_NAME FROM E2E_CLEANUP_MUTEX WHERE LOCK_NAME = 'GLOBAL' FOR UPDATE"),
+                eq(String.class))).thenReturn("GLOBAL");
+        when(jdbc.queryForObject(anyString(), eq(Long.class), any(Object[].class))).thenReturn(0L);
+        when(jdbc.queryForObject(eq("SELECT COUNT(*) FROM USERS WHERE USER_ID = ?"),
+                eq(Long.class), eq(owner.userId()))).thenReturn(1L);
+        when(jdbc.queryForObject(org.mockito.ArgumentMatchers.contains("FROM USERS u WHERE u.USER_ID = ?"),
+                eq(Long.class), any(Object[].class))).thenReturn(1L);
+        assertThrows(ApiException.class, () -> cleanupService.cleanup(runId));
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
 
     private int indexOf(List<String> statements, String fragment) {
         for (int index = 0; index < statements.size(); index++) {

@@ -59,7 +59,7 @@ The target must explicitly be the owner-designated staging environment. Authenti
 
 - Verify the Oracle target and schema identity before any test that creates or mutates records.
 - Use synthetic identities and run-scoped fixtures.
-- Cleanup must be restricted to the exact run ID and approved fixture ownership.
+- Cleanup must be restricted to the exact run ID and approved fixture ownership. The secondary rollback seller uses a uniquely linked, suspended, non-admin synthetic owner (reserved invalid email, non-dialable phone, exact run marker). Cleanup validates its identity and absence of unrelated references before deleting the owner after its run-owned seller; any mismatch rolls back.
 - Shared health/smoke checks remain read-only.
 - Never run destructive reset scripts or broad cleanup against an unverified database.
 - Do not expose OTPs, bearer tokens, Oracle credentials or personal data in logs or artifacts.

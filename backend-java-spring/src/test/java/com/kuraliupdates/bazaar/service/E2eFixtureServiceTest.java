@@ -4,6 +4,8 @@ import com.kuraliupdates.bazaar.entity.*;
 import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.repository.*;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -26,6 +28,11 @@ class E2eFixtureServiceTest {
     @Mock private DailyHelpServiceRepository services;
     @Mock private DailyHelpProfessionalSlotRepository slots;
     @InjectMocks private E2eFixtureService fixtureService;
+    @BeforeEach
+    void configureSyntheticAllowlist() {
+        ReflectionTestUtils.setField(fixtureService, "configuredIdentities", "provider@example.test");
+    }
+
 
     @Test
     void createsRunTaggedFixturesOnlyForApprovedDedicatedStagingProfiles() {
@@ -47,6 +54,7 @@ class E2eFixtureServiceTest {
         when(products.findById(argThat(id -> id != null && id.startsWith("E2E-MF-")))).thenReturn(Optional.empty());
         when(sellers.findById(argThat(id -> id != null && id.startsWith("E2E-S2-")))).thenReturn(Optional.empty());
         when(sellers.save(any(SellerEntity.class))).thenAnswer(i -> i.getArgument(0));
+        when(users.saveAndFlush(any(UserEntity.class))).thenAnswer(i -> i.getArgument(0));
         when(products.save(any(ProductEntity.class))).thenAnswer(i -> i.getArgument(0));
         when(services.findFirstByE2eRunId(runId)).thenReturn(Optional.empty());
         when(slots.findFirstByE2eRunId(runId)).thenReturn(Optional.empty());
@@ -68,7 +76,11 @@ class E2eFixtureServiceTest {
         assertTrue(result.rollbackSellerId().startsWith("E2E-S2-"));
         assertTrue(result.multiSellerValidProductId().startsWith("E2E-MV-"));
         assertTrue(result.multiSellerFailProductId().startsWith("E2E-MF-"));
-        verify(sellers).save(argThat(s -> runId.equals(s.getE2eRunId()) && s.getSellerId().startsWith("E2E-S2-")
+        var rollbackOwner = E2eRollbackOwner.forRun(runId);
+        verify(users).saveAndFlush(argThat(rollbackOwner::matches));
+        verify(sellers).save(argThat(s -> runId.equals(s.getE2eRunId()) && rollbackOwner.sellerId().equals(s.getSellerId())
+                && rollbackOwner.userId().equals(s.getUserId()) // Oracle V77 requires a unique owner.
+                && rollbackOwner.email().equals(s.getEmail())
                 && "NOT_SUBMITTED".equals(s.getGstVerificationStatus())
                 && "NOT_SUBMITTED".equals(s.getFssaiVerificationStatus())));
         verify(products, times(3)).save(argThat(p -> runId.equals(p.getE2eRunId())
@@ -116,5 +128,18 @@ class E2eFixtureServiceTest {
         assertThrows(ApiException.class, () -> fixtureService.prepare("E2E-run-123",
                 new E2eFixtureService.PrepareRequest("stage-seller-01", "stage-agent-01", "stage-provider-01", null)));
         verifyNoInteractions(products, services, slots);
+    }
+
+    @Test
+    void refusesFixtureCreationForAnIdentityOutsideTheStagingAllowlist() {
+        SellerEntity seller = SellerEntity.builder().sellerId("stage-seller-01").userId("other-user")
+                .status("APPROVED").storeOpen(true).build();
+        DeliveryAgentEntity agent = DeliveryAgentEntity.builder().agentId("stage-agent-01").userId("other-user")
+                .status("ACTIVE").availableForJobs(true).build();
+        when(sellers.findById("stage-seller-01")).thenReturn(Optional.of(seller));
+        when(agents.findById("stage-agent-01")).thenReturn(Optional.of(agent));
+        assertThrows(ApiException.class, () -> fixtureService.prepare("E2E-run-unauthorized",
+                new E2eFixtureService.PrepareRequest("stage-seller-01", "stage-agent-01", null, "other@example.test")));
+        verifyNoInteractions(users, products, services, slots);
     }
 }

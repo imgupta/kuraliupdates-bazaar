@@ -5,18 +5,18 @@ import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.time.*;
-import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
  * Creates only run-owned synthetic catalogue and Daily Help fixtures.
- * It never creates accounts or silently approves/promotes a role profile.
+ * It never promotes the configured account. The run-owned second seller has a
+ * deterministic, suspended, non-sign-in synthetic owner to satisfy V77.
  */
 @Service
 @RequiredArgsConstructor
@@ -31,6 +31,8 @@ public class E2eFixtureService {
     private final ProductRepository productRepository;
     private final DailyHelpServiceRepository serviceRepository;
     private final DailyHelpProfessionalSlotRepository slotRepository;
+    @Value("${E2E_FLOW_AUTH_IDENTITIES:}")
+    private String configuredIdentities;
 
     @Transactional
     public FixtureResult prepare(String runId, PrepareRequest request) {
@@ -65,20 +67,30 @@ public class E2eFixtureService {
             throw new ApiException(HttpStatus.CONFLICT, "Synthetic professional must be verified and AVAILABLE");
         }
 
-        String suffix = UUID.nameUUIDFromBytes(runId.getBytes(StandardCharsets.UTF_8))
-                .toString().replace("-", "").substring(0, 24).toUpperCase();
+        E2eRollbackOwner owner = E2eRollbackOwner.forRun(runId);
+        String suffix = owner.suffix();
         String productId = "E2E-P-" + suffix;
         String serviceId = "E2E-S-" + suffix;
-        String rollbackSellerId = "E2E-S2-" + suffix;
+        String rollbackSellerId = owner.sellerId();
         String multiSellerValidProductId = "E2E-MV-" + suffix;
         String multiSellerFailProductId = "E2E-MF-" + suffix;
         String slotId = "E2E-T-" + suffix;
         LocalDateTime now = LocalDateTime.now();
+        UserEntity rollbackOwner = userRepository.findById(owner.userId()).orElseGet(() ->
+                userRepository.saveAndFlush(UserEntity.builder().userId(owner.userId())
+                        .name(E2eRollbackOwner.NAME).email(owner.email()).phone(owner.phone())
+                        .role("BUYER").accountStatus("SUSPENDED").accountStatusReason(owner.reason())
+                        .accountStatusUpdatedAt(now).isVerified(0).isAdmin(0)
+                        .createdAt(now).lastLogin(now).build()));
+        if (!owner.matches(rollbackOwner)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Rollback owner fixture is not owned by this run");
+        }
         SellerEntity rollbackSeller = sellerRepository.findById(rollbackSellerId).orElseGet(() ->
                 sellerRepository.save(SellerEntity.builder()
-                        .sellerId(rollbackSellerId).storeName("E2E Synthetic Rollback Store")
-                        .ownerName("E2E Synthetic Owner").email("e2e-" + suffix.toLowerCase() + "@example.test")
-                        .phone("999" + suffix.substring(0, 7).replaceAll("[A-F]", "0"))
+                        .sellerId(rollbackSellerId).userId(rollbackOwner.getUserId())
+                        .storeName("E2E Synthetic Rollback Store")
+                        .ownerName(E2eRollbackOwner.NAME).email(owner.email())
+                        .phone(owner.phone())
                         .category("E2E TEST").address("E2E synthetic address - do not deliver")
                         .locality("Kurali").status("APPROVED").storeOpen(true)
                         // Oracle migration V22_1 makes both compliance states NOT NULL.
@@ -88,7 +100,9 @@ public class E2eFixtureService {
                         .gstVerificationStatus("NOT_SUBMITTED")
                         .fssaiVerificationStatus("NOT_SUBMITTED")
                         .registeredAt(now).approvedAt(now).e2eRunId(runId).build()));
-        if (!runId.equals(rollbackSeller.getE2eRunId())) {
+        if (!runId.equals(rollbackSeller.getE2eRunId())
+                || !owner.userId().equals(rollbackSeller.getUserId())
+                || !owner.email().equals(rollbackSeller.getEmail())) {
             throw new ApiException(HttpStatus.CONFLICT, "Rollback seller fixture is not owned by this run");
         }
         SlotSchedule slotSchedule = slotRepository.findFirstByE2eRunId(runId)
@@ -197,7 +211,12 @@ public class E2eFixtureService {
         }
         String value = identity.trim();
         boolean email = value.contains("@");
-        String normalized = email ? value.toLowerCase() : value.replaceAll("\\D", "");
+        String normalized = email ? value.toLowerCase(java.util.Locale.ROOT) : value.replaceAll("\\D", "");
+        boolean allowlisted = configuredIdentities != null && java.util.Arrays.stream(configuredIdentities.split(","))
+                .map(String::trim).filter(candidate -> !candidate.isBlank())
+                .anyMatch(candidate -> email ? candidate.equalsIgnoreCase(normalized)
+                        : !candidate.contains("@") && candidate.replaceAll("\\D", "").equals(normalized));
+        if (!allowlisted) throw new ApiException(HttpStatus.NOT_FOUND, "The configured E2E identity is not available");
         return (email ? userRepository.findByEmail(normalized) : userRepository.findByPhone(normalized))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "The shared E2E account was not found for fixture ownership checks"));
     }

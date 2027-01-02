@@ -92,23 +92,48 @@ public class E2eRunCleanupService {
                                   WHERE b.BOOKING_ID = s.BOOKING_ID
                                     AND NVL(b.E2E_RUN_ID, '-') <> ?))
                 """, runId, runId);
+        E2eRollbackOwner owner = E2eRollbackOwner.forRun(runId);
+        long ownerCount = count("SELECT COUNT(*) FROM USERS WHERE USER_ID = ?", owner.userId());
+        long unsafeOwner = ownerCount == 0 ? 0 : count("""
+                SELECT COUNT(*) FROM USERS u WHERE u.USER_ID = ?
+                  AND (NVL(u.EMAIL, '-') <> ? OR NVL(u.PHONE, '-') <> ?
+                    OR NVL(u.NAME, '-') <> ? OR NVL(u.ACCOUNT_STATUS_REASON, '-') <> ?
+                    OR NVL(u.ROLE, '-') <> 'BUYER' OR NVL(u.ACCOUNT_STATUS, '-') <> 'SUSPENDED'
+                    OR NVL(u.IS_ADMIN, -1) <> 0 OR NVL(u.IS_VERIFIED, -1) <> 0
+                    OR NOT EXISTS (SELECT 1 FROM SELLERS s WHERE s.USER_ID = u.USER_ID
+                                    AND s.SELLER_ID = ? AND s.E2E_RUN_ID = ?)
+                    OR EXISTS (SELECT 1 FROM USER_ADDRESSES a WHERE a.USER_ID = u.USER_ID)
+                    OR EXISTS (SELECT 1 FROM USER_SESSIONS s WHERE s.USER_ID = u.USER_ID)
+                    OR EXISTS (SELECT 1 FROM DELIVERY_AGENTS d WHERE d.USER_ID = u.USER_ID)
+                    OR EXISTS (SELECT 1 FROM DAILY_HELP_PROFESSIONALS p WHERE p.USER_ID = u.USER_ID)
+                    OR EXISTS (SELECT 1 FROM ORDERS o WHERE o.BUYER_USER_ID = u.USER_ID)
+                    OR EXISTS (SELECT 1 FROM DAILY_HELP_BOOKINGS b WHERE b.BUYER_PHONE = u.PHONE)
+                    OR EXISTS (SELECT 1 FROM NEGOTIATION_CHATS c WHERE c.BUYER_EMAIL = u.EMAIL)
+                    OR EXISTS (SELECT 1 FROM KU_PRIVACY_REQUESTS p WHERE p.USER_ID = u.USER_ID)
+                    OR EXISTS (SELECT 1 FROM KU_PRIVACY_NOTICE_ACKS p WHERE p.USER_ID = u.USER_ID)
+                    OR EXISTS (SELECT 1 FROM ADMIN_ACCOUNT_AUDIT a WHERE a.TARGET_USER_ID = u.USER_ID OR a.ACTOR_USER_ID = u.USER_ID)
+                    OR EXISTS (SELECT 1 FROM SECURITY_AUDIT_EVENTS a WHERE a.ACTOR_USER_ID = u.USER_ID)
+                    OR EXISTS (SELECT 1 FROM KU_SECURITY_AUDIT_EVENTS a WHERE a.ACTOR_USER_ID = u.USER_ID))
+                """, owner.userId(), owner.email(), owner.phone(), E2eRollbackOwner.NAME,
+                owner.reason(), owner.sellerId(), runId);
         long unsafeSellers = count("""
                 SELECT COUNT(*) FROM SELLERS s
                 WHERE s.E2E_RUN_ID = ?
-                  AND (s.SELLER_ID NOT LIKE 'E2E-%'
+                  AND (s.SELLER_ID <> ? OR NVL(s.USER_ID, '-') <> ?
                        OR EXISTS (SELECT 1 FROM PRODUCTS p
                                   WHERE p.SELLER_ID = s.SELLER_ID AND NVL(p.E2E_RUN_ID, '-') <> ?)
                        OR EXISTS (SELECT 1 FROM ORDERS o
                                   WHERE o.SELLER_ID = s.SELLER_ID AND NVL(o.E2E_RUN_ID, '-') <> ?))
-                """, runId, runId, runId);
+                """, runId, owner.sellerId(), owner.userId(), runId, runId);
         if (unsafeOrders != 0 || unsafeBookings != 0 || unsafeChats != 0
-                || unsafeProducts != 0 || unsafeServices != 0 || unsafeSlots != 0 || unsafeSellers != 0) {
+                || unsafeProducts != 0 || unsafeServices != 0 || unsafeSlots != 0 || unsafeSellers != 0
+                || unsafeOwner != 0 || ownerCount > 1) {
             throw new ApiException(HttpStatus.CONFLICT,
                     "Run cleanup refused before any writes; unsafe tagged-row counts: orders=" + unsafeOrders
                             + ", bookings=" + unsafeBookings + ", chats=" + unsafeChats
                             + ", products=" + unsafeProducts + ", services=" + unsafeServices
                             + ", slots=" + unsafeSlots + ", sellers=" + unsafeSellers
-                            + ". No records were changed.");
+                            + ", rollbackOwner=" + unsafeOwner + ". No records were changed.");
         }
 
         // Oracle may choose parallel DML even when cleanup requests are serialized.
@@ -162,8 +187,33 @@ public class E2eRunCleanupService {
         int sellers = jdbc.update("DELETE /*+ NO_PARALLEL */ FROM SELLERS WHERE E2E_RUN_ID = ?", runId);
 
         int sessions = jdbc.update("DELETE /*+ NO_PARALLEL */ FROM USER_SESSIONS WHERE E2E_RUN_ID = ?", runId);
+        // Delete only the exact suspended synthetic owner, after the linked run
+        // seller and its records are removed. Recheck marker and no other profiles
+        // or cascaded rows; any unexpected relationship aborts the transaction.
+        int syntheticOwners = ownerCount == 0 ? 0 : jdbc.update("""
+                DELETE /*+ NO_PARALLEL */ FROM USERS u
+                WHERE u.USER_ID = ? AND u.EMAIL = ? AND u.PHONE = ? AND u.NAME = ?
+                  AND u.ACCOUNT_STATUS_REASON = ? AND u.ROLE = 'BUYER'
+                  AND u.ACCOUNT_STATUS = 'SUSPENDED' AND u.IS_ADMIN = 0 AND u.IS_VERIFIED = 0
+                  AND NOT EXISTS (SELECT 1 FROM SELLERS s WHERE s.USER_ID = u.USER_ID)
+                  AND NOT EXISTS (SELECT 1 FROM DELIVERY_AGENTS d WHERE d.USER_ID = u.USER_ID)
+                  AND NOT EXISTS (SELECT 1 FROM DAILY_HELP_PROFESSIONALS p WHERE p.USER_ID = u.USER_ID)
+                  AND NOT EXISTS (SELECT 1 FROM USER_ADDRESSES a WHERE a.USER_ID = u.USER_ID)
+                  AND NOT EXISTS (SELECT 1 FROM USER_SESSIONS s WHERE s.USER_ID = u.USER_ID)
+                  AND NOT EXISTS (SELECT 1 FROM ORDERS o WHERE o.BUYER_USER_ID = u.USER_ID)
+                  AND NOT EXISTS (SELECT 1 FROM DAILY_HELP_BOOKINGS b WHERE b.BUYER_PHONE = u.PHONE)
+                  AND NOT EXISTS (SELECT 1 FROM NEGOTIATION_CHATS c WHERE c.BUYER_EMAIL = u.EMAIL)
+                  AND NOT EXISTS (SELECT 1 FROM KU_PRIVACY_REQUESTS p WHERE p.USER_ID = u.USER_ID)
+                  AND NOT EXISTS (SELECT 1 FROM KU_PRIVACY_NOTICE_ACKS p WHERE p.USER_ID = u.USER_ID)
+                  AND NOT EXISTS (SELECT 1 FROM ADMIN_ACCOUNT_AUDIT a WHERE a.TARGET_USER_ID = u.USER_ID OR a.ACTOR_USER_ID = u.USER_ID)
+                  AND NOT EXISTS (SELECT 1 FROM SECURITY_AUDIT_EVENTS a WHERE a.ACTOR_USER_ID = u.USER_ID)
+                  AND NOT EXISTS (SELECT 1 FROM KU_SECURITY_AUDIT_EVENTS a WHERE a.ACTOR_USER_ID = u.USER_ID)
+                """, owner.userId(), owner.email(), owner.phone(), E2eRollbackOwner.NAME, owner.reason());
+        if (syntheticOwners != ownerCount) {
+            throw new ApiException(HttpStatus.CONFLICT, "Run cleanup refused because its rollback owner changed");
+        }
         return new CleanupResult(runId, orders, orderItems, bookings, deletedChats, chats, sessions,
-                products, services, slots, sellers);
+                products, services, slots, sellers, syntheticOwners);
     }
 
     private long count(String sql, String... params) {
@@ -173,5 +223,5 @@ public class E2eRunCleanupService {
 
     public record CleanupResult(String runId, int orders, int orderItems, int dailyHelpBookings,
                                 int negotiationChats, int chatMessages, int sessions,
-                                int products, int dailyHelpServices, int dailyHelpSlots, int sellers) {}
+                                int products, int dailyHelpServices, int dailyHelpSlots, int sellers, int syntheticOwners) {}
 }
