@@ -36,7 +36,9 @@ test('seller platform fee rules are saved inactive and require the separate appr
   assert.match(controller, /createSellerPlatformFeeRule/);
   assert.match(service, /VALUES \(\?,\?,\?,\?,\?,0,\?,\?,0,'DRAFT',\?,\?\)/);
   assert.match(service, /audit\("SELLER_PLATFORM_FEE", ruleId, "DRAFT_CREATED"/);
-  assert.match(migration, /CK_SELLER_PLATFORM_FEE_APPROVAL/);
+  assert.match(migration, /ALTER TABLE SELLER_PLATFORM_FEE_RULES ADD CONSTRAINT CK_SELLER_FEE_APPROVAL/);
+  assert.match(migration, /ACTIVE=0 OR REVIEW_STATUS='LEGACY_ACTIVE'/);
+  assert.match(migration, /APPROVED=0 OR REVIEW_STATUS='APPROVED'/);
   assert.match(service, /case "SELLER_PLATFORM_FEE"/);
   assert.match(service, /sellerPlatformFeeRules/);
   assert.match(ui, /active:false,changeReason:feeChangeReason,evidenceReference:feeEvidenceReference/);
@@ -55,9 +57,11 @@ test('admin reconciliation exposes all-period summaries and read-only exception 
   const ui = read('src/components/Admin/AdminSellerFinancialReconciliation.tsx');
   assert.match(controller, /\/summary/);
   assert.match(controller, /\/issues/);
-  assert.match(controller, /MISSING_FINANCIAL_SNAPSHOT/);
-  assert.match(controller, /TAX_REVIEW_REQUIRED/);
-  assert.match(controller, /COMMISSION_BASIS_UNCONFIGURED/);
+  assert.match(controller, /return reconciliationReads\.issues\(/);
+  const service = read('backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerFinancialReconciliationReadService.java');
+  assert.match(service, /MISSING_FINANCIAL_SNAPSHOT/);
+  assert.match(service, /TAX_REVIEW_REQUIRED/);
+  assert.match(service, /COMMISSION_BASIS_UNCONFIGURED/);
   assert.match(ui, /Export all matching CSV/);
   assert.match(ui, /Reconciliation issues/);
   assert.match(ui, /Summary cards cover the full selected period/);
@@ -78,7 +82,7 @@ test('commercial debit notes are append-only and idempotent without rewriting in
 test('invoice tax components remain not assessed and billing email remains not enabled', () => {
   const migration = read('backend-java-spring/src/main/resources/db/migration/V69__financial_configuration_audit_and_invoice_tax_components.sql');
   const invoiceService = read('backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerBillingInvoiceService.java');
-  const reconciliation = read('backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/AdminSellerFinancialReconciliationController.java');
+  const reconciliation = read('backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerFinancialReconciliationReadService.java');
   assert.match(migration, /DEFAULT 'NOT_ASSESSED'/);
   assert.match(invoiceService, /COMMERCIAL_STATEMENT/);
   assert.match(invoiceService, /Tax not assessed/);

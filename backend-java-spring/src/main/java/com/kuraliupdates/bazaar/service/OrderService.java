@@ -62,6 +62,10 @@ public class OrderService {
             String groupId = (String) previous.get("CHECKOUT_GROUP_ID");
             if (groupId == null) throw new ApiException(HttpStatus.CONFLICT, "Checkout idempotency record is incomplete; retry with the same key");
             List<OrderEntity> existing = orderRepository.findLockedByCheckoutGroupId(groupId);
+            if (existing.isEmpty() || buyer.getUserId() == null ||
+                    existing.stream().anyMatch(o -> !buyer.getUserId().equals(o.getBuyerUserId()))) {
+                throw new ApiException(HttpStatus.CONFLICT, "Previously created checkout could not be reloaded");
+            }
             boolean storePickup = !existing.isEmpty() && existing.stream()
                     .allMatch(o -> "STORE_PICKUP".equalsIgnoreCase(o.getFulfilmentMode()));
             return new com.kuraliupdates.bazaar.dto.order.MultiSellerOrderPlacementResponse(groupId,
@@ -116,7 +120,7 @@ public class OrderService {
                     buyer.getName(), buyer.getPhone(), buyer.getEmail(), request.deliveryAddress(),
                     request.deliveryLocality(), group.getKey(), BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
                     BigDecimal.ZERO, request.paymentMethod(), request.distanceKm(), request.deliveryLatitude(),
-                    request.deliveryLongitude(), request.deliveryPlaceId(), group.getValue());
+                    request.deliveryLongitude(), request.deliveryPlaceId(), group.getValue(), null, null);
             OrderPlacementResponse result = placeOrder(sellerRequest, buyer, e2eRunId, null, false);
             OrderEntity saved = orderRepository.findById(result.order().orderId())
                     .orElseThrow(() -> new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Created seller order could not be reloaded"));
@@ -179,15 +183,9 @@ public class OrderService {
             BigDecimal allocatedSoFar = BigDecimal.ZERO;
             for (int i = 0; i < savedOrders.size(); i++) {
                 OrderEntity saved = savedOrders.get(i);
-                BigDecimal allocatedFee;
-                if (i == savedOrders.size() - 1) {
-                    allocatedFee = checkoutDeliveryFee.subtract(allocatedSoFar);
-                } else if (totalSellerSubtotal.signum() > 0) {
-                    allocatedFee = checkoutDeliveryFee.multiply(saved.getSubtotal())
-                            .divide(totalSellerSubtotal, 2, RoundingMode.HALF_UP);
-                } else {
-                    allocatedFee = BigDecimal.ZERO;
-                }
+                BigDecimal allocatedFee = DeliveryEconomicsCalculator.deliveryShare(checkoutDeliveryFee,
+                        checkoutDeliveryFee.subtract(allocatedSoFar), saved.getSubtotal(), totalSellerSubtotal,
+                        i == savedOrders.size() - 1);
                 allocatedSoFar = allocatedSoFar.add(allocatedFee);
                 snapshotDeliveryEconomics(saved, allocatedFee, commissionRate);
                 BigDecimal sellerFreeDeliveryThreshold = saved.getSeller().getMinOrderForFreeDelivery() == null
@@ -202,10 +200,10 @@ public class OrderService {
             }
             orderRepository.saveAll(savedOrders);
         }
+        BigDecimal fee = confirmedFee(request.expectedBuyerPlatformFee(), request.expectedQuote(), savedOrders.size());
         for (OrderEntity saved : savedOrders) {
+            applyBuyerPlatformFee(saved, fee);
             sellerDirectPaymentService.updateOrderAmount(saved);
-            // Capture only after combined delivery allocation and final checkout totals are persisted.
-            orderFinancialSnapshotService.capture(saved);
         }
         placed.clear();
         for (OrderEntity saved : savedOrders) {
@@ -213,6 +211,7 @@ public class OrderService {
                     ? Objects.toString(saved.getDeliveryOtp(), "") : "";
             placed.add(new OrderPlacementResponse(OrderResponse.from(saved), pickupOtp));
         }
+        if (request.expectedQuote() != null) request.expectedQuote().verify(placed);
         storeCheckoutRequest(idempotencyKey, buyer.getUserId(), requestHash, null, checkoutGroupId);
         return new com.kuraliupdates.bazaar.dto.order.MultiSellerOrderPlacementResponse(checkoutGroupId, List.copyOf(placed));
     }
@@ -258,6 +257,10 @@ public class OrderService {
             if (orderId == null) throw new ApiException(HttpStatus.CONFLICT, "Checkout idempotency record is incomplete; retry with the same key");
             OrderEntity existing = orderRepository.findLockedByOrderId(orderId)
                     .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "Previously created order could not be reloaded"));
+            if (buyer.getUserId() == null || !buyer.getUserId().equals(existing.getBuyerUserId())
+                    || existing.getCheckoutGroupId() != null) {
+                throw new ApiException(HttpStatus.CONFLICT, "Previously created order could not be reloaded");
+            }
             return new OrderPlacementResponse(OrderResponse.from(existing), "");
         }
         if (request.paymentMethod() == null || !Set.of("COD", "UPI").contains(request.paymentMethod().trim().toUpperCase(Locale.ROOT))) {
@@ -309,14 +312,7 @@ public class OrderService {
             if (available < entry.getValue()) {
                 throw new ApiException(HttpStatus.CONFLICT, "Insufficient stock for product " + product.getTitle());
             }
-            BigDecimal unitPrice = product.getEffectivePrice();
-            if (unitPrice == null) {
-                BigDecimal pct = product.getAdditionalDiscountPercent() == null
-                        ? BigDecimal.ZERO : product.getAdditionalDiscountPercent();
-                unitPrice = product.getSellerPrice().multiply(BigDecimal.ONE.subtract(
-                        pct.divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP)))
-                        .setScale(2, RoundingMode.HALF_UP);
-            }
+            BigDecimal unitPrice = catalogPrice(product);
             String acceptedOfferId = acceptedOffers.get(entry.getKey());
             BigDecimal negotiatedPrice = null;
             if (acceptedOfferId != null) {
@@ -438,7 +434,10 @@ public class OrderService {
                     .setScale(2, RoundingMode.HALF_UP));
             snapshotDeliveryEconomics(saved, routeCharge, deliveryConfigurationService.deliveryCommissionRate());
             saved = orderRepository.saveAndFlush(saved);
-            orderFinancialSnapshotService.capture(saved);
+        }
+        if (enforceDeliveryRadius) applyBuyerPlatformFee(saved, confirmedFee(request.expectedBuyerPlatformFee(), request.expectedQuote(), 1));
+        if (request.expectedQuote() != null) {
+            request.expectedQuote().verify(List.of(new OrderPlacementResponse(OrderResponse.from(saved), "")));
         }
         storeCheckoutRequest(idempotencyKey, buyer.getUserId(), requestHash(request), saved.getOrderId(), null);
         // UPI instructions are snapshotted only from an admin-verified active seller destination.
@@ -630,7 +629,7 @@ public class OrderService {
         return OrderResponse.from(order);
     }
 
-    private BigDecimal approximateCombinedRouteKm(List<OrderEntity> orders) {
+    BigDecimal approximateCombinedRouteKm(List<OrderEntity> orders) {
         if (orders == null || orders.isEmpty()) return null;
         OrderEntity first = orders.get(0);
         if (first.getDeliveryLatitude() == null || first.getDeliveryLongitude() == null) return null;
@@ -671,7 +670,7 @@ public class OrderService {
         return 6371.0088 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    private void validateSellerDeliveryRadius(SellerEntity seller, Double buyerLatitude, Double buyerLongitude) {
+    void validateSellerDeliveryRadius(SellerEntity seller, Double buyerLatitude, Double buyerLongitude) {
         if (seller == null || !Boolean.TRUE.equals(seller.getLocationVerified())
                 || seller.getLatitude() == null || seller.getLongitude() == null
                 || buyerLatitude == null || buyerLongitude == null) {
@@ -693,6 +692,25 @@ public class OrderService {
         if (BigDecimal.valueOf(distanceKm).compareTo(deliveryConfigurationService.nearbyRadiusKm()) > 0) {
             throw new ApiException(HttpStatus.CONFLICT, "Seller is outside the configured delivery radius for this address");
         }
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<String> confirmedCheckout(UserEntity buyer, String key, boolean grouped) {
+        requireBuyer(buyer);
+        if (buyer.getUserId() == null || buyer.getUserId().isBlank() || key == null
+                || !key.matches("[A-Za-z0-9._:-]{8,100}")) return Optional.empty();
+        // V49 records exactly one operation reference. Verify order ownership independently.
+        List<String> refs = jdbc.queryForList("""
+                SELECT COALESCE(I.ORDER_ID, I.CHECKOUT_GROUP_ID)
+                FROM BUYER_CHECKOUT_IDEMPOTENCY I
+                WHERE I.BUYER_USER_ID=? AND I.IDEMPOTENCY_KEY=?
+                  AND EXISTS (SELECT 1 FROM ORDERS O WHERE O.BUYER_USER_ID=I.BUYER_USER_ID AND
+                    ((?=0 AND I.CHECKOUT_GROUP_ID IS NULL AND O.ORDER_ID=I.ORDER_ID AND O.CHECKOUT_GROUP_ID IS NULL)
+                     OR (?=1 AND I.ORDER_ID IS NULL AND O.CHECKOUT_GROUP_ID=I.CHECKOUT_GROUP_ID)))
+                  AND NOT EXISTS (SELECT 1 FROM ORDERS X WHERE X.CHECKOUT_GROUP_ID=I.CHECKOUT_GROUP_ID
+                    AND (X.BUYER_USER_ID IS NULL OR X.BUYER_USER_ID<>I.BUYER_USER_ID))
+                """, String.class, buyer.getUserId(), key, grouped ? 1 : 0, grouped ? 1 : 0);
+        return refs.size() == 1 ? Optional.ofNullable(refs.get(0)).filter(ref -> !ref.isBlank()) : Optional.empty();
     }
 
     private Map<String,Object> findPreviousCheckout(String key, String buyerUserId, String hash) {
@@ -730,6 +748,52 @@ public class OrderService {
         } catch (java.security.NoSuchAlgorithmException impossible) {
             throw new IllegalStateException("SHA-256 is unavailable", impossible);
         }
+    }
+
+    static BigDecimal catalogPrice(ProductEntity product) {
+        BigDecimal unitPrice = product.getEffectivePrice();
+        if (unitPrice == null) {
+            BigDecimal pct = product.getAdditionalDiscountPercent() == null
+                    ? BigDecimal.ZERO : product.getAdditionalDiscountPercent();
+            unitPrice = product.getSellerPrice().multiply(BigDecimal.ONE.subtract(
+                    pct.divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP)))
+                    .setScale(2, RoundingMode.HALF_UP);
+        }
+        return unitPrice;
+    }
+
+    public BigDecimal quoteBuyerPlatformFee(int sellerCount) {
+        if (sellerCount < 1 || sellerCount > deliveryConfigurationService.maxSellersPerBatch()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid checkout store count");
+        }
+        BigDecimal fee = orderFinancialSnapshotService.buyerPlatformFee();
+        checkFeeScope(fee, sellerCount);
+        return fee.multiply(BigDecimal.valueOf(sellerCount));
+    }
+
+    private static void checkFeeScope(BigDecimal fee, int sellerCount) {
+        if (sellerCount > 1 && fee.signum() != 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "Multi-store platform fee policy is not configured");
+        }
+    }
+
+    private BigDecimal confirmedFee(BigDecimal expected, com.kuraliupdates.bazaar.dto.order.CheckoutQuote quote, int sellerCount) {
+        BigDecimal fee = orderFinancialSnapshotService.buyerPlatformFee();
+        checkFeeScope(fee, sellerCount);
+        BigDecimal total = fee.multiply(BigDecimal.valueOf(sellerCount));
+        if (quote == null ? total.signum() != 0 : quote.buyerPlatformFee().compareTo(total) != 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "Platform fee changed. Refresh the checkout quote.");
+        }
+        if (expected == null ? total.signum() != 0 : expected.compareTo(total) != 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "Platform fee changed. Reopen checkout to review the new total.");
+        }
+        return fee;
+    }
+
+    private void applyBuyerPlatformFee(OrderEntity order, BigDecimal fee) {
+        order.setTotalAmount(order.getTotalAmount().add(fee).setScale(2, RoundingMode.HALF_UP));
+        orderRepository.saveAndFlush(order);
+        orderFinancialSnapshotService.capture(order, fee);
     }
 
     private void requireBuyer(UserEntity buyer) {

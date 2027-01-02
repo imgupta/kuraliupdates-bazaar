@@ -32,6 +32,25 @@ class SellerDirectPaymentServiceTest {
     @InjectMocks private SellerDirectPaymentService service;
 
     @Test
+    void refundRequestsLockOwnedOrderBeforePaymentAndRejectChangedLinks() {
+        when(jdbc.queryForMap(startsWith("SELECT ORDER_ID FROM ORDERS"), any(Object[].class)))
+                .thenReturn(Map.of("ORDER_ID", "o"));
+        when(jdbc.queryForMap(contains("SELECT p.*"), any(Object[].class)))
+                .thenReturn(Map.of("PAYMENT_STATUS", "PENDING"));
+        when(jdbc.queryForMap(startsWith("SELECT * FROM ORDER_SELLER_PAYMENTS"), any(Object[].class)))
+                .thenReturn(Map.of("ORDER_ID", "changed", "REFUND_STATUS", "REQUESTED"));
+        assertThrows(ApiException.class, () -> service.requestRefund("o", "b", null, "Refund requested"));
+        var changed = assertThrows(ApiException.class, () -> service.sellerRefund("s", "p", "INITIATE", null, null, "seller"));
+        assertTrue(changed.getMessage().contains("Payment order changed"));
+        var locks = inOrder(jdbc);
+        locks.verify(jdbc).queryForMap(eq("SELECT ORDER_ID FROM ORDERS WHERE ORDER_ID=? AND BUYER_USER_ID=? FOR UPDATE"), eq("o"), eq("b"));
+        locks.verify(jdbc).queryForMap(contains("SELECT p.*"), eq("o"), eq("b"));
+        locks.verify(jdbc).queryForMap(contains("SELLER_ID=?) FOR UPDATE"), eq("s"), eq("p"), eq("s"));
+        locks.verify(jdbc).queryForMap(contains("PAYMENT_ID=? AND SELLER_ID=? FOR UPDATE"), eq("p"), eq("s"));
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+    @Test
     void adminDestinationDirectoryRejectsUnsupportedVerificationFilterBeforeDatabaseRead() {
         assertThrows(ApiException.class, () -> service.adminDestinations("UNKNOWN"));
         verifyNoInteractions(jdbc);
@@ -345,6 +364,8 @@ class SellerDirectPaymentServiceTest {
         payment.put("PAYMENT_STATUS", "PAYMENT_CONFIRMED");
         payment.put("REFUND_STATUS", "INITIATED_BY_SELLER");
         payment.put("REFUND_REASON", "Buyer request");
+        payment.put("EXPECTED_AMOUNT", new BigDecimal("102.00"));
+        payment.put("REFUND_AMOUNT", new BigDecimal("102.00"));
         when(jdbc.queryForMap(contains("WHERE PAYMENT_ID=? AND SELLER_ID=? FOR UPDATE"),
                 eq("PAY-1"), eq("S-1"))).thenReturn(payment);
         when(jdbc.queryForList(contains("EXPIRES_AT<? FOR UPDATE SKIP LOCKED"), any(Object[].class)))
@@ -360,6 +381,7 @@ class SellerDirectPaymentServiceTest {
         var result = service.sellerRefund("S-1", "PAY-1", "COMPLETE", "BANKREF123456", null, "seller@example.test");
 
         assertEquals("COMPLETED_BY_SELLER", result.get("refundStatus"));
+        verify(sellerCommercialLedgerService).reverseFullBuyerFee("ORDER-1", "S-1");
         verify(jdbc).update(contains("UPDATE ORDER_SELLER_PAYMENTS SET REFUND_STATUS=?"),
                 eq("COMPLETED_BY_SELLER"), eq("BANKREF123456"), eq("seller@example.test"), any(), any(), eq("PAY-1"));
         verify(jdbc).update(contains("INSERT INTO SELLER_PAYMENT_AUDIT"), any(Object[].class));

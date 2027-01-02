@@ -47,8 +47,19 @@ class OrderServiceTest {
     @Mock private OrderFinancialSnapshotService orderFinancialSnapshotService;
     @InjectMocks private OrderService orderService;
 
+    @Test
+    void quoteBlocksAmbiguousMultiStoreFeesAndRejectsInvalidCounts() {
+        when(deliveryConfigurationService.maxSellersPerBatch()).thenReturn(2);
+        assertEquals(BigDecimal.ZERO, orderService.quoteBuyerPlatformFee(2));
+        when(orderFinancialSnapshotService.buyerPlatformFee()).thenReturn(new BigDecimal("2.00"));
+        assertEquals(new BigDecimal("2.00"), orderService.quoteBuyerPlatformFee(1));
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ApiException.class, () -> orderService.quoteBuyerPlatformFee(2)).getStatus());
+        assertThrows(ApiException.class, () -> orderService.quoteBuyerPlatformFee(3));
+    }
+
     @BeforeEach
     void configureDeliveryPolicyDefaults() {
+        lenient().when(orderFinancialSnapshotService.buyerPlatformFee()).thenReturn(BigDecimal.ZERO);
         lenient().when(deliveryConfigurationService.nearbyRadiusKm()).thenReturn(BigDecimal.valueOf(5));
         lenient().when(deliveryConfigurationService.maxRouteKm()).thenReturn(BigDecimal.valueOf(8));
         lenient().when(deliveryConfigurationService.estimatedDeliveryMins()).thenReturn(0);
@@ -278,6 +289,24 @@ class OrderServiceTest {
     }
 
     @Test
+    void rejectsStaleQuoteBeforeSnapshotAndPayment() {
+        SellerEntity seller = seller();
+        ProductEntity product = ProductEntity.builder().productId("P-1").seller(seller)
+                .title("Synthetic Test Product").sellerPrice(BigDecimal.valueOf(20))
+                .additionalDiscountPercent(BigDecimal.ZERO).stock(5).build();
+        when(productRepository.findLockedByProductId("P-1")).thenReturn(Optional.of(product));
+        when(sellerRepository.findById("SELLER-1")).thenReturn(Optional.of(seller));
+        when(orderRepository.saveAndFlush(any(OrderEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        when(orderFinancialSnapshotService.buyerPlatformFee()).thenReturn(new BigDecimal("2.00"));
+        var error = assertThrows(ApiException.class, () -> orderService.placeOrder(
+                request("COD", List.of(new OrderItemRequest("P-1", 2, null))), buyer()));
+        assertTrue(error.getMessage().contains("Platform fee changed"));
+        verify(orderFinancialSnapshotService, never()).capture(any(), any());
+        verify(sellerDirectPaymentService, never()).createForOrder(any(), any());
+    }
+
+    @Test
     void placesOrderPersistsLineItemsAndReservesStockExactlyOnce() {
         SellerEntity seller = seller();
         ProductEntity product = ProductEntity.builder().productId("P-1").seller(seller)
@@ -299,8 +328,8 @@ class OrderServiceTest {
         assertEquals(1, result.order().items().size());
         assertEquals(2, result.order().items().get(0).quantity());
         assertEquals(new BigDecimal("40.00"), result.order().subtotal());
-        verify(orderRepository, times(2)).saveAndFlush(any(OrderEntity.class));
-        verify(orderFinancialSnapshotService).capture(any(OrderEntity.class));
+        verify(orderRepository, times(3)).saveAndFlush(any(OrderEntity.class));
+        verify(orderFinancialSnapshotService).capture(any(OrderEntity.class), eq(BigDecimal.ZERO));
     }
 
     @Test
@@ -367,7 +396,7 @@ class OrderServiceTest {
         assertEquals(new BigDecimal("15.00"), result.order().items().get(0).unitPrice());
         assertEquals(new BigDecimal("20.00"), product.getSellerPrice());
         assertEquals(4, product.getStock());
-        verify(orderRepository, times(2)).saveAndFlush(any(OrderEntity.class));
+        verify(orderRepository, times(3)).saveAndFlush(any(OrderEntity.class));
     }
 
     @Test
@@ -504,7 +533,7 @@ class OrderServiceTest {
         assertEquals(3, result.order().items().get(0).quantity());
         assertEquals(new BigDecimal("60.00"), result.order().subtotal());
         verify(productRepository, times(1)).findLockedByProductId("P-1");
-        verify(orderRepository, times(2)).saveAndFlush(any(OrderEntity.class));
+        verify(orderRepository, times(3)).saveAndFlush(any(OrderEntity.class));
     }
 
 
@@ -608,13 +637,31 @@ class OrderServiceTest {
     }
 
     @Test
+    void mixedOwnerPickupGroupCannotReplay() throws Exception {
+        var request = new MultiSellerCheckoutRequest("Fixture", "Kurali", "COD", "STORE_PICKUP",
+                null, null, null, null, List.of(new OrderItemRequest("P-1",1,null)), null, null);
+        String hash = java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                .digest(String.valueOf(request).getBytes(StandardCharsets.UTF_8)));
+        when(jdbc.queryForMap(contains("SELECT REQUEST_HASH,ORDER_ID"), any(Object[].class)))
+                .thenReturn(Map.of("REQUEST_HASH", hash, "CHECKOUT_GROUP_ID", "group"));
+        when(orderRepository.findLockedByCheckoutGroupId("group")).thenReturn(List.of(
+                OrderEntity.builder().buyerUserId("USER-1").fulfilmentMode("STORE_PICKUP").build(),
+                OrderEntity.builder().buyerUserId("USER-2").fulfilmentMode("STORE_PICKUP").build()));
+        var failure = assertThrows(ApiException.class,
+                () -> orderService.placeMultiSellerOrder(request, buyer(), null, "checkout-key-mixed"));
+        assertEquals(HttpStatus.CONFLICT, failure.getStatus());
+        verify(orderRepository).findLockedByCheckoutGroupId("group");
+        verifyNoInteractions(productRepository, sellerRepository, orderFinancialSnapshotService);
+    }
+
+    @Test
     void matchingCheckoutIdempotencyKeyReplaysExistingOrderWithoutReservingStockAgain() throws Exception {
         PlaceOrderRequest checkoutRequest = request("COD", List.of(new OrderItemRequest("P-1", 1, null)));
         String hash = java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                 .digest(String.valueOf(checkoutRequest).getBytes(StandardCharsets.UTF_8)));
         when(jdbc.queryForMap(contains("SELECT REQUEST_HASH,ORDER_ID"), any(Object[].class)))
                 .thenReturn(Map.of("REQUEST_HASH", hash, "ORDER_ID", "ORD-REPLAY", "CHECKOUT_GROUP_ID", ""));
-        OrderEntity existing = OrderEntity.builder().orderId("ORD-REPLAY")
+        OrderEntity existing = OrderEntity.builder().orderId("ORD-REPLAY").buyerUserId("USER-1")
                 .buyerEmail("authenticated@example.test").status("PLACED").items(new java.util.ArrayList<>()).build();
         when(orderRepository.findLockedByOrderId("ORD-REPLAY")).thenReturn(Optional.of(existing));
 
@@ -656,6 +703,80 @@ class OrderServiceTest {
         verify(orderRepository, never()).saveAndFlush(any(OrderEntity.class));
     }
 
+    @Test
+    void standaloneQuoteAndPlacementUseServerTariffAndRejectChangedDistance() {
+        var seller = seller();
+        var product = ProductEntity.builder().productId("P-1").seller(seller).title("Fixture")
+                .sellerPrice(BigDecimal.valueOf(20)).additionalDiscountPercent(BigDecimal.ZERO).stock(5).build();
+        when(productRepository.findById("P-1")).thenReturn(Optional.of(product));
+        when(productRepository.findLockedByProductId("P-1")).thenReturn(Optional.of(product));
+        when(sellerRepository.findById("SELLER-1")).thenReturn(Optional.of(seller));
+        when(orderRepository.saveAndFlush(any(OrderEntity.class))).thenAnswer(call -> call.getArgument(0));
+        when(deliveryConfigurationService.maxSellersPerBatch()).thenReturn(2);
+        when(deliveryConfigurationService.customerBaseFee()).thenReturn(BigDecimal.valueOf(20));
+        when(deliveryConfigurationService.customerPerKmFee()).thenReturn(BigDecimal.valueOf(2));
+        when(googleRoutesService.calculateCombinedRouteKm(anyList())).thenReturn(new BigDecimal("2.50"));
+        var items = List.of(new OrderItemRequest("P-1",1,null));
+        var quotes = new CheckoutQuoteService(productRepository,orderService,deliveryConfigurationService,googleRoutesService,jdbc);
+        var input = new com.kuraliupdates.bazaar.dto.order.CheckoutQuote.Request(items,"DELIVERY",30.0,76.5);
+        for (int threshold : new int[]{499,20}) {
+            seller.setMinOrderForFreeDelivery(BigDecimal.valueOf(threshold));
+            var quote = quotes.preview(input,buyer());
+            assertEquals(threshold == 20 ? 0 : 25, quote.deliveryFee().intValueExact());
+            var request = new PlaceOrderRequest("Fixture","9876543210","buyer@example.test","Address","Kurali",
+                    "SELLER-1",quote.subtotal(),BigDecimal.ZERO,quote.deliveryFee(),quote.totalAmount(),
+                    "COD",BigDecimal.valueOf(99),30.0,76.5,"fixture",items,BigDecimal.ZERO,quote);
+            var placed = orderService.placeOrder(request,buyer()).order();
+            assertEquals(0,quote.totalAmount().compareTo(placed.totalAmount()));
+            assertEquals(0,quote.deliveryFee().compareTo(placed.deliveryFee()));
+            if (threshold == 499) {
+                when(googleRoutesService.calculateCombinedRouteKm(anyList())).thenReturn(BigDecimal.TEN);
+                assertEquals(HttpStatus.CONFLICT,assertThrows(ApiException.class,
+                        () -> orderService.placeOrder(request,buyer())).getStatus());
+            }
+        }
+    }
+
+    @Test
+    void groupedDeliveryAndPickupMatchReviewedSellerAmounts() {
+        when(jdbc.queryForList(contains("SELECT COMPLAINT_SUSPENDED"),anyString()))
+                .thenReturn(List.of(java.util.Map.of("COMPLAINT_SUSPENDED",0)));
+        var saved = new java.util.HashMap<String,OrderEntity>();
+        when(orderRepository.saveAndFlush(any(OrderEntity.class))).thenAnswer(call -> {
+            OrderEntity row = call.getArgument(0);
+            saved.put(row.getOrderId(), row);
+            return row;
+        });
+        when(orderRepository.findById(anyString())).thenAnswer(call -> Optional.ofNullable(saved.get(call.getArgument(0))));
+        for (String id : List.of("a","b")) {
+            var seller = sellerWithId(id);
+            if ("a".equals(id)) seller.setMinOrderForFreeDelivery(BigDecimal.valueOf(100));
+            var product = ProductEntity.builder().productId(id).seller(seller).title("Fixture")
+                    .sellerPrice(BigDecimal.valueOf(50)).additionalDiscountPercent(BigDecimal.ZERO).stock(5).build();
+            when(productRepository.findById(id)).thenReturn(Optional.of(product));
+            when(productRepository.findLockedByProductId(id)).thenReturn(Optional.of(product));
+            when(sellerRepository.findById(id)).thenReturn(Optional.of(seller));
+        }
+        when(deliveryConfigurationService.maxSellersPerBatch()).thenReturn(2);
+        when(deliveryConfigurationService.isStorePickupEnabled()).thenReturn(true);
+        when(deliveryConfigurationService.customerBaseFee()).thenReturn(BigDecimal.valueOf(20));
+        when(deliveryConfigurationService.customerPerKmFee()).thenReturn(BigDecimal.valueOf(2));
+        when(googleRoutesService.calculateCombinedRouteKm(anyList())).thenReturn(new BigDecimal("2.50"));
+        var items = List.of(new OrderItemRequest("b",1,null),new OrderItemRequest("a",2,null));
+        var quotes = new CheckoutQuoteService(productRepository,orderService,deliveryConfigurationService,googleRoutesService,jdbc);
+        for (String mode : List.of("DELIVERY","STORE_PICKUP")) {
+            var input = new com.kuraliupdates.bazaar.dto.order.CheckoutQuote.Request(items,mode,30.0,76.5);
+            var quote = quotes.preview(input,buyer());
+            var request = new MultiSellerCheckoutRequest("Address","Kurali","COD",mode,null,30.0,76.5,
+                    "fixture",items,BigDecimal.ZERO,quote);
+            var placed = orderService.placeMultiSellerOrder(request,buyer(),null);
+            assertEquals(2,placed.orders().size());
+            assertEquals(0,new BigDecimal("DELIVERY".equals(mode) ? "158.33" : "150.00").compareTo(quote.totalAmount()));
+            quote.verify(placed.orders());
+        }
+        verify(googleRoutesService,times(2)).calculateCombinedRouteKm(anyList());
+    }
+
     private SellerEntity sellerWithId(String id) {
         return SellerEntity.builder().sellerId(id).storeName("Synthetic " + id)
                 .status("APPROVED").storeOpen(true).codEnabled(true).locationVerified(true)
@@ -667,7 +788,7 @@ class OrderServiceTest {
     private MultiSellerCheckoutRequest multiSellerRequest(String paymentMethod, String fulfilmentMode,
                                                            List<OrderItemRequest> items) {
         return new MultiSellerCheckoutRequest("Synthetic Test Address", "Kurali", paymentMethod,
-                fulfilmentMode, BigDecimal.ZERO, 30.0, 76.5, "synthetic-place", items);
+                fulfilmentMode, BigDecimal.ZERO, 30.0, 76.5, "synthetic-place", items, BigDecimal.ZERO, null);
     }
 
     private UserEntity buyer() {
@@ -687,6 +808,6 @@ class OrderServiceTest {
         return new PlaceOrderRequest("Synthetic Buyer", "9876543210", "buyer@example.test",
                 "Synthetic Test Address", "Kurali", "SELLER-1", BigDecimal.valueOf(200),
                 BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.valueOf(200),
-                paymentMethod, null, 30.0, 76.5, "synthetic-place", items);
+                paymentMethod, null, 30.0, 76.5, "synthetic-place", items, BigDecimal.ZERO, null);
     }
 }

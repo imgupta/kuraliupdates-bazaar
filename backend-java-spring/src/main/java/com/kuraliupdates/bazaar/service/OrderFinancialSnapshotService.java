@@ -27,12 +27,32 @@ import java.util.UUID;
 public class OrderFinancialSnapshotService {
     private final JdbcTemplate jdbc;
 
+    /** Only explicit per-order fixed amounts have an unambiguous pre-checkout basis. */
+    public BigDecimal buyerPlatformFee() {
+        Date today = Date.valueOf(LocalDate.now(ZoneId.of("Asia/Kolkata")));
+        var rules = jdbc.queryForList("""
+                SELECT FEE_MODEL,FEE_VALUE,FEE_BASIS FROM BUYER_PLATFORM_FEE_RULES
+                WHERE ACTIVE=1 AND APPROVED=1 AND SCOPE='PLATFORM'
+                  AND EFFECTIVE_FROM<=? AND (EFFECTIVE_TO IS NULL OR EFFECTIVE_TO>=?)
+                """, today, today);
+        if (rules.isEmpty()) return BigDecimal.ZERO;
+        var rule = rules.getFirst();
+        if (rules.size() != 1 || !"FIXED".equals(rule.get("FEE_MODEL"))
+                || !"FIXED_PER_ORDER".equals(rule.get("FEE_BASIS"))) {
+            throw new IllegalStateException("Buyer fee requires one approved fixed per-order rule");
+        }
+        return new BigDecimal(rule.get("FEE_VALUE").toString()).setScale(2, java.math.RoundingMode.HALF_UP);
+    }
+
     @Transactional
-    public void capture(OrderEntity order) {
+    public void capture(OrderEntity order) { capture(order, BigDecimal.ZERO); }
+
+    @Transactional
+    public void capture(OrderEntity order, BigDecimal buyerFee) {
         if (order.getSeller() == null || order.getSeller().getSellerId() == null) {
             throw new IllegalArgumentException("Seller identity is required for an order financial snapshot");
         }
-        var snapshot = OrderFinancialSnapshotCalculator.calculate(order);
+        var snapshot = OrderFinancialSnapshotCalculator.calculate(order, buyerFee);
         String snapshotId = "OFS-" + UUID.randomUUID().toString().replace("-", "");
         Date effectiveDate = Date.valueOf(order.getPlacedAt() == null
                 ? LocalDate.now(ZoneId.of("Asia/Kolkata")) : order.getPlacedAt().toLocalDate());
@@ -45,14 +65,6 @@ public class OrderFinancialSnapshotService {
             ORDER BY EFFECTIVE_FROM DESC FETCH FIRST 1 ROW ONLY
             """, sellerId, effectiveDate);
         Map<String, Object> commission = commissionRows.isEmpty() ? Map.of() : commissionRows.get(0);
-
-        List<Map<String, Object>> platformFeeRows = jdbc.queryForList("""
-            SELECT RULE_ID, FEE_MODEL, FEE_VALUE, ACTIVE
-            FROM SELLER_PLATFORM_FEE_RULES
-            WHERE SELLER_ID=? AND EFFECTIVE_FROM<=?
-            ORDER BY EFFECTIVE_FROM DESC FETCH FIRST 1 ROW ONLY
-            """, sellerId, effectiveDate);
-        Map<String, Object> platformFee = platformFeeRows.isEmpty() ? Map.of() : platformFeeRows.get(0);
 
         List<Map<String, Object>> sellerTaxRows = jdbc.queryForList("""
             SELECT TAX_REGIME, GSTIN, PLACE_OF_SUPPLY, APPROVED
@@ -84,10 +96,8 @@ public class OrderFinancialSnapshotService {
                 ? String.valueOf(delivery.get("SUPPLIER_MODEL")) : "UNRESOLVED";
         int sellerTaxApproved = approved(sellerTax.get("APPROVED")) ? 1 : 0;
         int deliveryApproved = approved(delivery.get("APPROVED")) ? 1 : 0;
-        int platformFeeActive = approved(platformFee.get("ACTIVE")) ? 1 : 0;
         BigDecimal commissionRate = (BigDecimal) commission.get("COMMISSION_RATE");
-        BigDecimal platformFeeValue = (BigDecimal) platformFee.get("FEE_VALUE");
-        String hash = hash(order, snapshot, commission, platformFee, commissionBasis,
+        String hash = hash(order, snapshot, commission, commissionBasis,
                 sellerTax, kuTax, delivery, deliverySupplierModel);
 
         jdbc.update("""
@@ -104,7 +114,7 @@ public class OrderFinancialSnapshotService {
                SELLER_PLATFORM_FEE_VALUE,SELLER_PLATFORM_FEE_ACTIVE,SELLER_PLATFORM_FEE_RULE_ID,
                SELLER_PLATFORM_FEE_BASIS_AMOUNT,ORDER_TOTAL,TAX_STATUS,RULE_SET_VERSION,
                SNAPSHOT_HASH,CREATED_BY,CREATED_AT)
-            VALUES (?,?,1,'INR',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'PR1',?,'SYSTEM',CURRENT_TIMESTAMP)
+            VALUES (?,?,1,'INR',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'BUYER_FEE_V1',?,'SYSTEM',CURRENT_TIMESTAMP)
             """,
                 snapshotId, order.getOrderId(), snapshot.productSubtotal(), snapshot.billDiscount(),
                 snapshot.couponDiscount(), snapshot.buyerDeliveryFee(), snapshot.buyerPlatformFee(),
@@ -115,9 +125,8 @@ public class OrderFinancialSnapshotService {
                 sellerTax.get("PLACE_OF_SUPPLY"), sellerTax.get("APPROVED"),
                 deliverySupplierModel, delivery.get("CLASSIFICATION_ID"), deliveryApproved,
                 commissionBasis, "UNCONFIGURED", commission.get("PRICING_MODEL"),
-                commissionRate, commission.get("TERM_ID"), platformFee.get("FEE_MODEL"),
-                platformFeeValue, platformFeeActive, platformFee.get("RULE_ID"),
-                platformFeeActive == 1 ? commissionBasis : null,
+                // New orders never copy historical seller fee rules into the buyer-fee model.
+                commissionRate, commission.get("TERM_ID"), null, null, 0, null, null,
                 snapshot.orderTotal(), snapshot.taxStatus(), hash);
 
         for (var component : snapshot.components()) {
@@ -143,7 +152,7 @@ public class OrderFinancialSnapshotService {
     }
 
     private String hash(OrderEntity order, OrderFinancialSnapshotCalculator.Snapshot snapshot,
-                        Map<String, Object> commission, Map<String, Object> platformFee,
+                        Map<String, Object> commission,
                         BigDecimal commissionBasis, Map<String, Object> sellerTax,
                         Map<String, Object> kuTax, Map<String, Object> delivery, String deliverySupplierModel) {
         StringBuilder canonical = new StringBuilder()
@@ -157,10 +166,7 @@ public class OrderFinancialSnapshotService {
                 .append(commission.get("TERM_ID")).append('|')
                 .append(commission.get("PRICING_MODEL")).append('|')
                 .append(commission.get("COMMISSION_RATE")).append('|')
-                .append(platformFee.get("RULE_ID")).append('|')
-                .append(platformFee.get("FEE_MODEL")).append('|')
-                .append(platformFee.get("FEE_VALUE")).append('|')
-                .append(platformFee.get("ACTIVE")).append('|')
+                .append("BUYER_FEE_V1|").append(snapshot.buyerPlatformFee().toPlainString()).append('|')
                 .append(sellerTax.get("TAX_REGIME")).append('|')
                 .append(sellerTax.get("GSTIN")).append('|')
                 .append(sellerTax.get("PLACE_OF_SUPPLY")).append('|')

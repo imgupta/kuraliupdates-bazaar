@@ -86,3 +86,19 @@ See [API](API.md), [Database](DATABASE.md), [Seller operations](SELLER-OPERATION
 ### What must not be claimed
 
 No live Oracle row counts, historical snapshot coverage, actual bank settlement, seller payment confirmation, GST/CA approval, statutory invoice issuance, external email delivery or production financial correctness was verified by this repository source review.
+
+## PR 527 staging candidate — fixed buyer fees
+
+Approval remains distinct from activation. V79 expands the V69 audit action check only for buyer-fee activation and deactivation and preserves the append-only trigger. No rule is seeded or activated. Validate on an isolated Oracle copy before rollout, including historical constraints, new events, duplicate activation, changed quotes and seller-direct reconciliation. For rollback deactivate via the audited action before reverting code. Retain the expanded audit check and history.
+
+A positive multi-store platform fee blocks preview and placement until its charging unit is approved. No ₹2 amount is hardcoded. Only explicit fixed per-order fees can be enabled. Single-store pickup has no delivery charge or rider compensation for a trip that did not occur. It uses the same approved buyer fee rule as single-store delivery.
+
+The candidate defaults `ku.buyer-fee.activation-enabled` to false. Keep it disabled. Inspect any already active Oracle rows before rollout. V79 must be validated on an isolated copy. On partial DDL failure inspect the old and new constraints before proceeding.
+
+### Seller remittance and refund accounting
+
+New BUYER_FEE_V1 snapshots use the immutable buyer fee rather than copying historical seller fee terms. On completed and paid orders, the seller owes KU the positive fee collected from the buyer. The snapshot ID is the idempotent charge key in SELLER_ORDER_CHARGES. Existing invoice collection and prepaid accounting apply. Historical charges stay intact. Accrual and reversal reporting does not establish tax classification.
+
+A confirmed full fee refund records the original snapshot in V80 BUYER_FEE_REFUNDS. It prevents subsequent accrual, removes unbilled exposure or links a credit note when already invoiced. V81 separates buyer fee refunds from delivery in seller adjustments. Partial item removals retain the fee. All-items-unavailable adjustments return the remaining paid balance, including the original fee. Seller-fault rider compensation remains governed by the existing delivery policy.
+
+Validate V79–V81, billing races, paid/unpaid refunds, credit notes, reconciliation and recovery on isolated Oracle before rollout. Keep the audit trail and invoice history on rollback. Do not run an older billing reader against reversed charges without reconciliation.

@@ -1,7 +1,9 @@
 package com.kuraliupdates.bazaar.controller;
 
-import com.kuraliupdates.bazaar.dto.auth.UserResponse;
+import com.kuraliupdates.bazaar.exception.ApiException;
 import com.kuraliupdates.bazaar.service.AuthService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -20,6 +22,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/e2e/auth")
 public class E2eAuthController {
+    private static final Logger log = LoggerFactory.getLogger(E2eAuthController.class);
     private final AuthService authService;
     private final String environment;
     private final String configuredToken;
@@ -60,17 +63,29 @@ public class E2eAuthController {
             return ResponseEntity.badRequest().cacheControl(CacheControl.noStore())
                     .body(Map.of("message", "A test identity and role are required"));
         }
-        boolean allowlisted = java.util.Arrays.stream(configuredIdentities.split(","))
+        String normalized = normalizeIdentity(identifier);
+        boolean allowlisted = !normalized.isEmpty() && java.util.Arrays.stream(configuredIdentities.split(","))
                 .map(String::trim)
                 .filter(value -> !value.isBlank())
-                .anyMatch(value -> normalizeIdentity(value).equals(normalizeIdentity(identifier)));
+                .anyMatch(value -> normalizeIdentity(value).equals(normalized));
         if (!allowlisted) {
+            // Only diagnose requests that passed the staging secret gate. Never log request data.
+            log.warn("Staging E2E session rejected: {}", configuredIdentities.isBlank()
+                    ? "ALLOWLIST_UNCONFIGURED" : "IDENTITY_NOT_ALLOWLISTED");
             return ResponseEntity.status(HttpStatus.NOT_FOUND).cacheControl(CacheControl.noStore())
                     .body(Map.of("message", "Not found"));
         }
 
         String e2eRunId = e2eRunTagging.optionalRunId(runId, suppliedToken);
-        AuthService.AuthResult result = authService.createStagingE2eSession(identifier, role, e2eRunId);
+        AuthService.AuthResult result;
+        try {
+            result = authService.createStagingE2eSession(identifier, role, e2eRunId);
+        } catch (ApiException ex) {
+            if (ex.getStatus() == HttpStatus.NOT_FOUND) {
+                log.warn("Staging E2E session rejected: ACCOUNT_NOT_FOUND");
+            }
+            throw ex;
+        }
         List<String> roles = authService.registeredRoles(result.token());
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of(
                 "success", true,

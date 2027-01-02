@@ -16,11 +16,13 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class SellerCommercialLedgerService {
     private final JdbcTemplate jdbc;
+    private final SellerBillingCreditNoteService creditNotes;
 
     /** Accrue commission exactly once for any completed, paid seller order. */
     @Transactional
     public void accrueCommission(OrderEntity order, LocalDateTime occurredAt) {
-        if (order==null || order.getSeller()==null || !"PAID".equalsIgnoreCase(order.getPaymentStatus())) return;
+        if (order==null || order.getSeller()==null || !"PAID".equalsIgnoreCase(order.getPaymentStatus())
+                || !("DELIVERED".equalsIgnoreCase(order.getStatus()) || "COMPLETED".equalsIgnoreCase(order.getStatus()))) return;
         String sellerId=order.getSeller().getSellerId();
         accruePlatformFee(order,sellerId,occurredAt);
         List<Map<String,Object>> snapshotTerms=jdbc.queryForList("""
@@ -86,11 +88,11 @@ public class SellerCommercialLedgerService {
     }
 
 
-    /** Snapshot an explicitly configured seller-side platform fee once per eligible order. */
+    /** Use the paid buyer fee for new snapshots. Existing seller charges retain their historical basis. */
     private void accruePlatformFee(OrderEntity order,String sellerId,LocalDateTime occurredAt) {
         LocalDate effectiveDate=(occurredAt==null?java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")):occurredAt.toLocalDate());
         List<Map<String,Object>> snapshotFees=jdbc.queryForList("""
-            SELECT SELLER_PLATFORM_FEE_MODEL,SELLER_PLATFORM_FEE_VALUE,
+            SELECT SNAPSHOT_ID,RULE_SET_VERSION,BUYER_PLATFORM_FEE,SELLER_PLATFORM_FEE_MODEL,SELLER_PLATFORM_FEE_VALUE,
                    SELLER_PLATFORM_FEE_ACTIVE,SELLER_PLATFORM_FEE_BASIS_AMOUNT
             FROM ORDER_FINANCIAL_SNAPSHOTS WHERE ORDER_ID=?
             """,order.getOrderId());
@@ -98,6 +100,12 @@ public class SellerCommercialLedgerService {
         List<Map<String,Object>> rules;
         if(hasFinancialSnapshot) {
             Map<String,Object> snapshot=snapshotFees.get(0);
+            if ("BUYER_FEE_V1".equals(snapshot.get("RULE_SET_VERSION"))) {
+                BigDecimal fee = (BigDecimal) snapshot.get("BUYER_PLATFORM_FEE");
+                if (fee == null || fee.signum() < 0) throw new IllegalStateException("Invalid buyer fee snapshot");
+                if (fee.signum() > 0) accrueBuyerFee(order.getOrderId(), sellerId, occurredAt);
+                return;
+            }
             if(!(snapshot.get("SELLER_PLATFORM_FEE_ACTIVE") instanceof Number active) || active.intValue()!=1
                     || snapshot.get("SELLER_PLATFORM_FEE_MODEL")==null
                     || snapshot.get("SELLER_PLATFORM_FEE_VALUE")==null) return;
@@ -146,6 +154,68 @@ public class SellerCommercialLedgerService {
             WHERE NOT EXISTS (SELECT 1 FROM SELLER_ORDER_CHARGES WHERE ORDER_ID=? AND CHARGE_TYPE='PLATFORM_FEE')
             ""","chg-"+UUID.randomUUID(),sellerId,order.getOrderId(),model,basis,value,amount,
                 "Seller platform fee ("+model+") for order "+order.getOrderId(),occurredAt,order.getOrderId());
+    }
+
+    // The seller lock serializes invoice issuance, recognition and refund decisions.
+    private void lockSeller(String sellerId) {
+        jdbc.queryForObject("SELECT SELLER_ID FROM SELLERS WHERE SELLER_ID=? FOR UPDATE", String.class, sellerId);
+    }
+
+    private void accrueBuyerFee(String orderId, String sellerId, LocalDateTime occurredAt) {
+        lockSeller(sellerId);
+        jdbc.update("""
+            INSERT INTO SELLER_ORDER_CHARGES
+              (CHARGE_ID,SELLER_ID,ORDER_ID,CHARGE_TYPE,FEE_MODEL,BASIS_AMOUNT,RATE,AMOUNT,DESCRIPTION,CREATED_AT)
+            SELECT F.SNAPSHOT_ID,O.SELLER_ID,F.ORDER_ID,'PLATFORM_FEE','FIXED',
+                   F.BUYER_PLATFORM_FEE,F.BUYER_PLATFORM_FEE,F.BUYER_PLATFORM_FEE,
+                   'Buyer platform fee collected for KuraliUpdates on order ' || F.ORDER_ID,?
+              FROM ORDER_FINANCIAL_SNAPSHOTS F JOIN ORDERS O ON O.ORDER_ID=F.ORDER_ID
+             WHERE F.ORDER_ID=? AND O.SELLER_ID=? AND F.RULE_SET_VERSION='BUYER_FEE_V1'
+               AND F.BUYER_PLATFORM_FEE>0
+               AND NOT EXISTS (SELECT 1 FROM BUYER_FEE_REFUNDS R WHERE R.SNAPSHOT_ID=F.SNAPSHOT_ID)
+               AND NOT EXISTS (SELECT 1 FROM SELLER_ORDER_CHARGES C WHERE C.CHARGE_ID=F.SNAPSHOT_ID)
+            """, occurredAt, orderId, sellerId);
+    }
+
+    /** Only call after confirmation of a refund covering the entire payment. */
+    @Transactional
+    public void reverseFullBuyerFee(String orderId, String sellerId) {
+        recordBuyerFeeRefund(orderId, sellerId, null);
+    }
+
+    /** Item adjustments must explicitly identify the entire fixed fee as refunded. */
+    @Transactional
+    public void reverseBuyerFee(String orderId, String sellerId, BigDecimal refundedFee) {
+        if (refundedFee == null || refundedFee.signum() <= 0)
+            throw new IllegalArgumentException("Expected a positive buyer fee refund");
+        recordBuyerFeeRefund(orderId, sellerId, refundedFee);
+    }
+
+    private void recordBuyerFeeRefund(String orderId, String sellerId, BigDecimal expected) {
+        lockSeller(sellerId);
+        var rows = jdbc.queryForList("""
+            SELECT F.SNAPSHOT_ID,F.BUYER_PLATFORM_FEE,R.SNAPSHOT_ID AS REFUNDED_ID,L.INVOICE_ID
+              FROM ORDER_FINANCIAL_SNAPSHOTS F JOIN ORDERS O ON O.ORDER_ID=F.ORDER_ID
+              LEFT JOIN BUYER_FEE_REFUNDS R ON R.SNAPSHOT_ID=F.SNAPSHOT_ID
+              LEFT JOIN SELLER_BILLING_INVOICE_LINES L ON L.SOURCE_ID=F.SNAPSHOT_ID AND L.SOURCE_TYPE='PLATFORM_FEE'
+             WHERE F.ORDER_ID=? AND O.SELLER_ID=? AND F.RULE_SET_VERSION='BUYER_FEE_V1'
+               AND F.BUYER_PLATFORM_FEE>0
+            """, orderId, sellerId);
+        if (rows.isEmpty() && expected == null) return;
+        if (rows.size() != 1) throw new IllegalStateException("Missing buyer fee snapshot for adjustment");
+        var row = rows.getFirst();
+        BigDecimal fee = ((BigDecimal) row.get("BUYER_PLATFORM_FEE")).setScale(2, java.math.RoundingMode.UNNECESSARY);
+        if (expected != null && expected.compareTo(fee) != 0)
+            throw new IllegalStateException("Refunded fee differs from order snapshot");
+        if (row.get("REFUNDED_ID") != null) return;
+        String snapshotId = (String) row.get("SNAPSHOT_ID");
+        String creditId = null;
+        if (row.get("INVOICE_ID") instanceof String invoiceId) {
+            var credit = creditNotes.issue(invoiceId, fee, "Buyer fee refunded for order " + orderId,
+                    "BUYER_FEE_REFUND:" + snapshotId, "SYSTEM");
+            creditId = java.util.Objects.requireNonNull((String) credit.get("creditNoteId"));
+        }
+        jdbc.update("INSERT INTO BUYER_FEE_REFUNDS (SNAPSHOT_ID,CREDIT_NOTE_ID) VALUES (?,?)", snapshotId, creditId);
     }
 
     /** Negative ledger amount offsets commission only after an external refund is confirmed. */

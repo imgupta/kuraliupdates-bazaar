@@ -212,11 +212,11 @@ export const SellerRegistrationWizard: React.FC = () => {
       formattedAddress: location?.formattedAddress, placeId: location?.placeId,
       email: email.trim().toLowerCase(), phone: phone.replace(/\D/g, ''), leadId
     });
-    if (!response.success || !response.token || !response.user) throw new Error(response.message || 'Seller registration failed');
+    if (!response.success || !response.user) throw new Error(response.message || 'Seller registration failed');
     registerUserWithOtp({
       name, identifier: email.trim().toLowerCase(), email: email.trim().toLowerCase(),
       phone: phone.replace(/\D/g, ''), locality, role: 'seller', address,
-      token: response.token, serverUser: response.user
+      token: response.token || '__COOKIE_SESSION__', serverUser: response.user
     });
     const shared = await sellerOnboardingApi.createOrResumeSharedApplication({
       leadId,ownerName:name.trim(),email:email.trim().toLowerCase(),phone:phone.replace(/\D/g,''),
@@ -225,10 +225,10 @@ export const SellerRegistrationWizard: React.FC = () => {
       latitude:location?.latitude,longitude:location?.longitude,formattedAddress:location?.formattedAddress,placeId:location?.placeId,
       gstNumber,fssaiNumber,fssaiLicenseType,openingTime,closingTime,weeklyClosedDay,
       agreementAccepted:false,agreementVersion:'seller-terms-2026-11-01'
-    }, response.token);
+    });
     setSharedApplicationId(shared.applicationId); setSharedApplicationToken(shared.sellerAccessToken);
-    setToken(response.token); setApplicationCreated(true);
-    await uploadDocuments();
+    setToken(response.token || '__COOKIE_SESSION__'); setApplicationCreated(true);
+    await uploadDocuments(shared.applicationId, shared.sellerAccessToken);
     await sellerOnboardingApi.submitSharedApplication(shared.applicationId,shared.sellerAccessToken);
     try { await sellerApi.deleteSellerRegistrationDraft(); } catch (draftCleanupError) { console.warn('Seller draft cleanup skipped:', draftCleanupError); }
     showToast('Seller application submitted. It is now available in the KuraliUpdates admin review workspace.','success');
@@ -301,11 +301,12 @@ export const SellerRegistrationWizard: React.FC = () => {
         mode: 'LOGIN', identifier: email.trim().toLowerCase(),
         otp: otp.replace(/\\D/g, ''), type: 'EMAIL', role: 'SELLER',
       });
-      if (!response.success || !response.token || !response.user) throw new Error(response.message || 'OTP verification failed');
-      const approval = await authApi.getOnboardingStatus(response.token, 'SELLER');
+      if (!response.success || !response.user) throw new Error(response.message || 'OTP verification failed');
+      const sessionToken = response.token || '__COOKIE_SESSION__';
+      const approval = await authApi.getOnboardingStatus(sessionToken, 'SELLER');
       const result = loginWithOtp({
         identifier: email.trim().toLowerCase(), email: email.trim().toLowerCase(),
-        token: response.token, serverUser: response.user,
+        token: sessionToken, serverUser: response.user,
       });
       showToast(result.message, 'success');
       const existingSeller = await sellerApi.getCurrentSeller();

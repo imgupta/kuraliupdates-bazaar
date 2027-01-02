@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { CartItem, DeliveryAgent, Order, OrderStatus } from '../../../types';
 import type { UserProfile } from '../../../entities/userProfile';
-import { buyerOrdersApi } from '../../../services/domains/buyerOrdersApi';
+import { buyerOrdersApi, OrderPlacementApiError } from '../../../services/domains/buyerOrdersApi';
 import { deliveryApi } from '../../../services/domains/deliveryApi';
 import { groupCheckoutOrders } from '../../../entities/orderGrouping';
 import { buildCheckoutOrderDraft, type CheckoutOrderData } from '../../../entities/checkoutOrderDraft';
@@ -45,8 +45,17 @@ export const useOrderDeliveryOperations = ({
 
     let response: any;
     try {
-      response = await buyerOrdersApi.placeOrder(newOrder);
+      response = await buyerOrdersApi.placeOrder(newOrder, orderData.expectedQuote);
     } catch (error) {
+      if (error instanceof OrderPlacementApiError && error.recover) {
+        const prior = await error.recover().catch(() => null);
+        if (prior && window.confirm(
+          `Order reference ${prior.reference} was already placed. Cancel to check Order History. Start a separate purchase? You will review the price again before placing it.`
+        ) && prior.startNew()) {
+          showToast('Review the current price before placing a separate order.', 'info');
+          return null;
+        }
+      }
       const checkoutError = error as Error & { correlationId?: string; status?: number | null };
       const reference = checkoutError.correlationId && checkoutError.correlationId !== 'network'
         ? ` (Ref: ${checkoutError.correlationId})`
@@ -93,6 +102,8 @@ export const useOrderDeliveryOperations = ({
           sellerLocality: placement.order.sellerLocality || confirmed.sellerLocality,
           subtotal: Number(placement.order.subtotal ?? 0),
           itemSubtotal: Number(placement.order.subtotal ?? 0),
+          billDiscountAmount: Number(placement.order.billDiscountAmount ?? 0),
+          couponDiscountAmount: Number(placement.order.couponDiscountAmount ?? 0),
           deliveryFee: Number(placement.order.deliveryFee ?? 0),
           totalAmount: Number(placement.order.totalAmount ?? 0),
           fulfilmentMode: placement.order.fulfilmentMode || orderData.fulfilmentMode || 'DELIVERY',

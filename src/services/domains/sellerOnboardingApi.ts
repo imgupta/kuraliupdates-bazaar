@@ -12,12 +12,10 @@ async function request<T>(path: string, method: string, body?: unknown): Promise
 }
 
 export const sellerOnboardingApi = {
-  createOrResumeSharedApplication: async (details: Record<string, unknown>, sessionToken?: string) => {
-    const token = sessionToken || '';
-
+  createOrResumeSharedApplication: async (details: Record<string, unknown>) => {
     const response = await fetch(`${API_BASE_URL}/seller-applications/self`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(details),
     });
     const data = await response.json().catch(() => ({}));

@@ -27,6 +27,9 @@ import java.util.*;
 public class AdminFinancialConfigurationService {
     private final JdbcTemplate jdbc;
 
+    @org.springframework.beans.factory.annotation.Value("${ku.buyer-fee.activation-enabled:false}")
+    private boolean buyerFeeActivationEnabled;
+
     public Map<String,Object> list() {
         Map<String,Object> result = new LinkedHashMap<>();
         result.put("taxRules", jdbc.queryForList("""
@@ -81,8 +84,8 @@ public class AdminFinancialConfigurationService {
         result.put("deliveryCommissionRate", jdbc.queryForObject(
                 "SELECT KU_DELIVERY_COMMISSION_RATE FROM DELIVERY_CONFIGURATION WHERE CONFIG_ID=1", BigDecimal.class));
         result.put("deliveryCommissionStatus", result.get("deliveryCommissionRate") == null ? "UNCONFIGURED" : "CONFIGURED");
-        result.put("activationEnabled", false);
-        result.put("notice", "Approval records professional review only. Rules remain inactive; no checkout or invoice tax behavior is enabled.");
+        result.put("buyerFixedFeeActivationEnabled", buyerFeeActivationEnabled);
+        result.put("notice", "Approval records professional review only. Approved fixed per-order buyer fees require separate activation. No invoice tax behavior is enabled.");
         return result;
     }
 
@@ -265,7 +268,15 @@ public class AdminFinancialConfigurationService {
                 || request.feeModel() == FinancialContract.FeeModel.UNCONFIGURED) {
             throw bad("Only fixed or percentage fee drafts are supported by the current persisted rule contract");
         }
-        if (request.feeValue() == null) throw bad("A proposed fee value is required");
+        if (request.feeValue() == null || request.feeValue().signum() < 0
+                || request.feeValue().scale() > 3 || request.feeValue().compareTo(new java.math.BigDecimal("999999999.999")) > 0)
+            throw bad("Fee value must be non-negative and fit the configured precision");
+        if (request.feeModel() == FinancialContract.FeeModel.PERCENTAGE
+                && request.feeValue().compareTo(new java.math.BigDecimal("100")) > 0)
+            throw bad("Percentage fee cannot exceed 100");
+        if (request.feeModel() == FinancialContract.FeeModel.PERCENTAGE
+                && request.basis() == FinancialContract.FeeBasis.FIXED_PER_ORDER)
+            throw bad("Percentage fees require a monetary basis");
         if (request.scope() == FinancialContract.FeeScope.UNCONFIGURED
                 || request.basis() == FinancialContract.FeeBasis.UNCONFIGURED) {
             throw bad("Choose an explicit scope and fee basis; this draft will still remain inactive");
@@ -393,6 +404,34 @@ public class AdminFinancialConfigurationService {
         return Map.of("configurationId", configurationId, "configurationType", table.auditType,
                 "reviewStatus", action, "approved", "APPROVED".equals(action), "active", false,
                 "notice", "Approval does not activate the rule or change checkout/invoice behavior.");
+    }
+
+    @Transactional
+    public Map<String,Object> setBuyerFeeActive(String id, boolean active, String reason, String evidence, Authentication actor) {
+        if (reason == null || reason.isBlank() || evidence == null || evidence.isBlank())
+            throw bad("Change reason and evidence reference are required");
+        // Lock the complete rule set in deterministic order to serialize activation.
+        var rows = jdbc.queryForList("SELECT RULE_ID,APPROVED,ACTIVE,SCOPE,FEE_MODEL,FEE_BASIS FROM BUYER_PLATFORM_FEE_RULES ORDER BY RULE_ID FOR UPDATE");
+        var rule = rows.stream().filter(row -> id.equals(String.valueOf(row.get("RULE_ID")))).findFirst()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Buyer fee rule not found"));
+        if (new java.math.BigDecimal(rule.get("APPROVED").toString()).intValue() != 1)
+            throw new ApiException(HttpStatus.CONFLICT, "Approve the fee rule before activation");
+        if (!"PLATFORM".equals(String.valueOf(rule.get("SCOPE"))))
+            throw bad("Only platform-wide rules can be activated by this workflow");
+        if (reason.trim().length() > 500 || evidence.trim().length() > 500)
+            throw bad("Reason and evidence reference must each fit 500 characters");
+        if (active && !buyerFeeActivationEnabled)
+            throw new ApiException(HttpStatus.CONFLICT, "Buyer fee activation is disabled pending reconciliation approval");
+        if (active && (!"FIXED".equals(rule.get("FEE_MODEL")) || !"FIXED_PER_ORDER".equals(rule.get("FEE_BASIS"))))
+            throw bad("Activation requires a fixed fee with FIXED_PER_ORDER basis");
+        int current = new java.math.BigDecimal(rule.get("ACTIVE").toString()).intValue();
+        if (current == (active ? 1 : 0)) return Map.of("configurationId",id,"active",active,"idempotentReplay",true);
+        if (active && rows.stream().anyMatch(row -> !id.equals(String.valueOf(row.get("RULE_ID")))
+                && new java.math.BigDecimal(row.get("ACTIVE").toString()).intValue() == 1))
+            throw new ApiException(HttpStatus.CONFLICT, "Deactivate the existing platform fee rule first");
+        jdbc.update("UPDATE BUYER_PLATFORM_FEE_RULES SET ACTIVE=?,UPDATED_AT=CURRENT_TIMESTAMP,UPDATED_BY=? WHERE RULE_ID=?", active ? 1 : 0, actorUserId(actor), id);
+        audit("BUYER_PLATFORM_FEE",id,active ? "ACTIVATED" : "DEACTIVATED",actor,reason,evidence,"{\"active\":"+active+"}");
+        return Map.of("configurationId",id,"active",active);
     }
 
     private String actorUserId(Authentication actor) {

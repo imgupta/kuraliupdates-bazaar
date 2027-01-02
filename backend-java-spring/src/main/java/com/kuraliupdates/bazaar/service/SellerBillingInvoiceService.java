@@ -77,6 +77,7 @@ public class SellerBillingInvoiceService {
         result.put("periodEnd", periodEnd);
         result.put("currency", "INR");
         result.put("lines", lines);
+        result.put("previewRevision", previewRevision(sellerId, periodStart, lines));
         result.put("lineCount", lines.size());
         result.put("subtotal", total);
         result.put("taxAmount", null);
@@ -91,6 +92,31 @@ public class SellerBillingInvoiceService {
         return result;
     }
 
+    // Stable across database row order. Length prefixes distinguish null and arbitrary text.
+    private static String previewRevision(String sellerId, LocalDate period, List<Map<String,Object>> lines) {
+        var rows = new ArrayList<String>();
+        for (var line : lines) {
+            var row = new StringBuilder();
+            for (String field : List.of("SOURCE_TYPE","SOURCE_ID","ORDER_ID","DESCRIPTION","BASIS_AMOUNT","RATE","LINE_AMOUNT")) {
+                Object value = line.get(field);
+                if (value == null) row.append("-1:");
+                else {
+                    String text = value.toString();
+                    row.append(text.length()).append(':').append(text);
+                }
+            }
+            rows.add(row.toString());
+        }
+        Collections.sort(rows);
+        String payload = period + ":" + sellerId.length() + ":" + sellerId + String.join("", rows);
+        try {
+            return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException unavailable) {
+            throw new IllegalStateException(unavailable);
+        }
+    }
+
     /**
      * Idempotent seller-specific issuance. The seller row lock serializes this
      * operation with other billing issuance paths; the unique seller/period
@@ -98,6 +124,17 @@ public class SellerBillingInvoiceService {
      */
     @Transactional
     public Map<String,Object> generateSellerMonthly(String sellerId, LocalDate periodStart) {
+        return issueMonthly(sellerId, periodStart, null);
+    }
+
+    @Transactional
+    public Map<String,Object> issueReviewed(String sellerId, LocalDate periodStart, String revision) {
+        if (revision == null || !revision.matches("[0-9a-f]{64}"))
+            throw new ApiException(HttpStatus.BAD_REQUEST, "A valid statement preview is required");
+        return issueMonthly(sellerId, periodStart, revision);
+    }
+
+    private Map<String,Object> issueMonthly(String sellerId, LocalDate periodStart, String revision) {
         validateClosedPeriod(periodStart);
         jdbc.queryForObject("SELECT SELLER_ID FROM SELLERS WHERE SELLER_ID=? FOR UPDATE", String.class, sellerId);
         List<Map<String,Object>> existing = jdbc.queryForList(
@@ -118,6 +155,9 @@ public class SellerBillingInvoiceService {
             return prior;
         }
         Map<String,Object> preview = previewSellerMonthly(sellerId, periodStart);
+        if (revision != null && !revision.equals(preview.get("previewRevision"))) {
+            throw new ApiException(HttpStatus.CONFLICT, "Statement changed. Preview again before issuing.");
+        }
         if (!Boolean.TRUE.equals(preview.get("canIssue"))) {
             throw new IllegalArgumentException("No positive unbilled charges are available for this seller and period, or an invoice already exists");
         }
@@ -194,6 +234,8 @@ public class SellerBillingInvoiceService {
             SELECT 'PLATFORM_FEE',C.CHARGE_ID,C.ORDER_ID,C.DESCRIPTION,C.BASIS_AMOUNT,C.RATE,C.AMOUNT,C.CREATED_AT
             FROM SELLER_ORDER_CHARGES C
             WHERE C.SELLER_ID=? AND C.CREATED_AT>=? AND C.CREATED_AT<?
+              AND NOT EXISTS (SELECT 1 FROM ORDERS O WHERE O.ORDER_ID=C.ORDER_ID AND O.E2E_RUN_ID IS NOT NULL)
+              AND NOT EXISTS (SELECT 1 FROM BUYER_FEE_REFUNDS R WHERE R.SNAPSHOT_ID=C.CHARGE_ID)
               AND NOT EXISTS (SELECT 1 FROM SELLER_BILLING_INVOICE_LINES X WHERE X.SOURCE_TYPE='PLATFORM_FEE' AND X.SOURCE_ID=C.CHARGE_ID)
             UNION ALL
             SELECT 'DELIVERY_CHARGE',D.LEDGER_ID,D.ORDER_ID,D.DESCRIPTION,D.AMOUNT,NULL,D.AMOUNT,D.CREATED_AT

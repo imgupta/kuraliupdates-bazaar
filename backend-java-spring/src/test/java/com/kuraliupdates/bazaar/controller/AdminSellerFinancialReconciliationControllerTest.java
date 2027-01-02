@@ -76,10 +76,10 @@ class AdminSellerFinancialReconciliationControllerTest {
     void invoicePreviewAndGenerationDelegateSelectedSellerAndPeriod() {
         LocalDate period = LocalDate.of(2026, 11, 1);
         when(invoices.previewSellerMonthly("seller-1", period)).thenReturn(Map.of("canIssue", true));
-        when(invoices.generateSellerMonthly("seller-1", period)).thenReturn(Map.of("invoiceId", "INV-1"));
+        when(invoices.issueReviewed("seller-1", period, "a".repeat(64))).thenReturn(Map.of("invoiceId", "INV-1"));
 
         assertEquals(true, controller.preview("seller-1", period, admin()).get("canIssue"));
-        assertEquals("INV-1", controller.generate("seller-1", period, admin()).get("invoiceId"));
+        assertEquals("INV-1", controller.generate("seller-1", "a".repeat(64), period, admin()).get("invoiceId"));
     }
 
     @Test

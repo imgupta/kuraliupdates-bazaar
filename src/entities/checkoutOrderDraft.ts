@@ -2,6 +2,7 @@ import type { CartItem, Order } from '../types';
 import type { UserProfile } from './userProfile';
 
 export type CheckoutOrderData = {
+  expectedQuote?: import('../services/domains/buyerOrdersApi').CheckoutQuote;
   buyerName?: string;
   buyerPhone?: string;
   deliveryAddress: string;
@@ -39,11 +40,14 @@ export const buildCheckoutOrderDraft = ({
   cartCalculations: CheckoutOrderTotals;
   isolatedCheckout: boolean;
 }): Order => {
+  const quote = orderData.expectedQuote;
+  // Current quotes include product pricing but no cart-only bill or coupon adjustments.
+  const useCartDiscounts = !quote && !isolatedCheckout;
   const sellerIds = Array.from(new Set(checkoutItems.map(item => item.product.sellerId)));
-  const checkoutSubtotal = checkoutItems.reduce((sum, item) => {
+  const checkoutSubtotal = quote?.subtotal ?? (isolatedCheckout ? checkoutItems.reduce((sum, item) => {
     const unitPrice = item.negotiatedPrice ?? Number((item.product.sellerPrice * (1 - (item.product.additionalDiscountPercent || 0) / 100)).toFixed(2));
     return sum + unitPrice * item.quantity;
-  }, 0);
+  }, 0) : cartCalculations.itemSubtotal);
 
   return {
     id: '',
@@ -58,15 +62,15 @@ export const buildCheckoutOrderDraft = ({
     sellerIds,
     sellerNames: Array.from(new Set(checkoutItems.map(item => item.product.sellerName))),
     items: checkoutItems.map(item => ({ ...item })),
-    subtotal: isolatedCheckout ? checkoutSubtotal : cartCalculations.itemSubtotal,
-    itemSubtotal: isolatedCheckout ? checkoutSubtotal : cartCalculations.itemSubtotal,
-    billDiscountAmount: isolatedCheckout ? 0 : cartCalculations.totalBillDiscount,
-    billDiscount: isolatedCheckout ? 0 : cartCalculations.totalBillDiscount,
-    couponDiscountAmount: isolatedCheckout ? 0 : cartCalculations.couponDiscount,
-    couponDiscount: isolatedCheckout ? 0 : cartCalculations.couponDiscount,
-    deliveryFee: isolatedCheckout ? 0 : cartCalculations.deliveryFee,
-    isFreeDelivery: isolatedCheckout ? false : cartCalculations.isFreeDelivery,
-    totalAmount: isolatedCheckout ? checkoutSubtotal : cartCalculations.finalTotal,
+    subtotal: checkoutSubtotal,
+    itemSubtotal: checkoutSubtotal,
+    billDiscountAmount: useCartDiscounts ? cartCalculations.totalBillDiscount : 0,
+    billDiscount: useCartDiscounts ? cartCalculations.totalBillDiscount : 0,
+    couponDiscountAmount: useCartDiscounts ? cartCalculations.couponDiscount : 0,
+    couponDiscount: useCartDiscounts ? cartCalculations.couponDiscount : 0,
+    deliveryFee: quote?.deliveryFee ?? (isolatedCheckout ? 0 : cartCalculations.deliveryFee),
+    isFreeDelivery: quote ? quote.deliveryFee === 0 : !isolatedCheckout && cartCalculations.isFreeDelivery,
+    totalAmount: quote?.totalAmount ?? (isolatedCheckout ? checkoutSubtotal : cartCalculations.finalTotal),
     paymentMethod: orderData.paymentMethod,
     fulfilmentMode: orderData.fulfilmentMode || 'DELIVERY',
     paymentStatus: 'pending',

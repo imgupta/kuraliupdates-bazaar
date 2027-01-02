@@ -8,6 +8,14 @@ public final class DeliveryEconomicsCalculator {
     private static final BigDecimal ONE_HUNDRED = new BigDecimal("100");
     private DeliveryEconomicsCalculator() { }
 
+    /** Round each seller share to paise without spending more than the remaining charge. */
+    static BigDecimal deliveryShare(BigDecimal charge, BigDecimal remaining, BigDecimal sellerSubtotal,
+                                    BigDecimal subtotal, boolean last) {
+        if (last) return remaining;
+        if (subtotal.signum() <= 0) throw new IllegalArgumentException("Delivery requires a positive subtotal");
+        return charge.multiply(sellerSubtotal).divide(subtotal, 2, RoundingMode.HALF_UP).min(remaining);
+    }
+
     public record Snapshot(BigDecimal sellerCharge, BigDecimal commissionRate,
             BigDecimal kuCommission, BigDecimal riderPayout, String status) { }
 

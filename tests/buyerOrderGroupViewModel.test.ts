@@ -31,8 +31,8 @@ test('preserves stored checkout snapshots when one or all seller orders are canc
  assert.equal(oneCancelled.originalTotalAmount,360);
  assert.equal(oneCancelled.cancelledOrderTotal,120);
  assert.equal(oneCancelled.revisedPayableTotal,240);
- assert.equal(oneCancelled.sellerOrders[0].totalAmount,120);
- assert.equal(oneCancelled.sellerOrders[1].totalAmount,240);
+ // Equal timestamps use ascending order ID, regardless of input or cancellation status.
+ assert.deepEqual(oneCancelled.sellerOrders.map(o => [o.orderId, o.totalAmount]), [['ACTIVE',240],['CANCELLED',120]]);
  const allCancelled=toBuyerOrderGroupViewModels([
   makeOrder('C1','cancelled',{checkoutGroupId:'CHK-ALL-CANCELLED',totalAmount:120}),
   makeOrder('C2','cancelled',{checkoutGroupId:'CHK-ALL-CANCELLED',totalAmount:80}),

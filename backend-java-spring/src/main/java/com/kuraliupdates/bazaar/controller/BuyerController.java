@@ -1,5 +1,6 @@
 package com.kuraliupdates.bazaar.controller;
 
+import com.kuraliupdates.bazaar.dto.order.CheckoutQuote;
 import com.kuraliupdates.bazaar.dto.order.OrderResponse;
 import com.kuraliupdates.bazaar.dto.order.OrderPlacementResponse;
 import com.kuraliupdates.bazaar.dto.order.PlaceOrderRequest;
@@ -38,13 +39,24 @@ public class BuyerController {
     private final com.kuraliupdates.bazaar.service.DeliveryConfigurationService deliveryConfigurationService;
     private final com.kuraliupdates.bazaar.service.E2eRunTagging e2eRunTagging;
 
+    private final com.kuraliupdates.bazaar.service.CheckoutQuoteService checkoutQuotes;
+
+    @PostMapping("/orders/quote")
+    @Operation(summary = "Preview seller-direct totals without reserving stock or creating orders")
+    public ResponseEntity<CheckoutQuote> quoteCheckout(@Valid @RequestBody CheckoutQuote.Request request, Authentication authentication) {
+        UserEntity buyer = requireBuyer(authentication);
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(checkoutQuotes.preview(request, buyer));
+    }
+
     @GetMapping("/delivery-estimate")
     @Operation(summary = "Get the configured buyer delivery estimate; null means no ETA promise is configured")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Successful operation", content = @io.swagger.v3.oas.annotations.media.Content(schema = @io.swagger.v3.oas.annotations.media.Schema(implementation = com.kuraliupdates.bazaar.dto.openapi.ApiResponseSchemas.BuyerDeliveryEstimateResult.class)))
     public ResponseEntity<java.util.Map<String, Object>> getBuyerDeliveryEstimate(Authentication authentication) {
         requireBuyer(authentication);
         return ResponseEntity.ok(java.util.Map.of("estimatedDeliveryMins",
-                java.util.Optional.ofNullable(deliveryConfigurationService.estimatedDeliveryMins()).orElse(0)));
+                java.util.Optional.ofNullable(deliveryConfigurationService.estimatedDeliveryMins()).orElse(0),
+                "storePickupEnabled", deliveryConfigurationService.isStorePickupEnabled()));
     }
 
     @GetMapping("/products/search")
@@ -120,6 +132,24 @@ public class BuyerController {
         UserEntity user = requireBuyer(authentication);
         return ResponseEntity.ok(orderService.confirmStorePickup(orderId,
                 payload == null ? null : payload.get("otp"), user));
+    }
+
+    @GetMapping("/me/checkout-confirmation")
+    @Operation(summary = "Recover only the authenticated buyer's committed checkout reference")
+    public ResponseEntity<java.util.Map<String,String>> checkoutConfirmation(
+            @RequestHeader(value = "Idempotency-Key", required = false) String key, @RequestParam("grouped") boolean grouped,
+            Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Authenticated buyer session is required");
+        }
+        var buyer = requireBuyer(authentication);
+        if (key == null || key.isBlank()) return ResponseEntity.badRequest()
+                .cacheControl(org.springframework.http.CacheControl.noStore()).build();
+        var reference = orderService.confirmedCheckout(buyer, key, grouped);
+        var response = ResponseEntity.status(reference.isPresent() ? 200 : 404)
+                .cacheControl(org.springframework.http.CacheControl.noStore());
+        if (reference.isEmpty()) return response.build();
+        return response.body(java.util.Map.of(grouped ? "checkoutGroupId" : "orderId", reference.get()));
     }
 
     @GetMapping("/me/orders")

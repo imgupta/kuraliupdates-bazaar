@@ -38,6 +38,26 @@ class OrderFinancialSnapshotCalculatorTest {
     }
 
     @Test
+    void recordsBuyerFeeOnceInTheOrderTotal() {
+        var item = OrderItemEntity.builder().itemId("I-1").product(ProductEntity.builder().productId("P").title("Rice").build())
+                .quantity(1).unitPrice(BigDecimal.TEN).totalPrice(BigDecimal.TEN).build();
+        var order = OrderEntity.builder().orderId("O").subtotal(BigDecimal.TEN).deliveryFee(BigDecimal.ZERO)
+                .totalAmount(new BigDecimal("12.00")).items(List.of(item)).build();
+        var snapshot = OrderFinancialSnapshotCalculator.calculate(order, new BigDecimal("2.00"));
+        assertEquals(new BigDecimal("12.00"), snapshot.orderTotal());
+        assertEquals(new BigDecimal("2.00"), snapshot.buyerPlatformFee());
+        assertEquals(1, snapshot.components().stream().filter(c -> c.key().equals("BUYER_PLATFORM_FEE")).count());
+    }
+
+    @Test
+    void rejectsNullAndNegativeBuyerPlatformFees() {
+        OrderEntity order = OrderEntity.builder().orderId("O-INVALID-FEE").build();
+        assertThrows(NullPointerException.class, () -> OrderFinancialSnapshotCalculator.calculate(order, null));
+        assertThrows(IllegalArgumentException.class,
+                () -> OrderFinancialSnapshotCalculator.calculate(order, new BigDecimal("-0.01")));
+    }
+
+    @Test
     void rejectsSnapshotWhenPersistedOrderTotalDoesNotReconcile() {
         OrderEntity order = OrderEntity.builder().orderId("O-2").subtotal(new BigDecimal("100.00"))
                 .billDiscountAmount(new BigDecimal("5.00")).deliveryFee(new BigDecimal("20.00"))

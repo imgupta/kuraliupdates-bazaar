@@ -49,7 +49,15 @@ public final class OrderFinancialSnapshotCalculator {
             List<Component> components) { }
 
     public static Snapshot calculate(OrderEntity order) {
+        return calculate(order, ZERO);
+    }
+
+    public static Snapshot calculate(OrderEntity order, BigDecimal platformFee) {
         Objects.requireNonNull(order, "order is required");
+        Objects.requireNonNull(platformFee, "platform fee is required");
+        if (platformFee.signum() < 0) {
+            throw new IllegalArgumentException("Buyer platform fee cannot be negative");
+        }
         if (order.getSubtotal() == null || order.getTotalAmount() == null) {
             throw new IllegalStateException("Order subtotal and total are required for a financial snapshot");
         }
@@ -65,7 +73,7 @@ public final class OrderFinancialSnapshotCalculator {
         }
 
         BigDecimal expected = subtotal.subtract(billDiscount).subtract(couponDiscount)
-                .add(deliveryFee).setScale(2, RoundingMode.HALF_UP);
+                .add(deliveryFee).add(money(platformFee)).setScale(2, RoundingMode.HALF_UP);
         if (expected.compareTo(total) != 0) {
             throw new IllegalStateException("Order financial snapshot does not reconcile to the persisted order total");
         }
@@ -124,10 +132,15 @@ public final class OrderFinancialSnapshotCalculator {
             position += 10;
         }
 
+        if (money(platformFee).signum() > 0) {
+            components.add(new Component("BUYER_PLATFORM_FEE", "BUYER_PLATFORM_FEE", "ORDER", order.getOrderId(),
+                    null, null, null, "UNCONFIGURED", "Buyer platform fee", null, null, money(platformFee), money(platformFee), "UNCONFIGURED", position));
+            position += 10;
+        }
         components.add(new Component("ORDER_TOTAL", "ORDER_TOTAL", "ORDER", order.getOrderId(),
                 null, null, null, "UNCONFIGURED", "Buyer order total", null, null, total, total, "UNCONFIGURED", position));
 
-        return new Snapshot(subtotal, billDiscount, couponDiscount, deliveryFee, ZERO, ZERO, ZERO,
+        return new Snapshot(subtotal, billDiscount, couponDiscount, deliveryFee, money(platformFee), ZERO, ZERO,
                 total, "UNCONFIGURED", List.copyOf(components));
     }
 

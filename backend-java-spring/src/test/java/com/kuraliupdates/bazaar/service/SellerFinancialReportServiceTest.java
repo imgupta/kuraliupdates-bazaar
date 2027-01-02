@@ -32,7 +32,7 @@ class SellerFinancialReportServiceTest {
                 "COMMISSION_NET", new BigDecimal("18.00"), "COMMISSION_ACCRUED", new BigDecimal("20.00"),
                 "COMMISSION_REVERSED", new BigDecimal("2.00"));
             if (sql.contains("FROM SELLER_ORDER_CHARGES")) return Map.of(
-                "SELLER_PLATFORM_FEE_CHARGES", new BigDecimal("7.00"), "SELLER_PLATFORM_FEE_ROWS", 1);
+                "SELLER_PLATFORM_FEE_CHARGES", new BigDecimal("7.00"), "BUYER_FEE_ACCRUED", new BigDecimal("4.00"), "BUYER_FEE_REVERSED", new BigDecimal("2.00"));
             if (sql.contains("FROM SELLER_BILLING_INVOICES")) return Map.of(
                 "INVOICED_GROSS", new BigDecimal("25.00"), "INVOICE_PAID", new BigDecimal("10.00"),
                 "OUTSTANDING", new BigDecimal("10.00"), "INVOICE_COUNT", 1);
@@ -65,6 +65,8 @@ class SellerFinancialReportServiceTest {
         assertEquals(new BigDecimal("18.00"), result.get("commissionRevenueNet"));
         assertEquals(new BigDecimal("7.00"), result.get("sellerPlatformFeeCharges"));
         assertEquals(new BigDecimal("25.00"), result.get("kuRevenueRecognizedFromSellerCharges"));
+        assertEquals(new BigDecimal("4.00"), result.get("buyerFeeRemittanceAccrued"));
+        assertEquals(new BigDecimal("2.00"), result.get("buyerFeeRemittanceReversed"));
         assertEquals("UNRESOLVED_PENDING_SUPPLIER_AND_TAX_CLASSIFICATION", result.get("buyerPlatformFeeRecognition"));
         assertEquals("NOT_ASSESSED_FOR_ONE_OR_MORE_ORDERS_OR_COMPONENTS", result.get("taxAssessment"));
         assertEquals(1, result.get("legacyOrdersWithoutSnapshot"));

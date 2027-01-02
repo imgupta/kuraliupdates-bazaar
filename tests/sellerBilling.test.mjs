@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
+const topups=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerPrepaidTopupService.java');
+const summary=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerBillingSummaryService.java');
 const api=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/controller/SellerBillingController.java');
 const financialService=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/AdminFinancialConfigurationService.java');
 const migration=read('../backend-java-spring/src/main/resources/db/migration/V63__seller_prepaid_wallet.sql');
@@ -18,10 +20,12 @@ test('seller billing APIs are scoped to the authenticated seller session',()=>{
  assert.match(api,/sellers\/me\/prepaid-topups/);
 });
 test('unverified top-ups never become prepaid credits and duplicate references are rejected',()=>{
- assert.match(api,/STATUS='PENDING'/);
- assert.match(api,/DuplicateKeyException/);
- assert.match(api,/Only pending top-ups can be reviewed/);
- assert.match(api,/if\("VERIFY"\.equals\(decision\)\)/);
+ assert.match(api,/return topupService\.submit\(/);
+ assert.match(api,/requireAdmin\(authentication\);\s*return topupService\.decide\(/);
+ assert.match(topups,/STATUS='PENDING'/);
+ assert.match(topups,/DuplicateKeyException/);
+ assert.match(topups,/Only pending top-ups can be reviewed/);
+ assert.match(topups,/if \("VERIFY"\.equals\(decision\)\) \{\s*String reference = "TOPUP:" \+ topupId;\s*jdbc\.update\("""\s*INSERT INTO SELLER_PREPAID_LEDGER/);
  assert.match(migration,/UX_SELLER_TOPUP_REFERENCE/);
  assert.match(migration,/UX_SELLER_PREPAID_REFERENCE/);
 });
@@ -29,9 +33,9 @@ test('prepaid credit is an append-only audited ledger entry and admin verificati
  assert.match(migration,/CREATE TABLE SELLER_PREPAID_LEDGER/);
  assert.match(migration,/CREATED_BY/);
  assert.match(api,/ROLE_ADMIN/);
- assert.match(api,/FOR UPDATE/);
- assert.match(api,/VERIFY/);
- assert.match(api,/REJECT/);
+ assert.match(topups,/FROM SELLER_PREPAID_TOPUPS WHERE TOPUP_ID=\? FOR UPDATE/);
+ assert.match(topups,/VERIFY/);
+ assert.match(topups,/REJECT/);
 });
 test('seller can see real commission charge basis and submit a top-up from mobile billing workspace',()=>{
  assert.match(sellerUi,/Charges by order/);
@@ -48,9 +52,10 @@ test('admin has a dedicated prepaid top-up verification screen',()=>{
  assert.match(adminPortal,/seller-billing/);
 });
 test('billing summary never labels buyer delivery fees as seller payable',()=>{
- assert.match(api,/Delivery fees shown on customer orders are not seller charges/);
- assert.match(api,/platformFeeStatus/);
- assert.match(api,/ORDER_ID IS NOT NULL/);
+ assert.match(api,/return billingSummaryService\.sellerBilling\(/);
+ assert.match(summary,/Delivery fees shown on customer orders are not seller charges/);
+ assert.match(summary,/platformFeeStatus/);
+ assert.match(summary,/ORDER_ID IS NOT NULL/);
 });
 
 test('seller platform fee is effective-dated, seller-configured and snapshotted once per delivered paid order',()=>{
@@ -75,7 +80,7 @@ test('monthly invoices are consolidated, immutable by source identity and prepai
  assert.match(invoiceMigration,/SELLER_BILLING_INVOICES/);
  assert.match(invoiceMigration,/UX_SELLER_BILLING_SOURCE/);
  assert.match(invoiceMigration,/SELLER_BILLING_ALLOCATIONS/);
- assert.match(invoiceService,/ORDER BY DUE_DATE,ISSUED_AT/);
+ assert.match(invoiceService,/ORDER BY I\.DUE_DATE,I\.ISSUED_AT,I\.INVOICE_ID/);
  assert.match(invoiceService,/PARTIALLY_PAID/);
  assert.match(invoiceService,/allocateSellerPrepaid/);
  assert.match(invoiceService,/Only closed billing months/);
@@ -92,10 +97,11 @@ test('seller order workspace renders ledger-backed commission and platform fee d
 test('seller billing balances and invoice detail include linked debit notes without changing the original statement',()=>{
  const debitService=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerBillingDebitNoteService.java');
  const invoiceService=read('../backend-java-spring/src/main/java/com/kuraliupdates/bazaar/service/SellerBillingInvoiceService.java');
- assert.match(api,/DEBIT_AMOUNT/);
- assert.match(api,/DEBIT_NOTE_AMOUNT/);
- assert.match(api,/I\.DOCUMENT_TYPE,I\.TAX_STATUS,I\.STATUTORY_ENABLED,I\.ISSUER_TYPE/);
- assert.match(api,/SELLER_BILLING_DEBIT_NOTES/);
+ assert.match(api,/return invoiceService\.sellerInvoiceDetail\(/);
+ assert.match(summary,/DEBIT_AMOUNT/);
+ assert.match(invoiceService,/DEBIT_NOTE_AMOUNT/);
+ assert.match(invoiceService,/I\.DOCUMENT_TYPE,I\.TAX_STATUS,I\.STATUTORY_ENABLED,I\.ISSUER_TYPE/);
+ assert.match(invoiceService,/SELLER_BILLING_DEBIT_NOTES/);
  assert.match(debitService,/UX_SELLER_BILLING_DEBIT_IDEM|IDEMPOTENCY_KEY/);
  assert.match(debitService,/SET STATUS=\?/);
  assert.match(invoiceService,/DEBIT_NOTE_AMOUNT/);

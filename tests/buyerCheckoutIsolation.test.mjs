@@ -10,7 +10,7 @@ test('Buy Now uses an isolated item set and does not mutate or clear the saved b
   const operations = read('../src/features/buyer-cart-checkout/hooks/useOrderDeliveryOperations.ts');
 
   assert.match(portal, /setBuyNowItems\(\[\{ product, quantity: 1 \}\]\)/);
-  assert.match(portal, /<CheckoutModal items=\{buyNowItems \?\? undefined\}/);
+  assert.match(portal, /<CheckoutModal\s+items=\{buyNowItems \?\? undefined\}/);
   assert.match(checkout, /const checkoutItems = items \?\? cart/);
   assert.match(checkout, /items: checkoutItems/);
   assert.match(operations, /const checkoutItems = orderData\.items \?\? cart/);
@@ -35,7 +35,7 @@ test('product cards offer Add, Buy Now and quantity controls as separate actions
 
 test('buyer has a persistent cart shortcut that opens the cart drawer without scrolling', () => {
   const source = read('../src/features/buyer-catalogue/ui/BuyerHome.tsx');
-  assert.match(source, /Shopping cart shortcut/);
+  assert.match(source, /aria-label=.{1,3}Open cart,/);
   assert.match(source, /onClick=\{\(\) => setIsCartOpen\(true\)\}/);
   assert.match(source, /cartCalculations\.finalTotal/);
   assert.match(source, /fixed inset-x-0/);
@@ -59,8 +59,10 @@ test('buyer ETA is admin-configurable, snapshotted by backend, and disabled when
   const migration = read('../backend-java-spring/src/main/java/db/migration/V48__Configurable_buyer_delivery_eta.java');
   assert.match(admin, /Buyer delivery ETA \(minutes; 0 disables\)/);
   assert.match(hook, /estimatedDeliveryMins: Number\(config\.estimatedDeliveryMins \?\? 0\)/);
-  assert.match(controller, /ESTIMATED_DELIVERY_MINS AS "estimatedDeliveryMins"/);
-  assert.match(controller, /estimatedDeliveryMins == 0 \? null : estimatedDeliveryMins/);
+  assert.match(controller, /deliveryConfigurationService.getAdminConfiguration/);
+  assert.match(controller, /deliveryConfigurationService.updateAdminConfiguration/);
+  assert.match(service, /ESTIMATED_DELIVERY_MINS AS "estimatedDeliveryMins"/);
+  assert.match(service, /estimatedDeliveryMins == 0 \? null : estimatedDeliveryMins/);
   assert.match(service, /SELECT ESTIMATED_DELIVERY_MINS FROM DELIVERY_CONFIGURATION/);
   assert.match(orders, /estimatedDeliveryMins\(deliveryConfigurationService\.estimatedDeliveryMins\(\)\)/);
   assert.match(migration, /ADD ESTIMATED_DELIVERY_MINS NUMBER\(3\)/);

@@ -197,7 +197,8 @@ public class SellerCreditPolicyService {
             """, sellerId);
         BigDecimal platform = sum("""
             SELECT NVL(SUM(C.AMOUNT),0) FROM SELLER_ORDER_CHARGES C
-             WHERE C.SELLER_ID=? AND NOT EXISTS
+             WHERE C.SELLER_ID=? AND NOT EXISTS (SELECT 1 FROM BUYER_FEE_REFUNDS R WHERE R.SNAPSHOT_ID=C.CHARGE_ID)
+              AND NOT EXISTS
                (SELECT 1 FROM SELLER_BILLING_INVOICE_LINES X
                  WHERE X.SOURCE_TYPE='PLATFORM_FEE' AND X.SOURCE_ID=C.CHARGE_ID)
             """, sellerId);

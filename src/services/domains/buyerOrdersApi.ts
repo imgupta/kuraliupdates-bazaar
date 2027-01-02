@@ -11,6 +11,7 @@ export class OrderPlacementApiError extends Error {
     readonly status: number | null,
     readonly correlationId: string,
     readonly code?: string,
+    readonly recover?: () => Promise<{ reference: string; startNew: () => boolean } | null>,
   ) {
     super(message);
     this.name = 'OrderPlacementApiError';
@@ -23,8 +24,17 @@ const createCheckoutCorrelationId = (): string =>
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+export type CheckoutQuote = {
+  subtotal: number; deliveryFee: number; buyerPlatformFee: number; totalAmount: number;
+  itemTotals: Record<string, number>; sellerTotals: Record<string, number>;
+};
+const lines = (items: Order['items']) => items.map(({product, quantity, negotiatedPrice, acceptedOfferId}) =>
+  ({productId: product.id, quantity, negotiatedPrice, acceptedOfferId}));
+const validMoney = (n: number) => Number.isFinite(n) && n >= 0 && Number.isSafeInteger(Math.round(n * 100)) && Math.round(n * 100) / 100 === n;
+const sum = (values: number[]) => values.reduce((a,b) => a + Math.round(b * 100), 0);
+
 export const buyerOrdersApi = {
-  async getBuyerDeliveryEstimate(): Promise<number | null> {
+  async getBuyerDeliveryEstimate() {
     const token = '';
 
     const response = await fetch(`${API_BASE_URL}/buyers/delivery-estimate`, {
@@ -34,18 +44,38 @@ export const buyerOrdersApi = {
     if (!response.ok) throw new Error(`Unable to load delivery estimate (HTTP ${response.status})`);
     const data = await response.json();
     const minutes = Number(data?.estimatedDeliveryMins ?? 0);
-    return Number.isInteger(minutes) && minutes > 0 ? minutes : null;
+    return { minutes: Number.isInteger(minutes) && minutes > 0 ? minutes : null, storePickupEnabled: data.storePickupEnabled === true };
   },
 
-  async placeOrder(order: Partial<Order>): Promise<BuyerCheckoutResponse> {
+  async quoteCheckout(items: Order['items'], fulfilmentMode: string,
+      location: {deliveryLatitude: number; deliveryLongitude: number} | null, signal?: AbortSignal): Promise<CheckoutQuote> {
+    if (!items.length || new Set(items.map(i => i.product.id)).size !== items.length)
+      throw new Error('Review the cart and combine duplicate products.');
+    const response = await fetch(API_BASE_URL + '/buyers/orders/quote', {
+      method: 'POST', cache: 'no-store', signal, headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({items: lines(items), fulfilmentMode, deliveryLatitude: location?.deliveryLatitude, deliveryLongitude: location?.deliveryLongitude}),
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(data?.message || 'Unable to verify checkout prices.');
+    const sellers = [...new Set(items.map(i => i.product.sellerId))].map(id => data?.sellerTotals?.[id]);
+    const products = items.map(i => data?.itemTotals?.[i.product.id]);
+    if (![data?.subtotal,data?.deliveryFee,data?.buyerPlatformFee,data?.totalAmount,...sellers,...products].every(validMoney)
+      || !isRecord(data.sellerTotals) || !isRecord(data.itemTotals)
+      || Object.keys(data.sellerTotals).length !== sellers.length || Object.keys(data.itemTotals).length !== products.length
+      || sellers.some(amount => amount <= 0) || products.some(amount => amount <= 0)
+      || (sellers.length > 1 && data.buyerPlatformFee !== 0)
+      || (fulfilmentMode === 'STORE_PICKUP' && data.deliveryFee !== 0)
+      || sum(products) !== sum([data.subtotal]) || sum(sellers) !== sum([data.totalAmount])
+      || sum([data.subtotal,data.deliveryFee,data.buyerPlatformFee]) !== sum([data.totalAmount]))
+      throw new Error('Unable to verify checkout prices. Please retry.');
+    return data;
+  },
+
+  async placeOrder(order: Partial<Order>, expectedQuote?: CheckoutQuote): Promise<BuyerCheckoutResponse> {
     const sellerCount = new Set((order.items || []).map(item => item.product.sellerId)).size;
-    const endpoint = sellerCount > 1 ? '/buyers/orders/checkout' : '/buyers/orders';
-    const items = (order.items || []).map(item => ({
-      productId: item.product.id,
-      quantity: item.quantity,
-      negotiatedPrice: item.negotiatedPrice,
-      acceptedOfferId: item.acceptedOfferId,
-    }));
+    const grouped = sellerCount > 1 || order.fulfilmentMode === 'STORE_PICKUP';
+    const endpoint = grouped ? '/buyers/orders/checkout' : '/buyers/orders';
+    const items = lines(order.items || []);
     const multiSellerPayload = {
       deliveryAddress: order.deliveryAddress,
       deliveryLocality: order.deliveryLocality,
@@ -63,11 +93,11 @@ export const buyerOrdersApi = {
       deliveryAddress: order.deliveryAddress,
       deliveryLocality: order.deliveryLocality,
       sellerId: order.sellerId,
-      subtotal: order.itemSubtotal || order.subtotal || order.totalAmount,
-      totalAmount: order.totalAmount,
-      discountAmount: (order.billDiscountAmount || 0) + (order.couponDiscountAmount || 0),
-      deliveryFee: order.deliveryFee,
-      finalPayable: order.totalAmount,
+      subtotal: expectedQuote?.subtotal ?? order.itemSubtotal ?? order.subtotal ?? order.totalAmount,
+      totalAmount: expectedQuote?.totalAmount ?? order.totalAmount,
+      discountAmount: expectedQuote ? 0 : (order.billDiscountAmount || 0) + (order.couponDiscountAmount || 0),
+      deliveryFee: expectedQuote?.deliveryFee ?? order.deliveryFee,
+      finalPayable: expectedQuote?.totalAmount ?? order.totalAmount,
       paymentMethod: order.paymentMethod,
       distanceKm: Number(order.distanceKm ?? 0),
       deliveryLatitude: order.deliveryLatitude,
@@ -75,8 +105,18 @@ export const buyerOrdersApi = {
       deliveryPlaceId: order.deliveryPlaceId,
       items,
     };
-    const requestBody = JSON.stringify(sellerCount > 1 ? multiSellerPayload : singleSellerPayload);
-    const fingerprintSource = `${endpoint}|${requestBody}`;
+    const payload = grouped ? multiSellerPayload : singleSellerPayload;
+    const requestBody = JSON.stringify({ ...payload, expectedBuyerPlatformFee: expectedQuote?.buyerPlatformFee, expectedQuote });
+    // A lost response and a refreshed quote still refer to the same checkout attempt.
+    // Draft totals can change on a catalog refresh, including Buy Now. Keep them in
+    // the strict server request, but never use them to mint another pending key.
+    const intent = {
+      ...multiSellerPayload,
+      buyerEmail: order.buyerEmail,
+      buyerPhone: order.buyerPhone,
+      sellerIds: order.items?.map(item => item.product.sellerId),
+    };
+    const fingerprintSource = `${endpoint}|${JSON.stringify(intent)}`;
     let fingerprint = 2166136261;
     for (let i = 0; i < fingerprintSource.length; i++) fingerprint = Math.imul(fingerprint ^ fingerprintSource.charCodeAt(i), 16777619);
     const storageKey = `ku-checkout-idem:${(fingerprint >>> 0).toString(16)}`;
@@ -109,6 +149,29 @@ export const buyerOrdersApi = {
     const body = isRecord(rawBody) ? rawBody : {};
     const responseCorrelationId = res.headers.get('X-Correlation-ID') || correlationId;
     if (!res.ok) {
+      if (res.status === 409 && body.message === 'This idempotency key was already used for a different checkout request') {
+        throw new OrderPlacementApiError(
+          'A previous checkout was recorded with different details. Check Order History before placing another order.',
+          res.status, responseCorrelationId, 'CHECKOUT_ALREADY_RECORDED',
+          async () => {
+            const current = () => sessionStorage.getItem(storageKey) === idempotencyKey;
+            if (!current()) return null;
+            const lookup = await fetch(API_BASE_URL + '/buyers/me/checkout-confirmation?grouped=' + grouped, {
+              cache: 'no-store', headers: { 'Idempotency-Key': idempotencyKey, Accept: 'application/json' },
+            });
+            if (lookup.status !== 200) return null;
+            const result: unknown = await lookup.json();
+            if (!isRecord(result) || Object.keys(result).length !== 1 || !current()) return null;
+            const reference = result[grouped ? 'checkoutGroupId' : 'orderId'];
+            if (typeof reference !== 'string' || !reference.trim()) return null;
+            return { reference, startNew: () => {
+              if (!current()) return false;
+              sessionStorage.removeItem(storageKey);
+              return true;
+            }};
+          },
+        );
+      }
       const message = typeof body.message === 'string' ? body.message
         : typeof body.error === 'string' ? body.error
         : `Order could not be placed (HTTP ${res.status}).`;

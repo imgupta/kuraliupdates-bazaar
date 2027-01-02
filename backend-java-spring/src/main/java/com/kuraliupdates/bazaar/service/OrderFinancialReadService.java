@@ -139,8 +139,9 @@ public class OrderFinancialReadService {
                 SELECT CHARGE_ID,CHARGE_TYPE,BASIS_AMOUNT,
                        CASE WHEN FEE_MODEL='PERCENTAGE' THEN RATE ELSE NULL END AS RATE,
                        AMOUNT,DESCRIPTION,CREATED_AT
-                FROM SELLER_ORDER_CHARGES
+                FROM SELLER_ORDER_CHARGES C
                 WHERE ORDER_ID=? AND SELLER_ID=?
+                  AND NOT EXISTS (SELECT 1 FROM BUYER_FEE_REFUNDS R WHERE R.SNAPSHOT_ID=C.CHARGE_ID)
                 ORDER BY CREATED_AT,CHARGE_ID
                 """, orderId, sellerId)));
             BigDecimal sellerChargesTotal = charges.stream()

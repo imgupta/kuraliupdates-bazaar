@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   X,
   ShoppingBag,
@@ -6,12 +6,6 @@ import {
   Plus,
   Minus,
   ArrowRight,
-  Truck,
-  Percent,
-  Tag,
-  CheckCircle2,
-  Sparkles,
-  BadgePercent,
 } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
 import { Button } from '../../../shared/ui';
@@ -30,48 +24,18 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onProceedToCheckout }) =
     updateCartQuantity,
     clearCart,
     appliedCoupon,
-    applyCoupon,
     removeCoupon,
     cartCalculations,
-    coupons,
-    showToast,
   } = useApp();
-
-  const [couponInput, setCouponInput] = useState('');
-  const [couponError, setCouponError] = useState('');
 
   if (!isCartOpen) return null;
 
-  const handleApplyCoupon = (e: React.FormEvent) => {
-    e.preventDefault();
-    setCouponError('');
-    if (!couponInput.trim()) return;
-
-    const res = applyCoupon(couponInput);
-    if (!res.success) {
-      setCouponError(res.message);
-    } else {
-      showToast(res.message, 'success');
-      setCouponInput('');
-    }
-  };
-
-  const handleApplyQuickCoupon = (code: string) => {
-    setCouponError('');
-    const res = applyCoupon(code);
-    if (!res.success) {
-      setCouponError(res.message);
-    } else {
-      showToast(res.message, 'success');
-    }
-  };
-
+  const unitPrice = (item: (typeof cart)[number]) => item.negotiatedPrice
+    ?? Number((item.product.sellerPrice * (1 - (item.product.additionalDiscountPercent || 0) / 100)).toFixed(2));
   const productSavings = cart.reduce((sum, item) => {
-    const effectiveUnitPrice = item.negotiatedPrice
-      ?? Math.round(item.product.sellerPrice * (1 - (item.product.additionalDiscountPercent || 0) / 100));
+    const effectiveUnitPrice = unitPrice(item);
     return sum + Math.max(0, item.product.mrp - effectiveUnitPrice) * item.quantity;
   }, 0);
-  const totalSavings = productSavings + cartCalculations.billDiscount + cartCalculations.couponDiscount;
 
   return (
     <div className="fixed inset-0 z-[300] overflow-hidden animate-in fade-in">
@@ -133,12 +97,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onProceedToCheckout }) =
                 </div>
 
                 {cart.map((item) => {
-                  const effectiveUnitPrice =
-                    item.negotiatedPrice ||
-                    Math.round(
-                      item.product.sellerPrice *
-                        (1 - item.product.additionalDiscountPercent / 100)
-                    );
+                  const effectiveUnitPrice = unitPrice(item);
                   const itemTotal = effectiveUnitPrice * item.quantity;
 
                   return (
@@ -203,7 +162,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onProceedToCheckout }) =
                           </div>
 
                           <span className="text-xs font-extrabold text-slate-900">
-                            ₹{itemTotal}
+                            {formatINR(itemTotal)}
                           </span>
                         </div>
                       </div>
@@ -219,86 +178,20 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onProceedToCheckout }) =
                   );
                 })}
 
-                {/* Bill Discount Alert if applicable */}
-                {cartCalculations.billDiscount > 0 && (
-                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-2 text-xs text-emerald-800">
-                    <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <div>
-                      <p className="font-bold">Store Bill Discount Applied!</p>
-                      <p className="text-[11px] text-emerald-700">
-                        You saved ₹{cartCalculations.billDiscount} on your total store bill.
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {/* Coupons Section */}
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                    <Tag className="w-3.5 h-3.5 text-amber-600" />
-                    Apply a coupon (optional)
-                  </div>
-
-                  {appliedCoupon ? (
-                    <div className="flex items-center justify-between p-2.5 bg-emerald-100/70 border border-emerald-300 rounded-xl text-xs">
-                      <div>
-                        <span className="font-bold text-emerald-900 uppercase font-mono">
-                          {appliedCoupon.code}
-                        </span>
-                        <span className="ml-2 text-emerald-700 text-[11px]">
-                          (−{formatINR(cartCalculations.couponDiscount)})
-                        </span>
-                      </div>
-                      <button
-                        onClick={removeCoupon}
-                        className="text-xs font-bold text-rose-600 hover:text-rose-700 underline cursor-pointer"
-                      >
-                        Remove
+                <section className="space-y-2 text-xs text-slate-700">
+                  <p id="cart-offer-status">Store Bill Discount · Unavailable at checkout<br />Coupon (optional) · Unavailable at checkout</p>
+                  <div className="flex min-w-0 gap-2">
+                    <button type="button" disabled aria-describedby="cart-offer-status"
+                      className="min-w-0 flex-1 px-3 py-1.5 min-h-11 rounded-lg bg-slate-100 text-slate-600">
+                      Apply a coupon (optional)
+                    </button>
+                    {appliedCoupon && (
+                      <button type="button" onClick={removeCoupon} className="min-h-11 px-2 underline">
+                        Remove saved coupon
                       </button>
-                    </div>
-                  ) : (
-                    <form onSubmit={handleApplyCoupon} className="flex min-w-0 gap-2">
-                      <input
-                        type="text"
-                        placeholder="Enter coupon code (e.g. KURALI50)"
-                        value={couponInput}
-                        onChange={e => setCouponInput(e.target.value.toUpperCase())}
-                        className="min-h-11 min-w-0 flex-1 px-3 text-sm bg-white border border-slate-200 rounded-lg outline-none uppercase font-mono"
-                      />
-                      <button
-                        type="submit"
-                        disabled={!couponInput.trim()}
-                        className="min-h-11 shrink-0 px-4 bg-slate-800 hover:bg-slate-900 disabled:opacity-40 text-white rounded-lg text-xs font-bold cursor-pointer"
-                      >
-                        Apply
-                      </button>
-                    </form>
-                  )}
-
-                  {couponError && (
-                    <p className="text-[11px] text-rose-600 font-medium">{couponError}</p>
-                  )}
-
-                  {/* Available coupon chips */}
-                  <div className="space-y-1">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase">
-                      Available Kurali Coupons:
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {coupons.map(c => (
-                        <button
-                          key={c.id}
-                          type="button"
-                          onClick={() => handleApplyQuickCoupon(c.code)}
-                          className="min-h-11 bg-white hover:bg-amber-50 hover:border-amber-300 border border-slate-200 px-3 rounded-md text-xs font-bold font-mono text-amber-800 flex items-center gap-1 transition-colors cursor-pointer"
-                        >
-                          <Tag className="w-2.5 h-2.5" />
-                          {c.code}
-                        </button>
-                      ))}
-                    </div>
+                    )}
                   </div>
-                </div>
+                </section>
               </>
             )}
           </div>
@@ -318,39 +211,19 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onProceedToCheckout }) =
                   </div>
                 )}
 
-                {cartCalculations.billDiscount > 0 && (
-                  <div className="flex justify-between text-emerald-600 font-medium">
-                    <span>Store Bill Discount</span>
-                    <span>−{formatINR(cartCalculations.billDiscount)}</span>
-                  </div>
-                )}
-
-                {cartCalculations.couponDiscount > 0 && (
-                  <div className="flex justify-between text-emerald-600 font-medium">
-                    <span>Coupon ({appliedCoupon?.code})</span>
-                    <span>-₹{cartCalculations.couponDiscount}</span>
-                  </div>
-                )}
-
                 <div className="flex justify-between text-slate-600">
-                  <span>Delivery Fee</span>
+                  <span>Delivery Fee estimate</span>
                   <span>
                     {cartCalculations.isFreeDelivery ? (
-                      <strong className="text-emerald-600 uppercase">FREE</strong>
+                      <strong className="text-emerald-600 uppercase">Check at checkout</strong>
                     ) : (
                       formatINR(cartCalculations.deliveryFee)
                     )}
                   </span>
                 </div>
 
-                {totalSavings > 0 && (
-                  <div className="flex items-center justify-between rounded-lg bg-emerald-50 px-2.5 py-2 text-[11px] font-bold text-emerald-800">
-                    <span className="flex items-center gap-1.5"><BadgePercent className="h-3.5 w-3.5" /> Total savings</span>
-                    <span>{formatINR(totalSavings)}</span>
-                  </div>
-                )}
                 <div className="pt-2 border-t border-slate-200 flex justify-between items-baseline font-extrabold text-sm text-slate-900">
-                  <span>Final Payable</span>
+                  <span>Estimate · Final Payable at checkout</span>
                   <span className="text-lg text-amber-600 font-black">
                     {formatINR(cartCalculations.finalTotal)}
                   </span>
@@ -359,7 +232,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({ onProceedToCheckout }) =
 
               {cartCalculations.freeDeliveryThreshold > 0 && (
                 <p className="text-[11px] leading-relaxed text-slate-500">
-                  Free delivery threshold: {formatINR(cartCalculations.freeDeliveryThreshold)}. The delivery fee for this basket is shown in the total above.
+                  Free delivery threshold: checked per store. Checkout verifies route charges and fees before payment.
                 </p>
               )}
 

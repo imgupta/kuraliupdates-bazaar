@@ -46,3 +46,12 @@ Vercel READY does not prove backend readiness. Render LIVE does not prove databa
 ## Evidence discipline
 
 Record the exact tested SHA, environment, provider configuration state, passed/failed/skipped counts and whether Oracle-backed transactions actually ran. Do not convert source inspection, unit tests, CI success or a deployment badge into a claim that an end-to-end hosted journey passed.
+
+## Seller application corrections (#210)
+
+Run `npx playwright test --config=playwright.local.config.ts seller-correction` from the repository root and `mvn -Dtest=SellerCorrectionJourneyTest test` from backend-java-spring.
+
+- Chromium exercises the real shared application client after registration. The test serves synthetic application responses, checks multipart file bytes, type, application header, agreement and replacement requests, and forwards only two module reads to local Vite. No API request can reach its proxy. The browser cases do not exercise the entire wizard or authenticate a user.
+- The Java journey calls the submission, document review and status services. It simulates persistence, lead linkage, application reads and scan outcomes. It checks required evidence, missing lead, blocked download and verification after scanner failure, rejection reason, replacement, latest-document approval and audit. A document rejection alone does not unlock seller uploads. Move the application to ACTION_REQUIRED with a reason, then back to UNDER_REVIEW after correction. Approval is separate from account activation.
+- The fixtures use inert PNG signature bytes only. They do not validate actual images or real scanner integration. Neither suite verifies Oracle transaction isolation, live cookies, OTP, MFA or portal access.
+- Keep #210 open until an isolated run verifies the wizard, contact ownership, admin step-up, correction and final portal access. Require the existing staging host and API allowlists, explicit transactional opt-in, approved OTP capture with outbound delivery suppressed, resettable seller/admin identities and run-scoped cleanup. Stop if any prerequisite is missing. Never point the local harness at staging.

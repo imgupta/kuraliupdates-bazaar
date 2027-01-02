@@ -433,6 +433,7 @@ POST `/admin/sellers/{sellerId}/subscription-invoices/{invoiceId}/record-payment
 - POST `/admin/financial-configuration/seller-tax-profiles`
 - POST `/admin/financial-configuration/tax-rules`
 - POST `/admin/financial-configuration/buyer-platform-fee-rules`
+- PUT `/admin/financial-configuration/buyer-platform-fee-rules/{id}/activation` (admin only; body: active boolean, reason and evidenceReference required; approved platform-wide rules only)
 - POST `/admin/financial-configuration/ku-tax-profiles`
 - POST `/admin/financial-configuration/delivery-classifications`
 - POST `/admin/financial-configuration/{configurationType}/{configurationId}/decision`
@@ -503,13 +504,13 @@ The following examples are deliberately limited to endpoints whose method body h
 
 **Auth:** ADMIN. **Response:** object containing `snapshot`, `components`, `commissionLedger`, `sellerCharges`. A missing snapshot returns 404. Snapshot component rows expose the selected columns in the controller query; ledger and charge rows are ordered by creation time/ID.
 
-### GET /admin/seller-billing/sellers/{sellerId}/invoices/preview and POST the same path
+### GET /admin/seller-billing/sellers/{sellerId}/invoices/preview and POST /admin/seller-billing/sellers/{sellerId}/invoices
 
-**Auth:** ADMIN. Required query `periodStart` as ISO date. Preview is read-only; POST calls the idempotent seller-month statement issuance service. The exact nested response fields are defined by `SellerBillingInvoiceService`; inspect that service before hard-coding a client DTO.
+**Auth:** ADMIN. Required query `periodStart` as ISO date. The read-only preview returns `previewRevision`. Manual POST requires that opaque revision as a second query parameter. Missing or invalid revisions return 400. A different set of billable sources under the seller lock returns 409 before writing a new invoice. Discard the preview and review again. Existing invoices retain idempotent replay. Deploy the API and admin client together. Automated monthly billing does not use the manual preview contract. The exact nested response fields are defined by `SellerBillingInvoiceService`; inspect that service before hard-coding a client DTO.
 
 ### Admin financial configuration
 
-**Auth:** ADMIN. GET returns the latest tax rules, buyer platform fee rules, seller platform fee rules, KU legal/tax profiles, delivery classifications and configuration audit entries. POST endpoints create a new draft with server-derived actor metadata; clients cannot set approval or activation fields. The decision endpoint supports `SELLER_PLATFORM_FEE` in addition to the other configuration types and accepts `FinancialRuleApprovalRequest` (`decision`, `reason`, `evidenceReference`) and records an audit entry. Seller tax-profile versions are retained separately from the legacy current-profile projection. An approval leaves `ACTIVE=0`; there is no activation action in this PR. TIERED buyer fee models and delivery supplier model `SELLER_SUPPLIED` are rejected because the current persisted schema does not support them safely.
+**Auth:** ADMIN. GET returns the latest tax rules, buyer platform fee rules, seller platform fee rules, KU legal/tax profiles, delivery classifications and configuration audit entries. POST endpoints create a new draft with server-derived actor metadata; clients cannot set approval or activation fields. The decision endpoint supports `SELLER_PLATFORM_FEE` in addition to the other configuration types and accepts `FinancialRuleApprovalRequest` (`decision`, `reason`, `evidenceReference`) and records an audit entry. Seller tax-profile versions are retained separately from the legacy current-profile projection. An approval leaves `ACTIVE=0`; a separate audited activation action supports approved PLATFORM rules with FIXED model and FIXED_PER_ORDER basis. TIERED buyer fee models and delivery supplier model `SELLER_SUPPLIED` are rejected because the current persisted schema does not support them safely.
 
 **POST /admin/seller-billing/invoices/{invoiceId}/debit-notes**
 
@@ -1232,3 +1233,9 @@ All named response projection properties have explicit descriptions. These are d
 Native response records across address, administration, authentication, Daily Help, delivery, financial configuration, order and product domains now describe each record component. Nested analytics metrics, delivery-job items and product seller summaries are included. The shared error response describes its success flag, message, machine-readable code and timestamp. Existing directly returned seller, delivery-agent and discount response entities have source-backed field descriptions; Jackson-ignored relationships remain ignored.
 
 The operation matrix records source reconciliation for all 289 method/path rows. Generated OpenAPI and CI outcomes must still be checked on the exact PR head before merge.
+
+### PR 527 buyer fee disclosure
+
+GET `/buyers/me/checkout-confirmation?grouped=false` requires an active buyer session and the pending `Idempotency-Key` header. Use `grouped=true` for basket checkout and store pickup. After a recorded payload conflict, `buyerOrdersApi.placeOrder` offers read-only recovery. A no-store 200 contains only the owned `orderId` or `checkoutGroupId`. Missing key returns 400. Unauthenticated or wrong-role requests are rejected. A 404 cannot establish that placement failed. Retain unresolved keys and never automatically submit another purchase.
+
+POST `/buyers/orders/quote` (BUYER, no-store) takes items, fulfilmentMode and delivery coordinates. It returns subtotal, buyerPlatformFee, deliveryFee, totalAmount, sellerTotals and itemTotals in INR. Both placement routes reprice before commit and reject stale expectedQuote or expectedBuyerPlatformFee with 409. A nonzero fee requires a full quote. Positive multi-store fees are blocked pending a policy decision. Pickup availability comes from GET /buyers/delivery-estimate. Pickup uses /buyers/orders/checkout even for one seller. Single-store delivery uses /buyers/orders. Adjustments return buyerPlatformFeeRefund separately from deliveryFeeRefund.

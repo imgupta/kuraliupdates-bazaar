@@ -34,6 +34,10 @@ public class SellerOrderAdjustmentService {
         String note = clean(reason, 500);
         if (note.isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST, "A reason is required for unavailable items");
 
+        // Match ledger lock order, then serialize seller-wide idempotency keys.
+        Map<String,Object> order = one("SELECT ORDER_ID,SELLER_ID,BUYER_USER_ID,BUYER_EMAIL,BUYER_PHONE,STATUS,PAYMENT_METHOD,PAYMENT_STATUS,FULFILMENT_STATUS,SUBTOTAL,NVL(BILL_DISCOUNT_AMOUNT,0) AS BILL_DISCOUNT_AMOUNT,NVL(COUPON_DISCOUNT_AMOUNT,0) AS COUPON_DISCOUNT_AMOUNT,NVL(DELIVERY_FEE,0) AS DELIVERY_FEE,TOTAL_AMOUNT FROM ORDERS WHERE ORDER_ID=? AND SELLER_ID=? FOR UPDATE", orderId, seller.getSellerId());
+        if (!seller.getSellerId().equals(str(order,"SELLER_ID")))
+            throw new ApiException(HttpStatus.NOT_FOUND, "Order not found");
         jdbc.queryForList("SELECT SELLER_ID FROM SELLERS WHERE SELLER_ID=? FOR UPDATE", seller.getSellerId());
         List<Map<String,Object>> replay = jdbc.queryForList(
                 "SELECT BATCH_ID,ORDER_ID FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE SELLER_ID=? AND IDEMPOTENCY_KEY=?",
@@ -44,21 +48,10 @@ public class SellerOrderAdjustmentService {
             return sellerCase(String.valueOf(replay.get(0).get("BATCH_ID")), seller.getSellerId(), true);
         }
 
-        Map<String,Object> order = one("SELECT ORDER_ID,SELLER_ID,BUYER_USER_ID,BUYER_EMAIL,BUYER_PHONE,STATUS,PAYMENT_METHOD,PAYMENT_STATUS,FULFILMENT_STATUS,SUBTOTAL,NVL(BILL_DISCOUNT_AMOUNT,0) AS BILL_DISCOUNT_AMOUNT,NVL(COUPON_DISCOUNT_AMOUNT,0) AS COUPON_DISCOUNT_AMOUNT,NVL(DELIVERY_FEE,0) AS DELIVERY_FEE,TOTAL_AMOUNT FROM ORDERS WHERE ORDER_ID=? FOR UPDATE", orderId);
-        if (!seller.getSellerId().equals(str(order,"SELLER_ID")))
-            throw new ApiException(HttpStatus.NOT_FOUND, "Order not found");
         if (str(order,"BUYER_USER_ID").isBlank())
             throw new ApiException(HttpStatus.CONFLICT, "This legacy order has no verified buyer account link. Contact support before changing its payable amount.");
         if (!"ACCEPTED_BY_SELLER".equalsIgnoreCase(str(order,"STATUS")))
             throw new ApiException(HttpStatus.CONFLICT, "Unavailable items can only be reported after accepting the order and before dispatch");
-        List<Map<String,Object>> replayAfterLock = jdbc.queryForList(
-                "SELECT BATCH_ID,ORDER_ID FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE SELLER_ID=? AND IDEMPOTENCY_KEY=?",
-                seller.getSellerId(), key);
-        if (!replayAfterLock.isEmpty()) {
-            if (!orderId.equals(String.valueOf(replayAfterLock.get(0).get("ORDER_ID"))))
-                throw new ApiException(HttpStatus.CONFLICT, "This idempotency key was already used for another order");
-            return sellerCase(String.valueOf(replayAfterLock.get(0).get("BATCH_ID")), seller.getSellerId(), true);
-        }
         boolean orderPaid = "PAID".equalsIgnoreCase(str(order,"PAYMENT_STATUS"));
         if ("UPI".equalsIgnoreCase(str(order,"PAYMENT_METHOD"))) {
             List<Map<String,Object>> paymentRows = jdbc.queryForList("SELECT PAYMENT_STATUS,REFUND_STATUS FROM ORDER_SELLER_PAYMENTS WHERE ORDER_ID=?", orderId);
@@ -80,7 +73,7 @@ public class SellerOrderAdjustmentService {
         if (open != null && open > 0)
             throw new ApiException(HttpStatus.CONFLICT, "An item adjustment or refund is already awaiting completion for this order");
 
-        Map<String,Integer> selections = new TreeMap<>();
+        var selections = new TreeMap<String,Integer>();
         for (Object entry : requestedItems) {
             if (!(entry instanceof Map<?,?> row))
                 throw new ApiException(HttpStatus.BAD_REQUEST, "Each unavailable item selection must be an object");
@@ -131,15 +124,29 @@ public class SellerOrderAdjustmentService {
                 "SELECT MIN(ORIGINAL_TOTAL_AMOUNT) FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE ORDER_ID=?",
                 BigDecimal.class, orderId)).orElse(decimal(order.get("TOTAL_AMOUNT")));
         BigDecimal previouslyRemoved = Optional.ofNullable(jdbc.queryForObject(
-                "SELECT NVL(SUM(ITEM_VALUE_REMOVED + DELIVERY_FEE_REFUND),0) FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE ORDER_ID=?",
+                "SELECT NVL(SUM(ITEM_VALUE_REMOVED + DELIVERY_FEE_REFUND + BUYER_PLATFORM_FEE_REFUND),0) FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE ORDER_ID=?",
                 BigDecimal.class, orderId)).orElse(BigDecimal.ZERO);
         BigDecimal remainingOrderValue = originalTotal.subtract(previouslyRemoved).max(BigDecimal.ZERO);
-        itemValueRemoved = itemValueRemoved.min(remainingOrderValue).setScale(2, RoundingMode.DOWN);
-        // On the final all-items-unavailable adjustment, remove the entire remaining delivery/rounding balance exactly once.
-        BigDecimal deliveryRefund = allUnavailable
-                ? remainingOrderValue.subtract(itemValueRemoved).max(BigDecimal.ZERO).setScale(2, RoundingMode.DOWN)
-                : BigDecimal.ZERO;
-        BigDecimal removedValue = itemValueRemoved.add(deliveryRefund).setScale(2, RoundingMode.DOWN);
+        BigDecimal deliveryRefund = BigDecimal.ZERO;
+        BigDecimal buyerFeeRefund = BigDecimal.ZERO;
+        if (allUnavailable) {
+            // The original order snapshot is immutable. Never use today's fee rule for a refund.
+            deliveryRefund = decimal(order.get("DELIVERY_FEE"));
+            buyerFeeRefund = originalBuyerFee(orderId, originalTotal, subtotal.subtract(discount), deliveryRefund);
+            BigDecimal remainingProducts = remainingOrderValue.subtract(deliveryRefund).subtract(buyerFeeRefund);
+            if (remainingProducts.signum() < 0 || remainingProducts.compareTo(itemValueRemoved) < 0)
+                throw new ApiException(HttpStatus.CONFLICT, "Order components exceed the remaining refundable amount");
+            // Assign cents left by earlier prorating to products, never to delivery or the buyer fee.
+            BigDecimal rounding = remainingProducts.subtract(itemValueRemoved);
+            if (rounding.signum() > 0) {
+                String last = selections.lastKey();
+                var line = itemSnapshots.get(last);
+                itemSnapshots.put(last, Map.of("quantity", line.get("quantity"),
+                        "value", decimal(line.get("value")).add(rounding)));
+            }
+            itemValueRemoved = remainingProducts;
+        }
+        BigDecimal removedValue = itemValueRemoved.add(deliveryRefund).add(buyerFeeRefund);
         BigDecimal adjustedTotal = remainingOrderValue.subtract(removedValue).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
         if (adjustedTotal.signum() == 0 && !allUnavailable)
             throw new ApiException(HttpStatus.CONFLICT, "This adjustment would leave a zero-value order with products still pending. Contact support to review the order.");
@@ -149,9 +156,9 @@ public class SellerOrderAdjustmentService {
         String status = refundRequired ? "REFUND_DETAILS_REQUIRED" : "NO_REFUND_REQUIRED";
         String batchId = "OADJ-" + UUID.randomUUID().toString().replace("-","").substring(0,20).toUpperCase(Locale.ROOT);
         LocalDateTime now = LocalDateTime.now();
-        jdbc.update("INSERT INTO SELLER_ORDER_ADJUSTMENT_BATCHES (BATCH_ID,ORDER_ID,SELLER_ID,BUYER_USER_ID,STATUS,PAYMENT_METHOD,PAYMENT_STATUS_SNAPSHOT,ORIGINAL_TOTAL_AMOUNT,ITEM_VALUE_REMOVED,DELIVERY_FEE_REFUND,REFUND_AMOUNT,ADJUSTED_TOTAL_AMOUNT,REASON,IDEMPOTENCY_KEY,CREATED_BY,CREATED_AT,UPDATED_AT) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        jdbc.update("INSERT INTO SELLER_ORDER_ADJUSTMENT_BATCHES (BATCH_ID,ORDER_ID,SELLER_ID,BUYER_USER_ID,STATUS,PAYMENT_METHOD,PAYMENT_STATUS_SNAPSHOT,ORIGINAL_TOTAL_AMOUNT,ITEM_VALUE_REMOVED,DELIVERY_FEE_REFUND,BUYER_PLATFORM_FEE_REFUND,REFUND_AMOUNT,ADJUSTED_TOTAL_AMOUNT,REASON,IDEMPOTENCY_KEY,CREATED_BY,CREATED_AT,UPDATED_AT) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 batchId, orderId, seller.getSellerId(), str(order,"BUYER_USER_ID"), status, str(order,"PAYMENT_METHOD"),
-                str(order,"PAYMENT_STATUS"), originalTotal, itemValueRemoved, deliveryRefund, refundAmount, adjustedTotal, note, key,
+                str(order,"PAYMENT_STATUS"), originalTotal, itemValueRemoved, deliveryRefund, buyerFeeRefund, refundAmount, adjustedTotal, note, key,
                 seller.getUserId(), now, now);
         for (Map.Entry<String,Map<String,Object>> selection : itemSnapshots.entrySet()) {
             jdbc.update("INSERT INTO SELLER_ORDER_ADJUSTMENT_ITEMS (ADJUSTMENT_ITEM_ID,BATCH_ID,ORDER_ID,ITEM_ID,UNAVAILABLE_QUANTITY,ITEM_VALUE_REMOVED,CREATED_AT) VALUES (?,?,?,?,?,?,?)",
@@ -223,7 +230,7 @@ public class SellerOrderAdjustmentService {
     public List<Map<String,Object>> buyerCases(String orderId, UserEntity buyer) {
         List<Map<String,Object>> owned = jdbc.queryForList("SELECT ORDER_ID FROM ORDERS WHERE ORDER_ID=? AND BUYER_USER_ID=?", orderId, buyer.getUserId());
         if (owned.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "Order not found");
-        List<Map<String,Object>> result = jdbc.queryForList("SELECT BATCH_ID AS \"batchId\",ORDER_ID AS \"orderId\",STATUS AS \"status\",PAYMENT_METHOD AS \"paymentMethod\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\",DELIVERY_FEE_REFUND AS \"deliveryFeeRefund\",REFUND_AMOUNT AS \"refundAmount\",ADJUSTED_TOTAL_AMOUNT AS \"adjustedTotalAmount\",DESTINATION_MASKED AS \"destinationMasked\",REFUND_REFERENCE AS \"refundReference\",REASON AS \"reason\",CREATED_AT AS \"createdAt\",UPDATED_AT AS \"updatedAt\" FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE ORDER_ID=? AND BUYER_USER_ID=? ORDER BY CREATED_AT DESC", orderId, buyer.getUserId());
+        List<Map<String,Object>> result = jdbc.queryForList("SELECT BATCH_ID AS \"batchId\",ORDER_ID AS \"orderId\",STATUS AS \"status\",PAYMENT_METHOD AS \"paymentMethod\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\",DELIVERY_FEE_REFUND AS \"deliveryFeeRefund\",BUYER_PLATFORM_FEE_REFUND AS \"buyerPlatformFeeRefund\",REFUND_AMOUNT AS \"refundAmount\",ADJUSTED_TOTAL_AMOUNT AS \"adjustedTotalAmount\",DESTINATION_MASKED AS \"destinationMasked\",REFUND_REFERENCE AS \"refundReference\",REASON AS \"reason\",CREATED_AT AS \"createdAt\",UPDATED_AT AS \"updatedAt\" FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE ORDER_ID=? AND BUYER_USER_ID=? ORDER BY CREATED_AT DESC", orderId, buyer.getUserId());
         for (Map<String,Object> row : result) row.put("items", jdbc.queryForList("SELECT A.ITEM_ID AS \"itemId\",OI.PRODUCT_ID AS \"productId\",P.TITLE AS \"title\",A.UNAVAILABLE_QUANTITY AS \"unavailableQuantity\",A.ITEM_VALUE_REMOVED AS \"itemValueRemoved\" FROM SELLER_ORDER_ADJUSTMENT_ITEMS A JOIN ORDER_ITEMS OI ON OI.ITEM_ID=A.ITEM_ID AND OI.ORDER_ID=A.ORDER_ID JOIN PRODUCTS P ON P.PRODUCT_ID=OI.PRODUCT_ID WHERE A.BATCH_ID=? ORDER BY A.ITEM_ID", row.get("batchId")));
         return result;
     }
@@ -231,7 +238,7 @@ public class SellerOrderAdjustmentService {
     @Transactional(readOnly = true)
     public List<Map<String,Object>> sellerCases(String token) {
         SellerEntity seller = approvedSeller(token);
-        List<Map<String,Object>> result = jdbc.queryForList("SELECT BATCH_ID AS \"batchId\",ORDER_ID AS \"orderId\",BUYER_USER_ID AS \"buyerUserId\",STATUS AS \"status\",PAYMENT_METHOD AS \"paymentMethod\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\",DELIVERY_FEE_REFUND AS \"deliveryFeeRefund\",REFUND_AMOUNT AS \"refundAmount\",ADJUSTED_TOTAL_AMOUNT AS \"adjustedTotalAmount\",DESTINATION_TYPE AS \"destinationType\",DESTINATION_CIPHERTEXT AS \"destinationCiphertext\",DESTINATION_MASKED AS \"destinationMasked\",REFUND_REFERENCE AS \"refundReference\",REASON AS \"reason\",CREATED_AT AS \"createdAt\",UPDATED_AT AS \"updatedAt\" FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE SELLER_ID=? ORDER BY CREATED_AT DESC", seller.getSellerId());
+        List<Map<String,Object>> result = jdbc.queryForList("SELECT BATCH_ID AS \"batchId\",ORDER_ID AS \"orderId\",BUYER_USER_ID AS \"buyerUserId\",STATUS AS \"status\",PAYMENT_METHOD AS \"paymentMethod\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\",DELIVERY_FEE_REFUND AS \"deliveryFeeRefund\",BUYER_PLATFORM_FEE_REFUND AS \"buyerPlatformFeeRefund\",REFUND_AMOUNT AS \"refundAmount\",ADJUSTED_TOTAL_AMOUNT AS \"adjustedTotalAmount\",DESTINATION_TYPE AS \"destinationType\",DESTINATION_CIPHERTEXT AS \"destinationCiphertext\",DESTINATION_MASKED AS \"destinationMasked\",REFUND_REFERENCE AS \"refundReference\",REASON AS \"reason\",CREATED_AT AS \"createdAt\",UPDATED_AT AS \"updatedAt\" FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE SELLER_ID=? ORDER BY CREATED_AT DESC", seller.getSellerId());
         for (Map<String,Object> row : result) {
             String ciphertext = str(row,"destinationCiphertext");
             row.remove("destinationCiphertext");
@@ -274,6 +281,9 @@ public class SellerOrderAdjustmentService {
                 ref, LocalDateTime.now(), LocalDateTime.now(), batchId);
         if (changed != 1) throw new ApiException(HttpStatus.CONFLICT, "Refund state changed. Refresh before retrying.");
         event(batchId, seller.getUserId(), "SELLER", "EXTERNAL_REFUND_REPORTED", status, "REFUND_REPORTED", "Seller-reported completion; not independently verified by KuraliUpdates");
+        if (batch.get("BUYER_PLATFORM_FEE_REFUND") instanceof BigDecimal fee && fee.signum() > 0) {
+            sellerCommercialLedgerService.reverseBuyerFee(str(batch,"ORDER_ID"), str(batch,"SELLER_ID"), fee);
+        }
         // Reverse only the removed product value. Delivery-fee refund is a separate
         // pass-through/service-policy amount and is not part of seller commission basis.
         BigDecimal commissionRefundBasis = decimal(batch.get("ITEM_VALUE_REMOVED"));
@@ -322,6 +332,18 @@ public class SellerOrderAdjustmentService {
         return result;
     }
 
+    private BigDecimal originalBuyerFee(String orderId, BigDecimal originalTotal,
+                                         BigDecimal netProducts, BigDecimal delivery) {
+        List<BigDecimal> fees = jdbc.queryForList(
+                "SELECT BUYER_PLATFORM_FEE FROM ORDER_FINANCIAL_SNAPSHOTS WHERE ORDER_ID=?",
+                BigDecimal.class, orderId);
+        // Pre-snapshot orders can only be adjusted when products and delivery explain every cent.
+        BigDecimal fee = fees.isEmpty() ? BigDecimal.ZERO : fees.getFirst();
+        if (fee == null || fee.signum() < 0 || netProducts.add(delivery).add(fee).compareTo(originalTotal) != 0)
+            throw new ApiException(HttpStatus.CONFLICT, "Reconcile the order's financial components before refunding");
+        return fee;
+    }
+
     private SellerEntity approvedSeller(String token) {
         SellerEntity seller = sellerService.getCurrentSeller(token);
         requireApproved(seller);
@@ -336,7 +358,7 @@ public class SellerOrderAdjustmentService {
     }
 
     private Map<String,Object> sellerCase(String batchId, String sellerId, boolean revealDestination) {
-        Map<String,Object> row = one("SELECT BATCH_ID AS \"batchId\",ORDER_ID AS \"orderId\",BUYER_USER_ID AS \"buyerUserId\",STATUS AS \"status\",PAYMENT_METHOD AS \"paymentMethod\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\",DELIVERY_FEE_REFUND AS \"deliveryFeeRefund\",REFUND_AMOUNT AS \"refundAmount\",ADJUSTED_TOTAL_AMOUNT AS \"adjustedTotalAmount\",DESTINATION_TYPE AS \"destinationType\",DESTINATION_CIPHERTEXT AS \"destinationCiphertext\",DESTINATION_MASKED AS \"destinationMasked\",REFUND_REFERENCE AS \"refundReference\",REASON AS \"reason\",CREATED_AT AS \"createdAt\",UPDATED_AT AS \"updatedAt\" FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE BATCH_ID=? AND SELLER_ID=?", batchId, sellerId);
+        Map<String,Object> row = one("SELECT BATCH_ID AS \"batchId\",ORDER_ID AS \"orderId\",BUYER_USER_ID AS \"buyerUserId\",STATUS AS \"status\",PAYMENT_METHOD AS \"paymentMethod\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\",DELIVERY_FEE_REFUND AS \"deliveryFeeRefund\",BUYER_PLATFORM_FEE_REFUND AS \"buyerPlatformFeeRefund\",REFUND_AMOUNT AS \"refundAmount\",ADJUSTED_TOTAL_AMOUNT AS \"adjustedTotalAmount\",DESTINATION_TYPE AS \"destinationType\",DESTINATION_CIPHERTEXT AS \"destinationCiphertext\",DESTINATION_MASKED AS \"destinationMasked\",REFUND_REFERENCE AS \"refundReference\",REASON AS \"reason\",CREATED_AT AS \"createdAt\",UPDATED_AT AS \"updatedAt\" FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE BATCH_ID=? AND SELLER_ID=?", batchId, sellerId);
         Object ciphertext = row.remove("destinationCiphertext");
         if (ciphertext != null && !String.valueOf(ciphertext).isBlank())
             row.put("destinationVersion", destinationCrypto.version(String.valueOf(ciphertext), row.get("updatedAt")));
@@ -345,7 +367,7 @@ public class SellerOrderAdjustmentService {
     }
 
     private Map<String,Object> buyerCase(String batchId, String buyerId) {
-        Map<String,Object> row = one("SELECT BATCH_ID AS \"batchId\",ORDER_ID AS \"orderId\",STATUS AS \"status\",PAYMENT_METHOD AS \"paymentMethod\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\",DELIVERY_FEE_REFUND AS \"deliveryFeeRefund\",REFUND_AMOUNT AS \"refundAmount\",ADJUSTED_TOTAL_AMOUNT AS \"adjustedTotalAmount\",DESTINATION_MASKED AS \"destinationMasked\",REFUND_REFERENCE AS \"refundReference\",REASON AS \"reason\",CREATED_AT AS \"createdAt\",UPDATED_AT AS \"updatedAt\" FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE BATCH_ID=? AND BUYER_USER_ID=?", batchId, buyerId);
+        Map<String,Object> row = one("SELECT BATCH_ID AS \"batchId\",ORDER_ID AS \"orderId\",STATUS AS \"status\",PAYMENT_METHOD AS \"paymentMethod\",ITEM_VALUE_REMOVED AS \"itemValueRemoved\",DELIVERY_FEE_REFUND AS \"deliveryFeeRefund\",BUYER_PLATFORM_FEE_REFUND AS \"buyerPlatformFeeRefund\",REFUND_AMOUNT AS \"refundAmount\",ADJUSTED_TOTAL_AMOUNT AS \"adjustedTotalAmount\",DESTINATION_MASKED AS \"destinationMasked\",REFUND_REFERENCE AS \"refundReference\",REASON AS \"reason\",CREATED_AT AS \"createdAt\",UPDATED_AT AS \"updatedAt\" FROM SELLER_ORDER_ADJUSTMENT_BATCHES WHERE BATCH_ID=? AND BUYER_USER_ID=?", batchId, buyerId);
         row.put("items", jdbc.queryForList("SELECT A.ITEM_ID AS \"itemId\",OI.PRODUCT_ID AS \"productId\",P.TITLE AS \"title\",A.UNAVAILABLE_QUANTITY AS \"unavailableQuantity\",A.ITEM_VALUE_REMOVED AS \"itemValueRemoved\" FROM SELLER_ORDER_ADJUSTMENT_ITEMS A JOIN ORDER_ITEMS OI ON OI.ITEM_ID=A.ITEM_ID AND OI.ORDER_ID=A.ORDER_ID JOIN PRODUCTS P ON P.PRODUCT_ID=OI.PRODUCT_ID WHERE A.BATCH_ID=? ORDER BY A.ITEM_ID", batchId));
         return row;
     }
