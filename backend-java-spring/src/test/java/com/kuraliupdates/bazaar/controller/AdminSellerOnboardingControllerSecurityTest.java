@@ -3,7 +3,9 @@ package com.kuraliupdates.bazaar.controller;
 import com.kuraliupdates.bazaar.config.SecurityConfig;
 import com.kuraliupdates.bazaar.config.SessionAuthenticationFilter;
 import com.kuraliupdates.bazaar.entity.UserEntity;
+import jakarta.servlet.http.Cookie;
 import com.kuraliupdates.bazaar.service.AuthService;
+import com.kuraliupdates.bazaar.service.AdminMfaService;
 import com.kuraliupdates.bazaar.service.SellerOnboardingLeadService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +30,7 @@ class AdminSellerOnboardingControllerSecurityTest {
 
     @Autowired private MockMvc mockMvc;
     @MockitoBean private AuthService authService;
+    @MockitoBean private AdminMfaService adminMfaService;
     @MockitoBean private SellerOnboardingLeadService leads;
 
     @Test
@@ -57,18 +60,21 @@ class AdminSellerOnboardingControllerSecurityTest {
     @Test
     void adminCanReadLeadListAndLeadNotes() throws Exception {
         when(authService.requireUser("admin-session")).thenReturn(user("admin-1", "ADMIN"));
+        when(adminMfaService.isStepUpValid("admin-1", "admin-session", "step-up")).thenReturn(true);
         when(leads.list(null, null, 0, 25, false)).thenReturn(
                 List.of(Map.of("leadId", "lead-1", "status", "CALLBACK_REQUESTED")));
         when(leads.notes("lead-1")).thenReturn(
                 List.of(Map.of("note", "Applicant requested a callback")));
 
         mockMvc.perform(get("/admin/seller-leads")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer admin-session"))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer admin-session")
+                .cookie(new Cookie(AdminMfaController.STEP_UP_COOKIE, "step-up")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].leadId").value("lead-1"));
 
         mockMvc.perform(get("/admin/seller-leads/lead-1/notes")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer admin-session"))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer admin-session")
+                .cookie(new Cookie(AdminMfaController.STEP_UP_COOKIE, "step-up")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].note").value("Applicant requested a callback"));
 
@@ -79,6 +85,7 @@ class AdminSellerOnboardingControllerSecurityTest {
     @Test
     void adminMutationsUseAuthenticatedPrincipalRatherThanBodyActor() throws Exception {
         when(authService.requireUser("admin-session")).thenReturn(user("admin-2", "ADMIN"));
+        when(adminMfaService.isStepUpValid("admin-2", "admin-session", "step-up")).thenReturn(true);
         when(leads.update(eq("lead-1"), eq("admin-2"), eq("Case Manager"),
                 eq("IN_PROGRESS"), isNull(), eq("Called buyer")))
                 .thenReturn(Map.of("success", true));
@@ -87,6 +94,7 @@ class AdminSellerOnboardingControllerSecurityTest {
 
         mockMvc.perform(patch("/admin/seller-leads/lead-1")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer admin-session")
+                .cookie(new Cookie(AdminMfaController.STEP_UP_COOKIE, "step-up"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"assignedTo\":\"Case Manager\",\"status\":\"IN_PROGRESS\",\"outcome\":\"Called buyer\",\"actor\":\"spoofed-admin\"}"))
                 .andExpect(status().isOk())
@@ -94,6 +102,7 @@ class AdminSellerOnboardingControllerSecurityTest {
 
         mockMvc.perform(post("/admin/seller-leads/lead-1/notes")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer admin-session")
+                .cookie(new Cookie(AdminMfaController.STEP_UP_COOKIE, "step-up"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"note\":\"Called applicant\",\"outcome\":\"CONTACTED\",\"actor\":\"spoofed-admin\"}"))
                 .andExpect(status().isOk())

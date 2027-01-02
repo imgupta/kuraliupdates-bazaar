@@ -6,6 +6,8 @@
 - Backend resolves user, role and record ownership from the authenticated session. Client route guards are not security controls.
 - Seller, buyer, delivery agent and Daily Help professional operations must enforce ownership at the service/API boundary.
 - Admin endpoints require admin role and, for sensitive actions, applicable permission/step-up/MFA checks.
+- The administrative `PUT /seller-service-area` requires the admin role and a fresh session-bound MFA step-up even though the URL is outside `/admin/**`; the registration wizard's `GET /seller-service-area` remains public. Missing or stale step-up returns 403 with `ADMIN_MFA_REQUIRED`.
+- The MFA filter is always installed exactly once in the Spring Security chain after session authentication. A missing MFA verifier fails closed; conditional bean discovery cannot silently reduce protected administrator operations to role-only authorization.
 - OTPs are six-digit, short-lived, hashed at rest, single-use, attempt-limited and rate/cooldown protected. Never log or expose OTPs, session tokens or CSRF secrets.
 
 ## Input validation and trust boundaries

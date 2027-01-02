@@ -3,6 +3,7 @@ package com.kuraliupdates.bazaar.controller;
 import com.kuraliupdates.bazaar.config.SecurityConfig;
 import com.kuraliupdates.bazaar.config.SessionAuthenticationFilter;
 import com.kuraliupdates.bazaar.entity.UserEntity;
+import jakarta.servlet.http.Cookie;
 import com.kuraliupdates.bazaar.service.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AdminControllerSecurityTest {
     @Autowired private MockMvc mockMvc;
     @MockitoBean private AuthService authService;
+    @MockitoBean private AdminMfaService adminMfaService;
     @MockitoBean private DailyHelpService dailyHelpService;
     @MockitoBean private ReturnPolicyService returnPolicyService;
     @MockitoBean private DailyHelpConfigurationService dailyHelpConfigurationService;
@@ -53,16 +55,19 @@ class AdminControllerSecurityTest {
     @Test
     void adminSessionCanReadAdminDirectoryAndAccountRoutes() throws Exception {
         when(authService.requireUser("admin-session")).thenReturn(user("admin-1", "ADMIN"));
+        when(adminMfaService.isStepUpValid("admin-1", "admin-session", "step-up")).thenReturn(true);
         when(sellerOperationsService.getBuyers()).thenReturn(List.of());
         when(accountService.getAccountDirectory("buyer")).thenReturn(List.of());
 
         mockMvc.perform(get("/admin/buyers")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer admin-session"))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer admin-session")
+                .cookie(new Cookie(AdminMfaController.STEP_UP_COOKIE, "step-up")))
                 .andExpect(status().isOk())
                 .andExpect(content().json("[]"));
 
         mockMvc.perform(get("/admin/accounts").param("search", "buyer")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer admin-session"))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer admin-session")
+                .cookie(new Cookie(AdminMfaController.STEP_UP_COOKIE, "step-up")))
                 .andExpect(status().isOk())
                 .andExpect(content().json("[]"));
 

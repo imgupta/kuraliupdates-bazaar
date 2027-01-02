@@ -64,6 +64,30 @@ class AdminMfaFilterTest {
     }
 
     @Test
+    void protectedAdminOperationsFailClosedWhenMfaVerifierIsUnavailable() throws Exception {
+        AdminMfaFilter filter = new AdminMfaFilter(null);
+        UserEntity admin = UserEntity.builder().userId("admin-1").role("ADMIN").build();
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                admin, "session-token", List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
+        try {
+            for (String path : List.of("/admin/orders", "/seller-service-area")) {
+                MockHttpServletRequest request = new MockHttpServletRequest();
+                request.setServletPath(path);
+                request.setMethod("PUT");
+                request.setCookies(new jakarta.servlet.http.Cookie(AdminMfaController.STEP_UP_COOKIE, "unverified"));
+                MockHttpServletResponse response = new MockHttpServletResponse();
+                MockFilterChain chain = new MockFilterChain();
+                filter.doFilter(request, response, chain);
+                assertEquals(403, response.getStatus());
+                assertTrue(response.getContentAsString().contains("ADMIN_MFA_REQUIRED"));
+                assertNull(chain.getRequest());
+            }
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    @Test
     void allowsMfaSetupEndpointsBeforeStepUp() throws Exception {
         AdminMfaService service = mock(AdminMfaService.class);
         AdminMfaFilter filter = new AdminMfaFilter(service);
